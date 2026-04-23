@@ -1,0 +1,824 @@
+{
+  "question": "What are the solutions proposed for the attention-based Listen, Attend and Spell speech recognition shortcomings?",
+  "answer": "\n\nBased on the provided context, the authors propose two main solutions for the shortcomings in their attention-based Listen, Attend and Spell speech recognition system:\n\n1. **Label smoothing** - This addresses the \"overconfidence in predictions\" shortcoming. As stated in Source 11 and Source 21:\n   > \"We have compared two label smoothing methods: unigram smoothing BIBREF16 with the probability of the correct label set to [value] and neighborhood smoothing with the probability of correct token set to [value] and the remaining probability mass distributed symmetrically over neighbors...\"\n   \n   The authors implemented label smoothing to reduce the model's sharp predictions and increase diversity in transcripts obtained using beam search. They noted: \"We have tuned the smoothing parameters with a small grid search and have found that good results can be obtained for a broad range of settings.\"\n\n2. **Semantic mask approach** - This addresses the \"tendency to produce incomplete transcriptions when language models are used\" shortcoming. As described in Sources 17, 22, 25, and 28:\n   > \"Inspired by SpecAugment BIBREF3 and BERT BIBREF4, we propose a semantic mask approach to improve the strength of the language modeling power in the attention-based E2E model, which, at the same time, improves the generalization capacity of the model as well. Like SpecAugment, this approach masks out partial of the acoustic features during model training. However, instead of using a random mask as in SpecAugment, our approach masks out the whole patch of the features corresponding to an output token during training, e.g., a word or a word-piece.\"\n\n   The semantic mask approach encourages the model to fill in missing tokens based on contextual information with less acoustic evidence, resulting in stronger language modeling power and better robustness to acoustic distortions.\n\nThese solutions enabled the authors to achieve competitive results on the Wall Street Journal dataset: 10.6% WER without separate language models and 6.7% WER with a trigram language model [Source 50].",
+  "sources": [
+    {
+      "content": "Subsequently, mistakes that are introduced during decoding may cause the model to skip some words and jump to another place in the recording. The problem of incomplete transcripts is especially apparent when external language models are used.\n\n## Model Description\n\nOur speech recognition system, builds on the recently proposed Listen, Attend and Spell network BIBREF12 . It is an attention-based seq2seq model that is able to directly transcribe an audio recording INLINEFORM0 into a space-delimited sequence of characters INLINEFORM1 . Similarly to other seq2seq neural networks, it uses an encoder-decoder architecture composed of three parts: a listener module tasked with acoustic modeling, a speller module tasked with emitting characters and an attention module serving as the intermediary between the speller and the listener: DISPLAYFORM0 \n\n## The Listener\n\nThe listener is a multilayer Bi-LSTM network that transforms a sequence of INLINEFORM0 frames of acoustic features INLINEFORM1 into a possibly shorter sequence of hidden activations INLINEFORM2 , where INLINEFORM3 is a time reduction constant BIBREF11 , BIBREF12 .\n\n## The Speller and the Attention Mechanism\n\nThe speller computes the probability of a sequence of characters conditioned on the activations of the listener. The probability is computed one character at a time, using the chain rule: DISPLAYFORM0 \n\nTo emit a character the speller uses the attention mechanism to find a set of relevant activations of the listener INLINEFORM0 and summarize them into a context INLINEFORM1 . The history of previously emitted characters is encapsulated in a recurrent state INLINEFORM2 : DISPLAYFORM0 \n\n We implement the recurrent step using a single LSTM layer. The attention mechanism is sensitive to the location of frames selected during the previous step and employs the convolutional filters over the previous attention weights BIBREF10 .",
+      "metadata": {
+        "token_count": 367,
+        "char_end": 4774,
+        "chunk_index": 13,
+        "extension": ".md",
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "char_start": 2865,
+        "end_sentence": 22,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "start_sentence": 16
+      },
+      "distance": 0.3143433928489685
+    },
+    {
+      "content": "By itself, this training criterion does not ensure that all relevant fragments of the input utterance are transcribed. Subsequently, mistakes that are introduced during decoding may cause the model to skip some words and jump to another place in the recording. The problem of incomplete transcripts is especially apparent when external language models are used.\n\n## Model Description\n\nOur speech recognition system, builds on the recently proposed Listen, Attend and Spell network BIBREF12 . It is an attention-based seq2seq model that is able to directly transcribe an audio recording INLINEFORM0 into a space-delimited sequence of characters INLINEFORM1 . Similarly to other seq2seq neural networks, it uses an encoder-decoder architecture composed of three parts: a listener module tasked with acoustic modeling, a speller module tasked with emitting characters and an attention module serving as the intermediary between the speller and the listener: DISPLAYFORM0 \n\n## The Listener\n\nThe listener is a multilayer Bi-LSTM network that transforms a sequence of INLINEFORM0 frames of acoustic features INLINEFORM1 into a possibly shorter sequence of hidden activations INLINEFORM2 , where INLINEFORM3 is a time reduction constant BIBREF11 , BIBREF12 .\n\n## The Speller and the Attention Mechanism\n\nThe speller computes the probability of a sequence of characters conditioned on the activations of the listener. The probability is computed one character at a time, using the chain rule: DISPLAYFORM0 \n\nTo emit a character the speller uses the attention mechanism to find a set of relevant activations of the listener INLINEFORM0 and summarize them into a context INLINEFORM1 . The history of previously emitted characters is encapsulated in a recurrent state INLINEFORM2 : DISPLAYFORM0 \n\n We implement the recurrent step using a single LSTM layer. The attention mechanism is sensitive to the location of frames selected during the previous step and employs the convolutional filters over the previous attention weights BIBREF10 .",
+      "metadata": {
+        "end_sentence": 22,
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "start_sentence": 15,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "char_end": 4774,
+        "char_start": 2746,
+        "token_count": 389,
+        "extension": ".md",
+        "chunk_index": 12
+      },
+      "distance": 0.31799548864364624
+    },
+    {
+      "content": "We have observed that seq2seq models often yield very sharp predictions, and only a few hypotheses need to be considered to find the most likely transcription of a given utterance. However, high confidence reduces the diversity of transcripts obtained using beam search. During typical training the models are conditioned on ground truth transcripts and are scored on one-step ahead predictions. By itself, this training criterion does not ensure that all relevant fragments of the input utterance are transcribed. Subsequently, mistakes that are introduced during decoding may cause the model to skip some words and jump to another place in the recording. The problem of incomplete transcripts is especially apparent when external language models are used.\n\n## Model Description\n\nOur speech recognition system, builds on the recently proposed Listen, Attend and Spell network BIBREF12 . It is an attention-based seq2seq model that is able to directly transcribe an audio recording INLINEFORM0 into a space-delimited sequence of characters INLINEFORM1 . Similarly to other seq2seq neural networks, it uses an encoder-decoder architecture composed of three parts: a listener module tasked with acoustic modeling, a speller module tasked with emitting characters and an attention module serving as the intermediary between the speller and the listener: DISPLAYFORM0 \n\n## The Listener\n\nThe listener is a multilayer Bi-LSTM network that transforms a sequence of INLINEFORM0 frames of acoustic features INLINEFORM1 into a possibly shorter sequence of hidden activations INLINEFORM2 , where INLINEFORM3 is a time reduction constant BIBREF11 , BIBREF12 .\n\n## The Speller and the Attention Mechanism\n\nThe speller computes the probability of a sequence of characters conditioned on the activations of the listener. The probability is computed one character at a time, using the chain rule: DISPLAYFORM0 \n\nTo emit a character the speller uses the attention mechanism to find a set of relevant activations of the listener INLINEFORM0 and summarize them into a context INLINEFORM1 .",
+      "metadata": {
+        "chunk_index": 9,
+        "start_sentence": 12,
+        "char_end": 4421,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "token_count": 394,
+        "end_sentence": 20,
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "char_start": 2350
+      },
+      "distance": 0.3378361463546753
+    },
+    {
+      "content": "However, it also increases the risk of overfitting to those few distinguishing characteristics. We have observed that seq2seq models often yield very sharp predictions, and only a few hypotheses need to be considered to find the most likely transcription of a given utterance. However, high confidence reduces the diversity of transcripts obtained using beam search. During typical training the models are conditioned on ground truth transcripts and are scored on one-step ahead predictions. By itself, this training criterion does not ensure that all relevant fragments of the input utterance are transcribed. Subsequently, mistakes that are introduced during decoding may cause the model to skip some words and jump to another place in the recording. The problem of incomplete transcripts is especially apparent when external language models are used.\n\n## Model Description\n\nOur speech recognition system, builds on the recently proposed Listen, Attend and Spell network BIBREF12 . It is an attention-based seq2seq model that is able to directly transcribe an audio recording INLINEFORM0 into a space-delimited sequence of characters INLINEFORM1 . Similarly to other seq2seq neural networks, it uses an encoder-decoder architecture composed of three parts: a listener module tasked with acoustic modeling, a speller module tasked with emitting characters and an attention module serving as the intermediary between the speller and the listener: DISPLAYFORM0 \n\n## The Listener\n\nThe listener is a multilayer Bi-LSTM network that transforms a sequence of INLINEFORM0 frames of acoustic features INLINEFORM1 into a possibly shorter sequence of hidden activations INLINEFORM2 , where INLINEFORM3 is a time reduction constant BIBREF11 , BIBREF12 .\n\n## The Speller and the Attention Mechanism\n\nThe speller computes the probability of a sequence of characters conditioned on the activations of the listener.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 2254,
+        "start_sentence": 11,
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "char_end": 4156,
+        "token_count": 358,
+        "end_sentence": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "chunk_index": 8
+      },
+      "distance": 0.3384668231010437
+    },
+    {
+      "content": "During typical training the models are conditioned on ground truth transcripts and are scored on one-step ahead predictions. By itself, this training criterion does not ensure that all relevant fragments of the input utterance are transcribed. Subsequently, mistakes that are introduced during decoding may cause the model to skip some words and jump to another place in the recording. The problem of incomplete transcripts is especially apparent when external language models are used.\n\n## Model Description\n\nOur speech recognition system, builds on the recently proposed Listen, Attend and Spell network BIBREF12 . It is an attention-based seq2seq model that is able to directly transcribe an audio recording INLINEFORM0 into a space-delimited sequence of characters INLINEFORM1 . Similarly to other seq2seq neural networks, it uses an encoder-decoder architecture composed of three parts: a listener module tasked with acoustic modeling, a speller module tasked with emitting characters and an attention module serving as the intermediary between the speller and the listener: DISPLAYFORM0 \n\n## The Listener\n\nThe listener is a multilayer Bi-LSTM network that transforms a sequence of INLINEFORM0 frames of acoustic features INLINEFORM1 into a possibly shorter sequence of hidden activations INLINEFORM2 , where INLINEFORM3 is a time reduction constant BIBREF11 , BIBREF12 .\n\n## The Speller and the Attention Mechanism\n\nThe speller computes the probability of a sequence of characters conditioned on the activations of the listener. The probability is computed one character at a time, using the chain rule: DISPLAYFORM0 \n\nTo emit a character the speller uses the attention mechanism to find a set of relevant activations of the listener INLINEFORM0 and summarize them into a context INLINEFORM1 . The history of previously emitted characters is encapsulated in a recurrent state INLINEFORM2 : DISPLAYFORM0 \n\n We implement the recurrent step using a single LSTM layer.",
+      "metadata": {
+        "char_end": 4592,
+        "char_start": 2621,
+        "end_sentence": 21,
+        "start_sentence": 14,
+        "chunk_index": 11,
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "extension": ".md",
+        "token_count": 377
+      },
+      "distance": 0.3393723964691162
+    },
+    {
+      "content": "However, high confidence reduces the diversity of transcripts obtained using beam search. During typical training the models are conditioned on ground truth transcripts and are scored on one-step ahead predictions. By itself, this training criterion does not ensure that all relevant fragments of the input utterance are transcribed. Subsequently, mistakes that are introduced during decoding may cause the model to skip some words and jump to another place in the recording. The problem of incomplete transcripts is especially apparent when external language models are used.\n\n## Model Description\n\nOur speech recognition system, builds on the recently proposed Listen, Attend and Spell network BIBREF12 . It is an attention-based seq2seq model that is able to directly transcribe an audio recording INLINEFORM0 into a space-delimited sequence of characters INLINEFORM1 . Similarly to other seq2seq neural networks, it uses an encoder-decoder architecture composed of three parts: a listener module tasked with acoustic modeling, a speller module tasked with emitting characters and an attention module serving as the intermediary between the speller and the listener: DISPLAYFORM0 \n\n## The Listener\n\nThe listener is a multilayer Bi-LSTM network that transforms a sequence of INLINEFORM0 frames of acoustic features INLINEFORM1 into a possibly shorter sequence of hidden activations INLINEFORM2 , where INLINEFORM3 is a time reduction constant BIBREF11 , BIBREF12 .\n\n## The Speller and the Attention Mechanism\n\nThe speller computes the probability of a sequence of characters conditioned on the activations of the listener. The probability is computed one character at a time, using the chain rule: DISPLAYFORM0 \n\nTo emit a character the speller uses the attention mechanism to find a set of relevant activations of the listener INLINEFORM0 and summarize them into a context INLINEFORM1 . The history of previously emitted characters is encapsulated in a recurrent state INLINEFORM2 : DISPLAYFORM0 \n\n We implement the recurrent step using a single LSTM layer.",
+      "metadata": {
+        "chunk_index": 10,
+        "token_count": 391,
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "end_sentence": 21,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "start_sentence": 13,
+        "char_end": 4592,
+        "char_start": 2531
+      },
+      "distance": 0.3512231111526489
+    },
+    {
+      "content": "Discriminative training allows seq2seq models to focus on the most informative features. However, it also increases the risk of overfitting to those few distinguishing characteristics. We have observed that seq2seq models often yield very sharp predictions, and only a few hypotheses need to be considered to find the most likely transcription of a given utterance. However, high confidence reduces the diversity of transcripts obtained using beam search. During typical training the models are conditioned on ground truth transcripts and are scored on one-step ahead predictions. By itself, this training criterion does not ensure that all relevant fragments of the input utterance are transcribed. Subsequently, mistakes that are introduced during decoding may cause the model to skip some words and jump to another place in the recording. The problem of incomplete transcripts is especially apparent when external language models are used.\n\n## Model Description\n\nOur speech recognition system, builds on the recently proposed Listen, Attend and Spell network BIBREF12 . It is an attention-based seq2seq model that is able to directly transcribe an audio recording INLINEFORM0 into a space-delimited sequence of characters INLINEFORM1 . Similarly to other seq2seq neural networks, it uses an encoder-decoder architecture composed of three parts: a listener module tasked with acoustic modeling, a speller module tasked with emitting characters and an attention module serving as the intermediary between the speller and the listener: DISPLAYFORM0 \n\n## The Listener\n\nThe listener is a multilayer Bi-LSTM network that transforms a sequence of INLINEFORM0 frames of acoustic features INLINEFORM1 into a possibly shorter sequence of hidden activations INLINEFORM2 , where INLINEFORM3 is a time reduction constant BIBREF11 , BIBREF12 .\n\n## The Speller and the Attention Mechanism\n\nThe speller computes the probability of a sequence of characters conditioned on the activations of the listener.",
+      "metadata": {
+        "char_end": 4156,
+        "chunk_index": 7,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "start_sentence": 10,
+        "token_count": 376,
+        "end_sentence": 19,
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "char_start": 2165
+      },
+      "distance": 0.3515475392341614
+    },
+    {
+      "content": "Understanding and preventing limitations specific to seq2seq models is crucial for their successful development. Discriminative training allows seq2seq models to focus on the most informative features. However, it also increases the risk of overfitting to those few distinguishing characteristics. We have observed that seq2seq models often yield very sharp predictions, and only a few hypotheses need to be considered to find the most likely transcription of a given utterance. However, high confidence reduces the diversity of transcripts obtained using beam search. During typical training the models are conditioned on ground truth transcripts and are scored on one-step ahead predictions. By itself, this training criterion does not ensure that all relevant fragments of the input utterance are transcribed. Subsequently, mistakes that are introduced during decoding may cause the model to skip some words and jump to another place in the recording. The problem of incomplete transcripts is especially apparent when external language models are used.\n\n## Model Description\n\nOur speech recognition system, builds on the recently proposed Listen, Attend and Spell network BIBREF12 . It is an attention-based seq2seq model that is able to directly transcribe an audio recording INLINEFORM0 into a space-delimited sequence of characters INLINEFORM1 . Similarly to other seq2seq neural networks, it uses an encoder-decoder architecture composed of three parts: a listener module tasked with acoustic modeling, a speller module tasked with emitting characters and an attention module serving as the intermediary between the speller and the listener: DISPLAYFORM0 \n\n## The Listener\n\nThe listener is a multilayer Bi-LSTM network that transforms a sequence of INLINEFORM0 frames of acoustic features INLINEFORM1 into a possibly shorter sequence of hidden activations INLINEFORM2 , where INLINEFORM3 is a time reduction constant BIBREF11 , BIBREF12 .\n\n## The Speller and the Attention Mechanism\n\nThe speller computes the probability of a sequence of characters conditioned on the activations of the listener.",
+      "metadata": {
+        "char_end": 4156,
+        "extension": ".md",
+        "token_count": 393,
+        "end_sentence": 19,
+        "chunk_index": 6,
+        "start_sentence": 9,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "char_start": 2052
+      },
+      "distance": 0.35407811403274536
+    },
+    {
+      "content": "In this contribution, we analyse an attention-based seq2seq speech recognition system that directly transcribes recordings into characters. We observe two shortcomings: overconfidence in its predictions and a tendency to produce incomplete transcriptions when language models are used. We propose practical solutions to both problems achieving competitive speaker independent word error rates on the Wall Street Journal dataset: without separate language models we reach 10.6% WER, while together with a trigram language model, we reach 6.7% WER.\n\n## Introduction\n\nDeep learning BIBREF0 has led to many breakthroughs including speech and image recognition BIBREF1 , BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 . A subfamily of deep models, the Sequence-to-Sequence (seq2seq) neural networks have proved to be very successful on complex transduction tasks, such as machine translation BIBREF7 , BIBREF8 , BIBREF9 , speech recognition BIBREF10 , BIBREF11 , BIBREF12 , and lip-reading BIBREF13 . Seq2seq networks can typically be decomposed into modules that implement stages of a data processing pipeline: an encoding module that transforms its inputs into a hidden representation, a decoding (spelling) module which emits target sequences and an attention module that computes a soft alignment between the hidden representation and the targets. Training directly maximizes the probability of observing desired outputs conditioned on the inputs. This discriminative training mode is fundamentally different from the generative \"noisy channel\" formulation used to build classical state-of-the art speech recognition systems. As such, it has benefits and limitations that are different from classical ASR systems. Understanding and preventing limitations specific to seq2seq models is crucial for their successful development. Discriminative training allows seq2seq models to focus on the most informative features.",
+      "metadata": {
+        "end_sentence": 10,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "token_count": 389,
+        "char_end": 2254,
+        "chunk_index": 1,
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "start_sentence": 1,
+        "char_start": 338,
+        "extension": ".md"
+      },
+      "distance": 0.3587844967842102
+    },
+    {
+      "content": "# Towards better decoding and language model integration in sequence to sequence models\n\n## Abstract\n\nThe recently proposed Sequence-to-Sequence (seq2seq) framework advocates replacing complex data processing pipelines, such as an entire automatic speech recognition system, with a single neural network trained in an end-to-end fashion. In this contribution, we analyse an attention-based seq2seq speech recognition system that directly transcribes recordings into characters. We observe two shortcomings: overconfidence in its predictions and a tendency to produce incomplete transcriptions when language models are used. We propose practical solutions to both problems achieving competitive speaker independent word error rates on the Wall Street Journal dataset: without separate language models we reach 10.6% WER, while together with a trigram language model, we reach 6.7% WER.\n\n## Introduction\n\nDeep learning BIBREF0 has led to many breakthroughs including speech and image recognition BIBREF1 , BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 . A subfamily of deep models, the Sequence-to-Sequence (seq2seq) neural networks have proved to be very successful on complex transduction tasks, such as machine translation BIBREF7 , BIBREF8 , BIBREF9 , speech recognition BIBREF10 , BIBREF11 , BIBREF12 , and lip-reading BIBREF13 . Seq2seq networks can typically be decomposed into modules that implement stages of a data processing pipeline: an encoding module that transforms its inputs into a hidden representation, a decoding (spelling) module which emits target sequences and an attention module that computes a soft alignment between the hidden representation and the targets. Training directly maximizes the probability of observing desired outputs conditioned on the inputs. This discriminative training mode is fundamentally different from the generative \"noisy channel\" formulation used to build classical state-of-the art speech recognition systems.",
+      "metadata": {
+        "token_count": 396,
+        "char_start": 0,
+        "extension": ".md",
+        "char_end": 1964,
+        "end_sentence": 7,
+        "start_sentence": 0,
+        "chunk_index": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md"
+      },
+      "distance": 0.3636300563812256
+    },
+    {
+      "content": "We have use the FST framework to compose the language model with a \"spelling lexicon\" BIBREF5 , BIBREF11 , BIBREF18 . All models were implemented using the Tensorflow framework BIBREF19 . Our base configuration implemented the Listener using 4 bidirectional LSTM layers of 256 units per direction (512 total), interleaved with 3 time-pooling layers which resulted in an 8-fold reduction of the input sequence length, approximately equating the length of hidden activations to the number of characters in the transcript. The Speller was a single LSTM layer with 256 units. Input characters were embedded into 30 dimensions. The attention MLP used 128 hidden units, previous attention weights were accessed using 3 convolutional filters spanning 100 frames. LSTM weights were initialized uniformly over the range INLINEFORM0 . Networks were trained using 8 asynchronous replica workers each employing the ADAM algorithm BIBREF20 with default parameters and the learning rate set initially to INLINEFORM1 , then reduced to INLINEFORM2 and INLINEFORM3 after 400k and 500k training steps, respectively. Static Gaussian weight noise with standard deviation 0.075 was applied to all weight matrices after 20000 training steps. We have also used a small weight decay of INLINEFORM4 . We have compared two label smoothing methods: unigram smoothing BIBREF16 with the probability of the correct label set to INLINEFORM0 and neighborhood smoothing with the probability of correct token set to INLINEFORM1 and the remaining probability mass distributed symmetrically over neighbors at distance INLINEFORM2 and INLINEFORM3 with a INLINEFORM4 ratio. We have tuned the smoothing parameters with a small grid search and have found that good results can be obtained for a broad range of settings.",
+      "metadata": {
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "chunk_index": 40,
+        "token_count": 386,
+        "end_sentence": 105,
+        "start_sentence": 94,
+        "char_start": 15554,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "char_end": 17334,
+        "extension": ".md"
+      },
+      "distance": 0.37757790088653564
+    },
+    {
+      "content": "It is an attention-based seq2seq model that is able to directly transcribe an audio recording INLINEFORM0 into a space-delimited sequence of characters INLINEFORM1 . Similarly to other seq2seq neural networks, it uses an encoder-decoder architecture composed of three parts: a listener module tasked with acoustic modeling, a speller module tasked with emitting characters and an attention module serving as the intermediary between the speller and the listener: DISPLAYFORM0 \n\n## The Listener\n\nThe listener is a multilayer Bi-LSTM network that transforms a sequence of INLINEFORM0 frames of acoustic features INLINEFORM1 into a possibly shorter sequence of hidden activations INLINEFORM2 , where INLINEFORM3 is a time reduction constant BIBREF11 , BIBREF12 .\n\n## The Speller and the Attention Mechanism\n\nThe speller computes the probability of a sequence of characters conditioned on the activations of the listener. The probability is computed one character at a time, using the chain rule: DISPLAYFORM0 \n\nTo emit a character the speller uses the attention mechanism to find a set of relevant activations of the listener INLINEFORM0 and summarize them into a context INLINEFORM1 . The history of previously emitted characters is encapsulated in a recurrent state INLINEFORM2 : DISPLAYFORM0 \n\n We implement the recurrent step using a single LSTM layer. The attention mechanism is sensitive to the location of frames selected during the previous step and employs the convolutional filters over the previous attention weights BIBREF10 . The output character distribution is computed using a SoftMax function.\n\n## Training Criterion\n\nOur speech recognizer computes the probability of a character conditioned on the partially emitted transcript and the whole utterance. It can thus be trained to minimize the cross-entropy between the ground-truth characters and model predictions. The training loss over a single utterance is DISPLAYFORM0 \n\nwhere INLINEFORM0 denotes the target label function.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "start_sentence": 18,
+        "char_end": 5230,
+        "char_start": 3238,
+        "end_sentence": 25,
+        "token_count": 381,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "chunk_index": 15
+      },
+      "distance": 0.37940871715545654
+    },
+    {
+      "content": "While this kind of E2E approach significantly simplifies the speech recognition pipeline, the weakness is that it is difficult to tune the strength of each component. One particular problem from our observations is that the attention based E2E model tends to make grammatical errors, which indicates that the language modeling power of the model is weak, possibly due to the small amount of training data, or the mismatch between the training and evaluation data. However, due to the jointly model approach in the attention model, it is unclear how to improve the strength of the language modeling power, i.e., attributing more weights to the previous output tokens in the decoder, or to improve the strength of the acoustic modeling power, i.e., attributing more weights to the context vector from the encoder. While an external language model may be used to mitigate the weakness of the language modeling power of an attention-based E2E model, by either re-scoring the hypothesis or through shallow or deep fusion BIBREF2, the improvements are usually limited, and it incurs additional computational cost. Inspired by SpecAgument BIBREF3 and BERT BIBREF4, we propose a semantic mask approach to improve the strength of the language modeling power in the attention-based E2E model, which, at the same time, improves the generalization capacity of the model as well. Like SpecAugment, this approach masks out partial of the acoustic features during model training. However, instead of using a random mask as in SpecAugment, our approach masks out the whole patch of the features corresponding to an output token during training, e.g., a word or a word-piece. The motivation is to encourage the model to fill in the missing token (or correct the semantic error) based on the contextual information with less acoustic evidence, and consequently, the model may have a stronger language modeling power and is more robust to acoustic distortions.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 8,
+        "filename": "Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "char_end": 3664,
+        "char_start": 1722,
+        "start_sentence": 8,
+        "token_count": 384,
+        "end_sentence": 15
+      },
+      "distance": 0.3811666965484619
+    },
+    {
+      "content": "To mitigate this problem, BIBREF18 used a weighted sum of supervised learning loss and RL loss. Humans first form an abstractive representation of what they want to say and then try to put it into words while communicating. Though it seems intuitive that there is a hierarchy from sentence representation to words, as observed by both BIBREF7 and BIBREF15, these hierarchical attention models failed to outperform a simple attention model BIBREF1. Unlike feedforward networks, RNNs are expected to capture the input sequence order. But strangely, positional embeddings are found to be effective (BIBREF7, BIBREF8, BIBREF15 and BIBREF3). We explored a few approaches to solve these issues and improve the performance of neural models for abstractive summarization.\n\n## Proposed Models\n\nIn this section, we first describe the baseline Neural Semantic Encoder (NSE) class, discuss improvements to the compose function and attention mechanism, and then propose the Hierarchical NSE. Finally, we discuss the self-critic model that is used to boost the performance further using ROUGE evaluation.\n\n## Proposed Models ::: Neural Semantic Encoder:\n\nA Neural Semantic Encoder BIBREF21 is a memory augmented neural network augmented with an encoding memory that supports read, compose, and write operations. Unlike the traditional sequence-to-sequence models, using an additional memory relieves the LSTM of the burden to remember the whole input sequence. Even compared to the attention-model BIBREF11 which uses an additional context vector, the NSE has anytime access to the full input sequence through a much larger memory.",
+      "metadata": {
+        "end_sentence": 77,
+        "chunk_index": 50,
+        "char_start": 11237,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "extension": ".md",
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_end": 12855,
+        "token_count": 328,
+        "start_sentence": 69
+      },
+      "distance": 0.3819103240966797
+    },
+    {
+      "content": "Though it seems intuitive that there is a hierarchy from sentence representation to words, as observed by both BIBREF7 and BIBREF15, these hierarchical attention models failed to outperform a simple attention model BIBREF1. Unlike feedforward networks, RNNs are expected to capture the input sequence order. But strangely, positional embeddings are found to be effective (BIBREF7, BIBREF8, BIBREF15 and BIBREF3). We explored a few approaches to solve these issues and improve the performance of neural models for abstractive summarization.\n\n## Proposed Models\n\nIn this section, we first describe the baseline Neural Semantic Encoder (NSE) class, discuss improvements to the compose function and attention mechanism, and then propose the Hierarchical NSE. Finally, we discuss the self-critic model that is used to boost the performance further using ROUGE evaluation.\n\n## Proposed Models ::: Neural Semantic Encoder:\n\nA Neural Semantic Encoder BIBREF21 is a memory augmented neural network augmented with an encoding memory that supports read, compose, and write operations. Unlike the traditional sequence-to-sequence models, using an additional memory relieves the LSTM of the burden to remember the whole input sequence. Even compared to the attention-model BIBREF11 which uses an additional context vector, the NSE has anytime access to the full input sequence through a much larger memory.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 71,
+        "end_sentence": 77,
+        "chunk_index": 52,
+        "token_count": 281,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_start": 11461,
+        "char_end": 12855,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md"
+      },
+      "distance": 0.38345515727996826
+    },
+    {
+      "content": "According to the experimental evaluations conducted on the above-mentioned datasets, high-level performance can be obtained exploiting complex attention mechanisms which are able to focus on relevant evidences in the processed content. One of the earlier approaches used to solve these tasks is given by the general Memory Network BIBREF21 , BIBREF22 framework which is one of the first neural network models able to access external memories to extract relevant information through an attention mechanism and to use them to provide the correct answer. A deep Recurrent Neural Network with Long Short-Term Memory units is presented in BIBREF18 , which solves CNN/Daily Mail datasets by designing two different attention mechanisms called Impatient Reader and Attentive Reader. Another way to incorporate attention in neural network models is proposed in BIBREF23 which defines a pointer-sum loss whose aim is to maximize the attention weights which lead to the correct answer.\n\n## Conclusions and Future Work\n\nIn this work we propose a novel model based on Artificial Neural Networks to answer questions with multiple answers by exploiting multiple facts retrieved from a knowledge base. The proposed model can be considered a relevant building block of a conversational recommender system. Differently from BIBREF3 , our model can consider multiple documents as a source of information in order to generate multiple answers which may not belong to the documents. As presented in this work, common tasks such as QA and top-n recommendation can be solved effectively by our model. In a common recommendation system scenario, when a user enters a search query, it is assumed that his preferences are known. This is a stringent requirement because users cannot have a clear idea of their preferences at that point. Conversational recommender systems support users to fulfill their information needs through an interactive process. In this way, the system can provide a personalized experience dynamically adapting the user model with the possibility to enhance the generated predictions. Moreover, the system capability can be further enhanced giving explanations to the user about the given suggestions.",
+      "metadata": {
+        "filename": "Iterative Multi-document Neural Attention for Multiple Answer Prediction.md",
+        "extension": ".md",
+        "chunk_index": 83,
+        "token_count": 397,
+        "char_start": 20950,
+        "start_sentence": 95,
+        "end_sentence": 106,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Iterative Multi-document Neural Attention for Multiple Answer Prediction.md",
+        "char_end": 23151
+      },
+      "distance": 0.3836404085159302
+    },
+    {
+      "content": "One particular problem from our observations is that the attention based E2E model tends to make grammatical errors, which indicates that the language modeling power of the model is weak, possibly due to the small amount of training data, or the mismatch between the training and evaluation data. However, due to the jointly model approach in the attention model, it is unclear how to improve the strength of the language modeling power, i.e., attributing more weights to the previous output tokens in the decoder, or to improve the strength of the acoustic modeling power, i.e., attributing more weights to the context vector from the encoder. While an external language model may be used to mitigate the weakness of the language modeling power of an attention-based E2E model, by either re-scoring the hypothesis or through shallow or deep fusion BIBREF2, the improvements are usually limited, and it incurs additional computational cost. Inspired by SpecAgument BIBREF3 and BERT BIBREF4, we propose a semantic mask approach to improve the strength of the language modeling power in the attention-based E2E model, which, at the same time, improves the generalization capacity of the model as well. Like SpecAugment, this approach masks out partial of the acoustic features during model training. However, instead of using a random mask as in SpecAugment, our approach masks out the whole patch of the features corresponding to an output token during training, e.g., a word or a word-piece. The motivation is to encourage the model to fill in the missing token (or correct the semantic error) based on the contextual information with less acoustic evidence, and consequently, the model may have a stronger language modeling power and is more robust to acoustic distortions. In principle, our approach is applicable to the attention-based E2E framework with any type of neural network encoder.",
+      "metadata": {
+        "chunk_index": 9,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "filename": "Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "token_count": 376,
+        "char_start": 1889,
+        "char_end": 3783,
+        "extension": ".md",
+        "start_sentence": 9,
+        "end_sentence": 16
+      },
+      "distance": 0.38472408056259155
+    },
+    {
+      "content": "An attention model based automatic speech recognition (ASR) and connectionist temporal classification (CTC) based ASR systems were implemented for performing recognition. We further demonstrate CSR for noisy speech by fusing with EEG features.\n\n## Introduction\n\nElectroencephalography (EEG) is a non invasive way of measuring electrical activity of human brain. In BIBREF0 we demonstrated deep learning based automatic speech recognition (ASR) using EEG signals for a limited English vocabulary of four words and five vowels. In this paper we extend our work for a much larger English vocabulary and we use state-of-art end-to-end continuous speech recognition models to perform recognition. In our prior work we predicted isolated words and vowels. ASR systems forms the front end or back end in many cutting edge voice activated technologies like Amazon Alexa, Apple Siri, Windows Cortana, Samsung Bixby etc. Unfortunately these systems are trained to recognize text only from acoustic features. This limits technology accessibility to people with speaking disabilities and disorders. The research work presented in this paper tries to address this issue by investigating speech recognition using only EEG signals with no acoustic input and also by combining EEG features along with traditional acoustic features to perform recognition. We believe the former will help with speech restoration for people who can not speak at all and the latter will help people who are having speaking disabilities like broken or discontinued speech etc to use voice activated technologies with better user experience there by helping in improving technology accessibility. ASR performance is degraded in presence of noisy speech and in real life situations most of the speech is noisy. Inspired from the unique robustness to environmental artifacts exhibited by the human auditory cortex BIBREF1 , BIBREF2 we used very noisy speech data for this work and demonstrated lower word error rate (WER) for smaller corpus using EEG features, concatenation of EEG features and acoustic features.",
+      "metadata": {
+        "start_sentence": 1,
+        "char_end": 2306,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Advancing Speech Recognition With No Speech Or With Noisy Speech.md",
+        "end_sentence": 11,
+        "filename": "Advancing Speech Recognition With No Speech Or With Noisy Speech.md",
+        "char_start": 232,
+        "extension": ".md",
+        "token_count": 373,
+        "chunk_index": 1
+      },
+      "distance": 0.3870706558227539
+    },
+    {
+      "content": "So, in search of an attention mechanism with a better capacity to model the complex semantic relationships inherent in text summarization, we found that the additive attention mechanism BIBREF11 given by the equation below performs well. Where, $v, W, U, b_{attn}$ are learnable parameters. One other important difference is the compose function: a Multi-layer Perceptron (MLP) is enough for machine translation as the sequences are short in length. However, text summarization consists of longer sequences that have sentence-to-sentence dependencies, and a history of previously composed words is necessary for overcoming repetition BIBREF1 and thereby maintaining novelty. A powerful function already at our disposal is the LSTM; we replaced the MLP with an LSTM, as shown below:\n\nIn a standard text summarization task, due to the limited size of word vocabulary, out-of-vocabulary (OOV) words are replaced with [UNK] tokens. pointer-networks BIBREF17 facilitate the ability to copy words from the input sequence to the output via pointing. Later, BIBREF2 proposed a hybrid pointer-generator mechanism to improve upon pointing by retaining the ability to generate new words. It points to the words from the input sequence and generates new words from the vocabulary. A generation probability $p_{gen} \\in (0, 1)$ is calculated using the retrieved memories, attention distribution, current input hidden state $o_{t}$ and write state $h_{t}$ as follows:\n\nWhere, $W_{m}, W_{h}, W_{o}, b_{ptr}$ are learnable parameters, and $\\sigma $ is the sigmoid activation function. Next, $p_{gen}$ is used as a soft switch to choose between generating a word from the vocabulary by sampling from $p_{vocab}$, or copying a word from the input sequence by sampling from the attention distribution $z_{t}$.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "chunk_index": 69,
+        "end_sentence": 96,
+        "start_sentence": 88,
+        "token_count": 387,
+        "char_start": 14898,
+        "char_end": 16689
+      },
+      "distance": 0.3890935182571411
+    },
+    {
+      "content": "A deep Recurrent Neural Network with Long Short-Term Memory units is presented in BIBREF18 , which solves CNN/Daily Mail datasets by designing two different attention mechanisms called Impatient Reader and Attentive Reader. Another way to incorporate attention in neural network models is proposed in BIBREF23 which defines a pointer-sum loss whose aim is to maximize the attention weights which lead to the correct answer.\n\n## Conclusions and Future Work\n\nIn this work we propose a novel model based on Artificial Neural Networks to answer questions with multiple answers by exploiting multiple facts retrieved from a knowledge base. The proposed model can be considered a relevant building block of a conversational recommender system. Differently from BIBREF3 , our model can consider multiple documents as a source of information in order to generate multiple answers which may not belong to the documents. As presented in this work, common tasks such as QA and top-n recommendation can be solved effectively by our model. In a common recommendation system scenario, when a user enters a search query, it is assumed that his preferences are known. This is a stringent requirement because users cannot have a clear idea of their preferences at that point. Conversational recommender systems support users to fulfill their information needs through an interactive process. In this way, the system can provide a personalized experience dynamically adapting the user model with the possibility to enhance the generated predictions. Moreover, the system capability can be further enhanced giving explanations to the user about the given suggestions. To reach our goal, we should improve our model by designing a INLINEFORM0 operator able to return relevant facts recognizing the most relevant information in the query, by exploiting user preferences and contextual information to learn the user model and by providing a mechanism which leverages attention weights to give explanations. In order to effectively train our model, we plan to collect real dialog data containing contextual information associated to each user and feedback for each dialog which represents if the user is satisfied with the conversation.",
+      "metadata": {
+        "char_start": 21502,
+        "token_count": 394,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Iterative Multi-document Neural Attention for Multiple Answer Prediction.md",
+        "extension": ".md",
+        "start_sentence": 97,
+        "chunk_index": 84,
+        "filename": "Iterative Multi-document Neural Attention for Multiple Answer Prediction.md",
+        "char_end": 23716,
+        "end_sentence": 108
+      },
+      "distance": 0.3901172876358032
+    },
+    {
+      "content": "Our base configuration implemented the Listener using 4 bidirectional LSTM layers of 256 units per direction (512 total), interleaved with 3 time-pooling layers which resulted in an 8-fold reduction of the input sequence length, approximately equating the length of hidden activations to the number of characters in the transcript. The Speller was a single LSTM layer with 256 units. Input characters were embedded into 30 dimensions. The attention MLP used 128 hidden units, previous attention weights were accessed using 3 convolutional filters spanning 100 frames. LSTM weights were initialized uniformly over the range INLINEFORM0 . Networks were trained using 8 asynchronous replica workers each employing the ADAM algorithm BIBREF20 with default parameters and the learning rate set initially to INLINEFORM1 , then reduced to INLINEFORM2 and INLINEFORM3 after 400k and 500k training steps, respectively. Static Gaussian weight noise with standard deviation 0.075 was applied to all weight matrices after 20000 training steps. We have also used a small weight decay of INLINEFORM4 . We have compared two label smoothing methods: unigram smoothing BIBREF16 with the probability of the correct label set to INLINEFORM0 and neighborhood smoothing with the probability of correct token set to INLINEFORM1 and the remaining probability mass distributed symmetrically over neighbors at distance INLINEFORM2 and INLINEFORM3 with a INLINEFORM4 ratio. We have tuned the smoothing parameters with a small grid search and have found that good results can be obtained for a broad range of settings. We have gathered results obtained without language models in Table TABREF20 . We have used a beam size of 10 and no mechanism to promote longer sequences. We report averages of two runs taken at the epoch with the lowest validation WER.",
+      "metadata": {
+        "token_count": 384,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "start_sentence": 96,
+        "end_sentence": 108,
+        "char_end": 17571,
+        "extension": ".md",
+        "char_start": 15742,
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "chunk_index": 41
+      },
+      "distance": 0.39061224460601807
+    },
+    {
+      "content": "This model directly learns the mapping from the input acoustic signals to the output transcriptions without decomposing the problems into several different modules such as lexicon modeling, acoustic modeling and language modeling as in the conventional hybrid architecture. While this kind of E2E approach significantly simplifies the speech recognition pipeline, the weakness is that it is difficult to tune the strength of each component. One particular problem from our observations is that the attention based E2E model tends to make grammatical errors, which indicates that the language modeling power of the model is weak, possibly due to the small amount of training data, or the mismatch between the training and evaluation data. However, due to the jointly model approach in the attention model, it is unclear how to improve the strength of the language modeling power, i.e., attributing more weights to the previous output tokens in the decoder, or to improve the strength of the acoustic modeling power, i.e., attributing more weights to the context vector from the encoder. While an external language model may be used to mitigate the weakness of the language modeling power of an attention-based E2E model, by either re-scoring the hypothesis or through shallow or deep fusion BIBREF2, the improvements are usually limited, and it incurs additional computational cost. Inspired by SpecAgument BIBREF3 and BERT BIBREF4, we propose a semantic mask approach to improve the strength of the language modeling power in the attention-based E2E model, which, at the same time, improves the generalization capacity of the model as well. Like SpecAugment, this approach masks out partial of the acoustic features during model training. However, instead of using a random mask as in SpecAugment, our approach masks out the whole patch of the features corresponding to an output token during training, e.g., a word or a word-piece.",
+      "metadata": {
+        "filename": "Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "chunk_index": 7,
+        "start_sentence": 7,
+        "char_end": 3381,
+        "end_sentence": 14,
+        "char_start": 1448,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "extension": ".md",
+        "token_count": 376
+      },
+      "distance": 0.3919224739074707
+    },
+    {
+      "content": "In the proposed framework, 1) we employ both the entity embeddings and relative position embeddings BIBREF8 for relation extraction, and an entity-aware embedding approach is proposed to dynamically integrate entity information into each word embedding, yielding more expressively-powerful representations for downstream modules; 2) to strengthen the capability of widely-used piecewise CNN (PCNN) BIBREF3 on capturing long-term dependency BIBREF9, we develop a light-weight self-attention BIBREF10, BIBREF11 mechanism to capture rich dependency information and consequently enhance the capability of neural network via producing complementary representation for PCNN; and 3) based on preceding versatile features, we design a selective gate to aggregate sentence-level representations into bag-level one and alleviate intrinsic issues appearing in selective attention. Compared to the baseline framework (i.e., selective attention for multi-instance learning), SeG is able to produce entity-aware embeddings and rich-contextual representations to facilitate downstream aggregation modules that stably learn from noisy training data. Moreover, SeG uses gate mechanism with pooling to overcome problem occurring in selective attention, which is caused by one-sentence bags. In addition, it still keeps a light-weight structure to ensure the scalability of this model. The experiments and extensive ablation studies on New York Time dataset BIBREF2 show that our proposed framework achieves a new state-of-the-art performance regarding both AUC and top-n precision metrics for distantly supervised relation extraction task, and also verify the significance of each proposed module.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md",
+        "end_sentence": 28,
+        "chunk_index": 23,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md",
+        "token_count": 305,
+        "char_start": 4709,
+        "start_sentence": 24,
+        "char_end": 6389
+      },
+      "distance": 0.39612430334091187
+    },
+    {
+      "content": "Code will be available at \\url{this https URL}\n\n## Introduction\n\nUnderstanding natural language requires the ability to pay attention to the most relevant information. For example, people tend to focus on the most relevant segments to search for the answers to their questions in mind during reading. However, retrieving problems may occur if irrelevant segments impose negative impacts on reading comprehension. Such distraction hinders the understanding process, which calls for an effective attention. This principle is also applicable to the computation systems for natural language. Attention has been a vital component of the models for natural language understanding and natural language generation. Recently, BIBREF0 proposed Transformer, a model based on the attention mechanism for Neural Machine Translation(NMT). Transformer has shown outstanding performance in natural language generation tasks. More recently, the success of BERT BIBREF1 in natural language processing shows the great usefulness of both the attention mechanism and the framework of Transformer. However, the attention in vanilla Transformer has a obvious drawback, as the Transformer assigns credits to all components of the context. This causes a lack of focus. As illustrated in Figure FIGREF1, the attention in vanilla Transformer assigns high credits to many irrelevant words, while in Explicit Sparse Transformer, it concentrates on the most relevant $k$ words. For the word “tim”, the most related words should be \"heart\" and the immediate words. Yet the attention in vanilla Transformer does not focus on them but gives credits to some irrelevant words such as “him”. Recent works have studied applying sparse attention in Transformer model. However, they either add local attention constraints BIBREF2 which break long term dependency or hurt the time efficiency BIBREF3. Inspired by BIBREF4 which introduce sparse credit assignment to the LSTM model, we propose a novel model called Explicit Sparse Transformer which is equipped with our sparse attention mechanism. We implement an explicit selection method based on top-$k$ selection.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Explicit Sparse Transformer Concentrated Attention Through Explicit Selection.md",
+        "start_sentence": 7,
+        "extension": ".md",
+        "filename": "Explicit Sparse Transformer Concentrated Attention Through Explicit Selection.md",
+        "token_count": 381,
+        "end_sentence": 24,
+        "char_start": 1154,
+        "chunk_index": 1,
+        "char_end": 3280
+      },
+      "distance": 0.3966493010520935
+    },
+    {
+      "content": "We perform experiments on Librispeech 960h and TedLium2 data sets, and achieve the state-of-the-art performance on the test set in the scope of E2E models.\n\n## Introduction\n\nEnd-to-end (E2E) acoustic models, particularly with the attention-based encoder-decoder framework BIBREF0, have achieved a competitive recognition accuracy in a wide range of speech datasets BIBREF1. This model directly learns the mapping from the input acoustic signals to the output transcriptions without decomposing the problems into several different modules such as lexicon modeling, acoustic modeling and language modeling as in the conventional hybrid architecture. While this kind of E2E approach significantly simplifies the speech recognition pipeline, the weakness is that it is difficult to tune the strength of each component. One particular problem from our observations is that the attention based E2E model tends to make grammatical errors, which indicates that the language modeling power of the model is weak, possibly due to the small amount of training data, or the mismatch between the training and evaluation data. However, due to the jointly model approach in the attention model, it is unclear how to improve the strength of the language modeling power, i.e., attributing more weights to the previous output tokens in the decoder, or to improve the strength of the acoustic modeling power, i.e., attributing more weights to the context vector from the encoder. While an external language model may be used to mitigate the weakness of the language modeling power of an attention-based E2E model, by either re-scoring the hypothesis or through shallow or deep fusion BIBREF2, the improvements are usually limited, and it incurs additional computational cost.",
+      "metadata": {
+        "token_count": 343,
+        "filename": "Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "chunk_index": 6,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "char_start": 1074,
+        "end_sentence": 11,
+        "start_sentence": 6,
+        "extension": ".md",
+        "char_end": 2830
+      },
+      "distance": 0.3969496488571167
+    },
+    {
+      "content": "The key difference between the Attentive Reader and our model is that the Attentive Reader uses attention to compute a fixed length representation INLINEFORM0 of the document INLINEFORM1 that is equal to a weighted sum of contextual embeddings of words in INLINEFORM2 , that is INLINEFORM3 . A joint query and document embedding INLINEFORM4 is then a non-linear function of INLINEFORM5 and the query embedding INLINEFORM6 . This joint embedding INLINEFORM7 is in the end compared against all candidate answers INLINEFORM8 using the dot product INLINEFORM9 , in the end the scores are normalized by INLINEFORM10 . That is: INLINEFORM11 . In contrast to the Attentive Reader, we select the answer from the context directly using the computed attention rather than using such attention for a weighted sum of the individual representations (see Eq. EQREF17 ). The motivation for such simplification is the following. Consider a context “A UFO was observed above our city in January and again in March.” and question “An observer has spotted a UFO in ___ .”\n\nSince both January and March are equally good candidates, the attention mechanism might put the same attention on both these candidates in the context. The blending mechanism described above would compute a vector between the representations of these two words and propose the closest word as the answer - this may well happen to be February (it is indeed the case for Word2Vec trained on Google News). By contrast, our model would correctly propose January or March.\n\n## Chen et al. 2016\n\nA model presented in BIBREF7 is inspired by the Attentive Reader. One difference is that the attention weights are computed with a bilinear term instead of simple dot-product, that is INLINEFORM0 . The document embedding INLINEFORM1 is computed using a weighted sum as in the Attentive Reader, INLINEFORM2 . In the end INLINEFORM3 , where INLINEFORM4 is a new embedding function.",
+      "metadata": {
+        "char_start": 10559,
+        "end_sentence": 79,
+        "char_end": 12483,
+        "start_sentence": 68,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "token_count": 397,
+        "chunk_index": 33
+      },
+      "distance": 0.3975028395652771
+    },
+    {
+      "content": "In summary, our contributions are\n\nWe identify the asymmetric attention problem for review-based recommendation, which is important but neglected by existing approaches. We propose AHN, a novel deep learning architecture that not only captures both of the asymmetric and hierarchical characteristics of the review data, while also enabling interpretability of the results. We conduct experiments on 10 real datasets. The results demonstrate that AHN consistently outperforms the state-of-the-art methods by a large margin, while providing good interpretations of the predictions.\n\n## Related Work\n\nExploiting reviews has proven considerably useful in recent work on recommendation. Many methods primarily focus on topic modeling based on the review texts. For example, HFT BIBREF6 employs LDA to discover the latent aspects of users and items from reviews. RMR BIBREF7 extracts topics from reviews to enhance the user and item embeddings obtained by factorizing the rating matrix. TopicMF BIBREF8 jointly factorizes a rating matrix and bag-of-words representations of reviews to infer user and item embeddings. Despite the improvements achieved, these methods only focus on topical cues in reviews, but neglect the rich semantic contents. Moreover, they typically represent reviews as bag-of-words, and thus remain oblivious of the order and contexts of words and sentences in reviews, which are essential for modeling the characteristics of users and items BIBREF1. Inspired by the astonishing advances of recent deep NLP techniques in various applications BIBREF9, BIBREF10, BIBREF11, BIBREF12, BIBREF13, BIBREF14, there has been increasing interest in studying deep learning models. DeepCoNN BIBREF1 employs CNNs as an automatic feature extractor to encode each user and item into a low-dimensional vector by assessing the relevant set of historical reviews.",
+      "metadata": {
+        "token_count": 370,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Asymmetrical Hierarchical Networks with Attentive Interactions for Interpretable Review-Based Recommendation.md",
+        "chunk_index": 25,
+        "char_end": 8759,
+        "start_sentence": 41,
+        "extension": ".md",
+        "end_sentence": 52,
+        "char_start": 6897,
+        "filename": "Asymmetrical Hierarchical Networks with Attentive Interactions for Interpretable Review-Based Recommendation.md"
+      },
+      "distance": 0.39754533767700195
+    },
+    {
+      "content": "However, due to the jointly model approach in the attention model, it is unclear how to improve the strength of the language modeling power, i.e., attributing more weights to the previous output tokens in the decoder, or to improve the strength of the acoustic modeling power, i.e., attributing more weights to the context vector from the encoder. While an external language model may be used to mitigate the weakness of the language modeling power of an attention-based E2E model, by either re-scoring the hypothesis or through shallow or deep fusion BIBREF2, the improvements are usually limited, and it incurs additional computational cost. Inspired by SpecAgument BIBREF3 and BERT BIBREF4, we propose a semantic mask approach to improve the strength of the language modeling power in the attention-based E2E model, which, at the same time, improves the generalization capacity of the model as well. Like SpecAugment, this approach masks out partial of the acoustic features during model training. However, instead of using a random mask as in SpecAugment, our approach masks out the whole patch of the features corresponding to an output token during training, e.g., a word or a word-piece. The motivation is to encourage the model to fill in the missing token (or correct the semantic error) based on the contextual information with less acoustic evidence, and consequently, the model may have a stronger language modeling power and is more robust to acoustic distortions. In principle, our approach is applicable to the attention-based E2E framework with any type of neural network encoder. To constrain our research scope, we focus on the transformer architecture BIBREF5, which is originally proposed for neural machine translation. Recently, it has been shown that the transformer model can achieve competitive or even higher recognition accuracy compared with the recurrent neural network (RNN) based E2E model for speech recognition BIBREF6.",
+      "metadata": {
+        "token_count": 388,
+        "char_end": 4139,
+        "filename": "Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "start_sentence": 10,
+        "extension": ".md",
+        "end_sentence": 18,
+        "chunk_index": 10,
+        "char_start": 2186
+      },
+      "distance": 0.3983067274093628
+    },
+    {
+      "content": "BIBREF18 trained their intra-attention model using a self-critical policy gradient algorithm BIBREF13. Though an RL objective gives a high ROUGE score, the output summaries are not readable by humans. To mitigate this problem, BIBREF18 used a weighted sum of supervised learning loss and RL loss. Humans first form an abstractive representation of what they want to say and then try to put it into words while communicating. Though it seems intuitive that there is a hierarchy from sentence representation to words, as observed by both BIBREF7 and BIBREF15, these hierarchical attention models failed to outperform a simple attention model BIBREF1. Unlike feedforward networks, RNNs are expected to capture the input sequence order. But strangely, positional embeddings are found to be effective (BIBREF7, BIBREF8, BIBREF15 and BIBREF3). We explored a few approaches to solve these issues and improve the performance of neural models for abstractive summarization.\n\n## Proposed Models\n\nIn this section, we first describe the baseline Neural Semantic Encoder (NSE) class, discuss improvements to the compose function and attention mechanism, and then propose the Hierarchical NSE. Finally, we discuss the self-critic model that is used to boost the performance further using ROUGE evaluation.\n\n## Proposed Models ::: Neural Semantic Encoder:\n\nA Neural Semantic Encoder BIBREF21 is a memory augmented neural network augmented with an encoding memory that supports read, compose, and write operations. Unlike the traditional sequence-to-sequence models, using an additional memory relieves the LSTM of the burden to remember the whole input sequence. Even compared to the attention-model BIBREF11 which uses an additional context vector, the NSE has anytime access to the full input sequence through a much larger memory.",
+      "metadata": {
+        "start_sentence": 67,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "extension": ".md",
+        "char_start": 11036,
+        "char_end": 12855,
+        "token_count": 373,
+        "end_sentence": 77,
+        "chunk_index": 48,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md"
+      },
+      "distance": 0.39887261390686035
+    },
+    {
+      "content": "Humans first form an abstractive representation of what they want to say and then try to put it into words while communicating. Though it seems intuitive that there is a hierarchy from sentence representation to words, as observed by both BIBREF7 and BIBREF15, these hierarchical attention models failed to outperform a simple attention model BIBREF1. Unlike feedforward networks, RNNs are expected to capture the input sequence order. But strangely, positional embeddings are found to be effective (BIBREF7, BIBREF8, BIBREF15 and BIBREF3). We explored a few approaches to solve these issues and improve the performance of neural models for abstractive summarization.\n\n## Proposed Models\n\nIn this section, we first describe the baseline Neural Semantic Encoder (NSE) class, discuss improvements to the compose function and attention mechanism, and then propose the Hierarchical NSE. Finally, we discuss the self-critic model that is used to boost the performance further using ROUGE evaluation.\n\n## Proposed Models ::: Neural Semantic Encoder:\n\nA Neural Semantic Encoder BIBREF21 is a memory augmented neural network augmented with an encoding memory that supports read, compose, and write operations. Unlike the traditional sequence-to-sequence models, using an additional memory relieves the LSTM of the burden to remember the whole input sequence. Even compared to the attention-model BIBREF11 which uses an additional context vector, the NSE has anytime access to the full input sequence through a much larger memory.",
+      "metadata": {
+        "char_start": 11333,
+        "end_sentence": 77,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "chunk_index": 51,
+        "start_sentence": 70,
+        "char_end": 12855,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "token_count": 306,
+        "extension": ".md"
+      },
+      "distance": 0.39976853132247925
+    },
+    {
+      "content": "BIBREF50 propose an attention which can select a small proportion for focusing. It is trained by reinforcement learning algorithms BIBREF51. In terms of memory networks, BIBREF52 propose to sparse access memory. BIBREF2 recently propose to use local attention and block attention to sparsify the transformer. Our approach differs from them in that our method does not need to block sentences and still capture long distance dependencies. Besides, we demonstrate the importance of Explicit Sparse Transformer in sequence to sequence learning. Although the variants of sparsemax BIBREF3, BIBREF42, BIBREF43 improve in machine translation tasks, we empirically demonstrate in SECREF24 that our method introduces less computation in the standard transformer and is much faster than those sparse attention methods on GPUs.\n\n## Conclusion\n\nIn this paper, we propose a novel model called Explicit Sparse Transformer. Explicit Sparse Transformer is able to make the attention in vanilla Transformer more concentrated on the most contributive components. Extensive experiments show that Explicit Sparse Transformer outperforms vanilla Transformer in three different NLP tasks. We conducted a series of qualitative analyses to investigate the reasons why Explicit Sparse Transformer outperforms the vanilla Transformer. Furthermore, we find an obvious problem of the attention at the top layer of the vanilla Transformer, and Explicit Sparse Transformer can alleviate this problem effectively with improved alignment effects.\n\n## Appendix ::: Background ::: Attention Mechanism\n\nBIBREF44 first introduced the attention mechanism to learn the alignment between the target-side context and the source-side context, and BIBREF45 formulated several versions for local and global attention. In general, the attention mechanism maps a query and a key-value pair to an output. The attention score function and softmax normalization can turn the query $Q$ and the key $K$ into a distribution $\\alpha $. Following the distribution $\\alpha $, the attention mechanism computes the expectation of the value $V$ and finally generates the output $C$.",
+      "metadata": {
+        "start_sentence": 137,
+        "chunk_index": 46,
+        "extension": ".md",
+        "char_start": 18274,
+        "filename": "Explicit Sparse Transformer Concentrated Attention Through Explicit Selection.md",
+        "char_end": 20401,
+        "end_sentence": 150,
+        "token_count": 397,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Explicit Sparse Transformer Concentrated Attention Through Explicit Selection.md"
+      },
+      "distance": 0.40020811557769775
+    },
+    {
+      "content": "Other methods incorporate weak top-down supervision by first extracting pairs of similar word- or phrase-like units using unsupervised term detection, and using these to constrain the representation learning. Examples include the cae BIBREF2 and ABNet BIBREF12 . Both aim to learn representations that make similar pairs even more similar; the ABNet additionally tries to make different pairs more different. In this work we use the cae in our experiments on unsupervised representation learning, since it performed well in the 2015 ZRSC, achieved some of the best-reported results on the same-different task (which we also consider), and has readily available code. As noted above, the cae attempts to normalize out non-linguistic factors such as speaker, channel, gender, etc., by using top-down information from pairs of similar speech segments. Extracting cae features requires three steps, as illustrated in Figure FIGREF6 . First, an utd system is applied to the target language to extract pairs of speech segments that are likely to be instances of the same word or phrase. Each pair is then aligned at the frame level using dtw, and pairs of aligned frames are presented as the input INLINEFORM0 and target output INLINEFORM1 of a dnn. After training, a middle layer INLINEFORM2 is used as the learned feature representation. The cae and other unsupervised methods described above implicitly aim to abstract away from speaker variability, and indeed they succeed to some extent in doing so BIBREF4 . Nevertheless, they provide less explicit speaker adaptation than standard methods used in supervised ASR, such as fMLLR BIBREF13 , LHUC BIBREF14 or i-vectors BIBREF15 . Explicit speaker adaptation seems to have attracted little attention until recently BIBREF16 in the zero-resource community, perhaps because most of the standard methods assume transcribed data is available.",
+      "metadata": {
+        "start_sentence": 41,
+        "chunk_index": 33,
+        "token_count": 393,
+        "char_start": 7627,
+        "char_end": 9512,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual and Unsupervised Subword Modeling for Zero-Resource Languages.md",
+        "extension": ".md",
+        "filename": "Multilingual and Unsupervised Subword Modeling for Zero-Resource Languages.md",
+        "end_sentence": 52
+      },
+      "distance": 0.4007549285888672
+    },
+    {
+      "content": "Similarly to other seq2seq neural networks, it uses an encoder-decoder architecture composed of three parts: a listener module tasked with acoustic modeling, a speller module tasked with emitting characters and an attention module serving as the intermediary between the speller and the listener: DISPLAYFORM0 \n\n## The Listener\n\nThe listener is a multilayer Bi-LSTM network that transforms a sequence of INLINEFORM0 frames of acoustic features INLINEFORM1 into a possibly shorter sequence of hidden activations INLINEFORM2 , where INLINEFORM3 is a time reduction constant BIBREF11 , BIBREF12 .\n\n## The Speller and the Attention Mechanism\n\nThe speller computes the probability of a sequence of characters conditioned on the activations of the listener. The probability is computed one character at a time, using the chain rule: DISPLAYFORM0 \n\nTo emit a character the speller uses the attention mechanism to find a set of relevant activations of the listener INLINEFORM0 and summarize them into a context INLINEFORM1 . The history of previously emitted characters is encapsulated in a recurrent state INLINEFORM2 : DISPLAYFORM0 \n\n We implement the recurrent step using a single LSTM layer. The attention mechanism is sensitive to the location of frames selected during the previous step and employs the convolutional filters over the previous attention weights BIBREF10 . The output character distribution is computed using a SoftMax function.\n\n## Training Criterion\n\nOur speech recognizer computes the probability of a character conditioned on the partially emitted transcript and the whole utterance. It can thus be trained to minimize the cross-entropy between the ground-truth characters and model predictions. The training loss over a single utterance is DISPLAYFORM0 \n\nwhere INLINEFORM0 denotes the target label function. In the baseline model INLINEFORM1 is the indicator INLINEFORM2 , i.e. its value is 1 for the correct character, and 0 otherwise.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "char_end": 5359,
+        "start_sentence": 19,
+        "chunk_index": 16,
+        "char_start": 3404,
+        "extension": ".md",
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "token_count": 379,
+        "end_sentence": 26
+      },
+      "distance": 0.40169960260391235
+    },
+    {
+      "content": "The contributions of this paper are presented below:\n\nWe propose a novel model called Explicit Sparse Transformer, which enhances the concentration of the Transformer's attention through explicit selection. We conducted extensive experiments on three natural language processing tasks, including Neural Machine Translation, Image Captioning and Language Modeling. Compared with vanilla Transformer, Explicit Sparse Transformer demonstrates better performances in the above three tasks. Compared to previous sparse attention methods for transformers, our methods are much faster in training and testing, and achieves comparable results.\n\n## Explicit Sparse Transformer\n\nThe review to the attention mechanism and the attention-based framework of Transformer can be found in Appendix SECREF35. Lack of concentration in the attention can lead to the failure of relevant information extraction. To this end, we propose a novel model, Explicit Sparse Transformer, which enables the focus on only a few elements through explicit selection. Compared with the conventional attention, no credit will be assigned to the value that is not highly correlated to the query. We provide a comparison between the attention of vanilla Transformer and that of Explicit Sparse Transformer in Figure FIGREF5. Explicit Sparse Transformer is still based on the Transformer framework. The difference is in the implementation of self-attention. The attention is degenerated to the sparse attention through top-$k$ selection. In this way, the most contributive components for attention are reserved and the other irrelevant information are removed. This selective method is effective in preserving important information and removing noise. The attention can be much more concentrated on the most contributive elements of value. In the following, we first introduce the sparsification in self-attention and then extend it to context attention.",
+      "metadata": {
+        "end_sentence": 45,
+        "extension": ".md",
+        "char_start": 3952,
+        "start_sentence": 31,
+        "filename": "Explicit Sparse Transformer Concentrated Attention Through Explicit Selection.md",
+        "token_count": 327,
+        "char_end": 5868,
+        "chunk_index": 4,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Explicit Sparse Transformer Concentrated Attention Through Explicit Selection.md"
+      },
+      "distance": 0.4019997715950012
+    },
+    {
+      "content": "AR. The Attentive Reader BIBREF2 is implemented by modeling the whole D as a word sequence – without specific sentence / snippet representations – using an LSTM. Attention mechanism is implemented at word representation level. Overall, baselines Addition and Addition-proj do not involve complex composition and inference. NR and AR represent the top-performing deep neural networks in QA tasks.\n\n## HABCNN Variants\n\nIn addition to the main architectures described above, we also explore two variants of ABCHNN, inspired by BIBREF21 and BIBREF2 , respectively. Variant-I: As RNNs are widely recognized as a competitor of CNNs in sentence modeling, similar with BIBREF21 , we replace the sentence-CNN in Figure FIGREF3 by a GRU while keeping other parts unchanged. Variant-II: How to model attention at the granularity of words was shown in BIBREF2 ; see their paper for details. We develop their attention idea and model attention at the granularity of sentence and snippet. Our attention gives different weights to sentences/snippets (not words), then computes the document representation as a weighted average of all sentence/snippet representations.\n\n## Results\n\nTable TABREF16 lists the performance of baselines, HABCNN-TE variants, HABCNN systems in the first, second and last block, respectively (we only report variants for top-performing HABCNN-TE). Consistently, our HABCNN systems outperform all baselines, especially surpass the two competitive deep learning based systems AR and NR. The margin between our best-performing ABHCNN-TE and NR is 15.6/16.5 (accuracy/NDCG) on MCTest-150 and 7.3/4.6 on MCTest-500. This demonstrates the promise of our architecture in this task. As said before, both AR and NR systems aim to generate answers in entity form.",
+      "metadata": {
+        "start_sentence": 146,
+        "token_count": 398,
+        "char_start": 21496,
+        "end_sentence": 158,
+        "chunk_index": 73,
+        "char_end": 23260,
+        "filename": "Attention-Based Convolutional Neural Network for Machine Comprehension.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Attention-Based Convolutional Neural Network for Machine Comprehension.md"
+      },
+      "distance": 0.40208739042282104
+    },
+    {
+      "content": "We show that this problem can be addressed by using a continuous speech separation approach. In addition, we describe an online audio-visual speaker diarization method that leverages face tracking and identification, sound source localization, speaker identification, and, if available, prior speaker information for robustness to various real world challenges. All components are integrated in a meeting transcription framework called SRD, which stands for \"separate, recognize, and diarize\". Experimental results using recordings of natural meetings involving up to 11 attendees are reported. The continuous speech separation improves a word error rate (WER) by 16.1% compared with a highly tuned beamformer. When a complete list of meeting attendees is available, the discrepancy between WER and speaker-attributed WER is only 1.0%, indicating accurate word-to-speaker association. This increases marginally to 1.6% when 50% of the attendees are unknown to the system.\n\n## Introduction\n\n\n\nThe goal of meeting transcription is to have machines generate speaker-annotated transcripts of natural meetings based on their audio and optionally video recordings. Meeting transcription and analytics would be a key to enhancing productivity as well as improving accessibility in the workplace. It can also be used for conversation transcription in other domains such as healthcare BIBREF0. Research in this space was promoted in the 2000s by NIST Rich Transcription Evaluation series and public release of relevant corpora BIBREF1, BIBREF2, BIBREF3. While systems developed in the early days yielded high error rates, advances have been made in individual component technology fields, including conversational speech recognition BIBREF4, BIBREF5, far-field speech processing BIBREF6, BIBREF7, BIBREF8, and speaker identification and diarization BIBREF9, BIBREF10, BIBREF11.",
+      "metadata": {
+        "char_start": 357,
+        "extension": ".md",
+        "end_sentence": 12,
+        "char_end": 2226,
+        "chunk_index": 1,
+        "start_sentence": 2,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Advances in Online Audio-Visual Meeting Transcription.md",
+        "filename": "Advances in Online Audio-Visual Meeting Transcription.md",
+        "token_count": 388
+      },
+      "distance": 0.4022223949432373
+    },
+    {
+      "content": "It incorporates an entity-aware embedding module and a self-attention enhanced selective gate mechanism to integrate task-specific entity information into word embedding and then generates a complementary context-enriched representation for PCNN. The proposed framework has certain merits over previously prevalent selective attention when handling wrongly labeled data, especially for a usual case that there are only one sentence in the most of bags. The experiments conduct on popular NYT dataset show that our model SeG can consistently deliver a new benchmark in state-of-the-art performance in terms of all P@N and precision-recall AUC. And further ablation study and case study also demonstrate the significance of the proposed modules to handle wrongly labeled data and thus set a new state-of-the-art performance for the benchmark dataset. In the future, we plan to incorporate an external knowledge base into our framework, which may further boost the prediction quality by overcoming the problems with a lack of background information as discussed in our error analysis.\n\n## Acknowledgements\n\nThis research was funded by the Australian Government through the Australian Research Council (ARC) under grants LP180100654 partnership with KS computer. We also acknowledge the support of NVIDIA Corporation and Google Cloud with the donation of GPUs and computation credits respectively.\n\n## Related Work\n\nRecently, many works BIBREF21, BIBREF4 employed selective attention BIBREF5 to alleviate wrongly labeled problem existing in distantly supervised RE. For example, BIBREF6 han2018hierarchical propose a hierarchical relation structure attention based on the insight of selective attention. And, BIBREF7 ye2019distant extend the sentence-level selective attention to bag-level, where the bags have same relation label. Differing from these works suffering from one-sentence bag problem due to the defect of selective attention, our proposed approach employ a gate mechanism as an aggregator to handle this problem.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md",
+        "chunk_index": 119,
+        "extension": ".md",
+        "char_end": 29838,
+        "filename": "Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md",
+        "token_count": 379,
+        "start_sentence": 120,
+        "char_start": 27814,
+        "end_sentence": 128
+      },
+      "distance": 0.40222644805908203
+    },
+    {
+      "content": "This discriminative training mode is fundamentally different from the generative \"noisy channel\" formulation used to build classical state-of-the art speech recognition systems. As such, it has benefits and limitations that are different from classical ASR systems. Understanding and preventing limitations specific to seq2seq models is crucial for their successful development. Discriminative training allows seq2seq models to focus on the most informative features. However, it also increases the risk of overfitting to those few distinguishing characteristics. We have observed that seq2seq models often yield very sharp predictions, and only a few hypotheses need to be considered to find the most likely transcription of a given utterance. However, high confidence reduces the diversity of transcripts obtained using beam search. During typical training the models are conditioned on ground truth transcripts and are scored on one-step ahead predictions. By itself, this training criterion does not ensure that all relevant fragments of the input utterance are transcribed. Subsequently, mistakes that are introduced during decoding may cause the model to skip some words and jump to another place in the recording. The problem of incomplete transcripts is especially apparent when external language models are used.\n\n## Model Description\n\nOur speech recognition system, builds on the recently proposed Listen, Attend and Spell network BIBREF12 . It is an attention-based seq2seq model that is able to directly transcribe an audio recording INLINEFORM0 into a space-delimited sequence of characters INLINEFORM1 .",
+      "metadata": {
+        "end_sentence": 18,
+        "char_start": 1786,
+        "extension": ".md",
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "chunk_index": 5,
+        "char_end": 3404,
+        "start_sentence": 7,
+        "token_count": 291
+      },
+      "distance": 0.40236896276474
+    },
+    {
+      "content": "However, the disadvantage is that the encoder could not adjust the abstracted representations according to the correlation of sentence pair, making an imperfect matching process.\n\n## Neural Architecture for Paraphrase Identification: Interdependent Sentence Encoder\n\nTo emphasize the correlation of sentence pair in encoder, the researchers propose the attention-based neural architectures, which guide the encoding process according to the corresponding part. There introduce the representative methods: ABCNN BIBREF3 and L.D.C BIBREF2 . ABCNN is a CNN-based model. In a single stage, this model computes the attention similarity matrix for the convolution layer, then sums out each row and column as the weighs of pooling layer. The output of convolution layer is weighted by pooling layer in an average manner as the output of this stage. ABCNN could stack at most three stages. This method achieves satisfactory performance in many tasks, because of modeling correlation in sentence encoder. L.D.C model BIBREF4 is an attention-based method, which decomposes the hidden representations into similar and dissimilar parts, then respectively processes each parts to generate the final result. Notably, L.D.C is the state-of-the-art method. In summary, the advantage of this branch is to model alignment or correlation in the encoding process. However, the disadvantage is to focus on the matched parts, rather than the unmatched parts, which are critical in this task as previously discussed.\n\n## Dynamic Differentiable Computational Graphs\n\nNeural Turing Machine (NTM) BIBREF16 , BIBREF17 is a seminal work to implement instrument-based algorithm in the neural architecture, which attempts to express algorithms by simulating memory and controller. However, NTM leverages the weighting technique, which involves too much noise and makes the learned algorithm fuzzy. Thus, we propose a hard way to embed algorithms into neural architectures. There also exist some papers for dynamical computational graph construction.",
+      "metadata": {
+        "filename": "Hungarian Layer Logics Empowered Neural Architecture.md",
+        "end_sentence": 69,
+        "start_sentence": 56,
+        "char_start": 8484,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hungarian Layer Logics Empowered Neural Architecture.md",
+        "char_end": 10504,
+        "chunk_index": 24,
+        "token_count": 380,
+        "extension": ".md"
+      },
+      "distance": 0.4024156332015991
+    },
+    {
+      "content": "More recently, the success of BERT BIBREF1 in natural language processing shows the great usefulness of both the attention mechanism and the framework of Transformer. However, the attention in vanilla Transformer has a obvious drawback, as the Transformer assigns credits to all components of the context. This causes a lack of focus. As illustrated in Figure FIGREF1, the attention in vanilla Transformer assigns high credits to many irrelevant words, while in Explicit Sparse Transformer, it concentrates on the most relevant $k$ words. For the word “tim”, the most related words should be \"heart\" and the immediate words. Yet the attention in vanilla Transformer does not focus on them but gives credits to some irrelevant words such as “him”. Recent works have studied applying sparse attention in Transformer model. However, they either add local attention constraints BIBREF2 which break long term dependency or hurt the time efficiency BIBREF3. Inspired by BIBREF4 which introduce sparse credit assignment to the LSTM model, we propose a novel model called Explicit Sparse Transformer which is equipped with our sparse attention mechanism. We implement an explicit selection method based on top-$k$ selection. Unlike vanilla Transformer, Explicit Sparse Transformer only pays attention to the $k$ most contributive states. Thus Explicit Sparse Transformer can perform more concentrated attention than vanilla Transformer. We first validate our methods on three tasks. For further investigation, we compare our methods with previous sparse attention methods and experimentally answer how to choose k in a series of qualitative analyses. We are surprised to find that the proposed sparse attention method can also help with training as a regularization method. Visual analysis shows that Explicit Sparse Transformer exhibits a higher potential in performing a high-quality alignment. The contributions of this paper are presented below:\n\nWe propose a novel model called Explicit Sparse Transformer, which enhances the concentration of the Transformer's attention through explicit selection. We conducted extensive experiments on three natural language processing tasks, including Neural Machine Translation, Image Captioning and Language Modeling.",
+      "metadata": {
+        "chunk_index": 2,
+        "filename": "Explicit Sparse Transformer Concentrated Attention Through Explicit Selection.md",
+        "extension": ".md",
+        "char_start": 2063,
+        "token_count": 394,
+        "start_sentence": 15,
+        "char_end": 4316,
+        "end_sentence": 32,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Explicit Sparse Transformer Concentrated Attention Through Explicit Selection.md"
+      },
+      "distance": 0.40303289890289307
+    },
+    {
+      "content": "The introduction of attention mechanisms BIBREF7 has sparked a change in the current design of RNN architectures. Instead of relying fully on a fixed-sized state vector, an attention mechanism allows each decoder word prediction step to extract relevant information from past states through a key-value query mechanism. However, this mechanism connects every input token with all preceeding ones via a computational step, increasing the complexity of the calculation to $O(N^2)$ for an input sequence size N. In the ideal case, the mapping of input conversation history to output response would have a computational complexity of $O(N)$. For this reason, it is desirable to have an information retrieval system that is both scale-able, but not proportional to input length. We study the impact of accessible memory on response coherence by constructing a memory-augmented dialogue system. The motivation is that it would be beneficial to store details of the conversational history in a more permanent memory structure, instead of being captured inside a fixed-sized RNN hidden state. Our proposed system is able to both read and write to a persistent memory module after reading each input utterance. As such, it has access to a stable representation of the input message history when formulating a final response. We explore two distinct memory architectures with different properties, and compare their differences and benefits. We evaluate our proposed memory systems using perplexity evaluation, and compare them to competitive baselines.\n\n## Recent Work\n\nvinyals2015neural train a sequence-to-sequence LSTM-based dialogue model on messages from an IT help-desk chat service, as well as the OpenSubtitles corpus, which contains subtitles from popular movies. This model was able to answer philosophical questions and performed well with common sense reasoning. Similarly, serban2016building train a hierarchical LSTM architecture (HRED) on the MovieTriples dataset, which contains examples of the form (utterance #1, utterance #2, utterance #3).",
+      "metadata": {
+        "char_end": 5442,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "char_start": 3391,
+        "extension": ".md",
+        "end_sentence": 32,
+        "token_count": 396,
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "start_sentence": 20,
+        "chunk_index": 10
+      },
+      "distance": 0.40309810638427734
+    },
+    {
+      "content": "The proposed framework has certain merits over previously prevalent selective attention when handling wrongly labeled data, especially for a usual case that there are only one sentence in the most of bags. The experiments conduct on popular NYT dataset show that our model SeG can consistently deliver a new benchmark in state-of-the-art performance in terms of all P@N and precision-recall AUC. And further ablation study and case study also demonstrate the significance of the proposed modules to handle wrongly labeled data and thus set a new state-of-the-art performance for the benchmark dataset. In the future, we plan to incorporate an external knowledge base into our framework, which may further boost the prediction quality by overcoming the problems with a lack of background information as discussed in our error analysis.\n\n## Acknowledgements\n\nThis research was funded by the Australian Government through the Australian Research Council (ARC) under grants LP180100654 partnership with KS computer. We also acknowledge the support of NVIDIA Corporation and Google Cloud with the donation of GPUs and computation credits respectively.\n\n## Related Work\n\nRecently, many works BIBREF21, BIBREF4 employed selective attention BIBREF5 to alleviate wrongly labeled problem existing in distantly supervised RE. For example, BIBREF6 han2018hierarchical propose a hierarchical relation structure attention based on the insight of selective attention. And, BIBREF7 ye2019distant extend the sentence-level selective attention to bag-level, where the bags have same relation label. Differing from these works suffering from one-sentence bag problem due to the defect of selective attention, our proposed approach employ a gate mechanism as an aggregator to handle this problem. There are several works recently proposed to couple CNN with self-attention BIBREF14, BIBREF27, BIBREF26 for either natural language processing or computer vision.",
+      "metadata": {
+        "char_end": 30002,
+        "char_start": 28061,
+        "extension": ".md",
+        "end_sentence": 129,
+        "chunk_index": 120,
+        "start_sentence": 121,
+        "filename": "Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md",
+        "token_count": 379,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md"
+      },
+      "distance": 0.40313446521759033
+    },
+    {
+      "content": "In this paper we extend our work for a much larger English vocabulary and we use state-of-art end-to-end continuous speech recognition models to perform recognition. In our prior work we predicted isolated words and vowels. ASR systems forms the front end or back end in many cutting edge voice activated technologies like Amazon Alexa, Apple Siri, Windows Cortana, Samsung Bixby etc. Unfortunately these systems are trained to recognize text only from acoustic features. This limits technology accessibility to people with speaking disabilities and disorders. The research work presented in this paper tries to address this issue by investigating speech recognition using only EEG signals with no acoustic input and also by combining EEG features along with traditional acoustic features to perform recognition. We believe the former will help with speech restoration for people who can not speak at all and the latter will help people who are having speaking disabilities like broken or discontinued speech etc to use voice activated technologies with better user experience there by helping in improving technology accessibility. ASR performance is degraded in presence of noisy speech and in real life situations most of the speech is noisy. Inspired from the unique robustness to environmental artifacts exhibited by the human auditory cortex BIBREF1 , BIBREF2 we used very noisy speech data for this work and demonstrated lower word error rate (WER) for smaller corpus using EEG features, concatenation of EEG features and acoustic features. In BIBREF3 authors decode imagined speech from EEG using synthetic EEG data and connectionist temporal classification (CTC) network but in our work we use real EEG data, use EEG data recorded along with acoustics. In BIBREF4 authors perform envisioned speech recognition using random forest classifier but in our case we use end to end state of art models and perform recognition for noisy speech. In BIBREF5 authors demonstrate speech recognition using electrocorticography (ECoG) signals, which are invasive in nature but in our work we use non invasive EEG signals.",
+      "metadata": {
+        "char_end": 2875,
+        "extension": ".md",
+        "end_sentence": 14,
+        "char_start": 758,
+        "chunk_index": 4,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Advancing Speech Recognition With No Speech Or With Noisy Speech.md",
+        "start_sentence": 4,
+        "filename": "Advancing Speech Recognition With No Speech Or With Noisy Speech.md",
+        "token_count": 387
+      },
+      "distance": 0.4035003185272217
+    },
+    {
+      "content": "In the future, we plan to incorporate an external knowledge base into our framework, which may further boost the prediction quality by overcoming the problems with a lack of background information as discussed in our error analysis.\n\n## Acknowledgements\n\nThis research was funded by the Australian Government through the Australian Research Council (ARC) under grants LP180100654 partnership with KS computer. We also acknowledge the support of NVIDIA Corporation and Google Cloud with the donation of GPUs and computation credits respectively.\n\n## Related Work\n\nRecently, many works BIBREF21, BIBREF4 employed selective attention BIBREF5 to alleviate wrongly labeled problem existing in distantly supervised RE. For example, BIBREF6 han2018hierarchical propose a hierarchical relation structure attention based on the insight of selective attention. And, BIBREF7 ye2019distant extend the sentence-level selective attention to bag-level, where the bags have same relation label. Differing from these works suffering from one-sentence bag problem due to the defect of selective attention, our proposed approach employ a gate mechanism as an aggregator to handle this problem. There are several works recently proposed to couple CNN with self-attention BIBREF14, BIBREF27, BIBREF26 for either natural language processing or computer vision. For example, BIBREF9 yu2018qanet enrich CNN's representation with self-attention for machine reading comprehension. Unlike these works stacking the two modules many times, we arrange them in parallel instead of to ensure model's scalability. In addition, some previous approach explore the importance of entity embedding for relation extraction BIBREF12, BIBREF25, which usually need the support external knowledge graph and learn the entity embeddings over the graph. In contrast, this approach considers the entity embeddings within a sentence and incorporate them with relative position feature without any external support.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 133,
+        "char_start": 28663,
+        "chunk_index": 123,
+        "char_end": 30630,
+        "start_sentence": 124,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md",
+        "token_count": 390,
+        "filename": "Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md"
+      },
+      "distance": 0.4036150574684143
+    },
+    {
+      "content": "Therefore, each row of INLINEFORM11 contains embedding of one word from the vocabulary. During training we jointly optimize parameters of INLINEFORM12 , INLINEFORM13 and INLINEFORM14 .\n\n## Related Work\n\nSeveral recent deep neural network architectures BIBREF1 , BIBREF3 , BIBREF7 , BIBREF12 were applied to the task of text comprehension. The last two architectures were developed independently at the same time as our work. All of these architectures use an attention mechanism that allows them to highlight places in the document that might be relevant to answering the question. We will now briefly describe these architectures and compare them to our approach.\n\n## Attentive and Impatient Readers\n\nAttentive and Impatient Readers were proposed in BIBREF1 . The simpler Attentive Reader is very similar to our architecture. It also uses bidirectional document and query encoders to compute an attention in a similar way we do. The more complex Impatient Reader computes attention over the document after reading every word of the query. However, empirical evaluation has shown that both models perform almost identically on the CNN and Daily Mail datasets. The key difference between the Attentive Reader and our model is that the Attentive Reader uses attention to compute a fixed length representation INLINEFORM0 of the document INLINEFORM1 that is equal to a weighted sum of contextual embeddings of words in INLINEFORM2 , that is INLINEFORM3 . A joint query and document embedding INLINEFORM4 is then a non-linear function of INLINEFORM5 and the query embedding INLINEFORM6 . This joint embedding INLINEFORM7 is in the end compared against all candidate answers INLINEFORM8 using the dot product INLINEFORM9 , in the end the scores are normalized by INLINEFORM10 . That is: INLINEFORM11 .",
+      "metadata": {
+        "chunk_index": 29,
+        "start_sentence": 59,
+        "token_count": 365,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "char_end": 11196,
+        "char_start": 9399,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md",
+        "end_sentence": 71
+      },
+      "distance": 0.4037533402442932
+    },
+    {
+      "content": "Gated Attention: Similar to BIBREF9 , we use multi-head attention to allow each head to attend to information at different positions. However, the queries, keys and values are not given by linear projections but by more expressive gated deep neural nets with Gated Linear Unit BIBREF4 activations. We show that gating lends the self-attention mechanism crucial capacity to make fine-grained selections. Multi-Scale Attention: Further, we propose to have each head operating at a different time scale, depicted in Figure FIGREF7 . Thus the input to each head is downsampled a different amount—the first head sees the full input, the second every other input timestep, the third every third input timestep, etc. The different scales encourage the heads to attend to different information. The downsampling operation limits the number of tokens in the attention maps, making them sharper. The output of a single attention head is given by DISPLAYFORM0 \n\n where INLINEFORM0 contains the hidden states up to time INLINEFORM1 at layer INLINEFORM2 , and INLINEFORM3 are gated downsampling networks as shown in Figure FIGREF7 . Unlike BIBREF9 , we allow the model to optionally attend to a 0 vector at each timestep, if it chooses to ignore the information of past timesteps (see Figure FIGREF8 ). This mechanism allows the model to recover the non-self-attention architecture and avoid attending to the past if it provides only noise. Additionally, we do not allow the self-attention mechanism to attend to the current timestep, only the past.\n\n## Improving Relevance to Input Prompt with Model Fusion\n\nUnlike tasks such as translation, where the semantics of the target are fully specified by the source, the generation of stories from prompts is far more open-ended. We find that seq2seq models ignore the prompt and focus solely on modeling the stories, because the local dependencies required for language modeling are easier to model than the subtle dependencies between prompt and story.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hierarchical Neural Story Generation.md",
+        "start_sentence": 49,
+        "chunk_index": 25,
+        "token_count": 394,
+        "filename": "Hierarchical Neural Story Generation.md",
+        "extension": ".md",
+        "end_sentence": 59,
+        "char_start": 7828,
+        "char_end": 9815
+      },
+      "distance": 0.4039318561553955
+    },
+    {
+      "content": "On the other hand, in many utterance analyzing tasks such as acoustic speech recognition (ASR), speaker verification (SV) and our LID, only a simple task or a specific aim is focused on. However, an utterance always has multi-dimensional information such as content, emotion, speaker and language and there are some certain correlations between them. Although the LID task is text-independent, which means the content of each utterance is totally different, different languages may have its own pronunciations or tones. Thus acoustic and language are two components in the LID task, BIBREF12 , BIBREF13 , BIBREF14 , BIBREF15 use the bottleneck features from an ASR system and feed to another neural network for recognition. Nevertheless, these ASR DNNs constituted by fully connected layers adds significant computational complexity and also require labels of physical states of a tied-state triphone. Inspired by all this, we assume that the high-dim features extracted from the network will contain information of pronunciation and language category, so we combine the ASR method with our LID task and here are our main contributions:\n\nThe remainder of the paper is organized as follows. Section 2 introduces some related works about ASR and section 3 introduces the ResNet14 structure and gives processing of the two multi-stage systems. We present details of the database and initialization methods of the network in Section 4. The results of experiments and analysis are shown in Section 5. Lastly we give the conclusion and some future work in Section 6.\n\n## Related works\n\nASR BIBREF17 task enables the recognition and translation of spoken language into text. Traditionally, we can train an AM based on frame-wise cross-entropy loss to recognize phoneme, which requires tedious label alignment procedure such as Hidden Markov Model and Gaussian Mixture Model (HMM-GMM) paradigm.",
+      "metadata": {
+        "token_count": 388,
+        "char_start": 2282,
+        "chunk_index": 10,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Two-stage Training for Chinese Dialect Recognition.md",
+        "end_sentence": 21,
+        "char_end": 4169,
+        "filename": "Two-stage Training for Chinese Dialect Recognition.md",
+        "start_sentence": 11
+      },
+      "distance": 0.4044763445854187
+    },
+    {
+      "content": "We show the new approach improves simulated far-field speech recognition of vanilla sequence-to-sequence models without specialized front-ends or preprocessing.\n\n## Introduction\n\nAutomatic speech recognition (ASR) is becoming increasingly more integral in our day-to-day lives enabling virtual assistants and smart speakers like Siri, Google Now, Cortana, Amazon Echo, Google Home, Apple HomePod, Microsoft Invoke, Baidu Duer and many more. While recent breakthroughs have tremendously improved ASR performance BIBREF0 , BIBREF1 these models still suffer considerable degradation from reasonable variations in reverberations, ambient noise, accents and Lombard reflexes that humans have little or no issue recognizing. Most of these problems can be mitigated by training the models on a large volume of data that exemplify these effects. However, in the case of non-stationary processes, such as accents, accurate data augmentation is most likely infeasible, and in general, collecting high quality datasets can be expensive and time-consuming. Past robust ASR literature has considered hand-engineered front-ends and data-driven approaches in an attempt to increase the value of relatively parsimonious data with desired effects BIBREF2 , BIBREF3 . While these techniques are quite effective in their respective operating regimes, they do not generalize well to other modalities in practice due to the aforementioned reasons. Namely, it is difficult to model anything beyond reverberation and background noise from the first principles. Existing techniques do not directly induce invariance for ASR or are not scalable. And, due to the sequential nature of speech, alignments are needed to compare two different utterances of the same text. In this work, we employ the generative adversarial network (GAN) framework BIBREF4 to increase the robustness of seq-to-seq models BIBREF5 in a scalable, end-to-end fashion.",
+      "metadata": {
+        "end_sentence": 12,
+        "char_start": 597,
+        "start_sentence": 3,
+        "extension": ".md",
+        "filename": "Robust Speech Recognition Using Generative Adversarial Networks.md",
+        "chunk_index": 3,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Robust Speech Recognition Using Generative Adversarial Networks.md",
+        "char_end": 2513,
+        "token_count": 377
+      },
+      "distance": 0.40533339977264404
+    },
+    {
+      "content": "We observed that as vocabulary size increase, error rates were slightly lower than the error rates from Table iv@ where we used EEG features from all 31 sensors with dimension reduction. Table iii@ shows the results for attention model when trained with EEG features from sensors T7 and T8 only on data set B. We observed that error rates were higher in this case compared to the error rates reported in table ii@. Figures 4 shows the visualization of the attention weights when the attention model was trained and tested using only EEG features for Data set B. The plots shows the EEG feature importance ( attention) distribution across time steps for predicting first sentence and it indicates that attention model was not able to attend properly to EEG features, which might be another reason for giving higher WER.\n\n## Conclusion and Future work\n\nIn this paper we demonstrated the feasibility of using EEG features, concatenation of EEG and acoustic features for performing noisy continuous speech recognition. To our best knowledge this is the first time a continuous noisy speech recognition is demonstrated using only EEG features. For both attention and CTC model we observed that as the vocabulary size increase, concatenating acoustic features with EEG features will help in reducing the test time error rates. We further plan to publish our speech EEG data base used in this work to help advancement of research in this area. For future work, we plan to build a much larger speech EEG data base and also perform experiments with data collected from subjects with speaking disabilities. We will also investigate whether it is possible to improve the attention model results by tuning hyper parameters to improve the model's ability to condition on the input,improve CTC model results by training with more number of examples and by using external language model during inference time.\n\n## Acknowledgement\n\nWe would like to thank Kerry Loader and Rezwanul Kabir from Dell, Austin, TX for donating us the GPU to train the models used in this work.",
+      "metadata": {
+        "end_sentence": 121,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Advancing Speech Recognition With No Speech Or With Noisy Speech.md",
+        "filename": "Advancing Speech Recognition With No Speech Or With Noisy Speech.md",
+        "char_start": 15722,
+        "start_sentence": 112,
+        "extension": ".md",
+        "chunk_index": 49,
+        "token_count": 386,
+        "char_end": 17778
+      },
+      "distance": 0.40579932928085327
+    },
+    {
+      "content": "We observe two shortcomings: overconfidence in its predictions and a tendency to produce incomplete transcriptions when language models are used. We propose practical solutions to both problems achieving competitive speaker independent word error rates on the Wall Street Journal dataset: without separate language models we reach 10.6% WER, while together with a trigram language model, we reach 6.7% WER.\n\n## Introduction\n\nDeep learning BIBREF0 has led to many breakthroughs including speech and image recognition BIBREF1 , BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 . A subfamily of deep models, the Sequence-to-Sequence (seq2seq) neural networks have proved to be very successful on complex transduction tasks, such as machine translation BIBREF7 , BIBREF8 , BIBREF9 , speech recognition BIBREF10 , BIBREF11 , BIBREF12 , and lip-reading BIBREF13 . Seq2seq networks can typically be decomposed into modules that implement stages of a data processing pipeline: an encoding module that transforms its inputs into a hidden representation, a decoding (spelling) module which emits target sequences and an attention module that computes a soft alignment between the hidden representation and the targets. Training directly maximizes the probability of observing desired outputs conditioned on the inputs. This discriminative training mode is fundamentally different from the generative \"noisy channel\" formulation used to build classical state-of-the art speech recognition systems. As such, it has benefits and limitations that are different from classical ASR systems. Understanding and preventing limitations specific to seq2seq models is crucial for their successful development. Discriminative training allows seq2seq models to focus on the most informative features. However, it also increases the risk of overfitting to those few distinguishing characteristics.",
+      "metadata": {
+        "start_sentence": 2,
+        "token_count": 383,
+        "end_sentence": 11,
+        "chunk_index": 2,
+        "extension": ".md",
+        "char_end": 2350,
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "char_start": 478
+      },
+      "distance": 0.4058339595794678
+    }
+  ],
+  "question_id": "6c4e1a1ccc0c5c48115864a6928385c248f4d8ad",
+  "paper_id": "1612.02695",
+  "paper_title": "Towards better decoding and language model integration in sequence to sequence models",
+  "qa": {
+    "question": "What are the solutions proposed for the seq2seq shortcomings?",
+    "question_id": "6c4e1a1ccc0c5c48115864a6928385c248f4d8ad",
+    "nlp_background": "five",
+    "topic_background": "unfamiliar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "5053f146237e8fc8859ed3984b5d3f02f39266b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "forbids emitting the EOS token",
+            "beam search criterion can be extended to promote long transcripts",
+            "coverage criterion prevents looping over the utterance",
+            "ground-truth label distribution is smoothed"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We compare three strategies designed to prevent incomplete transcripts. The first strategy doesn't change the beam search criterion, but forbids emitting the EOS token unless its probability is within a set range of that of the most probable token. This strategy prevents truncations, but is inefficient against omissions in the middle of the transcript, such as the failure shown in Table TABREF17 . Alternatively, beam search criterion can be extended to promote long transcripts. A term depending on the transcript length was proposed for both CTC BIBREF3 and seq2seq BIBREF11 networks, but its usage was reported to be difficult because beam search was looping over parts of the recording and additional constraints were needed BIBREF11 . To prevent looping we propose to use a coverage term that counts the number of frames that have received a cumulative attention greater than INLINEFORM0 : DISPLAYFORM0",
+            "The coverage criterion prevents looping over the utterance because once the cumulative attention bypasses the threshold INLINEFORM0 a frame is counted as selected and subsequent selections of this frame do not reduce the decoding cost. In our implementation, the coverage is recomputed at each beam search iteration using all attention weights produced up to this step.",
+            "Label Smoothing Prevents Overconfidence",
+            "A elegant solution to model overconfidence was problem proposed for the Inception image recognition architecture BIBREF15 . For the purpose of computing the training cost the ground-truth label distribution is smoothed, with some fraction of the probability mass assigned to classes other than the correct one. This in turn prevents the model from learning to concentrate all probability mass on a single token. Additionally, the model receives more training signal because the error function cannot easily saturate."
+          ],
+          "highlighted_evidence": [
+            "We compare three strategies designed to prevent incomplete transcripts. The first strategy doesn't change the beam search criterion, but forbids emitting the EOS token unless its probability is within a set range of that of the most probable token. This strategy prevents truncations, but is inefficient against omissions in the middle of the transcript, such as the failure shown in Table TABREF17 . Alternatively, beam search criterion can be extended to promote long transcripts.",
+            "The coverage criterion prevents looping over the utterance because once the cumulative attention bypasses the threshold INLINEFORM0 a frame is counted as selected and subsequent selections of this frame do not reduce the decoding cost.",
+            "Label Smoothing Prevents Overconfidence\nA elegant solution to model overconfidence was problem proposed for the Inception image recognition architecture BIBREF15 . For the purpose of computing the training cost the ground-truth label distribution is smoothed, with some fraction of the probability mass assigned to classes other than the correct one."
+          ]
+        },
+        "annotation_id": "b2f3d437617675cb0a3d2afc2f6e9f30f8d9816e",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "label smoothing, use of coverage",
+          "evidence": [
+            "A elegant solution to model overconfidence was problem proposed for the Inception image recognition architecture BIBREF15 . For the purpose of computing the training cost the ground-truth label distribution is smoothed, with some fraction of the probability mass assigned to classes other than the correct one. This in turn prevents the model from learning to concentrate all probability mass on a single token. Additionally, the model receives more training signal because the error function cannot easily saturate.",
+            "We compare three strategies designed to prevent incomplete transcripts. The first strategy doesn't change the beam search criterion, but forbids emitting the EOS token unless its probability is within a set range of that of the most probable token. This strategy prevents truncations, but is inefficient against omissions in the middle of the transcript, such as the failure shown in Table TABREF17 . Alternatively, beam search criterion can be extended to promote long transcripts. A term depending on the transcript length was proposed for both CTC BIBREF3 and seq2seq BIBREF11 networks, but its usage was reported to be difficult because beam search was looping over parts of the recording and additional constraints were needed BIBREF11 . To prevent looping we propose to use a coverage term that counts the number of frames that have received a cumulative attention greater than INLINEFORM0 : DISPLAYFORM0"
+          ],
+          "highlighted_evidence": [
+            "A elegant solution to model overconfidence was problem proposed for the Inception image recognition architecture BIBREF15 . For the purpose of computing the training cost the ground-truth label distribution is smoothed, with some fraction of the probability mass assigned to classes other than the correct one. ",
+            "To prevent looping we propose to use a coverage term that counts the number of frames that have received a cumulative attention greater than INLINEFORM0 : DISPLAYFORM0"
+          ]
+        },
+        "annotation_id": "f394972529fc168d50c16f5cb21bd7ce73d7116c",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What are the solutions proposed for the attention-based Listen, Attend and Spell speech recognition shortcomings?",
+      "key_terms_used": [
+        "attention-based",
+        "Listen, Attend and Spell",
+        "speech recognition"
+      ],
+      "rationale": "The paper specifically studies the Listen, Attend and Spell (LAS) architecture for speech recognition. Using 'attention-based' and 'Listen, Attend and Spell' clearly identifies the specific seq2seq model being discussed, distinguishing it from other seq2seq applications like machine translation. The domain 'speech recognition' provides additional context.",
+      "confidence": "high"
+    }
+  }
+}

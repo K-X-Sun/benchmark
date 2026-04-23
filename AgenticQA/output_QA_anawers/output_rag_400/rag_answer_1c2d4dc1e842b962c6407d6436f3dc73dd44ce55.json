@@ -1,0 +1,842 @@
+{
+  "question": "What four learning strategies are investigated for addressing domain shift in extractive text summarization using the Multi-SUM dataset?",
+  "answer": "\n\nBased on the provided context, the paper investigates four specific learning strategies for addressing domain shift in extractive text summarization using the Multi-SUM dataset. These four learning strategies are:\n\n1. A joint training strategy (referred to as Model $^{I}_{Base}$), where all domains are aggregated together and trained with shared parameters without explicitly informing the model about domain differences. As stated in Source 42: \"This is a simple but effective model for multi-domain learning, in which all domains are aggregated together and will be further used for training a set of shared parameters.\"\n\n2. Building the connection between large-scale pre-trained models and multi-domain learning (referred to as Model $^{II}_{BERT}$), which leverages pre-trained language models like BERT to provide external knowledge for better domain adaptation. As described in Source 42: \"In this model, we explore how the external knowledge unsupervised pre-trained models bring can contribute to multi-domain learning and new domain adaptation. We achieve this by pre-training our basic model $Model^{I}_{Base}$ with BERT.\"\n\n3. Directly constructing a domain-aware model by introducing domain type information explicitly (referred to as Model $^{III}_{Tag}$), where domain tags are embedded as feature vectors and concatenated with sentence embeddings. Source 36 explains: \"The domain type can also be introduced directly as a feature vector, which can augment learned representations with domain-aware ability.\"\n\n4. Meta-learning methods, which are explored to get better generalization across domains. As mentioned in multiple sources including Source 4 and Source 40: \"Lastly, we additionally explore the effectiveness of meta-learning methods to get better generalization.\"\n\nThese four strategies were analyzed under in-domain, out-of-domain, and cross-dataset settings to understand their characteristics and effectiveness in handling domain shift.",
+  "sources": [
+    {
+      "content": "# Exploring Domain Shift in Extractive Text Summarization\n\n## Abstract\n\nAlthough domain shift has been well explored in many NLP applications, it still has received little attention in the domain of extractive text summarization. As a result, the model is under-utilizing the nature of the training data due to ignoring the difference in the distribution of training sets and shows poor generalization on the unseen domain. With the above limitation in mind, in this paper, we first extend the conventional definition of the domain from categories into data sources for the text summarization task. Then we re-purpose a multi-domain summarization dataset and verify how the gap between different domains influences the performance of neural summarization models. Furthermore, we investigate four learning strategies and examine their abilities to deal with the domain shift problem. Experimental results on three different settings show their different characteristics in our new testbed. Our source code including \\textit{BERT-based}, \\textit{meta-learning} methods for multi-domain summarization learning and the re-purposed dataset \\textsc{Multi-SUM} will be available on our project: \\url{http://pfliu.com/TransferSum/}.\n\n## Introduction\n\nText summarization has been an important research topic due to its widespread applications. Existing research works for summarization mainly revolve around the exploration of neural architectures BIBREF0, BIBREF1 and design of training constraints BIBREF2, BIBREF3. Apart from these, several works try to integrate document characteristics (e.g. domain) to enhance the model performance BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9 or make interpretable analysis towards existing neural summarization models BIBREF10.",
+      "metadata": {
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "end_sentence": 8,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "chunk_index": 0,
+        "char_end": 1769,
+        "start_sentence": 0,
+        "char_start": 0,
+        "token_count": 363,
+        "extension": ".md"
+      },
+      "distance": 0.25423169136047363
+    },
+    {
+      "content": "Furthermore, we investigate four learning strategies and examine their abilities to deal with the domain shift problem. Experimental results on three different settings show their different characteristics in our new testbed. Our source code including \\textit{BERT-based}, \\textit{meta-learning} methods for multi-domain summarization learning and the re-purposed dataset \\textsc{Multi-SUM} will be available on our project: \\url{http://pfliu.com/TransferSum/}.\n\n## Introduction\n\nText summarization has been an important research topic due to its widespread applications. Existing research works for summarization mainly revolve around the exploration of neural architectures BIBREF0, BIBREF1 and design of training constraints BIBREF2, BIBREF3. Apart from these, several works try to integrate document characteristics (e.g. domain) to enhance the model performance BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9 or make interpretable analysis towards existing neural summarization models BIBREF10. Despite their success, only a few literature BIBREF11, BIBREF12 probes into the exact influence domain can bring, while none of them investigates the problem of domain shift, which has been well explored in many other NLP tasks. This absence poses some challenges for current neural summarization models: 1) How will the domain shift exactly affect the performance of existing neural architectures? 2) How to take better advantage of the domain information to improve the performance for current models? 3) Whenever a new model is built which can perform well on its test set, it should also be employed to unseen domains to make sure that it learns something useful for summarization, instead of overfitting its source domains. The most important reason for the lack of approaches that deal with domain shift might lay in the unawareness of different domain definitions in text summarization.",
+      "metadata": {
+        "chunk_index": 4,
+        "start_sentence": 4,
+        "extension": ".md",
+        "char_start": 763,
+        "end_sentence": 11,
+        "char_end": 2663,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "token_count": 398,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md"
+      },
+      "distance": 0.26284998655319214
+    },
+    {
+      "content": "With the above limitation in mind, in this paper, we first extend the conventional definition of the domain from categories into data sources for the text summarization task. Then we re-purpose a multi-domain summarization dataset and verify how the gap between different domains influences the performance of neural summarization models. Furthermore, we investigate four learning strategies and examine their abilities to deal with the domain shift problem. Experimental results on three different settings show their different characteristics in our new testbed. Our source code including \\textit{BERT-based}, \\textit{meta-learning} methods for multi-domain summarization learning and the re-purposed dataset \\textsc{Multi-SUM} will be available on our project: \\url{http://pfliu.com/TransferSum/}.\n\n## Introduction\n\nText summarization has been an important research topic due to its widespread applications. Existing research works for summarization mainly revolve around the exploration of neural architectures BIBREF0, BIBREF1 and design of training constraints BIBREF2, BIBREF3. Apart from these, several works try to integrate document characteristics (e.g. domain) to enhance the model performance BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9 or make interpretable analysis towards existing neural summarization models BIBREF10. Despite their success, only a few literature BIBREF11, BIBREF12 probes into the exact influence domain can bring, while none of them investigates the problem of domain shift, which has been well explored in many other NLP tasks.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "end_sentence": 9,
+        "char_end": 1998,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "token_count": 332,
+        "char_start": 424,
+        "extension": ".md",
+        "chunk_index": 2,
+        "start_sentence": 2
+      },
+      "distance": 0.26582688093185425
+    },
+    {
+      "content": "Based on this, we re-purpose a multi-domain summarization dataset MULTI-SUM and further explore the issue of domain shift. Methodologically, we employ four types of models with their characteristics under different settings. The first model is inspired by the joint training strategy, and the second one builds the connection between large-scale pre-trained models and multi-domain learning. The third model directly constructs a domain-aware model by introducing domain type information explicitly. Lastly, we additionally explore the effectiveness of meta-learning methods to get better generalization. By analyzing their performance under in-domain, out-of-domain, and cross-dataset, we provide a preliminary guideline in Section SECREF31 for future research in multi-domain learning of summarization tasks. Our contributions can be summarized as follows:\n\n\n\nWe analyze the limitation of the current domain definition in summarization tasks and extend it into article publications. We then re-purpose a dataset MULTI-SUM to provide a sufficient multi-domain testbed (in-domain and out-of-domain). To the best of our knowledge, this is the first work that introduces domain shift to text summarization. We also demonstrate how domain shift affects the current system by designing a verification experiment. Instead of pursuing a unified model, we aim to analyze how different choices of model designs influence the generalization ability of dealing with the domain shift problem, shedding light on the practical challenges and provide a set of guidelines for future researchers.\n\n\n\n## Domains in Text Summarization\n\nIn this section, we first describe similar concepts used as the domain in summarization tasks.",
+      "metadata": {
+        "chunk_index": 12,
+        "end_sentence": 29,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 3645,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "token_count": 306,
+        "char_end": 5358,
+        "start_sentence": 19,
+        "extension": ".md"
+      },
+      "distance": 0.2668883800506592
+    },
+    {
+      "content": "The significant performance drops demonstrate that the domain shift problem is quite serious in extractive summarization tasks, and thus pose challenges to current well-performed models, which are trained and evaluated particularly under the strong hypothesis: training and test data instances are drawn from the identical data distribution. Motivated by this vulnerability, we investigate the domain shift problem under both multi-domain training and evaluation settings.\n\n## Multi-domain Summarization\n\nWith the above observations in mind, we are seeking an approach which can alleviate the domain shift problem effectively in text summarization. Specifically, the model should not only perform well on source domains where it is trained on, but also show advantage on the unseen target domains. This involves the tasks of multi-domain learning and domain adaptation. Here, we begin with several simple approaches for multi-domain summarization based on multi-domain learning.\n\n## Multi-domain Summarization ::: Four Learning Strategies\n\nTo facilitate the following description, we first set up mathematical notations. Assuming that there are $K$ related domains, we refer to $D_k$ as a dataset with $N_k$ samples for domain $k$. $D_k = \\lbrace (S_i^{(k)},Y_i^{(k)})\\rbrace _{i=1}^{N_k}$, where $S_i^{(k)}$ and $Y_i^{(k)}$ represent a sequence of sentences and the corresponding label sequence from a document of domain $k$, respectively. The goal is to estimate the conditional probability $P(Y|S)$ by utilizing the complementarities among different domains.\n\n## Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{I}_{Base}$@!END@\n\nThis is a simple but effective model for multi-domain learning, in which all domains are aggregated together and will be further used for training a set of shared parameters. Notably, domains in this model are not explicitly informed of their differences.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 12742,
+        "extension": ".md",
+        "char_start": 10826,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "end_sentence": 62,
+        "chunk_index": 47,
+        "token_count": 391,
+        "start_sentence": 55
+      },
+      "distance": 0.26987510919570923
+    },
+    {
+      "content": "Then we re-purpose a multi-domain summarization dataset and verify how the gap between different domains influences the performance of neural summarization models. Furthermore, we investigate four learning strategies and examine their abilities to deal with the domain shift problem. Experimental results on three different settings show their different characteristics in our new testbed. Our source code including \\textit{BERT-based}, \\textit{meta-learning} methods for multi-domain summarization learning and the re-purposed dataset \\textsc{Multi-SUM} will be available on our project: \\url{http://pfliu.com/TransferSum/}.\n\n## Introduction\n\nText summarization has been an important research topic due to its widespread applications. Existing research works for summarization mainly revolve around the exploration of neural architectures BIBREF0, BIBREF1 and design of training constraints BIBREF2, BIBREF3. Apart from these, several works try to integrate document characteristics (e.g. domain) to enhance the model performance BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9 or make interpretable analysis towards existing neural summarization models BIBREF10. Despite their success, only a few literature BIBREF11, BIBREF12 probes into the exact influence domain can bring, while none of them investigates the problem of domain shift, which has been well explored in many other NLP tasks. This absence poses some challenges for current neural summarization models: 1) How will the domain shift exactly affect the performance of existing neural architectures? 2) How to take better advantage of the domain information to improve the performance for current models? 3) Whenever a new model is built which can perform well on its test set, it should also be employed to unseen domains to make sure that it learns something useful for summarization, instead of overfitting its source domains.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 2498,
+        "extension": ".md",
+        "chunk_index": 3,
+        "end_sentence": 10,
+        "start_sentence": 3,
+        "char_start": 599,
+        "token_count": 396
+      },
+      "distance": 0.27898383140563965
+    },
+    {
+      "content": "As a result, the model is under-utilizing the nature of the training data due to ignoring the difference in the distribution of training sets and shows poor generalization on the unseen domain. With the above limitation in mind, in this paper, we first extend the conventional definition of the domain from categories into data sources for the text summarization task. Then we re-purpose a multi-domain summarization dataset and verify how the gap between different domains influences the performance of neural summarization models. Furthermore, we investigate four learning strategies and examine their abilities to deal with the domain shift problem. Experimental results on three different settings show their different characteristics in our new testbed. Our source code including \\textit{BERT-based}, \\textit{meta-learning} methods for multi-domain summarization learning and the re-purposed dataset \\textsc{Multi-SUM} will be available on our project: \\url{http://pfliu.com/TransferSum/}.\n\n## Introduction\n\nText summarization has been an important research topic due to its widespread applications. Existing research works for summarization mainly revolve around the exploration of neural architectures BIBREF0, BIBREF1 and design of training constraints BIBREF2, BIBREF3. Apart from these, several works try to integrate document characteristics (e.g. domain) to enhance the model performance BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9 or make interpretable analysis towards existing neural summarization models BIBREF10. Despite their success, only a few literature BIBREF11, BIBREF12 probes into the exact influence domain can bring, while none of them investigates the problem of domain shift, which has been well explored in many other NLP tasks.",
+      "metadata": {
+        "char_end": 1998,
+        "extension": ".md",
+        "chunk_index": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 230,
+        "token_count": 369,
+        "end_sentence": 9,
+        "start_sentence": 1,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md"
+      },
+      "distance": 0.2794156074523926
+    },
+    {
+      "content": "This absence poses some challenges for current neural summarization models: 1) How will the domain shift exactly affect the performance of existing neural architectures? 2) How to take better advantage of the domain information to improve the performance for current models? 3) Whenever a new model is built which can perform well on its test set, it should also be employed to unseen domains to make sure that it learns something useful for summarization, instead of overfitting its source domains. The most important reason for the lack of approaches that deal with domain shift might lay in the unawareness of different domain definitions in text summarization. Most literature limits the concept of the domain into the document categories or latent topics and uses it as the extra loss BIBREF6, BIBREF7 or feature embeddings BIBREF8, BIBREF9. This definition presumes that category information will affect how summaries should be formulated. However, such information may not always be obtained easily and accurately. Among the most popular five summarization datasets, only two of them have this information and only one can be used for training. Besides, the semantic categories do not have a clear definition. Both of these prevent previous work from the full use of domains in existing datasets or building a new multi-domain dataset that not only can be used for multi-domain learning but also is easy to explore domain connection across datasets. In this paper, we focus on the extractive summarization and demonstrate that news publications can cause data distribution differences, which means that they can also be defined as domains. Based on this, we re-purpose a multi-domain summarization dataset MULTI-SUM and further explore the issue of domain shift. Methodologically, we employ four types of models with their characteristics under different settings. The first model is inspired by the joint training strategy, and the second one builds the connection between large-scale pre-trained models and multi-domain learning. The third model directly constructs a domain-aware model by introducing domain type information explicitly.",
+      "metadata": {
+        "start_sentence": 10,
+        "token_count": 397,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 1998,
+        "char_end": 4145,
+        "chunk_index": 10,
+        "extension": ".md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "end_sentence": 22
+      },
+      "distance": 0.2795422077178955
+    },
+    {
+      "content": "Motivated by this vulnerability, we investigate the domain shift problem under both multi-domain training and evaluation settings.\n\n## Multi-domain Summarization\n\nWith the above observations in mind, we are seeking an approach which can alleviate the domain shift problem effectively in text summarization. Specifically, the model should not only perform well on source domains where it is trained on, but also show advantage on the unseen target domains. This involves the tasks of multi-domain learning and domain adaptation. Here, we begin with several simple approaches for multi-domain summarization based on multi-domain learning.\n\n## Multi-domain Summarization ::: Four Learning Strategies\n\nTo facilitate the following description, we first set up mathematical notations. Assuming that there are $K$ related domains, we refer to $D_k$ as a dataset with $N_k$ samples for domain $k$. $D_k = \\lbrace (S_i^{(k)},Y_i^{(k)})\\rbrace _{i=1}^{N_k}$, where $S_i^{(k)}$ and $Y_i^{(k)}$ represent a sequence of sentences and the corresponding label sequence from a document of domain $k$, respectively. The goal is to estimate the conditional probability $P(Y|S)$ by utilizing the complementarities among different domains.\n\n## Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{I}_{Base}$@!END@\n\nThis is a simple but effective model for multi-domain learning, in which all domains are aggregated together and will be further used for training a set of shared parameters. Notably, domains in this model are not explicitly informed of their differences. Therefore, the loss function of each domain can be written as:\n\nwhere Basic denotes our CNN-Transformer encoder framework (As described in Section SECREF15). $\\theta ^{(s)}$ means that all domains share the same parameters.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 12966,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "chunk_index": 48,
+        "token_count": 384,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 56,
+        "end_sentence": 63,
+        "char_start": 11168
+      },
+      "distance": 0.2825292944908142
+    },
+    {
+      "content": "This definition presumes that category information will affect how summaries should be formulated. However, such information may not always be obtained easily and accurately. Among the most popular five summarization datasets, only two of them have this information and only one can be used for training. Besides, the semantic categories do not have a clear definition. Both of these prevent previous work from the full use of domains in existing datasets or building a new multi-domain dataset that not only can be used for multi-domain learning but also is easy to explore domain connection across datasets. In this paper, we focus on the extractive summarization and demonstrate that news publications can cause data distribution differences, which means that they can also be defined as domains. Based on this, we re-purpose a multi-domain summarization dataset MULTI-SUM and further explore the issue of domain shift. Methodologically, we employ four types of models with their characteristics under different settings. The first model is inspired by the joint training strategy, and the second one builds the connection between large-scale pre-trained models and multi-domain learning. The third model directly constructs a domain-aware model by introducing domain type information explicitly. Lastly, we additionally explore the effectiveness of meta-learning methods to get better generalization. By analyzing their performance under in-domain, out-of-domain, and cross-dataset, we provide a preliminary guideline in Section SECREF31 for future research in multi-domain learning of summarization tasks. Our contributions can be summarized as follows:\n\n\n\nWe analyze the limitation of the current domain definition in summarization tasks and extend it into article publications. We then re-purpose a dataset MULTI-SUM to provide a sufficient multi-domain testbed (in-domain and out-of-domain). To the best of our knowledge, this is the first work that introduces domain shift to text summarization. We also demonstrate how domain shift affects the current system by designing a verification experiment.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 2845,
+        "end_sentence": 28,
+        "char_end": 4954,
+        "token_count": 375,
+        "chunk_index": 11,
+        "extension": ".md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 13
+      },
+      "distance": 0.29716241359710693
+    },
+    {
+      "content": "To clearly verify the existence of domain shift in the text summarization, we design a simple experiment on MULTI-SUM dataset. Concretely, we take turns choosing one domain and use its training data to train the basic model. Then, we use the testing data of the remaining domains to evaluate the model with the automatic metric ROUGE BIBREF25\n\nROUGE-2 and ROUGE-L show similar trends and their results are attached in Appendix.\n\n## Analytical Experiment for Domain Shift ::: Basic Model\n\nLike a few recent approaches, we define extractive summarization as a sequence labeling task. Formally, given a document $S$ consisting of $n$ sentences $s_1, \\cdots , s_n$, the summaries are extracted by predicting a sequence of label $Y = y_1, \\cdots , y_n$ ($y_i \\in \\lbrace 0,1\\rbrace $) for the document, where $y_i = 1$ represents the $i$-th sentence in the document should be included in the summaries. In this paper, we implement a simple but powerful model based on the encoder-decoder architecture. We choose CNN as the sentence encoder following prior works BIBREF26 and employ the popular modular Transformer BIBREF27 as the document encoder. The detailed settings are described in Section SECREF28.\n\n## Analytical Experiment for Domain Shift ::: Results\n\nFrom Table TABREF14, we find that the values are negative except the diagonal, which indicates models trained and tested on the same domain show the great advantage to those trained on other domains. The significant performance drops demonstrate that the domain shift problem is quite serious in extractive summarization tasks, and thus pose challenges to current well-performed models, which are trained and evaluated particularly under the strong hypothesis: training and test data instances are drawn from the identical data distribution.",
+      "metadata": {
+        "chunk_index": 40,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 11168,
+        "char_start": 9370,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 48,
+        "end_sentence": 55,
+        "token_count": 383,
+        "extension": ".md"
+      },
+      "distance": 0.2981250286102295
+    },
+    {
+      "content": "To obtain the ground truth labels for extractive summarization task, we follow the greedy approach introduced by BIBREF1. Finally, we randomly divide ten domains into two groups, one for training and the other for test. We call this re-purposed subset of Newsroom MULTI-SUM to indicate it is specially designed for multi-domain learning in summarization tasks. From Table TABREF6, we can find that data from those news publications vary in indicators that are closely relevant to summarization. This means that (document, summary) pairs from different publications will have unique summarization formation, and models might need to learn different semantic features for different publications. Furthermore, we follow the simple experiment by BIBREF23 to train a classifier for the top five domains. A simple classification model with GloVe initializing words can also achieve 74.84% accuracy (the chance is 20%), which ensures us that there is a built-in bias in each publication. Therefore, it is reasonable to view one publication as a domain and use our multi-publication MULTI-SUM as a multi-domain dataset.\n\n## Analytical Experiment for Domain Shift\n\nDomain shift refers to the phenomenon that a model trained on one domain performs poorly on a different domainBIBREF19, BIBREF24. To clearly verify the existence of domain shift in the text summarization, we design a simple experiment on MULTI-SUM dataset. Concretely, we take turns choosing one domain and use its training data to train the basic model. Then, we use the testing data of the remaining domains to evaluate the model with the automatic metric ROUGE BIBREF25\n\nROUGE-2 and ROUGE-L show similar trends and their results are attached in Appendix.\n\n## Analytical Experiment for Domain Shift ::: Basic Model\n\nLike a few recent approaches, we define extractive summarization as a sequence labeling task.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 9952,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "end_sentence": 50,
+        "char_start": 8084,
+        "token_count": 384,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "chunk_index": 32,
+        "start_sentence": 40
+      },
+      "distance": 0.30055946111679077
+    },
+    {
+      "content": "Our source code including \\textit{BERT-based}, \\textit{meta-learning} methods for multi-domain summarization learning and the re-purposed dataset \\textsc{Multi-SUM} will be available on our project: \\url{http://pfliu.com/TransferSum/}.\n\n## Introduction\n\nText summarization has been an important research topic due to its widespread applications. Existing research works for summarization mainly revolve around the exploration of neural architectures BIBREF0, BIBREF1 and design of training constraints BIBREF2, BIBREF3. Apart from these, several works try to integrate document characteristics (e.g. domain) to enhance the model performance BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9 or make interpretable analysis towards existing neural summarization models BIBREF10. Despite their success, only a few literature BIBREF11, BIBREF12 probes into the exact influence domain can bring, while none of them investigates the problem of domain shift, which has been well explored in many other NLP tasks. This absence poses some challenges for current neural summarization models: 1) How will the domain shift exactly affect the performance of existing neural architectures? 2) How to take better advantage of the domain information to improve the performance for current models? 3) Whenever a new model is built which can perform well on its test set, it should also be employed to unseen domains to make sure that it learns something useful for summarization, instead of overfitting its source domains. The most important reason for the lack of approaches that deal with domain shift might lay in the unawareness of different domain definitions in text summarization.",
+      "metadata": {
+        "start_sentence": 6,
+        "char_start": 989,
+        "chunk_index": 6,
+        "token_count": 363,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "extension": ".md",
+        "end_sentence": 11,
+        "char_end": 2663
+      },
+      "distance": 0.30375105142593384
+    },
+    {
+      "content": "Therefore, it is reasonable to view one publication as a domain and use our multi-publication MULTI-SUM as a multi-domain dataset.\n\n## Analytical Experiment for Domain Shift\n\nDomain shift refers to the phenomenon that a model trained on one domain performs poorly on a different domainBIBREF19, BIBREF24. To clearly verify the existence of domain shift in the text summarization, we design a simple experiment on MULTI-SUM dataset. Concretely, we take turns choosing one domain and use its training data to train the basic model. Then, we use the testing data of the remaining domains to evaluate the model with the automatic metric ROUGE BIBREF25\n\nROUGE-2 and ROUGE-L show similar trends and their results are attached in Appendix.\n\n## Analytical Experiment for Domain Shift ::: Basic Model\n\nLike a few recent approaches, we define extractive summarization as a sequence labeling task. Formally, given a document $S$ consisting of $n$ sentences $s_1, \\cdots , s_n$, the summaries are extracted by predicting a sequence of label $Y = y_1, \\cdots , y_n$ ($y_i \\in \\lbrace 0,1\\rbrace $) for the document, where $y_i = 1$ represents the $i$-th sentence in the document should be included in the summaries. In this paper, we implement a simple but powerful model based on the encoder-decoder architecture. We choose CNN as the sentence encoder following prior works BIBREF26 and employ the popular modular Transformer BIBREF27 as the document encoder. The detailed settings are described in Section SECREF28.\n\n## Analytical Experiment for Domain Shift ::: Results\n\nFrom Table TABREF14, we find that the values are negative except the diagonal, which indicates models trained and tested on the same domain show the great advantage to those trained on other domains.",
+      "metadata": {
+        "chunk_index": 39,
+        "start_sentence": 47,
+        "char_end": 10826,
+        "end_sentence": 54,
+        "token_count": 394,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 9065
+      },
+      "distance": 0.3045559525489807
+    },
+    {
+      "content": "This involves the tasks of multi-domain learning and domain adaptation. Here, we begin with several simple approaches for multi-domain summarization based on multi-domain learning.\n\n## Multi-domain Summarization ::: Four Learning Strategies\n\nTo facilitate the following description, we first set up mathematical notations. Assuming that there are $K$ related domains, we refer to $D_k$ as a dataset with $N_k$ samples for domain $k$. $D_k = \\lbrace (S_i^{(k)},Y_i^{(k)})\\rbrace _{i=1}^{N_k}$, where $S_i^{(k)}$ and $Y_i^{(k)}$ represent a sequence of sentences and the corresponding label sequence from a document of domain $k$, respectively. The goal is to estimate the conditional probability $P(Y|S)$ by utilizing the complementarities among different domains.\n\n## Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{I}_{Base}$@!END@\n\nThis is a simple but effective model for multi-domain learning, in which all domains are aggregated together and will be further used for training a set of shared parameters. Notably, domains in this model are not explicitly informed of their differences. Therefore, the loss function of each domain can be written as:\n\nwhere Basic denotes our CNN-Transformer encoder framework (As described in Section SECREF15). $\\theta ^{(s)}$ means that all domains share the same parameters. Analysis: The above model benefits from the joint training strategy, which can allow a monolithic model to learn shared features from different domains. However, it is not sufficient to alleviate the domain shift problem, because two potential limitations remain: 1) The joint model is not aware of the differences across domains, which would lead to poor performance on in-task evaluation since some task-specific features shared by other tasks. 2) Negative transferring might happened on new domains.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 11624,
+        "end_sentence": 65,
+        "start_sentence": 58,
+        "token_count": 394,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "chunk_index": 50,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 13469
+      },
+      "distance": 0.311470091342926
+    },
+    {
+      "content": "The detailed settings are described in Section SECREF28.\n\n## Analytical Experiment for Domain Shift ::: Results\n\nFrom Table TABREF14, we find that the values are negative except the diagonal, which indicates models trained and tested on the same domain show the great advantage to those trained on other domains. The significant performance drops demonstrate that the domain shift problem is quite serious in extractive summarization tasks, and thus pose challenges to current well-performed models, which are trained and evaluated particularly under the strong hypothesis: training and test data instances are drawn from the identical data distribution. Motivated by this vulnerability, we investigate the domain shift problem under both multi-domain training and evaluation settings.\n\n## Multi-domain Summarization\n\nWith the above observations in mind, we are seeking an approach which can alleviate the domain shift problem effectively in text summarization. Specifically, the model should not only perform well on source domains where it is trained on, but also show advantage on the unseen target domains. This involves the tasks of multi-domain learning and domain adaptation. Here, we begin with several simple approaches for multi-domain summarization based on multi-domain learning.\n\n## Multi-domain Summarization ::: Four Learning Strategies\n\nTo facilitate the following description, we first set up mathematical notations. Assuming that there are $K$ related domains, we refer to $D_k$ as a dataset with $N_k$ samples for domain $k$. $D_k = \\lbrace (S_i^{(k)},Y_i^{(k)})\\rbrace _{i=1}^{N_k}$, where $S_i^{(k)}$ and $Y_i^{(k)}$ represent a sequence of sentences and the corresponding label sequence from a document of domain $k$, respectively.",
+      "metadata": {
+        "char_start": 10513,
+        "chunk_index": 46,
+        "extension": ".md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 54,
+        "end_sentence": 60,
+        "token_count": 356,
+        "char_end": 12267,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md"
+      },
+      "distance": 0.31347864866256714
+    },
+    {
+      "content": "Despite their success, only a few literature BIBREF11, BIBREF12 probes into the exact influence domain can bring, while none of them investigates the problem of domain shift, which has been well explored in many other NLP tasks. This absence poses some challenges for current neural summarization models: 1) How will the domain shift exactly affect the performance of existing neural architectures? 2) How to take better advantage of the domain information to improve the performance for current models? 3) Whenever a new model is built which can perform well on its test set, it should also be employed to unseen domains to make sure that it learns something useful for summarization, instead of overfitting its source domains. The most important reason for the lack of approaches that deal with domain shift might lay in the unawareness of different domain definitions in text summarization. Most literature limits the concept of the domain into the document categories or latent topics and uses it as the extra loss BIBREF6, BIBREF7 or feature embeddings BIBREF8, BIBREF9. This definition presumes that category information will affect how summaries should be formulated. However, such information may not always be obtained easily and accurately. Among the most popular five summarization datasets, only two of them have this information and only one can be used for training. Besides, the semantic categories do not have a clear definition. Both of these prevent previous work from the full use of domains in existing datasets or building a new multi-domain dataset that not only can be used for multi-domain learning but also is easy to explore domain connection across datasets. In this paper, we focus on the extractive summarization and demonstrate that news publications can cause data distribution differences, which means that they can also be defined as domains. Based on this, we re-purpose a multi-domain summarization dataset MULTI-SUM and further explore the issue of domain shift.",
+      "metadata": {
+        "char_end": 3768,
+        "chunk_index": 9,
+        "char_start": 1769,
+        "end_sentence": 19,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "token_count": 387,
+        "start_sentence": 9,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "extension": ".md"
+      },
+      "distance": 0.31420958042144775
+    },
+    {
+      "content": "Furthermore, we follow the simple experiment by BIBREF23 to train a classifier for the top five domains. A simple classification model with GloVe initializing words can also achieve 74.84% accuracy (the chance is 20%), which ensures us that there is a built-in bias in each publication. Therefore, it is reasonable to view one publication as a domain and use our multi-publication MULTI-SUM as a multi-domain dataset.\n\n## Analytical Experiment for Domain Shift\n\nDomain shift refers to the phenomenon that a model trained on one domain performs poorly on a different domainBIBREF19, BIBREF24. To clearly verify the existence of domain shift in the text summarization, we design a simple experiment on MULTI-SUM dataset. Concretely, we take turns choosing one domain and use its training data to train the basic model. Then, we use the testing data of the remaining domains to evaluate the model with the automatic metric ROUGE BIBREF25\n\nROUGE-2 and ROUGE-L show similar trends and their results are attached in Appendix.\n\n## Analytical Experiment for Domain Shift ::: Basic Model\n\nLike a few recent approaches, we define extractive summarization as a sequence labeling task. Formally, given a document $S$ consisting of $n$ sentences $s_1, \\cdots , s_n$, the summaries are extracted by predicting a sequence of label $Y = y_1, \\cdots , y_n$ ($y_i \\in \\lbrace 0,1\\rbrace $) for the document, where $y_i = 1$ represents the $i$-th sentence in the document should be included in the summaries. In this paper, we implement a simple but powerful model based on the encoder-decoder architecture. We choose CNN as the sentence encoder following prior works BIBREF26 and employ the popular modular Transformer BIBREF27 as the document encoder.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "end_sentence": 53,
+        "start_sentence": 45,
+        "char_end": 10513,
+        "chunk_index": 37,
+        "token_count": 398,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 8778,
+        "extension": ".md"
+      },
+      "distance": 0.3145919442176819
+    },
+    {
+      "content": "We call this re-purposed subset of Newsroom MULTI-SUM to indicate it is specially designed for multi-domain learning in summarization tasks. From Table TABREF6, we can find that data from those news publications vary in indicators that are closely relevant to summarization. This means that (document, summary) pairs from different publications will have unique summarization formation, and models might need to learn different semantic features for different publications. Furthermore, we follow the simple experiment by BIBREF23 to train a classifier for the top five domains. A simple classification model with GloVe initializing words can also achieve 74.84% accuracy (the chance is 20%), which ensures us that there is a built-in bias in each publication. Therefore, it is reasonable to view one publication as a domain and use our multi-publication MULTI-SUM as a multi-domain dataset.\n\n## Analytical Experiment for Domain Shift\n\nDomain shift refers to the phenomenon that a model trained on one domain performs poorly on a different domainBIBREF19, BIBREF24. To clearly verify the existence of domain shift in the text summarization, we design a simple experiment on MULTI-SUM dataset. Concretely, we take turns choosing one domain and use its training data to train the basic model. Then, we use the testing data of the remaining domains to evaluate the model with the automatic metric ROUGE BIBREF25\n\nROUGE-2 and ROUGE-L show similar trends and their results are attached in Appendix.\n\n## Analytical Experiment for Domain Shift ::: Basic Model\n\nLike a few recent approaches, we define extractive summarization as a sequence labeling task.",
+      "metadata": {
+        "start_sentence": 42,
+        "end_sentence": 50,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "extension": ".md",
+        "token_count": 339,
+        "chunk_index": 34,
+        "char_start": 8304,
+        "char_end": 9952,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md"
+      },
+      "distance": 0.3158488869667053
+    },
+    {
+      "content": "Experimental results on three different settings show their different characteristics in our new testbed. Our source code including \\textit{BERT-based}, \\textit{meta-learning} methods for multi-domain summarization learning and the re-purposed dataset \\textsc{Multi-SUM} will be available on our project: \\url{http://pfliu.com/TransferSum/}.\n\n## Introduction\n\nText summarization has been an important research topic due to its widespread applications. Existing research works for summarization mainly revolve around the exploration of neural architectures BIBREF0, BIBREF1 and design of training constraints BIBREF2, BIBREF3. Apart from these, several works try to integrate document characteristics (e.g. domain) to enhance the model performance BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9 or make interpretable analysis towards existing neural summarization models BIBREF10. Despite their success, only a few literature BIBREF11, BIBREF12 probes into the exact influence domain can bring, while none of them investigates the problem of domain shift, which has been well explored in many other NLP tasks. This absence poses some challenges for current neural summarization models: 1) How will the domain shift exactly affect the performance of existing neural architectures? 2) How to take better advantage of the domain information to improve the performance for current models? 3) Whenever a new model is built which can perform well on its test set, it should also be employed to unseen domains to make sure that it learns something useful for summarization, instead of overfitting its source domains. The most important reason for the lack of approaches that deal with domain shift might lay in the unawareness of different domain definitions in text summarization.",
+      "metadata": {
+        "chunk_index": 5,
+        "char_start": 883,
+        "char_end": 2663,
+        "extension": ".md",
+        "token_count": 379,
+        "start_sentence": 5,
+        "end_sentence": 11,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md"
+      },
+      "distance": 0.31606054306030273
+    },
+    {
+      "content": "We choose CNN as the sentence encoder following prior works BIBREF26 and employ the popular modular Transformer BIBREF27 as the document encoder. The detailed settings are described in Section SECREF28.\n\n## Analytical Experiment for Domain Shift ::: Results\n\nFrom Table TABREF14, we find that the values are negative except the diagonal, which indicates models trained and tested on the same domain show the great advantage to those trained on other domains. The significant performance drops demonstrate that the domain shift problem is quite serious in extractive summarization tasks, and thus pose challenges to current well-performed models, which are trained and evaluated particularly under the strong hypothesis: training and test data instances are drawn from the identical data distribution. Motivated by this vulnerability, we investigate the domain shift problem under both multi-domain training and evaluation settings.\n\n## Multi-domain Summarization\n\nWith the above observations in mind, we are seeking an approach which can alleviate the domain shift problem effectively in text summarization. Specifically, the model should not only perform well on source domains where it is trained on, but also show advantage on the unseen target domains. This involves the tasks of multi-domain learning and domain adaptation. Here, we begin with several simple approaches for multi-domain summarization based on multi-domain learning.\n\n## Multi-domain Summarization ::: Four Learning Strategies\n\nTo facilitate the following description, we first set up mathematical notations. Assuming that there are $K$ related domains, we refer to $D_k$ as a dataset with $N_k$ samples for domain $k$. $D_k = \\lbrace (S_i^{(k)},Y_i^{(k)})\\rbrace _{i=1}^{N_k}$, where $S_i^{(k)}$ and $Y_i^{(k)}$ represent a sequence of sentences and the corresponding label sequence from a document of domain $k$, respectively.",
+      "metadata": {
+        "end_sentence": 60,
+        "chunk_index": 45,
+        "char_end": 12267,
+        "extension": ".md",
+        "char_start": 10367,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 53,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "token_count": 387
+      },
+      "distance": 0.3160937428474426
+    },
+    {
+      "content": "Here, we begin with several simple approaches for multi-domain summarization based on multi-domain learning.\n\n## Multi-domain Summarization ::: Four Learning Strategies\n\nTo facilitate the following description, we first set up mathematical notations. Assuming that there are $K$ related domains, we refer to $D_k$ as a dataset with $N_k$ samples for domain $k$. $D_k = \\lbrace (S_i^{(k)},Y_i^{(k)})\\rbrace _{i=1}^{N_k}$, where $S_i^{(k)}$ and $Y_i^{(k)}$ represent a sequence of sentences and the corresponding label sequence from a document of domain $k$, respectively. The goal is to estimate the conditional probability $P(Y|S)$ by utilizing the complementarities among different domains.\n\n## Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{I}_{Base}$@!END@\n\nThis is a simple but effective model for multi-domain learning, in which all domains are aggregated together and will be further used for training a set of shared parameters. Notably, domains in this model are not explicitly informed of their differences. Therefore, the loss function of each domain can be written as:\n\nwhere Basic denotes our CNN-Transformer encoder framework (As described in Section SECREF15). $\\theta ^{(s)}$ means that all domains share the same parameters. Analysis: The above model benefits from the joint training strategy, which can allow a monolithic model to learn shared features from different domains. However, it is not sufficient to alleviate the domain shift problem, because two potential limitations remain: 1) The joint model is not aware of the differences across domains, which would lead to poor performance on in-task evaluation since some task-specific features shared by other tasks. 2) Negative transferring might happened on new domains.",
+      "metadata": {
+        "char_end": 13469,
+        "end_sentence": 65,
+        "char_start": 11696,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "extension": ".md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 59,
+        "token_count": 382,
+        "chunk_index": 51
+      },
+      "distance": 0.31710416078567505
+    },
+    {
+      "content": "This means that (document, summary) pairs from different publications will have unique summarization formation, and models might need to learn different semantic features for different publications. Furthermore, we follow the simple experiment by BIBREF23 to train a classifier for the top five domains. A simple classification model with GloVe initializing words can also achieve 74.84% accuracy (the chance is 20%), which ensures us that there is a built-in bias in each publication. Therefore, it is reasonable to view one publication as a domain and use our multi-publication MULTI-SUM as a multi-domain dataset.\n\n## Analytical Experiment for Domain Shift\n\nDomain shift refers to the phenomenon that a model trained on one domain performs poorly on a different domainBIBREF19, BIBREF24. To clearly verify the existence of domain shift in the text summarization, we design a simple experiment on MULTI-SUM dataset. Concretely, we take turns choosing one domain and use its training data to train the basic model. Then, we use the testing data of the remaining domains to evaluate the model with the automatic metric ROUGE BIBREF25\n\nROUGE-2 and ROUGE-L show similar trends and their results are attached in Appendix.\n\n## Analytical Experiment for Domain Shift ::: Basic Model\n\nLike a few recent approaches, we define extractive summarization as a sequence labeling task. Formally, given a document $S$ consisting of $n$ sentences $s_1, \\cdots , s_n$, the summaries are extracted by predicting a sequence of label $Y = y_1, \\cdots , y_n$ ($y_i \\in \\lbrace 0,1\\rbrace $) for the document, where $y_i = 1$ represents the $i$-th sentence in the document should be included in the summaries. In this paper, we implement a simple but powerful model based on the encoder-decoder architecture.",
+      "metadata": {
+        "token_count": 399,
+        "start_sentence": 44,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "chunk_index": 36,
+        "char_end": 10367,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "end_sentence": 52,
+        "char_start": 8579
+      },
+      "distance": 0.3193100690841675
+    },
+    {
+      "content": "Finally, we randomly divide ten domains into two groups, one for training and the other for test. We call this re-purposed subset of Newsroom MULTI-SUM to indicate it is specially designed for multi-domain learning in summarization tasks. From Table TABREF6, we can find that data from those news publications vary in indicators that are closely relevant to summarization. This means that (document, summary) pairs from different publications will have unique summarization formation, and models might need to learn different semantic features for different publications. Furthermore, we follow the simple experiment by BIBREF23 to train a classifier for the top five domains. A simple classification model with GloVe initializing words can also achieve 74.84% accuracy (the chance is 20%), which ensures us that there is a built-in bias in each publication. Therefore, it is reasonable to view one publication as a domain and use our multi-publication MULTI-SUM as a multi-domain dataset.\n\n## Analytical Experiment for Domain Shift\n\nDomain shift refers to the phenomenon that a model trained on one domain performs poorly on a different domainBIBREF19, BIBREF24. To clearly verify the existence of domain shift in the text summarization, we design a simple experiment on MULTI-SUM dataset. Concretely, we take turns choosing one domain and use its training data to train the basic model. Then, we use the testing data of the remaining domains to evaluate the model with the automatic metric ROUGE BIBREF25\n\nROUGE-2 and ROUGE-L show similar trends and their results are attached in Appendix.\n\n## Analytical Experiment for Domain Shift ::: Basic Model\n\nLike a few recent approaches, we define extractive summarization as a sequence labeling task.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 41,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 9952,
+        "token_count": 359,
+        "end_sentence": 50,
+        "chunk_index": 33,
+        "char_start": 8206
+      },
+      "distance": 0.3209567666053772
+    },
+    {
+      "content": "Methodologically, we employ four types of models with their characteristics under different settings. The first model is inspired by the joint training strategy, and the second one builds the connection between large-scale pre-trained models and multi-domain learning. The third model directly constructs a domain-aware model by introducing domain type information explicitly. Lastly, we additionally explore the effectiveness of meta-learning methods to get better generalization. By analyzing their performance under in-domain, out-of-domain, and cross-dataset, we provide a preliminary guideline in Section SECREF31 for future research in multi-domain learning of summarization tasks. Our contributions can be summarized as follows:\n\n\n\nWe analyze the limitation of the current domain definition in summarization tasks and extend it into article publications. We then re-purpose a dataset MULTI-SUM to provide a sufficient multi-domain testbed (in-domain and out-of-domain). To the best of our knowledge, this is the first work that introduces domain shift to text summarization. We also demonstrate how domain shift affects the current system by designing a verification experiment. Instead of pursuing a unified model, we aim to analyze how different choices of model designs influence the generalization ability of dealing with the domain shift problem, shedding light on the practical challenges and provide a set of guidelines for future researchers.\n\n\n\n## Domains in Text Summarization\n\nIn this section, we first describe similar concepts used as the domain in summarization tasks. Then we extend the definition into article sources and verify its rationality through several indicators that illustrate the data distribution on our re-purposed multi-domain summarization dataset.\n\n## Domains in Text Summarization ::: Common Domain Definition\n\nAlthough a domain is often defined by the content category of a text BIBREF17, BIBREF18 or image BIBREF19, the initial motivation for a domain is a metadata attribute which is used in order to divide the data into parts with different distributions BIBREF20.",
+      "metadata": {
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 5879,
+        "chunk_index": 13,
+        "extension": ".md",
+        "end_sentence": 30,
+        "start_sentence": 20,
+        "token_count": 389,
+        "char_start": 3768,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md"
+      },
+      "distance": 0.3224344849586487
+    },
+    {
+      "content": "We select top ten publications (NYTimes, WashingtonPost, FoxNews, TheGuardian, NYDailyNews, WSJ, USAToday, CNN, Time and Mashable) and process them in the way of BIBREF22. To obtain the ground truth labels for extractive summarization task, we follow the greedy approach introduced by BIBREF1. Finally, we randomly divide ten domains into two groups, one for training and the other for test. We call this re-purposed subset of Newsroom MULTI-SUM to indicate it is specially designed for multi-domain learning in summarization tasks. From Table TABREF6, we can find that data from those news publications vary in indicators that are closely relevant to summarization. This means that (document, summary) pairs from different publications will have unique summarization formation, and models might need to learn different semantic features for different publications. Furthermore, we follow the simple experiment by BIBREF23 to train a classifier for the top five domains. A simple classification model with GloVe initializing words can also achieve 74.84% accuracy (the chance is 20%), which ensures us that there is a built-in bias in each publication. Therefore, it is reasonable to view one publication as a domain and use our multi-publication MULTI-SUM as a multi-domain dataset.\n\n## Analytical Experiment for Domain Shift\n\nDomain shift refers to the phenomenon that a model trained on one domain performs poorly on a different domainBIBREF19, BIBREF24. To clearly verify the existence of domain shift in the text summarization, we design a simple experiment on MULTI-SUM dataset. Concretely, we take turns choosing one domain and use its training data to train the basic model.",
+      "metadata": {
+        "end_sentence": 49,
+        "start_sentence": 39,
+        "chunk_index": 31,
+        "token_count": 359,
+        "extension": ".md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 9595,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 7912
+      },
+      "distance": 0.3235973119735718
+    },
+    {
+      "content": "Lastly, we additionally explore the effectiveness of meta-learning methods to get better generalization. By analyzing their performance under in-domain, out-of-domain, and cross-dataset, we provide a preliminary guideline in Section SECREF31 for future research in multi-domain learning of summarization tasks. Our contributions can be summarized as follows:\n\n\n\nWe analyze the limitation of the current domain definition in summarization tasks and extend it into article publications. We then re-purpose a dataset MULTI-SUM to provide a sufficient multi-domain testbed (in-domain and out-of-domain). To the best of our knowledge, this is the first work that introduces domain shift to text summarization. We also demonstrate how domain shift affects the current system by designing a verification experiment. Instead of pursuing a unified model, we aim to analyze how different choices of model designs influence the generalization ability of dealing with the domain shift problem, shedding light on the practical challenges and provide a set of guidelines for future researchers.\n\n\n\n## Domains in Text Summarization\n\nIn this section, we first describe similar concepts used as the domain in summarization tasks. Then we extend the definition into article sources and verify its rationality through several indicators that illustrate the data distribution on our re-purposed multi-domain summarization dataset.\n\n## Domains in Text Summarization ::: Common Domain Definition\n\nAlthough a domain is often defined by the content category of a text BIBREF17, BIBREF18 or image BIBREF19, the initial motivation for a domain is a metadata attribute which is used in order to divide the data into parts with different distributions BIBREF20. For text summarization, the differences between data distribution are often attributed to the document categories, such as sports or business, or the latent topics within articles, which can be caught by classical topic models like Latent Dirichlet Allocation (LDA) BIBREF21.",
+      "metadata": {
+        "start_sentence": 23,
+        "end_sentence": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "token_count": 384,
+        "char_start": 4145,
+        "extension": ".md",
+        "chunk_index": 16,
+        "char_end": 6155,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md"
+      },
+      "distance": 0.32555437088012695
+    },
+    {
+      "content": "BIBREF41 trained a selection mask for abstractive summarization and proved it has excellent adaptability. However, previous works just investigated models trained on a single domain and did not explore multi-domain learning in summarization.\n\n\n\n## Related Work ::: Multi-domain Learning (MDL) & Domain Adaptation (DA)\n\nWe focus on the testbed that requires both training and evaluating performance on a set of domains. Therefore, we care about two questions: 1) how to learn a model when the training set contains multiple domains – involving MDL. 2) how to adapt the multi-domain model to new domains – involving DA. Beyond the investigation of some effective approaches like existing works, we have first verified how domain shift influences the summarization tasks.\n\n\n\n## Related Work ::: Semi-supervised Pre-training for Zero-shot Transfer\n\nIt has a long history of fine-tuning downstream tasks with supervised or unsupervised pre-trained models BIBREF42, BIBREF28, BIBREF29. However, there is a rising interest in applying large-scale pre-trained models to zero-shot transfer learning BIBREF30. Different from the above works, we focus on addressing domain shift and generalization problem. One of our explored methods is semi-supervised pre-training, which combines supervised and unsupervised approaches to achieve zero-shot transfer.\n\n## Conclusion\n\nIn this paper, we explore publication in the context of the domain and investigate the domain shift problem in summarization. When verified its existence, we propose to build a multi-domain testbed for summarization that requires both training and measuring performance on a set of domains. Under these new settings, we propose four learning schemes to give a preliminary explore in characteristics of different learning strategies when dealing with multi-domain summarization tasks.\n\n## Acknowledgment\n\nWe thank Jackie Chi Kit Cheung for useful comments and discussions.",
+      "metadata": {
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "token_count": 376,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "extension": ".md",
+        "char_start": 26377,
+        "chunk_index": 122,
+        "char_end": 28307,
+        "start_sentence": 132,
+        "end_sentence": 140
+      },
+      "distance": 0.32733631134033203
+    },
+    {
+      "content": "By analyzing their performance under in-domain, out-of-domain, and cross-dataset, we provide a preliminary guideline in Section SECREF31 for future research in multi-domain learning of summarization tasks. Our contributions can be summarized as follows:\n\n\n\nWe analyze the limitation of the current domain definition in summarization tasks and extend it into article publications. We then re-purpose a dataset MULTI-SUM to provide a sufficient multi-domain testbed (in-domain and out-of-domain). To the best of our knowledge, this is the first work that introduces domain shift to text summarization. We also demonstrate how domain shift affects the current system by designing a verification experiment. Instead of pursuing a unified model, we aim to analyze how different choices of model designs influence the generalization ability of dealing with the domain shift problem, shedding light on the practical challenges and provide a set of guidelines for future researchers.\n\n\n\n## Domains in Text Summarization\n\nIn this section, we first describe similar concepts used as the domain in summarization tasks. Then we extend the definition into article sources and verify its rationality through several indicators that illustrate the data distribution on our re-purposed multi-domain summarization dataset.\n\n## Domains in Text Summarization ::: Common Domain Definition\n\nAlthough a domain is often defined by the content category of a text BIBREF17, BIBREF18 or image BIBREF19, the initial motivation for a domain is a metadata attribute which is used in order to divide the data into parts with different distributions BIBREF20. For text summarization, the differences between data distribution are often attributed to the document categories, such as sports or business, or the latent topics within articles, which can be caught by classical topic models like Latent Dirichlet Allocation (LDA) BIBREF21.",
+      "metadata": {
+        "token_count": 367,
+        "end_sentence": 31,
+        "char_end": 6155,
+        "extension": ".md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 4250,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "chunk_index": 17,
+        "start_sentence": 24
+      },
+      "distance": 0.33017271757125854
+    },
+    {
+      "content": "BIBREF12 investigated domain adaptation in abstractive summarization and found the content selection is transferable to a new domain. BIBREF41 trained a selection mask for abstractive summarization and proved it has excellent adaptability. However, previous works just investigated models trained on a single domain and did not explore multi-domain learning in summarization.\n\n\n\n## Related Work ::: Multi-domain Learning (MDL) & Domain Adaptation (DA)\n\nWe focus on the testbed that requires both training and evaluating performance on a set of domains. Therefore, we care about two questions: 1) how to learn a model when the training set contains multiple domains – involving MDL. 2) how to adapt the multi-domain model to new domains – involving DA. Beyond the investigation of some effective approaches like existing works, we have first verified how domain shift influences the summarization tasks.\n\n\n\n## Related Work ::: Semi-supervised Pre-training for Zero-shot Transfer\n\nIt has a long history of fine-tuning downstream tasks with supervised or unsupervised pre-trained models BIBREF42, BIBREF28, BIBREF29. However, there is a rising interest in applying large-scale pre-trained models to zero-shot transfer learning BIBREF30. Different from the above works, we focus on addressing domain shift and generalization problem. One of our explored methods is semi-supervised pre-training, which combines supervised and unsupervised approaches to achieve zero-shot transfer.\n\n## Conclusion\n\nIn this paper, we explore publication in the context of the domain and investigate the domain shift problem in summarization. When verified its existence, we propose to build a multi-domain testbed for summarization that requires both training and measuring performance on a set of domains.",
+      "metadata": {
+        "char_start": 26243,
+        "extension": ".md",
+        "token_count": 355,
+        "end_sentence": 139,
+        "char_end": 28026,
+        "chunk_index": 121,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 131,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md"
+      },
+      "distance": 0.33168673515319824
+    },
+    {
+      "content": "BIBREF11 explored domain-specific knowledge and associated it as template information. BIBREF12 investigated domain adaptation in abstractive summarization and found the content selection is transferable to a new domain. BIBREF41 trained a selection mask for abstractive summarization and proved it has excellent adaptability. However, previous works just investigated models trained on a single domain and did not explore multi-domain learning in summarization.\n\n\n\n## Related Work ::: Multi-domain Learning (MDL) & Domain Adaptation (DA)\n\nWe focus on the testbed that requires both training and evaluating performance on a set of domains. Therefore, we care about two questions: 1) how to learn a model when the training set contains multiple domains – involving MDL. 2) how to adapt the multi-domain model to new domains – involving DA. Beyond the investigation of some effective approaches like existing works, we have first verified how domain shift influences the summarization tasks.\n\n\n\n## Related Work ::: Semi-supervised Pre-training for Zero-shot Transfer\n\nIt has a long history of fine-tuning downstream tasks with supervised or unsupervised pre-trained models BIBREF42, BIBREF28, BIBREF29. However, there is a rising interest in applying large-scale pre-trained models to zero-shot transfer learning BIBREF30. Different from the above works, we focus on addressing domain shift and generalization problem. One of our explored methods is semi-supervised pre-training, which combines supervised and unsupervised approaches to achieve zero-shot transfer.\n\n## Conclusion\n\nIn this paper, we explore publication in the context of the domain and investigate the domain shift problem in summarization. When verified its existence, we propose to build a multi-domain testbed for summarization that requires both training and measuring performance on a set of domains.",
+      "metadata": {
+        "char_start": 26156,
+        "end_sentence": 139,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "token_count": 371,
+        "extension": ".md",
+        "start_sentence": 130,
+        "chunk_index": 120,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 28026
+      },
+      "distance": 0.3327786326408386
+    },
+    {
+      "content": "The Ext-Oracle baseline evaluates the performance of the ground truth labels and can be viewed as the upper bound of the extractive summarization models BIBREF1, BIBREF9.\n\n## Domains in Text Summarization ::: Publications as Domain ::: MULTI-SUM\n\nThe recently proposed dataset Newsroom BIBREF16 is used, which was scraped from 38 major news publications. We select top ten publications (NYTimes, WashingtonPost, FoxNews, TheGuardian, NYDailyNews, WSJ, USAToday, CNN, Time and Mashable) and process them in the way of BIBREF22. To obtain the ground truth labels for extractive summarization task, we follow the greedy approach introduced by BIBREF1. Finally, we randomly divide ten domains into two groups, one for training and the other for test. We call this re-purposed subset of Newsroom MULTI-SUM to indicate it is specially designed for multi-domain learning in summarization tasks. From Table TABREF6, we can find that data from those news publications vary in indicators that are closely relevant to summarization. This means that (document, summary) pairs from different publications will have unique summarization formation, and models might need to learn different semantic features for different publications. Furthermore, we follow the simple experiment by BIBREF23 to train a classifier for the top five domains. A simple classification model with GloVe initializing words can also achieve 74.84% accuracy (the chance is 20%), which ensures us that there is a built-in bias in each publication. Therefore, it is reasonable to view one publication as a domain and use our multi-publication MULTI-SUM as a multi-domain dataset.\n\n## Analytical Experiment for Domain Shift\n\nDomain shift refers to the phenomenon that a model trained on one domain performs poorly on a different domainBIBREF19, BIBREF24.",
+      "metadata": {
+        "end_sentence": 47,
+        "char_end": 9370,
+        "chunk_index": 30,
+        "char_start": 7557,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 38,
+        "token_count": 393
+      },
+      "distance": 0.3334280848503113
+    },
+    {
+      "content": "Specifically, the model should not only perform well on source domains where it is trained on, but also show advantage on the unseen target domains. This involves the tasks of multi-domain learning and domain adaptation. Here, we begin with several simple approaches for multi-domain summarization based on multi-domain learning.\n\n## Multi-domain Summarization ::: Four Learning Strategies\n\nTo facilitate the following description, we first set up mathematical notations. Assuming that there are $K$ related domains, we refer to $D_k$ as a dataset with $N_k$ samples for domain $k$. $D_k = \\lbrace (S_i^{(k)},Y_i^{(k)})\\rbrace _{i=1}^{N_k}$, where $S_i^{(k)}$ and $Y_i^{(k)}$ represent a sequence of sentences and the corresponding label sequence from a document of domain $k$, respectively. The goal is to estimate the conditional probability $P(Y|S)$ by utilizing the complementarities among different domains.\n\n## Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{I}_{Base}$@!END@\n\nThis is a simple but effective model for multi-domain learning, in which all domains are aggregated together and will be further used for training a set of shared parameters. Notably, domains in this model are not explicitly informed of their differences. Therefore, the loss function of each domain can be written as:\n\nwhere Basic denotes our CNN-Transformer encoder framework (As described in Section SECREF15). $\\theta ^{(s)}$ means that all domains share the same parameters. Analysis: The above model benefits from the joint training strategy, which can allow a monolithic model to learn shared features from different domains.",
+      "metadata": {
+        "end_sentence": 64,
+        "chunk_index": 49,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 13119,
+        "token_count": 358,
+        "extension": ".md",
+        "start_sentence": 57,
+        "char_start": 11475
+      },
+      "distance": 0.335341215133667
+    },
+    {
+      "content": "Formally, given a document $S$ consisting of $n$ sentences $s_1, \\cdots , s_n$, the summaries are extracted by predicting a sequence of label $Y = y_1, \\cdots , y_n$ ($y_i \\in \\lbrace 0,1\\rbrace $) for the document, where $y_i = 1$ represents the $i$-th sentence in the document should be included in the summaries. In this paper, we implement a simple but powerful model based on the encoder-decoder architecture. We choose CNN as the sentence encoder following prior works BIBREF26 and employ the popular modular Transformer BIBREF27 as the document encoder. The detailed settings are described in Section SECREF28.\n\n## Analytical Experiment for Domain Shift ::: Results\n\nFrom Table TABREF14, we find that the values are negative except the diagonal, which indicates models trained and tested on the same domain show the great advantage to those trained on other domains. The significant performance drops demonstrate that the domain shift problem is quite serious in extractive summarization tasks, and thus pose challenges to current well-performed models, which are trained and evaluated particularly under the strong hypothesis: training and test data instances are drawn from the identical data distribution. Motivated by this vulnerability, we investigate the domain shift problem under both multi-domain training and evaluation settings.\n\n## Multi-domain Summarization\n\nWith the above observations in mind, we are seeking an approach which can alleviate the domain shift problem effectively in text summarization. Specifically, the model should not only perform well on source domains where it is trained on, but also show advantage on the unseen target domains. This involves the tasks of multi-domain learning and domain adaptation. Here, we begin with several simple approaches for multi-domain summarization based on multi-domain learning.\n\n## Multi-domain Summarization ::: Four Learning Strategies\n\nTo facilitate the following description, we first set up mathematical notations.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 11947,
+        "start_sentence": 51,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "end_sentence": 59,
+        "char_start": 9952,
+        "token_count": 400,
+        "chunk_index": 43
+      },
+      "distance": 0.33711230754852295
+    },
+    {
+      "content": "A simple classification model with GloVe initializing words can also achieve 74.84% accuracy (the chance is 20%), which ensures us that there is a built-in bias in each publication. Therefore, it is reasonable to view one publication as a domain and use our multi-publication MULTI-SUM as a multi-domain dataset.\n\n## Analytical Experiment for Domain Shift\n\nDomain shift refers to the phenomenon that a model trained on one domain performs poorly on a different domainBIBREF19, BIBREF24. To clearly verify the existence of domain shift in the text summarization, we design a simple experiment on MULTI-SUM dataset. Concretely, we take turns choosing one domain and use its training data to train the basic model. Then, we use the testing data of the remaining domains to evaluate the model with the automatic metric ROUGE BIBREF25\n\nROUGE-2 and ROUGE-L show similar trends and their results are attached in Appendix.\n\n## Analytical Experiment for Domain Shift ::: Basic Model\n\nLike a few recent approaches, we define extractive summarization as a sequence labeling task. Formally, given a document $S$ consisting of $n$ sentences $s_1, \\cdots , s_n$, the summaries are extracted by predicting a sequence of label $Y = y_1, \\cdots , y_n$ ($y_i \\in \\lbrace 0,1\\rbrace $) for the document, where $y_i = 1$ represents the $i$-th sentence in the document should be included in the summaries. In this paper, we implement a simple but powerful model based on the encoder-decoder architecture. We choose CNN as the sentence encoder following prior works BIBREF26 and employ the popular modular Transformer BIBREF27 as the document encoder.",
+      "metadata": {
+        "char_end": 10513,
+        "chunk_index": 38,
+        "extension": ".md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 8883,
+        "start_sentence": 46,
+        "end_sentence": 53,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "token_count": 375
+      },
+      "distance": 0.33879244327545166
+    },
+    {
+      "content": "However, it is not sufficient to alleviate the domain shift problem, because two potential limitations remain: 1) The joint model is not aware of the differences across domains, which would lead to poor performance on in-task evaluation since some task-specific features shared by other tasks. 2) Negative transferring might happened on new domains. Next, we will study three different approaches to address the above problems.\n\n## Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{II}_{BERT}$@!END@\n\nMore recently, unsupervised pre-training has achieved massive success in NLP community BIBREF28, BIBREF29, which usually provides tremendous external knowledge. However, there are few works on building the connection between large-scale pre-trained models and multi-domain learning. In this model, we explore how the external knowledge unsupervised pre-trained models bring can contribute to multi-domain learning and new domain adaption . We achieve this by pre-training our basic model $Model^{I}_{Base}$ with BERT BIBREF28, which is one of the most successful learning frameworks. Then we investigate if BERT can provide domain information and bring the model good domain adaptability. To avoid introducing new structures, we use the feature-based BERT with its parameters fixed. Analysis: This model instructs the processing of multi-domain learning by utilizing external pre-trained knowledge. Another perspective is to address this problem algorithmically.\n\n## Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{III}_{Tag}$@!END@\n\nThe domain type can also be introduced directly as a feature vector, which can augment learned representations with domain-aware ability. Specifically, each domain tag $C^{(k)}$ will be embedded into a low dimensional real-valued vector and then be concatenated with sentence embedding $\\mathbf {s^{(k)}_i}$.",
+      "metadata": {
+        "chunk_index": 57,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "token_count": 382,
+        "char_end": 15017,
+        "start_sentence": 65,
+        "end_sentence": 74,
+        "char_start": 13119,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "extension": ".md"
+      },
+      "distance": 0.3388713598251343
+    },
+    {
+      "content": "Existing research works for summarization mainly revolve around the exploration of neural architectures BIBREF0, BIBREF1 and design of training constraints BIBREF2, BIBREF3. Apart from these, several works try to integrate document characteristics (e.g. domain) to enhance the model performance BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9 or make interpretable analysis towards existing neural summarization models BIBREF10. Despite their success, only a few literature BIBREF11, BIBREF12 probes into the exact influence domain can bring, while none of them investigates the problem of domain shift, which has been well explored in many other NLP tasks. This absence poses some challenges for current neural summarization models: 1) How will the domain shift exactly affect the performance of existing neural architectures? 2) How to take better advantage of the domain information to improve the performance for current models? 3) Whenever a new model is built which can perform well on its test set, it should also be employed to unseen domains to make sure that it learns something useful for summarization, instead of overfitting its source domains. The most important reason for the lack of approaches that deal with domain shift might lay in the unawareness of different domain definitions in text summarization. Most literature limits the concept of the domain into the document categories or latent topics and uses it as the extra loss BIBREF6, BIBREF7 or feature embeddings BIBREF8, BIBREF9. This definition presumes that category information will affect how summaries should be formulated. However, such information may not always be obtained easily and accurately. Among the most popular five summarization datasets, only two of them have this information and only one can be used for training. Besides, the semantic categories do not have a clear definition.",
+      "metadata": {
+        "char_end": 3215,
+        "extension": ".md",
+        "chunk_index": 7,
+        "token_count": 392,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 7,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 1335,
+        "end_sentence": 16
+      },
+      "distance": 0.33887696266174316
+    },
+    {
+      "content": "However, previous works just investigated models trained on a single domain and did not explore multi-domain learning in summarization.\n\n\n\n## Related Work ::: Multi-domain Learning (MDL) & Domain Adaptation (DA)\n\nWe focus on the testbed that requires both training and evaluating performance on a set of domains. Therefore, we care about two questions: 1) how to learn a model when the training set contains multiple domains – involving MDL. 2) how to adapt the multi-domain model to new domains – involving DA. Beyond the investigation of some effective approaches like existing works, we have first verified how domain shift influences the summarization tasks.\n\n\n\n## Related Work ::: Semi-supervised Pre-training for Zero-shot Transfer\n\nIt has a long history of fine-tuning downstream tasks with supervised or unsupervised pre-trained models BIBREF42, BIBREF28, BIBREF29. However, there is a rising interest in applying large-scale pre-trained models to zero-shot transfer learning BIBREF30. Different from the above works, we focus on addressing domain shift and generalization problem. One of our explored methods is semi-supervised pre-training, which combines supervised and unsupervised approaches to achieve zero-shot transfer.\n\n## Conclusion\n\nIn this paper, we explore publication in the context of the domain and investigate the domain shift problem in summarization. When verified its existence, we propose to build a multi-domain testbed for summarization that requires both training and measuring performance on a set of domains. Under these new settings, we propose four learning schemes to give a preliminary explore in characteristics of different learning strategies when dealing with multi-domain summarization tasks.\n\n## Acknowledgment\n\nWe thank Jackie Chi Kit Cheung for useful comments and discussions.",
+      "metadata": {
+        "char_end": 28307,
+        "token_count": 353,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "extension": ".md",
+        "end_sentence": 140,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "chunk_index": 123,
+        "start_sentence": 133,
+        "char_start": 26483
+      },
+      "distance": 0.3395019769668579
+    },
+    {
+      "content": "From Table TABREF6, we can find that data from those news publications vary in indicators that are closely relevant to summarization. This means that (document, summary) pairs from different publications will have unique summarization formation, and models might need to learn different semantic features for different publications. Furthermore, we follow the simple experiment by BIBREF23 to train a classifier for the top five domains. A simple classification model with GloVe initializing words can also achieve 74.84% accuracy (the chance is 20%), which ensures us that there is a built-in bias in each publication. Therefore, it is reasonable to view one publication as a domain and use our multi-publication MULTI-SUM as a multi-domain dataset.\n\n## Analytical Experiment for Domain Shift\n\nDomain shift refers to the phenomenon that a model trained on one domain performs poorly on a different domainBIBREF19, BIBREF24. To clearly verify the existence of domain shift in the text summarization, we design a simple experiment on MULTI-SUM dataset. Concretely, we take turns choosing one domain and use its training data to train the basic model. Then, we use the testing data of the remaining domains to evaluate the model with the automatic metric ROUGE BIBREF25\n\nROUGE-2 and ROUGE-L show similar trends and their results are attached in Appendix.\n\n## Analytical Experiment for Domain Shift ::: Basic Model\n\nLike a few recent approaches, we define extractive summarization as a sequence labeling task.",
+      "metadata": {
+        "start_sentence": 43,
+        "end_sentence": 50,
+        "token_count": 310,
+        "char_start": 8445,
+        "chunk_index": 35,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 9952,
+        "extension": ".md"
+      },
+      "distance": 0.3397027254104614
+    },
+    {
+      "content": "Therefore, we care about two questions: 1) how to learn a model when the training set contains multiple domains – involving MDL. 2) how to adapt the multi-domain model to new domains – involving DA. Beyond the investigation of some effective approaches like existing works, we have first verified how domain shift influences the summarization tasks.\n\n\n\n## Related Work ::: Semi-supervised Pre-training for Zero-shot Transfer\n\nIt has a long history of fine-tuning downstream tasks with supervised or unsupervised pre-trained models BIBREF42, BIBREF28, BIBREF29. However, there is a rising interest in applying large-scale pre-trained models to zero-shot transfer learning BIBREF30. Different from the above works, we focus on addressing domain shift and generalization problem. One of our explored methods is semi-supervised pre-training, which combines supervised and unsupervised approaches to achieve zero-shot transfer.\n\n## Conclusion\n\nIn this paper, we explore publication in the context of the domain and investigate the domain shift problem in summarization. When verified its existence, we propose to build a multi-domain testbed for summarization that requires both training and measuring performance on a set of domains. Under these new settings, we propose four learning schemes to give a preliminary explore in characteristics of different learning strategies when dealing with multi-domain summarization tasks.\n\n## Acknowledgment\n\nWe thank Jackie Chi Kit Cheung for useful comments and discussions. The research work is supported by National Natural Science Foundation of China (No. 61751201 and 61672162), Shanghai Municipal Science and Technology Commission (16JC1420401 and 17JC1404100), Shanghai Municipal Science and Technology Major Project(No.2018SHZDZX01)and ZJLab.",
+      "metadata": {
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 134,
+        "char_end": 28582,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "extension": ".md",
+        "end_sentence": 141,
+        "token_count": 384,
+        "chunk_index": 124,
+        "char_start": 26796
+      },
+      "distance": 0.34169578552246094
+    },
+    {
+      "content": "We then re-purpose a dataset MULTI-SUM to provide a sufficient multi-domain testbed (in-domain and out-of-domain). To the best of our knowledge, this is the first work that introduces domain shift to text summarization. We also demonstrate how domain shift affects the current system by designing a verification experiment. Instead of pursuing a unified model, we aim to analyze how different choices of model designs influence the generalization ability of dealing with the domain shift problem, shedding light on the practical challenges and provide a set of guidelines for future researchers.\n\n\n\n## Domains in Text Summarization\n\nIn this section, we first describe similar concepts used as the domain in summarization tasks. Then we extend the definition into article sources and verify its rationality through several indicators that illustrate the data distribution on our re-purposed multi-domain summarization dataset.\n\n## Domains in Text Summarization ::: Common Domain Definition\n\nAlthough a domain is often defined by the content category of a text BIBREF17, BIBREF18 or image BIBREF19, the initial motivation for a domain is a metadata attribute which is used in order to divide the data into parts with different distributions BIBREF20. For text summarization, the differences between data distribution are often attributed to the document categories, such as sports or business, or the latent topics within articles, which can be caught by classical topic models like Latent Dirichlet Allocation (LDA) BIBREF21.",
+      "metadata": {
+        "start_sentence": 26,
+        "char_end": 6155,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "chunk_index": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "token_count": 299,
+        "extension": ".md",
+        "char_start": 4630,
+        "end_sentence": 31
+      },
+      "distance": 0.3417809009552002
+    },
+    {
+      "content": "The goal is to estimate the conditional probability $P(Y|S)$ by utilizing the complementarities among different domains.\n\n## Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{I}_{Base}$@!END@\n\nThis is a simple but effective model for multi-domain learning, in which all domains are aggregated together and will be further used for training a set of shared parameters. Notably, domains in this model are not explicitly informed of their differences. Therefore, the loss function of each domain can be written as:\n\nwhere Basic denotes our CNN-Transformer encoder framework (As described in Section SECREF15). $\\theta ^{(s)}$ means that all domains share the same parameters. Analysis: The above model benefits from the joint training strategy, which can allow a monolithic model to learn shared features from different domains. However, it is not sufficient to alleviate the domain shift problem, because two potential limitations remain: 1) The joint model is not aware of the differences across domains, which would lead to poor performance on in-task evaluation since some task-specific features shared by other tasks. 2) Negative transferring might happened on new domains. Next, we will study three different approaches to address the above problems.\n\n## Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{II}_{BERT}$@!END@\n\nMore recently, unsupervised pre-training has achieved massive success in NLP community BIBREF28, BIBREF29, which usually provides tremendous external knowledge. However, there are few works on building the connection between large-scale pre-trained models and multi-domain learning. In this model, we explore how the external knowledge unsupervised pre-trained models bring can contribute to multi-domain learning and new domain adaption . We achieve this by pre-training our basic model $Model^{I}_{Base}$ with BERT BIBREF28, which is one of the most successful learning frameworks.",
+      "metadata": {
+        "char_end": 14230,
+        "end_sentence": 69,
+        "token_count": 395,
+        "extension": ".md",
+        "char_start": 12267,
+        "start_sentence": 61,
+        "chunk_index": 53,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md"
+      },
+      "distance": 0.3425072431564331
+    },
+    {
+      "content": "Although previous works have shown that taking consideration of those distribution differences can improve summarization models performance BIBREF7, BIBREF8, few related them with the concept of the domain and investigated the summarization tasks from a perspective of multi-domain learning.\n\n## Domains in Text Summarization ::: Publications as Domain\n\nIn this paper, we extend the concept into the article sources, which can be easily obtained and clearly defined.\n\n## Domains in Text Summarization ::: Publications as Domain ::: Three Measures\n\nWe assume that the publications of news may also affect data distribution and thus influence the summarization styles. In order to verify our hypothesis, we make use of three indicators (Coverage, Density and Compression) defined by BIBREF16 to measure the overlap and compression between the (document, summary) pair. The coverage and the density are the word and the longest common subsequence (LCS) overlaps, respectively. The compression is the length ratio between the document and the summary.\n\n## Domains in Text Summarization ::: Publications as Domain ::: Two Baselines\n\nWe also calculate two strong summarization baselines for each publication. The LEAD baseline concatenates the first few sentences as the summary and calculates its ROUGE score. This baseline shows the lead bias of the dataset, which is an essential factor in news articles. The Ext-Oracle baseline evaluates the performance of the ground truth labels and can be viewed as the upper bound of the extractive summarization models BIBREF1, BIBREF9.\n\n## Domains in Text Summarization ::: Publications as Domain ::: MULTI-SUM\n\nThe recently proposed dataset Newsroom BIBREF16 is used, which was scraped from 38 major news publications. We select top ten publications (NYTimes, WashingtonPost, FoxNews, TheGuardian, NYDailyNews, WSJ, USAToday, CNN, Time and Mashable) and process them in the way of BIBREF22.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 39,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 6155,
+        "start_sentence": 32,
+        "token_count": 398,
+        "char_end": 8084,
+        "chunk_index": 25,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md"
+      },
+      "distance": 0.3449058532714844
+    },
+    {
+      "content": "The third model directly constructs a domain-aware model by introducing domain type information explicitly. Lastly, we additionally explore the effectiveness of meta-learning methods to get better generalization. By analyzing their performance under in-domain, out-of-domain, and cross-dataset, we provide a preliminary guideline in Section SECREF31 for future research in multi-domain learning of summarization tasks. Our contributions can be summarized as follows:\n\n\n\nWe analyze the limitation of the current domain definition in summarization tasks and extend it into article publications. We then re-purpose a dataset MULTI-SUM to provide a sufficient multi-domain testbed (in-domain and out-of-domain). To the best of our knowledge, this is the first work that introduces domain shift to text summarization. We also demonstrate how domain shift affects the current system by designing a verification experiment. Instead of pursuing a unified model, we aim to analyze how different choices of model designs influence the generalization ability of dealing with the domain shift problem, shedding light on the practical challenges and provide a set of guidelines for future researchers.\n\n\n\n## Domains in Text Summarization\n\nIn this section, we first describe similar concepts used as the domain in summarization tasks. Then we extend the definition into article sources and verify its rationality through several indicators that illustrate the data distribution on our re-purposed multi-domain summarization dataset.\n\n## Domains in Text Summarization ::: Common Domain Definition\n\nAlthough a domain is often defined by the content category of a text BIBREF17, BIBREF18 or image BIBREF19, the initial motivation for a domain is a metadata attribute which is used in order to divide the data into parts with different distributions BIBREF20. For text summarization, the differences between data distribution are often attributed to the document categories, such as sports or business, or the latent topics within articles, which can be caught by classical topic models like Latent Dirichlet Allocation (LDA) BIBREF21.",
+      "metadata": {
+        "token_count": 400,
+        "end_sentence": 31,
+        "extension": ".md",
+        "start_sentence": 22,
+        "char_start": 4037,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "chunk_index": 15,
+        "char_end": 6155
+      },
+      "distance": 0.34492379426956177
+    },
+    {
+      "content": "Apart from these, several works try to integrate document characteristics (e.g. domain) to enhance the model performance BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9 or make interpretable analysis towards existing neural summarization models BIBREF10. Despite their success, only a few literature BIBREF11, BIBREF12 probes into the exact influence domain can bring, while none of them investigates the problem of domain shift, which has been well explored in many other NLP tasks. This absence poses some challenges for current neural summarization models: 1) How will the domain shift exactly affect the performance of existing neural architectures? 2) How to take better advantage of the domain information to improve the performance for current models? 3) Whenever a new model is built which can perform well on its test set, it should also be employed to unseen domains to make sure that it learns something useful for summarization, instead of overfitting its source domains. The most important reason for the lack of approaches that deal with domain shift might lay in the unawareness of different domain definitions in text summarization. Most literature limits the concept of the domain into the document categories or latent topics and uses it as the extra loss BIBREF6, BIBREF7 or feature embeddings BIBREF8, BIBREF9. This definition presumes that category information will affect how summaries should be formulated. However, such information may not always be obtained easily and accurately. Among the most popular five summarization datasets, only two of them have this information and only one can be used for training. Besides, the semantic categories do not have a clear definition. Both of these prevent previous work from the full use of domains in existing datasets or building a new multi-domain dataset that not only can be used for multi-domain learning but also is easy to explore domain connection across datasets.",
+      "metadata": {
+        "char_end": 3455,
+        "token_count": 396,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 1509,
+        "extension": ".md",
+        "end_sentence": 17,
+        "chunk_index": 8,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 8
+      },
+      "distance": 0.34567809104919434
+    },
+    {
+      "content": "Then, we use the testing data of the remaining domains to evaluate the model with the automatic metric ROUGE BIBREF25\n\nROUGE-2 and ROUGE-L show similar trends and their results are attached in Appendix.\n\n## Analytical Experiment for Domain Shift ::: Basic Model\n\nLike a few recent approaches, we define extractive summarization as a sequence labeling task. Formally, given a document $S$ consisting of $n$ sentences $s_1, \\cdots , s_n$, the summaries are extracted by predicting a sequence of label $Y = y_1, \\cdots , y_n$ ($y_i \\in \\lbrace 0,1\\rbrace $) for the document, where $y_i = 1$ represents the $i$-th sentence in the document should be included in the summaries. In this paper, we implement a simple but powerful model based on the encoder-decoder architecture. We choose CNN as the sentence encoder following prior works BIBREF26 and employ the popular modular Transformer BIBREF27 as the document encoder. The detailed settings are described in Section SECREF28.\n\n## Analytical Experiment for Domain Shift ::: Results\n\nFrom Table TABREF14, we find that the values are negative except the diagonal, which indicates models trained and tested on the same domain show the great advantage to those trained on other domains. The significant performance drops demonstrate that the domain shift problem is quite serious in extractive summarization tasks, and thus pose challenges to current well-performed models, which are trained and evaluated particularly under the strong hypothesis: training and test data instances are drawn from the identical data distribution. Motivated by this vulnerability, we investigate the domain shift problem under both multi-domain training and evaluation settings.\n\n## Multi-domain Summarization\n\nWith the above observations in mind, we are seeking an approach which can alleviate the domain shift problem effectively in text summarization.",
+      "metadata": {
+        "token_count": 390,
+        "chunk_index": 42,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 9595,
+        "start_sentence": 50,
+        "char_end": 11475,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "end_sentence": 56
+      },
+      "distance": 0.34682244062423706
+    },
+    {
+      "content": "The coverage and the density are the word and the longest common subsequence (LCS) overlaps, respectively. The compression is the length ratio between the document and the summary.\n\n## Domains in Text Summarization ::: Publications as Domain ::: Two Baselines\n\nWe also calculate two strong summarization baselines for each publication. The LEAD baseline concatenates the first few sentences as the summary and calculates its ROUGE score. This baseline shows the lead bias of the dataset, which is an essential factor in news articles. The Ext-Oracle baseline evaluates the performance of the ground truth labels and can be viewed as the upper bound of the extractive summarization models BIBREF1, BIBREF9.\n\n## Domains in Text Summarization ::: Publications as Domain ::: MULTI-SUM\n\nThe recently proposed dataset Newsroom BIBREF16 is used, which was scraped from 38 major news publications. We select top ten publications (NYTimes, WashingtonPost, FoxNews, TheGuardian, NYDailyNews, WSJ, USAToday, CNN, Time and Mashable) and process them in the way of BIBREF22. To obtain the ground truth labels for extractive summarization task, we follow the greedy approach introduced by BIBREF1. Finally, we randomly divide ten domains into two groups, one for training and the other for test. We call this re-purposed subset of Newsroom MULTI-SUM to indicate it is specially designed for multi-domain learning in summarization tasks. From Table TABREF6, we can find that data from those news publications vary in indicators that are closely relevant to summarization. This means that (document, summary) pairs from different publications will have unique summarization formation, and models might need to learn different semantic features for different publications. Furthermore, we follow the simple experiment by BIBREF23 to train a classifier for the top five domains.",
+      "metadata": {
+        "chunk_index": 27,
+        "char_start": 7022,
+        "token_count": 389,
+        "end_sentence": 45,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 8883,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 34,
+        "extension": ".md"
+      },
+      "distance": 0.34879016876220703
+    },
+    {
+      "content": "In order to verify our hypothesis, we make use of three indicators (Coverage, Density and Compression) defined by BIBREF16 to measure the overlap and compression between the (document, summary) pair. The coverage and the density are the word and the longest common subsequence (LCS) overlaps, respectively. The compression is the length ratio between the document and the summary.\n\n## Domains in Text Summarization ::: Publications as Domain ::: Two Baselines\n\nWe also calculate two strong summarization baselines for each publication. The LEAD baseline concatenates the first few sentences as the summary and calculates its ROUGE score. This baseline shows the lead bias of the dataset, which is an essential factor in news articles. The Ext-Oracle baseline evaluates the performance of the ground truth labels and can be viewed as the upper bound of the extractive summarization models BIBREF1, BIBREF9.\n\n## Domains in Text Summarization ::: Publications as Domain ::: MULTI-SUM\n\nThe recently proposed dataset Newsroom BIBREF16 is used, which was scraped from 38 major news publications. We select top ten publications (NYTimes, WashingtonPost, FoxNews, TheGuardian, NYDailyNews, WSJ, USAToday, CNN, Time and Mashable) and process them in the way of BIBREF22. To obtain the ground truth labels for extractive summarization task, we follow the greedy approach introduced by BIBREF1. Finally, we randomly divide ten domains into two groups, one for training and the other for test. We call this re-purposed subset of Newsroom MULTI-SUM to indicate it is specially designed for multi-domain learning in summarization tasks. From Table TABREF6, we can find that data from those news publications vary in indicators that are closely relevant to summarization.",
+      "metadata": {
+        "token_count": 376,
+        "start_sentence": 33,
+        "chunk_index": 26,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_start": 6822,
+        "end_sentence": 43,
+        "char_end": 8579,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "extension": ".md"
+      },
+      "distance": 0.35118919610977173
+    },
+    {
+      "content": "To the best of our knowledge, this is the first work that introduces domain shift to text summarization. We also demonstrate how domain shift affects the current system by designing a verification experiment. Instead of pursuing a unified model, we aim to analyze how different choices of model designs influence the generalization ability of dealing with the domain shift problem, shedding light on the practical challenges and provide a set of guidelines for future researchers.\n\n\n\n## Domains in Text Summarization\n\nIn this section, we first describe similar concepts used as the domain in summarization tasks. Then we extend the definition into article sources and verify its rationality through several indicators that illustrate the data distribution on our re-purposed multi-domain summarization dataset.\n\n## Domains in Text Summarization ::: Common Domain Definition\n\nAlthough a domain is often defined by the content category of a text BIBREF17, BIBREF18 or image BIBREF19, the initial motivation for a domain is a metadata attribute which is used in order to divide the data into parts with different distributions BIBREF20. For text summarization, the differences between data distribution are often attributed to the document categories, such as sports or business, or the latent topics within articles, which can be caught by classical topic models like Latent Dirichlet Allocation (LDA) BIBREF21. Although previous works have shown that taking consideration of those distribution differences can improve summarization models performance BIBREF7, BIBREF8, few related them with the concept of the domain and investigated the summarization tasks from a perspective of multi-domain learning.\n\n## Domains in Text Summarization ::: Publications as Domain\n\nIn this paper, we extend the concept into the article sources, which can be easily obtained and clearly defined.\n\n## Domains in Text Summarization ::: Publications as Domain ::: Three Measures\n\nWe assume that the publications of news may also affect data distribution and thus influence the summarization styles.",
+      "metadata": {
+        "token_count": 396,
+        "char_start": 4745,
+        "extension": ".md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "chunk_index": 20,
+        "end_sentence": 32,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "char_end": 6822,
+        "start_sentence": 27
+      },
+      "distance": 0.3523176908493042
+    },
+    {
+      "content": "The first model is inspired by the joint training strategy, and the second one builds the connection between large-scale pre-trained models and multi-domain learning. The third model directly constructs a domain-aware model by introducing domain type information explicitly. Lastly, we additionally explore the effectiveness of meta-learning methods to get better generalization. By analyzing their performance under in-domain, out-of-domain, and cross-dataset, we provide a preliminary guideline in Section SECREF31 for future research in multi-domain learning of summarization tasks. Our contributions can be summarized as follows:\n\n\n\nWe analyze the limitation of the current domain definition in summarization tasks and extend it into article publications. We then re-purpose a dataset MULTI-SUM to provide a sufficient multi-domain testbed (in-domain and out-of-domain). To the best of our knowledge, this is the first work that introduces domain shift to text summarization. We also demonstrate how domain shift affects the current system by designing a verification experiment. Instead of pursuing a unified model, we aim to analyze how different choices of model designs influence the generalization ability of dealing with the domain shift problem, shedding light on the practical challenges and provide a set of guidelines for future researchers.\n\n\n\n## Domains in Text Summarization\n\nIn this section, we first describe similar concepts used as the domain in summarization tasks. Then we extend the definition into article sources and verify its rationality through several indicators that illustrate the data distribution on our re-purposed multi-domain summarization dataset.\n\n## Domains in Text Summarization ::: Common Domain Definition\n\nAlthough a domain is often defined by the content category of a text BIBREF17, BIBREF18 or image BIBREF19, the initial motivation for a domain is a metadata attribute which is used in order to divide the data into parts with different distributions BIBREF20.",
+      "metadata": {
+        "chunk_index": 14,
+        "char_start": 3870,
+        "end_sentence": 30,
+        "char_end": 5879,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 21,
+        "token_count": 373
+      },
+      "distance": 0.3534117341041565
+    }
+  ],
+  "question_id": "1c2d4dc1e842b962c6407d6436f3dc73dd44ce55",
+  "paper_id": "1908.11664",
+  "paper_title": "Exploring Domain Shift in Extractive Text Summarization",
+  "qa": {
+    "question": "what four learning strategies are investigated?",
+    "question_id": "1c2d4dc1e842b962c6407d6436f3dc73dd44ce55",
+    "nlp_background": "",
+    "topic_background": "",
+    "paper_read": "",
+    "search_query": "",
+    "question_writer": "c1fbdd7a261021041f75fbe00a55b4c386ebbbb4",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "Model@!START@$^{I}_{Base}$@!END@",
+            "$Model^{I}_{Base}$ with BERT BIBREF28",
+            "Model@!START@$^{III}_{Tag}$@!END@",
+            "Model@!START@$^{IV}_{Meta}$@!END@"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{I}_{Base}$@!END@",
+            "This is a simple but effective model for multi-domain learning, in which all domains are aggregated together and will be further used for training a set of shared parameters. Notably, domains in this model are not explicitly informed of their differences.",
+            "We achieve this by pre-training our basic model $Model^{I}_{Base}$ with BERT BIBREF28, which is one of the most successful learning frameworks. Then we investigate if BERT can provide domain information and bring the model good domain adaptability. To avoid introducing new structures, we use the feature-based BERT with its parameters fixed.",
+            "Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{III}_{Tag}$@!END@",
+            "The domain type can also be introduced directly as a feature vector, which can augment learned representations with domain-aware ability.",
+            "Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{IV}_{Meta}$@!END@",
+            "In order to overcome the above limitations, we try to bridge the communication gap between different domains when updating shared parameters via meta-learning BIBREF33, BIBREF34, BIBREF35."
+          ],
+          "highlighted_evidence": [
+            "Model@!START@$^{I}_{Base}$@!END@\nThis is a simple but effective model for multi-domain learning, in which all domains are aggregated together and will be further used for training a set of shared parameters.",
+            "We achieve this by pre-training our basic model $Model^{I}_{Base}$ with BERT BIBREF28, which is one of the most successful learning frameworks.",
+            "Model@!START@$^{III}_{Tag}$@!END@\nThe domain type can also be introduced directly as a feature vector, which can augment learned representations with domain-aware ability.",
+            "Model@!START@$^{IV}_{Meta}$@!END@\nIn order to overcome the above limitations, we try to bridge the communication gap between different domains when updating shared parameters via meta-learning BIBREF33, BIBREF34, BIBREF35."
+          ]
+        },
+        "annotation_id": "5451664513bc8ba639fa3d7013b9cb820f6d598d",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "Model@!START@$^{I}_{Base}$@!END@",
+            "Model@!START@$^{II}_{BERT}$@!END@",
+            "Model@!START@$^{III}_{Tag}$@!END@",
+            "Model@!START@$^{IV}_{Meta}$@!END@"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{I}_{Base}$@!END@",
+            "This is a simple but effective model for multi-domain learning, in which all domains are aggregated together and will be further used for training a set of shared parameters. Notably, domains in this model are not explicitly informed of their differences.",
+            "Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{II}_{BERT}$@!END@",
+            "More recently, unsupervised pre-training has achieved massive success in NLP community BIBREF28, BIBREF29, which usually provides tremendous external knowledge. However, there are few works on building the connection between large-scale pre-trained models and multi-domain learning. In this model, we explore how the external knowledge unsupervised pre-trained models bring can contribute to multi-domain learning and new domain adaption .",
+            "Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{III}_{Tag}$@!END@",
+            "The domain type can also be introduced directly as a feature vector, which can augment learned representations with domain-aware ability.",
+            "Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{IV}_{Meta}$@!END@",
+            "In order to overcome the above limitations, we try to bridge the communication gap between different domains when updating shared parameters via meta-learning BIBREF33, BIBREF34, BIBREF35."
+          ],
+          "highlighted_evidence": [
+            "Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{I}_{Base}$@!END@\nThis is a simple but effective model for multi-domain learning, in which all domains are aggregated together and will be further used for training a set of shared parameters. ",
+            "Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{II}_{BERT}$@!END@",
+            "In this model, we explore how the external knowledge unsupervised pre-trained models bring can contribute to multi-domain learning and new domain adaption .",
+            "Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{III}_{Tag}$@!END@\nThe domain type can also be introduced directly as a feature vector, which can augment learned representations with domain-aware ability.",
+            "Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{IV}_{Meta}$@!END@\nIn order to overcome the above limitations, we try to bridge the communication gap between different domains when updating shared parameters via meta-learning BIBREF33, BIBREF34, BIBREF35."
+          ]
+        },
+        "annotation_id": "95f4a1591b73a736140cdcc99d46defed5173e03",
+        "worker_id": "c1018a31c3272ce74964a3280069f62f314a1a58"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What four learning strategies are investigated for addressing domain shift in extractive text summarization using the Multi-SUM dataset?",
+      "key_terms_used": [
+        "domain shift",
+        "extractive text summarization",
+        "Multi-SUM dataset"
+      ],
+      "rationale": "The document focuses on domain shift as the core problem being addressed, extractive text summarization as the specific task domain, and Multi-SUM as the re-purposed dataset introduced for this research. These terms uniquely identify this work without using the paper title, making the question searchable and unambiguous.",
+      "confidence": "high"
+    }
+  }
+}

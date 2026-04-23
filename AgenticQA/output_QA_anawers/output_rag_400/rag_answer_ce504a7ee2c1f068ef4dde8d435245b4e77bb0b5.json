@@ -1,0 +1,821 @@
+{
+  "question": "How does hierarchical relation-based latent Dirichlet allocation (hrLDA) obtain syntax from raw documents for terminological ontology learning?",
+  "answer": "\n\n# How hrLDA Obtains Syntax from Raw Documents for Terminological Ontology Learning\n\nAccording to the context, hrLDA obtains syntax from raw documents through a multi-step process that integrates linguistic parsing with document structure analysis:\n\n1. **Noun Phrase Extraction**: Instead of using unigrams (single words) like traditional topic models, hrLDA first extracts noun phrases from documents, which serve as more meaningful topic labels.\n\n2. **Language Parsing**: hrLDA employs language parsers (specifically the Stanford NLP parser BIBREF24 and Ollie BIBREF25) to identify syntactically related noun phrases and their connections. This creates relation triplets that form the core of the ontology.\n\n3. **Two Types of Relation Triplets**:\n   - *Subject-predicate-object-based relations*: Extracted from complete sentences (e.g., \"New York is the largest city in the United States\" becomes (New York, be the largest city in, the United States))\n   - *Noun-based/hidden relations*: Extracted from implicit relationships (e.g., \"Queen Elizabeth\" becomes (Elizabeth, be, queen))\n\n4. **Document Structure Analysis**: hrLDA considers document structure patterns beyond simple text parsing:\n   - Uses paragraph indentations and item lists to identify topic relationships\n   - For presentation documents (like PowerPoint slides), where sentences are often incomplete, it leverages indentation levels and bullet types to infer inclusion relationships between adjacent lines [Source 15]\n\n5. **Sentence Processing**:\n   - Analyzes documents as collections of text chunks (sections, paragraphs, slides)\n   - Handles both atomic sentences (containing one subject, one object, and one verb) and complex sentences (which are subdivided into atomic components)\n   - Converts each document into subject phrases associated with relation triplets [Source 46]\n\nThis approach allows hrLDA to integrate syntax information directly into its topic modeling process, rather than treating documents as simple bags of words. By using relation triplets instead of unigrams, hrLDA preserves definitive information and assigns higher weights to salient noun phrases [Source 46], creating more descriptive topics that better serve as entities in ontologies.",
+  "sources": [
+    {
+      "content": "# Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling\n\n## Abstract\n\nIn this paper, we present hierarchical relationbased latent Dirichlet allocation (hrLDA), a data-driven hierarchical topic model for extracting terminological ontologies from a large number of heterogeneous documents. In contrast to traditional topic models, hrLDA relies on noun phrases instead of unigrams, considers syntax and document structures, and enriches topic hierarchies with topic relations. Through a series of experiments, we demonstrate the superiority of hrLDA over existing topic models, especially for building hierarchies. Furthermore, we illustrate the robustness of hrLDA in the settings of noisy data sets, which are likely to occur in many practical scenarios. Our ontology evaluation results show that ontologies extracted from hrLDA are very competitive with the ontologies created by domain experts.\n\n## Introduction\n\nAlthough researchers have made significant progress on knowledge acquisition and have proposed many ontologies, for instance, WordNet BIBREF0 , DBpedia BIBREF1 , YAGO BIBREF2 , Freebase, BIBREF3 Nell BIBREF4 , DeepDive BIBREF5 , Domain Cartridge BIBREF6 , Knowledge Vault BIBREF7 , INS-ES BIBREF8 , iDLER BIBREF9 , and TransE-NMM BIBREF10 , current ontology construction methods still rely heavily on manual parsing and existing knowledge bases. This raises challenges for learning ontologies in new domains. While a strong ontology parser is effective in small-scale corpora, an unsupervised model is beneficial for learning new entities and their relations from new data sources, and is likely to perform better on larger corpora. In this paper, we focus on unsupervised terminological ontology learning and formalize a terminological ontology as a hierarchical structure of subject-verb-object triplets.",
+      "metadata": {
+        "start_sentence": 0,
+        "token_count": 383,
+        "char_start": 0,
+        "end_sentence": 7,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md",
+        "chunk_index": 0,
+        "char_end": 1850
+      },
+      "distance": 0.2349332571029663
+    },
+    {
+      "content": "Considering the shortcomings of the existing methods, the main objectives of applying topic modeling to ontology learning are threefold. To achieve the first objective, we extract noun phrases and then propose a sampling method to estimate the number of topics. For the second objective, we use language parsing and relation extraction to learn relations for the noun phrases. Regarding the third objective, we adapt and improve the hierarchical latent Dirichlet allocation (hLDA) model BIBREF19 , BIBREF20 . hLDA is not ideal for ontology learning because it builds topics from unigrams (which are not descriptive enough to serve as entities in ontologies) and the topics may contain words from multiple domains when input data have documents from many domains (see Section SECREF2 and Figure FIGREF55 ). Our model, hrLDA, overcomes these deficiencies. In particular, hrLDA represents topics with noun phrases, uses syntax and document structures such as paragraph indentations and item lists, assigns multiple topic paths for every document, and allows topic trees to grow vertically and horizontally. The primary contributions of this work can be specified as follows. The rest of this paper is organized into five parts. In Section 2, we provide a brief background of hLDA. In Section 3, we present our hrLDA model and the ontology generation method. In Section 4, we demonstrate empirical results regarding topic hierarchies and generated terminological ontologies. Finally, in Section 5, we present some concluding remarks and discuss avenues for future work and improvements.\n\n## Background\n\nIn this section, we introduce our main baseline model, hierarchical latent Dirichlet allocation (hLDA), and some of its extensions. We start from the components of hLDA - latent Dirichlet allocation (LDA) and the Chinese Restaurant Process (CRP)- and then explain why hLDA needs improvements in both building hierarchies and drawing topic paths.",
+      "metadata": {
+        "char_end": 5530,
+        "extension": ".md",
+        "token_count": 392,
+        "chunk_index": 13,
+        "start_sentence": 20,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 32,
+        "char_start": 3585
+      },
+      "distance": 0.2591489553451538
+    },
+    {
+      "content": "The classical topic model, latent Dirichlet allocation (LDA) BIBREF11 , simplifies a document as a bag of its words and describes a topic as a distribution of words. Prior research BIBREF12 , BIBREF13 , BIBREF14 , BIBREF15 , BIBREF16 , BIBREF17 , BIBREF18 has shown that LDA-based approaches are adequate for (terminological) ontology learning. However, these models are deficient in that they still need human supervision to decide the number of topics, and to pick meaningful topic labels usually from a list of unigrams. Among models not using unigrams, LDA-based Global Similarity Hierarchy Learning (LDA+GSHL) BIBREF13 only extracts a subset of relations: “broader\" and “related\" relations. In addition, the topic hierarchies of KB-LDA BIBREF17 rely on hypernym-hyponym pairs capturing only a subset of hierarchies. Considering the shortcomings of the existing methods, the main objectives of applying topic modeling to ontology learning are threefold. To achieve the first objective, we extract noun phrases and then propose a sampling method to estimate the number of topics. For the second objective, we use language parsing and relation extraction to learn relations for the noun phrases. Regarding the third objective, we adapt and improve the hierarchical latent Dirichlet allocation (hLDA) model BIBREF19 , BIBREF20 . hLDA is not ideal for ontology learning because it builds topics from unigrams (which are not descriptive enough to serve as entities in ontologies) and the topics may contain words from multiple domains when input data have documents from many domains (see Section SECREF2 and Figure FIGREF55 ). Our model, hrLDA, overcomes these deficiencies.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "chunk_index": 10,
+        "end_sentence": 24,
+        "char_end": 4439,
+        "token_count": 386,
+        "start_sentence": 15,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_start": 2764,
+        "extension": ".md"
+      },
+      "distance": 0.2697334885597229
+    },
+    {
+      "content": "Regarding the third objective, we adapt and improve the hierarchical latent Dirichlet allocation (hLDA) model BIBREF19 , BIBREF20 . hLDA is not ideal for ontology learning because it builds topics from unigrams (which are not descriptive enough to serve as entities in ontologies) and the topics may contain words from multiple domains when input data have documents from many domains (see Section SECREF2 and Figure FIGREF55 ). Our model, hrLDA, overcomes these deficiencies. In particular, hrLDA represents topics with noun phrases, uses syntax and document structures such as paragraph indentations and item lists, assigns multiple topic paths for every document, and allows topic trees to grow vertically and horizontally. The primary contributions of this work can be specified as follows. The rest of this paper is organized into five parts. In Section 2, we provide a brief background of hLDA. In Section 3, we present our hrLDA model and the ontology generation method. In Section 4, we demonstrate empirical results regarding topic hierarchies and generated terminological ontologies. Finally, in Section 5, we present some concluding remarks and discuss avenues for future work and improvements.\n\n## Background\n\nIn this section, we introduce our main baseline model, hierarchical latent Dirichlet allocation (hLDA), and some of its extensions. We start from the components of hLDA - latent Dirichlet allocation (LDA) and the Chinese Restaurant Process (CRP)- and then explain why hLDA needs improvements in both building hierarchies and drawing topic paths. LDA is a three-level Bayesian model in which each document is a composite of multiple topics, and every topic is a distribution over words. Due to the lack of determinative information, LDA is unable to distinguish different instances containing the same content words, (e.g. “I trimmed my polished nails\" and “I have just hammered many rusty nails\").",
+      "metadata": {
+        "chunk_index": 14,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 34,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_start": 3962,
+        "char_end": 5882,
+        "start_sentence": 23,
+        "token_count": 399,
+        "extension": ".md"
+      },
+      "distance": 0.27298492193222046
+    },
+    {
+      "content": "Topic modeling was originally used for topic extraction and document clustering. The classical topic model, latent Dirichlet allocation (LDA) BIBREF11 , simplifies a document as a bag of its words and describes a topic as a distribution of words. Prior research BIBREF12 , BIBREF13 , BIBREF14 , BIBREF15 , BIBREF16 , BIBREF17 , BIBREF18 has shown that LDA-based approaches are adequate for (terminological) ontology learning. However, these models are deficient in that they still need human supervision to decide the number of topics, and to pick meaningful topic labels usually from a list of unigrams. Among models not using unigrams, LDA-based Global Similarity Hierarchy Learning (LDA+GSHL) BIBREF13 only extracts a subset of relations: “broader\" and “related\" relations. In addition, the topic hierarchies of KB-LDA BIBREF17 rely on hypernym-hyponym pairs capturing only a subset of hierarchies. Considering the shortcomings of the existing methods, the main objectives of applying topic modeling to ontology learning are threefold. To achieve the first objective, we extract noun phrases and then propose a sampling method to estimate the number of topics. For the second objective, we use language parsing and relation extraction to learn relations for the noun phrases. Regarding the third objective, we adapt and improve the hierarchical latent Dirichlet allocation (hLDA) model BIBREF19 , BIBREF20 . hLDA is not ideal for ontology learning because it builds topics from unigrams (which are not descriptive enough to serve as entities in ontologies) and the topics may contain words from multiple domains when input data have documents from many domains (see Section SECREF2 and Figure FIGREF55 ). Our model, hrLDA, overcomes these deficiencies.",
+      "metadata": {
+        "chunk_index": 9,
+        "start_sentence": 14,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 24,
+        "extension": ".md",
+        "char_end": 4439,
+        "token_count": 398,
+        "char_start": 2683,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md"
+      },
+      "distance": 0.2813567519187927
+    },
+    {
+      "content": "However, these models are deficient in that they still need human supervision to decide the number of topics, and to pick meaningful topic labels usually from a list of unigrams. Among models not using unigrams, LDA-based Global Similarity Hierarchy Learning (LDA+GSHL) BIBREF13 only extracts a subset of relations: “broader\" and “related\" relations. In addition, the topic hierarchies of KB-LDA BIBREF17 rely on hypernym-hyponym pairs capturing only a subset of hierarchies. Considering the shortcomings of the existing methods, the main objectives of applying topic modeling to ontology learning are threefold. To achieve the first objective, we extract noun phrases and then propose a sampling method to estimate the number of topics. For the second objective, we use language parsing and relation extraction to learn relations for the noun phrases. Regarding the third objective, we adapt and improve the hierarchical latent Dirichlet allocation (hLDA) model BIBREF19 , BIBREF20 . hLDA is not ideal for ontology learning because it builds topics from unigrams (which are not descriptive enough to serve as entities in ontologies) and the topics may contain words from multiple domains when input data have documents from many domains (see Section SECREF2 and Figure FIGREF55 ). Our model, hrLDA, overcomes these deficiencies. In particular, hrLDA represents topics with noun phrases, uses syntax and document structures such as paragraph indentations and item lists, assigns multiple topic paths for every document, and allows topic trees to grow vertically and horizontally. The primary contributions of this work can be specified as follows. The rest of this paper is organized into five parts. In Section 2, we provide a brief background of hLDA. In Section 3, we present our hrLDA model and the ontology generation method.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 17,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 29,
+        "chunk_index": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_start": 3109,
+        "char_end": 4940,
+        "token_count": 386
+      },
+      "distance": 0.2904099225997925
+    },
+    {
+      "content": "This means that if a corpus contains documents in four different domains, hLDA is likely to include words from the four domains in every topic (see Figure FIGREF55 ). In light of the various inadequacies discussed above, we propose a relation-based model, hrLDA. hrLDA incorporates semantic topic modeling with relation extraction to integrate syntax and has the capacity to provide comprehensive hierarchies even in corpora containing mixed topics.\n\n## Hierarchical Relation-based Latent Dirichlet Allocation\n\nThe main problem we address in this section is generating terminological ontologies in an unsupervised fashion. The fundamental concept of hrLDA is as follows. When people construct a document, they start with selecting several topics. Then, they choose some noun phrases as subjects for each topic. Next, for each subject they come up with relation triplets to describe this subject or its relationships with other subjects. Finally, they connect the subject phrases and relation triplets to sentences via reasonable grammar. The main topic is normally described with the most important relation triplets. Sentences in one paragraph, especially adjacent sentences, are likely to express the same topic. We begin by describing the process of reconstructing LDA. Subsequently, we explain relation extraction from heterogeneous documents. Next, we propose an improved topic partition method over CRP. Finally, we demonstrate how to build topic hierarchies that bind with extracted relation triplets.\n\n## Relation-based Latent Dirichlet Allocation\n\nDocuments are typically composed of chunks of texts, which may be referred to as sections in Word documents, paragraphs in PDF documents, slides in presentation documents, etc. Each chunk is composed of multiple sentences that are either atomic or complex in structure, which means a document is also a collection of atomic and/or complex sentences.",
+      "metadata": {
+        "start_sentence": 46,
+        "extension": ".md",
+        "end_sentence": 58,
+        "token_count": 359,
+        "char_start": 7650,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 9557,
+        "chunk_index": 24
+      },
+      "distance": 0.29502516984939575
+    },
+    {
+      "content": "In Section 3, we present our hrLDA model and the ontology generation method. In Section 4, we demonstrate empirical results regarding topic hierarchies and generated terminological ontologies. Finally, in Section 5, we present some concluding remarks and discuss avenues for future work and improvements.\n\n## Background\n\nIn this section, we introduce our main baseline model, hierarchical latent Dirichlet allocation (hLDA), and some of its extensions. We start from the components of hLDA - latent Dirichlet allocation (LDA) and the Chinese Restaurant Process (CRP)- and then explain why hLDA needs improvements in both building hierarchies and drawing topic paths. LDA is a three-level Bayesian model in which each document is a composite of multiple topics, and every topic is a distribution over words. Due to the lack of determinative information, LDA is unable to distinguish different instances containing the same content words, (e.g. “I trimmed my polished nails\" and “I have just hammered many rusty nails\"). In addition, in LDA all words are probabilistically independent and equally important. This is problematic because different words and sentence elements should have different contributions to topic generation. For instance, articles contribute little compared to nouns, and sentence subjects normally contain the main topics of a document. Introduced in hLDA, CRP partitions words into several topics by mimicking a process in which customers sit down in a Chinese restaurant with an infinite number of tables and an infinite number of seats per table. Customers enter one by one, with a new customer choosing to sit at an occupied table or a new table. The probability of a new customer sitting at the table with the largest number of customers is the highest. In reality, customers do not always join the largest table but prefer to dine with their acquaintances. The theory of distance-dependent CRP was formerly proposed by David Blei BIBREF21 .",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 4863,
+        "chunk_index": 16,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 42,
+        "start_sentence": 29,
+        "char_end": 6832,
+        "token_count": 390,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md"
+      },
+      "distance": 0.29862308502197266
+    },
+    {
+      "content": "We extract terminological ontologies by applying unsupervised hierarchical topic modeling and relation extraction to plain text. Topic modeling was originally used for topic extraction and document clustering. The classical topic model, latent Dirichlet allocation (LDA) BIBREF11 , simplifies a document as a bag of its words and describes a topic as a distribution of words. Prior research BIBREF12 , BIBREF13 , BIBREF14 , BIBREF15 , BIBREF16 , BIBREF17 , BIBREF18 has shown that LDA-based approaches are adequate for (terminological) ontology learning. However, these models are deficient in that they still need human supervision to decide the number of topics, and to pick meaningful topic labels usually from a list of unigrams. Among models not using unigrams, LDA-based Global Similarity Hierarchy Learning (LDA+GSHL) BIBREF13 only extracts a subset of relations: “broader\" and “related\" relations. In addition, the topic hierarchies of KB-LDA BIBREF17 rely on hypernym-hyponym pairs capturing only a subset of hierarchies. Considering the shortcomings of the existing methods, the main objectives of applying topic modeling to ontology learning are threefold. To achieve the first objective, we extract noun phrases and then propose a sampling method to estimate the number of topics. For the second objective, we use language parsing and relation extraction to learn relations for the noun phrases.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 13,
+        "end_sentence": 22,
+        "char_end": 3962,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "token_count": 313,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "chunk_index": 8,
+        "char_start": 2554
+      },
+      "distance": 0.3005913496017456
+    },
+    {
+      "content": "Prior research BIBREF12 , BIBREF13 , BIBREF14 , BIBREF15 , BIBREF16 , BIBREF17 , BIBREF18 has shown that LDA-based approaches are adequate for (terminological) ontology learning. However, these models are deficient in that they still need human supervision to decide the number of topics, and to pick meaningful topic labels usually from a list of unigrams. Among models not using unigrams, LDA-based Global Similarity Hierarchy Learning (LDA+GSHL) BIBREF13 only extracts a subset of relations: “broader\" and “related\" relations. In addition, the topic hierarchies of KB-LDA BIBREF17 rely on hypernym-hyponym pairs capturing only a subset of hierarchies. Considering the shortcomings of the existing methods, the main objectives of applying topic modeling to ontology learning are threefold. To achieve the first objective, we extract noun phrases and then propose a sampling method to estimate the number of topics. For the second objective, we use language parsing and relation extraction to learn relations for the noun phrases. Regarding the third objective, we adapt and improve the hierarchical latent Dirichlet allocation (hLDA) model BIBREF19 , BIBREF20 . hLDA is not ideal for ontology learning because it builds topics from unigrams (which are not descriptive enough to serve as entities in ontologies) and the topics may contain words from multiple domains when input data have documents from many domains (see Section SECREF2 and Figure FIGREF55 ). Our model, hrLDA, overcomes these deficiencies. In particular, hrLDA represents topics with noun phrases, uses syntax and document structures such as paragraph indentations and item lists, assigns multiple topic paths for every document, and allows topic trees to grow vertically and horizontally.",
+      "metadata": {
+        "end_sentence": 25,
+        "extension": ".md",
+        "char_start": 2930,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "start_sentence": 16,
+        "char_end": 4689,
+        "token_count": 390,
+        "chunk_index": 11,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md"
+      },
+      "distance": 0.30207759141921997
+    },
+    {
+      "content": "We provide later in Section SECREF15 an explicit formula for topic partition given that adjacent words and sentences tend to deal with the same topics.\n\nhLDA combines LDA with CRP by setting one topic path with fixed depth INLINEFORM0 for each document. The hierarchical relationships among nodes in the same path depend on an INLINEFORM1 dimensional Dirichlet distribution that actually arranges the probabilities of topics being on different topic levels. Despite the fact that the single path was changed to multiple paths in some extensions of hLDA - the nested Chinese restaurant franchise processes BIBREF22 and the nested hierarchical Dirichlet Processes BIBREF23 , - this topic path drawing strategy puts words from different domains into one topic when input data are mixed with topics from multiple domains. This means that if a corpus contains documents in four different domains, hLDA is likely to include words from the four domains in every topic (see Figure FIGREF55 ). In light of the various inadequacies discussed above, we propose a relation-based model, hrLDA. hrLDA incorporates semantic topic modeling with relation extraction to integrate syntax and has the capacity to provide comprehensive hierarchies even in corpora containing mixed topics.\n\n## Hierarchical Relation-based Latent Dirichlet Allocation\n\nThe main problem we address in this section is generating terminological ontologies in an unsupervised fashion. The fundamental concept of hrLDA is as follows. When people construct a document, they start with selecting several topics. Then, they choose some noun phrases as subjects for each topic. Next, for each subject they come up with relation triplets to describe this subject or its relationships with other subjects. Finally, they connect the subject phrases and relation triplets to sentences via reasonable grammar. The main topic is normally described with the most important relation triplets. Sentences in one paragraph, especially adjacent sentences, are likely to express the same topic. We begin by describing the process of reconstructing LDA.",
+      "metadata": {
+        "token_count": 400,
+        "char_start": 6832,
+        "char_end": 8923,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 55,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md",
+        "chunk_index": 23,
+        "start_sentence": 43
+      },
+      "distance": 0.30634135007858276
+    },
+    {
+      "content": "In particular, hrLDA represents topics with noun phrases, uses syntax and document structures such as paragraph indentations and item lists, assigns multiple topic paths for every document, and allows topic trees to grow vertically and horizontally. The primary contributions of this work can be specified as follows. The rest of this paper is organized into five parts. In Section 2, we provide a brief background of hLDA. In Section 3, we present our hrLDA model and the ontology generation method. In Section 4, we demonstrate empirical results regarding topic hierarchies and generated terminological ontologies. Finally, in Section 5, we present some concluding remarks and discuss avenues for future work and improvements.\n\n## Background\n\nIn this section, we introduce our main baseline model, hierarchical latent Dirichlet allocation (hLDA), and some of its extensions. We start from the components of hLDA - latent Dirichlet allocation (LDA) and the Chinese Restaurant Process (CRP)- and then explain why hLDA needs improvements in both building hierarchies and drawing topic paths. LDA is a three-level Bayesian model in which each document is a composite of multiple topics, and every topic is a distribution over words. Due to the lack of determinative information, LDA is unable to distinguish different instances containing the same content words, (e.g. “I trimmed my polished nails\" and “I have just hammered many rusty nails\"). In addition, in LDA all words are probabilistically independent and equally important. This is problematic because different words and sentence elements should have different contributions to topic generation. For instance, articles contribute little compared to nouns, and sentence subjects normally contain the main topics of a document. Introduced in hLDA, CRP partitions words into several topics by mimicking a process in which customers sit down in a Chinese restaurant with an infinite number of tables and an infinite number of seats per table.",
+      "metadata": {
+        "token_count": 390,
+        "end_sentence": 38,
+        "extension": ".md",
+        "start_sentence": 25,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "chunk_index": 15,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 6435,
+        "char_start": 4439
+      },
+      "distance": 0.31274306774139404
+    },
+    {
+      "content": "We assume the corpus has INLINEFORM8 topics. Assigning INLINEFORM9 topics to the INLINEFORM10 relation triplets of document INLINEFORM11 follows a multinomial distribution INLINEFORM12 with prior INLINEFORM13 . Selecting the INLINEFORM14 relation triplets for document INLINEFORM15 given the INLINEFORM16 topics follows a multinomial distribution INLINEFORM17 with prior INLINEFORM18 . We denote INLINEFORM19 as the list of relation triplet lists extracted from all documents in the corpus, and INLINEFORM20 as the list of topic assignments of INLINEFORM21 . We denote the relation triplet counts of documents in the corpus by INLINEFORM22 . The graphical representation of the relation-based latent Dirichlet allocation (rLDA) model is illustrated in Figure FIGREF10 . The plate notation can be decomposed into two types of Dirichlet-multinomial conjugated structures: document-topic distribution INLINEFORM0 and topic-relation distribution INLINEFORM1 . Hence, the joint distribution of INLINEFORM2 and INLINEFORM3 can be represented as DISPLAYFORM0 \n\nwhere INLINEFORM0 is the number of unique relations in all documents, INLINEFORM1 is the number of occurrences of the relation triplet INLINEFORM2 generated by topic INLINEFORM3 in all documents, and INLINEFORM4 is the number of relation triplets generated by topic INLINEFORM5 in document INLINEFORM6 . INLINEFORM7 is a conjugate prior for INLINEFORM8 and thus the posterior distribution is a new Dirichlet distribution parameterized by INLINEFORM9 . The same rule applies to INLINEFORM10 .\n\n## Relation Triplet Extraction\n\nExtracting relation triplets is the essential step of hrLDA, and it is also the key process for converting a hierarchical topic tree to an ontology structure.",
+      "metadata": {
+        "chunk_index": 38,
+        "char_start": 11013,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 75,
+        "token_count": 367,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 12751,
+        "start_sentence": 66,
+        "extension": ".md"
+      },
+      "distance": 0.3161148428916931
+    },
+    {
+      "content": "Given one or multiple semantic seeds as input, we first collect a set of nodes that are connected to the seed(s), and then take the relations from the set of nodes as input to retrieve associated subject and object pairs. This process constitutes one recursive step. The subject and object pairs become the input of the subsequent recursive step.\n\n## Implementation\n\nWe utilized the Apache poi library to parse texts from pdfs, word documents and presentation files; the MALLET toolbox BIBREF29 for the implementations of LDA, optimized_LDA BIBREF30 and hLDA; the Apache Jena library to add relations, properties and members to hierarchical topic trees; and Stanford Protege for illustrating extracted ontologies. We make our code and data available . We used the same empirical hyper-parameter setting (i.e., INLINEFORM0 , INLINEFORM1 , and INLINEFORM2 ) across all our experiments. We then demonstrate the evaluation results from two aspects: topic hierarchy and ontology rule.\n\n## Hierarchy Evaluation\n\nIn this section, we present the evaluation results of hrLDA tested against optimized_LDA, hLDA, and phrase_hLDA (i.e., hLDA based on noun phrases) as well as ontology examples that hrLDA extracted from real-world text data. The entire corpus we generated contains 349,362 tokens (after removing stop words and cleaning) and is built from articles on INLINEFORM0 INLINEFORM1 . It includes 84 presentation files, articles from 1,782 Wikipedia pages and 3,000 research papers that were published in IEEE manufacturing conference proceedings within the last decade. In order to see the performance in data sets of different scales, we also used a smaller corpus Wiki that holds the articles collected from the Wikipedia pages only. We extract a single level topic tree using each of the four models; hrLDA becomes rLDA, and phrase_hLDA becomes phrase-based LDA.",
+      "metadata": {
+        "char_end": 24051,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "chunk_index": 87,
+        "end_sentence": 147,
+        "start_sentence": 138,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "token_count": 398,
+        "extension": ".md",
+        "char_start": 22187
+      },
+      "distance": 0.3197808265686035
+    },
+    {
+      "content": "The graphical representation of the relation-based latent Dirichlet allocation (rLDA) model is illustrated in Figure FIGREF10 . The plate notation can be decomposed into two types of Dirichlet-multinomial conjugated structures: document-topic distribution INLINEFORM0 and topic-relation distribution INLINEFORM1 . Hence, the joint distribution of INLINEFORM2 and INLINEFORM3 can be represented as DISPLAYFORM0 \n\nwhere INLINEFORM0 is the number of unique relations in all documents, INLINEFORM1 is the number of occurrences of the relation triplet INLINEFORM2 generated by topic INLINEFORM3 in all documents, and INLINEFORM4 is the number of relation triplets generated by topic INLINEFORM5 in document INLINEFORM6 . INLINEFORM7 is a conjugate prior for INLINEFORM8 and thus the posterior distribution is a new Dirichlet distribution parameterized by INLINEFORM9 . The same rule applies to INLINEFORM10 .\n\n## Relation Triplet Extraction\n\nExtracting relation triplets is the essential step of hrLDA, and it is also the key process for converting a hierarchical topic tree to an ontology structure. The idea is to find all syntactically related noun phrases and their connections using a language parser such as the Stanford NLP parser BIBREF24 and Ollie BIBREF25 . Generally, there are two types of relation triplets:\n\nSubject-predicate-object-based relations,\n\ne.g., New York is the largest city in the United States INLINEFORM0 (New York, be the largest city in, the United States);\n\nNoun-based/hidden relations,\n\ne.g., Queen Elizabeth INLINEFORM0 (Elizabeth, be, queen). A special type of relation triplets can be extracted from presentation documents such as those written in PowerPoint using document structures. Normally lines in a slide are not complete sentences, which means language parsing does not work. However, indentations and bullet types usually express inclusion relationships between adjacent lines.",
+      "metadata": {
+        "char_start": 11655,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 80,
+        "token_count": 393,
+        "extension": ".md",
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "start_sentence": 71,
+        "chunk_index": 43,
+        "char_end": 13572
+      },
+      "distance": 0.32295501232147217
+    },
+    {
+      "content": "In reality, customers do not always join the largest table but prefer to dine with their acquaintances. The theory of distance-dependent CRP was formerly proposed by David Blei BIBREF21 . We provide later in Section SECREF15 an explicit formula for topic partition given that adjacent words and sentences tend to deal with the same topics.\n\nhLDA combines LDA with CRP by setting one topic path with fixed depth INLINEFORM0 for each document. The hierarchical relationships among nodes in the same path depend on an INLINEFORM1 dimensional Dirichlet distribution that actually arranges the probabilities of topics being on different topic levels. Despite the fact that the single path was changed to multiple paths in some extensions of hLDA - the nested Chinese restaurant franchise processes BIBREF22 and the nested hierarchical Dirichlet Processes BIBREF23 , - this topic path drawing strategy puts words from different domains into one topic when input data are mixed with topics from multiple domains. This means that if a corpus contains documents in four different domains, hLDA is likely to include words from the four domains in every topic (see Figure FIGREF55 ). In light of the various inadequacies discussed above, we propose a relation-based model, hrLDA. hrLDA incorporates semantic topic modeling with relation extraction to integrate syntax and has the capacity to provide comprehensive hierarchies even in corpora containing mixed topics.\n\n## Hierarchical Relation-based Latent Dirichlet Allocation\n\nThe main problem we address in this section is generating terminological ontologies in an unsupervised fashion. The fundamental concept of hrLDA is as follows. When people construct a document, they start with selecting several topics. Then, they choose some noun phrases as subjects for each topic. Next, for each subject they come up with relation triplets to describe this subject or its relationships with other subjects. Finally, they connect the subject phrases and relation triplets to sentences via reasonable grammar.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 8688,
+        "token_count": 396,
+        "char_start": 6644,
+        "start_sentence": 41,
+        "end_sentence": 52,
+        "chunk_index": 22,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md"
+      },
+      "distance": 0.32315611839294434
+    },
+    {
+      "content": "The subject and object pairs become the input of the subsequent recursive step.\n\n## Implementation\n\nWe utilized the Apache poi library to parse texts from pdfs, word documents and presentation files; the MALLET toolbox BIBREF29 for the implementations of LDA, optimized_LDA BIBREF30 and hLDA; the Apache Jena library to add relations, properties and members to hierarchical topic trees; and Stanford Protege for illustrating extracted ontologies. We make our code and data available . We used the same empirical hyper-parameter setting (i.e., INLINEFORM0 , INLINEFORM1 , and INLINEFORM2 ) across all our experiments. We then demonstrate the evaluation results from two aspects: topic hierarchy and ontology rule.\n\n## Hierarchy Evaluation\n\nIn this section, we present the evaluation results of hrLDA tested against optimized_LDA, hLDA, and phrase_hLDA (i.e., hLDA based on noun phrases) as well as ontology examples that hrLDA extracted from real-world text data. The entire corpus we generated contains 349,362 tokens (after removing stop words and cleaning) and is built from articles on INLINEFORM0 INLINEFORM1 . It includes 84 presentation files, articles from 1,782 Wikipedia pages and 3,000 research papers that were published in IEEE manufacturing conference proceedings within the last decade. In order to see the performance in data sets of different scales, we also used a smaller corpus Wiki that holds the articles collected from the Wikipedia pages only. We extract a single level topic tree using each of the four models; hrLDA becomes rLDA, and phrase_hLDA becomes phrase-based LDA. We have tested the average perplexity and running time performance of ten independent runs on each of the four models BIBREF31 , BIBREF32 . Equation EQREF41 defines the perplexity, which we employed as an empirical measure.",
+      "metadata": {
+        "token_count": 399,
+        "start_sentence": 140,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md",
+        "chunk_index": 89,
+        "end_sentence": 149,
+        "char_start": 22454,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 24275
+      },
+      "distance": 0.3233180046081543
+    },
+    {
+      "content": "Assigning INLINEFORM9 topics to the INLINEFORM10 relation triplets of document INLINEFORM11 follows a multinomial distribution INLINEFORM12 with prior INLINEFORM13 . Selecting the INLINEFORM14 relation triplets for document INLINEFORM15 given the INLINEFORM16 topics follows a multinomial distribution INLINEFORM17 with prior INLINEFORM18 . We denote INLINEFORM19 as the list of relation triplet lists extracted from all documents in the corpus, and INLINEFORM20 as the list of topic assignments of INLINEFORM21 . We denote the relation triplet counts of documents in the corpus by INLINEFORM22 . The graphical representation of the relation-based latent Dirichlet allocation (rLDA) model is illustrated in Figure FIGREF10 . The plate notation can be decomposed into two types of Dirichlet-multinomial conjugated structures: document-topic distribution INLINEFORM0 and topic-relation distribution INLINEFORM1 . Hence, the joint distribution of INLINEFORM2 and INLINEFORM3 can be represented as DISPLAYFORM0 \n\nwhere INLINEFORM0 is the number of unique relations in all documents, INLINEFORM1 is the number of occurrences of the relation triplet INLINEFORM2 generated by topic INLINEFORM3 in all documents, and INLINEFORM4 is the number of relation triplets generated by topic INLINEFORM5 in document INLINEFORM6 . INLINEFORM7 is a conjugate prior for INLINEFORM8 and thus the posterior distribution is a new Dirichlet distribution parameterized by INLINEFORM9 . The same rule applies to INLINEFORM10 .\n\n## Relation Triplet Extraction\n\nExtracting relation triplets is the essential step of hrLDA, and it is also the key process for converting a hierarchical topic tree to an ontology structure. The idea is to find all syntactically related noun phrases and their connections using a language parser such as the Stanford NLP parser BIBREF24 and Ollie BIBREF25 .",
+      "metadata": {
+        "end_sentence": 76,
+        "char_start": 11058,
+        "chunk_index": 39,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "token_count": 398,
+        "start_sentence": 67,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 12918,
+        "extension": ".md"
+      },
+      "distance": 0.32415837049484253
+    },
+    {
+      "content": "Furthermore, we illustrate the robustness of hrLDA in the settings of noisy data sets, which are likely to occur in many practical scenarios. Our ontology evaluation results show that ontologies extracted from hrLDA are very competitive with the ontologies created by domain experts.\n\n## Introduction\n\nAlthough researchers have made significant progress on knowledge acquisition and have proposed many ontologies, for instance, WordNet BIBREF0 , DBpedia BIBREF1 , YAGO BIBREF2 , Freebase, BIBREF3 Nell BIBREF4 , DeepDive BIBREF5 , Domain Cartridge BIBREF6 , Knowledge Vault BIBREF7 , INS-ES BIBREF8 , iDLER BIBREF9 , and TransE-NMM BIBREF10 , current ontology construction methods still rely heavily on manual parsing and existing knowledge bases. This raises challenges for learning ontologies in new domains. While a strong ontology parser is effective in small-scale corpora, an unsupervised model is beneficial for learning new entities and their relations from new data sources, and is likely to perform better on larger corpora. In this paper, we focus on unsupervised terminological ontology learning and formalize a terminological ontology as a hierarchical structure of subject-verb-object triplets. We divide a terminological ontology into two components: topic hierarchies and topic relations. Topics are presented in a tree structure where each node is a topic label (noun phrase), the root node represents the most general topic, the leaf nodes represent the most specific topics, and every topic is composed of its topic label and its descendant topic labels. Topic hierarchies are preserved in topic paths, and a topic path connects a list of topics labels from the root to a leaf. Topic relations are semantic relationships between any two topics or properties used to describe one topic. Figure FIGREF1 depicts an example of a terminological ontology learned from a corpus about European cities.",
+      "metadata": {
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "start_sentence": 3,
+        "token_count": 396,
+        "char_start": 641,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md",
+        "chunk_index": 3,
+        "end_sentence": 12,
+        "char_end": 2554
+      },
+      "distance": 0.32480597496032715
+    },
+    {
+      "content": "Selecting the INLINEFORM14 relation triplets for document INLINEFORM15 given the INLINEFORM16 topics follows a multinomial distribution INLINEFORM17 with prior INLINEFORM18 . We denote INLINEFORM19 as the list of relation triplet lists extracted from all documents in the corpus, and INLINEFORM20 as the list of topic assignments of INLINEFORM21 . We denote the relation triplet counts of documents in the corpus by INLINEFORM22 . The graphical representation of the relation-based latent Dirichlet allocation (rLDA) model is illustrated in Figure FIGREF10 . The plate notation can be decomposed into two types of Dirichlet-multinomial conjugated structures: document-topic distribution INLINEFORM0 and topic-relation distribution INLINEFORM1 . Hence, the joint distribution of INLINEFORM2 and INLINEFORM3 can be represented as DISPLAYFORM0 \n\nwhere INLINEFORM0 is the number of unique relations in all documents, INLINEFORM1 is the number of occurrences of the relation triplet INLINEFORM2 generated by topic INLINEFORM3 in all documents, and INLINEFORM4 is the number of relation triplets generated by topic INLINEFORM5 in document INLINEFORM6 . INLINEFORM7 is a conjugate prior for INLINEFORM8 and thus the posterior distribution is a new Dirichlet distribution parameterized by INLINEFORM9 . The same rule applies to INLINEFORM10 .\n\n## Relation Triplet Extraction\n\nExtracting relation triplets is the essential step of hrLDA, and it is also the key process for converting a hierarchical topic tree to an ontology structure. The idea is to find all syntactically related noun phrases and their connections using a language parser such as the Stanford NLP parser BIBREF24 and Ollie BIBREF25 .",
+      "metadata": {
+        "char_end": 12918,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "token_count": 361,
+        "end_sentence": 76,
+        "start_sentence": 68,
+        "char_start": 11224,
+        "extension": ".md",
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "chunk_index": 40
+      },
+      "distance": 0.32975053787231445
+    },
+    {
+      "content": "This example explains why the accuracy of extracting ontologies from this kind of corpus is low.\n\n## Concluding Remarks\n\nIn this paper, we have proposed a completely unsupervised model, hrLDA, for terminological ontology learning. hrLDA is a domain-independent and self-learning model, which means it is very promising for learning ontologies in new domains and thus can save significant time and effort in ontology acquisition. We have compared hrLDA with popular topic models to interpret how our algorithm learns meaningful hierarchies. By taking syntax and document structures into consideration, hrLDA is able to extract more descriptive topics. In addition, hrLDA eliminates the restrictions on the fixed topic tree depth and the limited number of topic paths. Furthermore, ACRP allows hrLDA to create more reasonable topics and to converge faster in Gibbs sampling. We have also compared hrLDA to several unsupervised ontology learning models and shown that hrLDA can learn applicable terminological ontologies from real world data. Although hrLDA cannot be applied directly in formal reasoning, it is efficient for building knowledge bases for information retrieval and simple question answering. Also, hrLDA is sensitive to the quality of extracted relation triplets. In order to give optimal answers, hrLDA should be embedded in more complex probabilistic modules to identify true facts from extracted ontology rules. Finally, one issue we have not addressed in our current study is capturing pre-knowledge. Although a direct solution would be adding the missing information to the data set, a more advanced approach would be to train topic embeddings to extract hidden semantics.\n\n## Acknowledgments\n\nThis work was supported in part by Intel Corporation, Semiconductor Research Corporation (SRC). We are obliged to Professor Goce Trajcevski from Northwestern University for his insightful suggestions and discussions.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 189,
+        "chunk_index": 122,
+        "start_sentence": 178,
+        "char_start": 28758,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 30687,
+        "token_count": 365
+      },
+      "distance": 0.3304207921028137
+    },
+    {
+      "content": "In order to build a hierarchical topic tree of a specific domain, we must generate a subset of the relation triplets using external constraints or semantic seeds via a pruning process BIBREF27 . As mentioned above, in a relation triplet, each relation connects one subject and one object. By assembling all subject and object pairs, we can build an undirected graph with the objects and the subjects constituting the nodes of the graph BIBREF28 . Given one or multiple semantic seeds as input, we first collect a set of nodes that are connected to the seed(s), and then take the relations from the set of nodes as input to retrieve associated subject and object pairs. This process constitutes one recursive step. The subject and object pairs become the input of the subsequent recursive step.\n\n## Implementation\n\nWe utilized the Apache poi library to parse texts from pdfs, word documents and presentation files; the MALLET toolbox BIBREF29 for the implementations of LDA, optimized_LDA BIBREF30 and hLDA; the Apache Jena library to add relations, properties and members to hierarchical topic trees; and Stanford Protege for illustrating extracted ontologies. We make our code and data available . We used the same empirical hyper-parameter setting (i.e., INLINEFORM0 , INLINEFORM1 , and INLINEFORM2 ) across all our experiments. We then demonstrate the evaluation results from two aspects: topic hierarchy and ontology rule.\n\n## Hierarchy Evaluation\n\nIn this section, we present the evaluation results of hrLDA tested against optimized_LDA, hLDA, and phrase_hLDA (i.e., hLDA based on noun phrases) as well as ontology examples that hrLDA extracted from real-world text data. The entire corpus we generated contains 349,362 tokens (after removing stop words and cleaning) and is built from articles on INLINEFORM0 INLINEFORM1 .",
+      "metadata": {
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "start_sentence": 135,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 144,
+        "token_count": 385,
+        "extension": ".md",
+        "chunk_index": 84,
+        "char_end": 23569,
+        "char_start": 21740
+      },
+      "distance": 0.33170080184936523
+    },
+    {
+      "content": "Topic hierarchies are preserved in topic paths, and a topic path connects a list of topics labels from the root to a leaf. Topic relations are semantic relationships between any two topics or properties used to describe one topic. Figure FIGREF1 depicts an example of a terminological ontology learned from a corpus about European cities. We extract terminological ontologies by applying unsupervised hierarchical topic modeling and relation extraction to plain text. Topic modeling was originally used for topic extraction and document clustering. The classical topic model, latent Dirichlet allocation (LDA) BIBREF11 , simplifies a document as a bag of its words and describes a topic as a distribution of words. Prior research BIBREF12 , BIBREF13 , BIBREF14 , BIBREF15 , BIBREF16 , BIBREF17 , BIBREF18 has shown that LDA-based approaches are adequate for (terminological) ontology learning. However, these models are deficient in that they still need human supervision to decide the number of topics, and to pick meaningful topic labels usually from a list of unigrams. Among models not using unigrams, LDA-based Global Similarity Hierarchy Learning (LDA+GSHL) BIBREF13 only extracts a subset of relations: “broader\" and “related\" relations. In addition, the topic hierarchies of KB-LDA BIBREF17 rely on hypernym-hyponym pairs capturing only a subset of hierarchies. Considering the shortcomings of the existing methods, the main objectives of applying topic modeling to ontology learning are threefold. To achieve the first objective, we extract noun phrases and then propose a sampling method to estimate the number of topics. For the second objective, we use language parsing and relation extraction to learn relations for the noun phrases.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 377,
+        "char_start": 2215,
+        "start_sentence": 10,
+        "char_end": 3962,
+        "end_sentence": 22,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "chunk_index": 7,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md"
+      },
+      "distance": 0.3328450918197632
+    },
+    {
+      "content": "This process constitutes one recursive step. The subject and object pairs become the input of the subsequent recursive step.\n\n## Implementation\n\nWe utilized the Apache poi library to parse texts from pdfs, word documents and presentation files; the MALLET toolbox BIBREF29 for the implementations of LDA, optimized_LDA BIBREF30 and hLDA; the Apache Jena library to add relations, properties and members to hierarchical topic trees; and Stanford Protege for illustrating extracted ontologies. We make our code and data available . We used the same empirical hyper-parameter setting (i.e., INLINEFORM0 , INLINEFORM1 , and INLINEFORM2 ) across all our experiments. We then demonstrate the evaluation results from two aspects: topic hierarchy and ontology rule.\n\n## Hierarchy Evaluation\n\nIn this section, we present the evaluation results of hrLDA tested against optimized_LDA, hLDA, and phrase_hLDA (i.e., hLDA based on noun phrases) as well as ontology examples that hrLDA extracted from real-world text data. The entire corpus we generated contains 349,362 tokens (after removing stop words and cleaning) and is built from articles on INLINEFORM0 INLINEFORM1 . It includes 84 presentation files, articles from 1,782 Wikipedia pages and 3,000 research papers that were published in IEEE manufacturing conference proceedings within the last decade. In order to see the performance in data sets of different scales, we also used a smaller corpus Wiki that holds the articles collected from the Wikipedia pages only. We extract a single level topic tree using each of the four models; hrLDA becomes rLDA, and phrase_hLDA becomes phrase-based LDA. We have tested the average perplexity and running time performance of ten independent runs on each of the four models BIBREF31 , BIBREF32 .",
+      "metadata": {
+        "char_start": 22409,
+        "extension": ".md",
+        "char_end": 24191,
+        "start_sentence": 139,
+        "end_sentence": 148,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "chunk_index": 88,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "token_count": 387
+      },
+      "distance": 0.3357607126235962
+    },
+    {
+      "content": "Our ontology evaluation results show that ontologies extracted from hrLDA are very competitive with the ontologies created by domain experts.\n\n## Introduction\n\nAlthough researchers have made significant progress on knowledge acquisition and have proposed many ontologies, for instance, WordNet BIBREF0 , DBpedia BIBREF1 , YAGO BIBREF2 , Freebase, BIBREF3 Nell BIBREF4 , DeepDive BIBREF5 , Domain Cartridge BIBREF6 , Knowledge Vault BIBREF7 , INS-ES BIBREF8 , iDLER BIBREF9 , and TransE-NMM BIBREF10 , current ontology construction methods still rely heavily on manual parsing and existing knowledge bases. This raises challenges for learning ontologies in new domains. While a strong ontology parser is effective in small-scale corpora, an unsupervised model is beneficial for learning new entities and their relations from new data sources, and is likely to perform better on larger corpora. In this paper, we focus on unsupervised terminological ontology learning and formalize a terminological ontology as a hierarchical structure of subject-verb-object triplets. We divide a terminological ontology into two components: topic hierarchies and topic relations. Topics are presented in a tree structure where each node is a topic label (noun phrase), the root node represents the most general topic, the leaf nodes represent the most specific topics, and every topic is composed of its topic label and its descendant topic labels. Topic hierarchies are preserved in topic paths, and a topic path connects a list of topics labels from the root to a leaf. Topic relations are semantic relationships between any two topics or properties used to describe one topic. Figure FIGREF1 depicts an example of a terminological ontology learned from a corpus about European cities. We extract terminological ontologies by applying unsupervised hierarchical topic modeling and relation extraction to plain text. Topic modeling was originally used for topic extraction and document clustering.",
+      "metadata": {
+        "end_sentence": 14,
+        "start_sentence": 4,
+        "chunk_index": 4,
+        "extension": ".md",
+        "char_start": 783,
+        "char_end": 2764,
+        "token_count": 400,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md"
+      },
+      "distance": 0.33590006828308105
+    },
+    {
+      "content": "By taking syntax and document structures into consideration, hrLDA is able to extract more descriptive topics. In addition, hrLDA eliminates the restrictions on the fixed topic tree depth and the limited number of topic paths. Furthermore, ACRP allows hrLDA to create more reasonable topics and to converge faster in Gibbs sampling. We have also compared hrLDA to several unsupervised ontology learning models and shown that hrLDA can learn applicable terminological ontologies from real world data. Although hrLDA cannot be applied directly in formal reasoning, it is efficient for building knowledge bases for information retrieval and simple question answering. Also, hrLDA is sensitive to the quality of extracted relation triplets. In order to give optimal answers, hrLDA should be embedded in more complex probabilistic modules to identify true facts from extracted ontology rules. Finally, one issue we have not addressed in our current study is capturing pre-knowledge. Although a direct solution would be adding the missing information to the data set, a more advanced approach would be to train topic embeddings to extract hidden semantics.\n\n## Acknowledgments\n\nThis work was supported in part by Intel Corporation, Semiconductor Research Corporation (SRC). We are obliged to Professor Goce Trajcevski from Northwestern University for his insightful suggestions and discussions. This work was partly conducted using the Protege resource, which is supported by grant GM10331601 from the National Institute of General Medical Sciences of the United States National Institutes of Health.",
+      "metadata": {
+        "token_count": 302,
+        "char_start": 29298,
+        "end_sentence": 190,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 30893,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md",
+        "chunk_index": 123,
+        "start_sentence": 180
+      },
+      "distance": 0.3359256982803345
+    },
+    {
+      "content": "We divide a terminological ontology into two components: topic hierarchies and topic relations. Topics are presented in a tree structure where each node is a topic label (noun phrase), the root node represents the most general topic, the leaf nodes represent the most specific topics, and every topic is composed of its topic label and its descendant topic labels. Topic hierarchies are preserved in topic paths, and a topic path connects a list of topics labels from the root to a leaf. Topic relations are semantic relationships between any two topics or properties used to describe one topic. Figure FIGREF1 depicts an example of a terminological ontology learned from a corpus about European cities. We extract terminological ontologies by applying unsupervised hierarchical topic modeling and relation extraction to plain text. Topic modeling was originally used for topic extraction and document clustering. The classical topic model, latent Dirichlet allocation (LDA) BIBREF11 , simplifies a document as a bag of its words and describes a topic as a distribution of words. Prior research BIBREF12 , BIBREF13 , BIBREF14 , BIBREF15 , BIBREF16 , BIBREF17 , BIBREF18 has shown that LDA-based approaches are adequate for (terminological) ontology learning. However, these models are deficient in that they still need human supervision to decide the number of topics, and to pick meaningful topic labels usually from a list of unigrams. Among models not using unigrams, LDA-based Global Similarity Hierarchy Learning (LDA+GSHL) BIBREF13 only extracts a subset of relations: “broader\" and “related\" relations. In addition, the topic hierarchies of KB-LDA BIBREF17 rely on hypernym-hyponym pairs capturing only a subset of hierarchies.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 8,
+        "chunk_index": 6,
+        "end_sentence": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "token_count": 381,
+        "char_end": 3585,
+        "char_start": 1850,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md"
+      },
+      "distance": 0.33658528327941895
+    },
+    {
+      "content": "We denote INLINEFORM19 as the list of relation triplet lists extracted from all documents in the corpus, and INLINEFORM20 as the list of topic assignments of INLINEFORM21 . We denote the relation triplet counts of documents in the corpus by INLINEFORM22 . The graphical representation of the relation-based latent Dirichlet allocation (rLDA) model is illustrated in Figure FIGREF10 . The plate notation can be decomposed into two types of Dirichlet-multinomial conjugated structures: document-topic distribution INLINEFORM0 and topic-relation distribution INLINEFORM1 . Hence, the joint distribution of INLINEFORM2 and INLINEFORM3 can be represented as DISPLAYFORM0 \n\nwhere INLINEFORM0 is the number of unique relations in all documents, INLINEFORM1 is the number of occurrences of the relation triplet INLINEFORM2 generated by topic INLINEFORM3 in all documents, and INLINEFORM4 is the number of relation triplets generated by topic INLINEFORM5 in document INLINEFORM6 . INLINEFORM7 is a conjugate prior for INLINEFORM8 and thus the posterior distribution is a new Dirichlet distribution parameterized by INLINEFORM9 . The same rule applies to INLINEFORM10 .\n\n## Relation Triplet Extraction\n\nExtracting relation triplets is the essential step of hrLDA, and it is also the key process for converting a hierarchical topic tree to an ontology structure. The idea is to find all syntactically related noun phrases and their connections using a language parser such as the Stanford NLP parser BIBREF24 and Ollie BIBREF25 . Generally, there are two types of relation triplets:\n\nSubject-predicate-object-based relations,\n\ne.g., New York is the largest city in the United States INLINEFORM0 (New York, be the largest city in, the United States);\n\nNoun-based/hidden relations,\n\ne.g., Queen Elizabeth INLINEFORM0 (Elizabeth, be, queen).",
+      "metadata": {
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md",
+        "token_count": 392,
+        "char_start": 11399,
+        "chunk_index": 41,
+        "start_sentence": 69,
+        "end_sentence": 77,
+        "char_end": 13227
+      },
+      "distance": 0.3380436897277832
+    },
+    {
+      "content": "In contrast to traditional topic models, hrLDA relies on noun phrases instead of unigrams, considers syntax and document structures, and enriches topic hierarchies with topic relations. Through a series of experiments, we demonstrate the superiority of hrLDA over existing topic models, especially for building hierarchies. Furthermore, we illustrate the robustness of hrLDA in the settings of noisy data sets, which are likely to occur in many practical scenarios. Our ontology evaluation results show that ontologies extracted from hrLDA are very competitive with the ontologies created by domain experts.\n\n## Introduction\n\nAlthough researchers have made significant progress on knowledge acquisition and have proposed many ontologies, for instance, WordNet BIBREF0 , DBpedia BIBREF1 , YAGO BIBREF2 , Freebase, BIBREF3 Nell BIBREF4 , DeepDive BIBREF5 , Domain Cartridge BIBREF6 , Knowledge Vault BIBREF7 , INS-ES BIBREF8 , iDLER BIBREF9 , and TransE-NMM BIBREF10 , current ontology construction methods still rely heavily on manual parsing and existing knowledge bases. This raises challenges for learning ontologies in new domains. While a strong ontology parser is effective in small-scale corpora, an unsupervised model is beneficial for learning new entities and their relations from new data sources, and is likely to perform better on larger corpora. In this paper, we focus on unsupervised terminological ontology learning and formalize a terminological ontology as a hierarchical structure of subject-verb-object triplets. We divide a terminological ontology into two components: topic hierarchies and topic relations. Topics are presented in a tree structure where each node is a topic label (noun phrase), the root node represents the most general topic, the leaf nodes represent the most specific topics, and every topic is composed of its topic label and its descendant topic labels.",
+      "metadata": {
+        "token_count": 394,
+        "extension": ".md",
+        "char_start": 317,
+        "end_sentence": 9,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "start_sentence": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "chunk_index": 1,
+        "char_end": 2215
+      },
+      "distance": 0.34030473232269287
+    },
+    {
+      "content": "We then demonstrate the evaluation results from two aspects: topic hierarchy and ontology rule.\n\n## Hierarchy Evaluation\n\nIn this section, we present the evaluation results of hrLDA tested against optimized_LDA, hLDA, and phrase_hLDA (i.e., hLDA based on noun phrases) as well as ontology examples that hrLDA extracted from real-world text data. The entire corpus we generated contains 349,362 tokens (after removing stop words and cleaning) and is built from articles on INLINEFORM0 INLINEFORM1 . It includes 84 presentation files, articles from 1,782 Wikipedia pages and 3,000 research papers that were published in IEEE manufacturing conference proceedings within the last decade. In order to see the performance in data sets of different scales, we also used a smaller corpus Wiki that holds the articles collected from the Wikipedia pages only. We extract a single level topic tree using each of the four models; hrLDA becomes rLDA, and phrase_hLDA becomes phrase-based LDA. We have tested the average perplexity and running time performance of ten independent runs on each of the four models BIBREF31 , BIBREF32 . Equation EQREF41 defines the perplexity, which we employed as an empirical measure. DISPLAYFORM0 \n\nwhere INLINEFORM0 is a vector containing the INLINEFORM1 relation triplets in document INLINEFORM2 , and INLINEFORM3 is the topic assignment for INLINEFORM4 . The comparison results on our Wiki corpus are shown in Figure FIGREF42 . hrLDA yields the lowest perplexity and reasonable running time. As the running time spent on parameter optimization is extremely long (the optimized_LDA requires 19.90 hours to complete one run), for efficiency, we adhere to the fixed parameter settings for hrLDA.",
+      "metadata": {
+        "chunk_index": 92,
+        "start_sentence": 143,
+        "extension": ".md",
+        "char_start": 23071,
+        "char_end": 24787,
+        "token_count": 380,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 152
+      },
+      "distance": 0.34080761671066284
+    },
+    {
+      "content": "Through a series of experiments, we demonstrate the superiority of hrLDA over existing topic models, especially for building hierarchies. Furthermore, we illustrate the robustness of hrLDA in the settings of noisy data sets, which are likely to occur in many practical scenarios. Our ontology evaluation results show that ontologies extracted from hrLDA are very competitive with the ontologies created by domain experts.\n\n## Introduction\n\nAlthough researchers have made significant progress on knowledge acquisition and have proposed many ontologies, for instance, WordNet BIBREF0 , DBpedia BIBREF1 , YAGO BIBREF2 , Freebase, BIBREF3 Nell BIBREF4 , DeepDive BIBREF5 , Domain Cartridge BIBREF6 , Knowledge Vault BIBREF7 , INS-ES BIBREF8 , iDLER BIBREF9 , and TransE-NMM BIBREF10 , current ontology construction methods still rely heavily on manual parsing and existing knowledge bases. This raises challenges for learning ontologies in new domains. While a strong ontology parser is effective in small-scale corpora, an unsupervised model is beneficial for learning new entities and their relations from new data sources, and is likely to perform better on larger corpora. In this paper, we focus on unsupervised terminological ontology learning and formalize a terminological ontology as a hierarchical structure of subject-verb-object triplets. We divide a terminological ontology into two components: topic hierarchies and topic relations. Topics are presented in a tree structure where each node is a topic label (noun phrase), the root node represents the most general topic, the leaf nodes represent the most specific topics, and every topic is composed of its topic label and its descendant topic labels. Topic hierarchies are preserved in topic paths, and a topic path connects a list of topics labels from the root to a leaf.",
+      "metadata": {
+        "start_sentence": 2,
+        "char_end": 2338,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md",
+        "end_sentence": 10,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "token_count": 385,
+        "char_start": 503,
+        "chunk_index": 2
+      },
+      "distance": 0.3416609764099121
+    },
+    {
+      "content": "We denote the relation triplet counts of documents in the corpus by INLINEFORM22 . The graphical representation of the relation-based latent Dirichlet allocation (rLDA) model is illustrated in Figure FIGREF10 . The plate notation can be decomposed into two types of Dirichlet-multinomial conjugated structures: document-topic distribution INLINEFORM0 and topic-relation distribution INLINEFORM1 . Hence, the joint distribution of INLINEFORM2 and INLINEFORM3 can be represented as DISPLAYFORM0 \n\nwhere INLINEFORM0 is the number of unique relations in all documents, INLINEFORM1 is the number of occurrences of the relation triplet INLINEFORM2 generated by topic INLINEFORM3 in all documents, and INLINEFORM4 is the number of relation triplets generated by topic INLINEFORM5 in document INLINEFORM6 . INLINEFORM7 is a conjugate prior for INLINEFORM8 and thus the posterior distribution is a new Dirichlet distribution parameterized by INLINEFORM9 . The same rule applies to INLINEFORM10 .\n\n## Relation Triplet Extraction\n\nExtracting relation triplets is the essential step of hrLDA, and it is also the key process for converting a hierarchical topic tree to an ontology structure. The idea is to find all syntactically related noun phrases and their connections using a language parser such as the Stanford NLP parser BIBREF24 and Ollie BIBREF25 . Generally, there are two types of relation triplets:\n\nSubject-predicate-object-based relations,\n\ne.g., New York is the largest city in the United States INLINEFORM0 (New York, be the largest city in, the United States);\n\nNoun-based/hidden relations,\n\ne.g., Queen Elizabeth INLINEFORM0 (Elizabeth, be, queen). A special type of relation triplets can be extracted from presentation documents such as those written in PowerPoint using document structures. Normally lines in a slide are not complete sentences, which means language parsing does not work.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 70,
+        "chunk_index": 42,
+        "token_count": 395,
+        "char_start": 11572,
+        "end_sentence": 79,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 13469
+      },
+      "distance": 0.3419065475463867
+    },
+    {
+      "content": "By assembling all subject and object pairs, we can build an undirected graph with the objects and the subjects constituting the nodes of the graph BIBREF28 . Given one or multiple semantic seeds as input, we first collect a set of nodes that are connected to the seed(s), and then take the relations from the set of nodes as input to retrieve associated subject and object pairs. This process constitutes one recursive step. The subject and object pairs become the input of the subsequent recursive step.\n\n## Implementation\n\nWe utilized the Apache poi library to parse texts from pdfs, word documents and presentation files; the MALLET toolbox BIBREF29 for the implementations of LDA, optimized_LDA BIBREF30 and hLDA; the Apache Jena library to add relations, properties and members to hierarchical topic trees; and Stanford Protege for illustrating extracted ontologies. We make our code and data available . We used the same empirical hyper-parameter setting (i.e., INLINEFORM0 , INLINEFORM1 , and INLINEFORM2 ) across all our experiments. We then demonstrate the evaluation results from two aspects: topic hierarchy and ontology rule.\n\n## Hierarchy Evaluation\n\nIn this section, we present the evaluation results of hrLDA tested against optimized_LDA, hLDA, and phrase_hLDA (i.e., hLDA based on noun phrases) as well as ontology examples that hrLDA extracted from real-world text data. The entire corpus we generated contains 349,362 tokens (after removing stop words and cleaning) and is built from articles on INLINEFORM0 INLINEFORM1 . It includes 84 presentation files, articles from 1,782 Wikipedia pages and 3,000 research papers that were published in IEEE manufacturing conference proceedings within the last decade. In order to see the performance in data sets of different scales, we also used a smaller corpus Wiki that holds the articles collected from the Wikipedia pages only.",
+      "metadata": {
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "start_sentence": 137,
+        "chunk_index": 86,
+        "end_sentence": 146,
+        "token_count": 399,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 23921,
+        "char_start": 22029
+      },
+      "distance": 0.34248626232147217
+    },
+    {
+      "content": "The time complexity of hrLDA is INLINEFORM16 , where INLINEFORM17 is the number of topics at level INLINEFORM18 . The space complexity is INLINEFORM19 . In order to build a hierarchical topic tree of a specific domain, we must generate a subset of the relation triplets using external constraints or semantic seeds via a pruning process BIBREF27 . As mentioned above, in a relation triplet, each relation connects one subject and one object. By assembling all subject and object pairs, we can build an undirected graph with the objects and the subjects constituting the nodes of the graph BIBREF28 . Given one or multiple semantic seeds as input, we first collect a set of nodes that are connected to the seed(s), and then take the relations from the set of nodes as input to retrieve associated subject and object pairs. This process constitutes one recursive step. The subject and object pairs become the input of the subsequent recursive step.\n\n## Implementation\n\nWe utilized the Apache poi library to parse texts from pdfs, word documents and presentation files; the MALLET toolbox BIBREF29 for the implementations of LDA, optimized_LDA BIBREF30 and hLDA; the Apache Jena library to add relations, properties and members to hierarchical topic trees; and Stanford Protege for illustrating extracted ontologies. We make our code and data available . We used the same empirical hyper-parameter setting (i.e., INLINEFORM0 , INLINEFORM1 , and INLINEFORM2 ) across all our experiments. We then demonstrate the evaluation results from two aspects: topic hierarchy and ontology rule.\n\n## Hierarchy Evaluation\n\nIn this section, we present the evaluation results of hrLDA tested against optimized_LDA, hLDA, and phrase_hLDA (i.e., hLDA based on noun phrases) as well as ontology examples that hrLDA extracted from real-world text data.",
+      "metadata": {
+        "end_sentence": 143,
+        "chunk_index": 82,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "start_sentence": 133,
+        "token_count": 388,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 23417,
+        "char_start": 21587,
+        "extension": ".md"
+      },
+      "distance": 0.3432297706604004
+    },
+    {
+      "content": "Customers enter one by one, with a new customer choosing to sit at an occupied table or a new table. The probability of a new customer sitting at the table with the largest number of customers is the highest. In reality, customers do not always join the largest table but prefer to dine with their acquaintances. The theory of distance-dependent CRP was formerly proposed by David Blei BIBREF21 . We provide later in Section SECREF15 an explicit formula for topic partition given that adjacent words and sentences tend to deal with the same topics.\n\nhLDA combines LDA with CRP by setting one topic path with fixed depth INLINEFORM0 for each document. The hierarchical relationships among nodes in the same path depend on an INLINEFORM1 dimensional Dirichlet distribution that actually arranges the probabilities of topics being on different topic levels. Despite the fact that the single path was changed to multiple paths in some extensions of hLDA - the nested Chinese restaurant franchise processes BIBREF22 and the nested hierarchical Dirichlet Processes BIBREF23 , - this topic path drawing strategy puts words from different domains into one topic when input data are mixed with topics from multiple domains. This means that if a corpus contains documents in four different domains, hLDA is likely to include words from the four domains in every topic (see Figure FIGREF55 ). In light of the various inadequacies discussed above, we propose a relation-based model, hrLDA. hrLDA incorporates semantic topic modeling with relation extraction to integrate syntax and has the capacity to provide comprehensive hierarchies even in corpora containing mixed topics.\n\n## Hierarchical Relation-based Latent Dirichlet Allocation\n\nThe main problem we address in this section is generating terminological ontologies in an unsupervised fashion. The fundamental concept of hrLDA is as follows. When people construct a document, they start with selecting several topics. Then, they choose some noun phrases as subjects for each topic.",
+      "metadata": {
+        "end_sentence": 50,
+        "char_end": 8461,
+        "token_count": 398,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_start": 6435,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "start_sentence": 39,
+        "chunk_index": 21
+      },
+      "distance": 0.3471793532371521
+    },
+    {
+      "content": "We make our code and data available . We used the same empirical hyper-parameter setting (i.e., INLINEFORM0 , INLINEFORM1 , and INLINEFORM2 ) across all our experiments. We then demonstrate the evaluation results from two aspects: topic hierarchy and ontology rule.\n\n## Hierarchy Evaluation\n\nIn this section, we present the evaluation results of hrLDA tested against optimized_LDA, hLDA, and phrase_hLDA (i.e., hLDA based on noun phrases) as well as ontology examples that hrLDA extracted from real-world text data. The entire corpus we generated contains 349,362 tokens (after removing stop words and cleaning) and is built from articles on INLINEFORM0 INLINEFORM1 . It includes 84 presentation files, articles from 1,782 Wikipedia pages and 3,000 research papers that were published in IEEE manufacturing conference proceedings within the last decade. In order to see the performance in data sets of different scales, we also used a smaller corpus Wiki that holds the articles collected from the Wikipedia pages only. We extract a single level topic tree using each of the four models; hrLDA becomes rLDA, and phrase_hLDA becomes phrase-based LDA. We have tested the average perplexity and running time performance of ten independent runs on each of the four models BIBREF31 , BIBREF32 . Equation EQREF41 defines the perplexity, which we employed as an empirical measure. DISPLAYFORM0 \n\nwhere INLINEFORM0 is a vector containing the INLINEFORM1 relation triplets in document INLINEFORM2 , and INLINEFORM3 is the topic assignment for INLINEFORM4 . The comparison results on our Wiki corpus are shown in Figure FIGREF42 . hrLDA yields the lowest perplexity and reasonable running time.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md",
+        "char_end": 24586,
+        "chunk_index": 90,
+        "char_start": 22901,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "token_count": 374,
+        "start_sentence": 141,
+        "end_sentence": 151
+      },
+      "distance": 0.3498387336730957
+    },
+    {
+      "content": "The space complexity is INLINEFORM19 . In order to build a hierarchical topic tree of a specific domain, we must generate a subset of the relation triplets using external constraints or semantic seeds via a pruning process BIBREF27 . As mentioned above, in a relation triplet, each relation connects one subject and one object. By assembling all subject and object pairs, we can build an undirected graph with the objects and the subjects constituting the nodes of the graph BIBREF28 . Given one or multiple semantic seeds as input, we first collect a set of nodes that are connected to the seed(s), and then take the relations from the set of nodes as input to retrieve associated subject and object pairs. This process constitutes one recursive step. The subject and object pairs become the input of the subsequent recursive step.\n\n## Implementation\n\nWe utilized the Apache poi library to parse texts from pdfs, word documents and presentation files; the MALLET toolbox BIBREF29 for the implementations of LDA, optimized_LDA BIBREF30 and hLDA; the Apache Jena library to add relations, properties and members to hierarchical topic trees; and Stanford Protege for illustrating extracted ontologies. We make our code and data available . We used the same empirical hyper-parameter setting (i.e., INLINEFORM0 , INLINEFORM1 , and INLINEFORM2 ) across all our experiments. We then demonstrate the evaluation results from two aspects: topic hierarchy and ontology rule.\n\n## Hierarchy Evaluation\n\nIn this section, we present the evaluation results of hrLDA tested against optimized_LDA, hLDA, and phrase_hLDA (i.e., hLDA based on noun phrases) as well as ontology examples that hrLDA extracted from real-world text data. The entire corpus we generated contains 349,362 tokens (after removing stop words and cleaning) and is built from articles on INLINEFORM0 INLINEFORM1 .",
+      "metadata": {
+        "end_sentence": 144,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md",
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 23569,
+        "token_count": 394,
+        "chunk_index": 83,
+        "start_sentence": 134,
+        "char_start": 21701
+      },
+      "distance": 0.3506650924682617
+    },
+    {
+      "content": "We used the same empirical hyper-parameter setting (i.e., INLINEFORM0 , INLINEFORM1 , and INLINEFORM2 ) across all our experiments. We then demonstrate the evaluation results from two aspects: topic hierarchy and ontology rule.\n\n## Hierarchy Evaluation\n\nIn this section, we present the evaluation results of hrLDA tested against optimized_LDA, hLDA, and phrase_hLDA (i.e., hLDA based on noun phrases) as well as ontology examples that hrLDA extracted from real-world text data. The entire corpus we generated contains 349,362 tokens (after removing stop words and cleaning) and is built from articles on INLINEFORM0 INLINEFORM1 . It includes 84 presentation files, articles from 1,782 Wikipedia pages and 3,000 research papers that were published in IEEE manufacturing conference proceedings within the last decade. In order to see the performance in data sets of different scales, we also used a smaller corpus Wiki that holds the articles collected from the Wikipedia pages only. We extract a single level topic tree using each of the four models; hrLDA becomes rLDA, and phrase_hLDA becomes phrase-based LDA. We have tested the average perplexity and running time performance of ten independent runs on each of the four models BIBREF31 , BIBREF32 . Equation EQREF41 defines the perplexity, which we employed as an empirical measure. DISPLAYFORM0 \n\nwhere INLINEFORM0 is a vector containing the INLINEFORM1 relation triplets in document INLINEFORM2 , and INLINEFORM3 is the topic assignment for INLINEFORM4 . The comparison results on our Wiki corpus are shown in Figure FIGREF42 . hrLDA yields the lowest perplexity and reasonable running time.",
+      "metadata": {
+        "char_end": 24586,
+        "start_sentence": 142,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "token_count": 366,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 151,
+        "char_start": 22939,
+        "extension": ".md",
+        "chunk_index": 91
+      },
+      "distance": 0.3533535599708557
+    },
+    {
+      "content": "As mentioned above, in a relation triplet, each relation connects one subject and one object. By assembling all subject and object pairs, we can build an undirected graph with the objects and the subjects constituting the nodes of the graph BIBREF28 . Given one or multiple semantic seeds as input, we first collect a set of nodes that are connected to the seed(s), and then take the relations from the set of nodes as input to retrieve associated subject and object pairs. This process constitutes one recursive step. The subject and object pairs become the input of the subsequent recursive step.\n\n## Implementation\n\nWe utilized the Apache poi library to parse texts from pdfs, word documents and presentation files; the MALLET toolbox BIBREF29 for the implementations of LDA, optimized_LDA BIBREF30 and hLDA; the Apache Jena library to add relations, properties and members to hierarchical topic trees; and Stanford Protege for illustrating extracted ontologies. We make our code and data available . We used the same empirical hyper-parameter setting (i.e., INLINEFORM0 , INLINEFORM1 , and INLINEFORM2 ) across all our experiments. We then demonstrate the evaluation results from two aspects: topic hierarchy and ontology rule.\n\n## Hierarchy Evaluation\n\nIn this section, we present the evaluation results of hrLDA tested against optimized_LDA, hLDA, and phrase_hLDA (i.e., hLDA based on noun phrases) as well as ontology examples that hrLDA extracted from real-world text data. The entire corpus we generated contains 349,362 tokens (after removing stop words and cleaning) and is built from articles on INLINEFORM0 INLINEFORM1 . It includes 84 presentation files, articles from 1,782 Wikipedia pages and 3,000 research papers that were published in IEEE manufacturing conference proceedings within the last decade.",
+      "metadata": {
+        "start_sentence": 136,
+        "extension": ".md",
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "token_count": 386,
+        "chunk_index": 85,
+        "char_end": 23755,
+        "char_start": 21935,
+        "end_sentence": 145
+      },
+      "distance": 0.35497885942459106
+    },
+    {
+      "content": "This raises challenges for learning ontologies in new domains. While a strong ontology parser is effective in small-scale corpora, an unsupervised model is beneficial for learning new entities and their relations from new data sources, and is likely to perform better on larger corpora. In this paper, we focus on unsupervised terminological ontology learning and formalize a terminological ontology as a hierarchical structure of subject-verb-object triplets. We divide a terminological ontology into two components: topic hierarchies and topic relations. Topics are presented in a tree structure where each node is a topic label (noun phrase), the root node represents the most general topic, the leaf nodes represent the most specific topics, and every topic is composed of its topic label and its descendant topic labels. Topic hierarchies are preserved in topic paths, and a topic path connects a list of topics labels from the root to a leaf. Topic relations are semantic relationships between any two topics or properties used to describe one topic. Figure FIGREF1 depicts an example of a terminological ontology learned from a corpus about European cities. We extract terminological ontologies by applying unsupervised hierarchical topic modeling and relation extraction to plain text. Topic modeling was originally used for topic extraction and document clustering. The classical topic model, latent Dirichlet allocation (LDA) BIBREF11 , simplifies a document as a bag of its words and describes a topic as a distribution of words. Prior research BIBREF12 , BIBREF13 , BIBREF14 , BIBREF15 , BIBREF16 , BIBREF17 , BIBREF18 has shown that LDA-based approaches are adequate for (terminological) ontology learning. However, these models are deficient in that they still need human supervision to decide the number of topics, and to pick meaningful topic labels usually from a list of unigrams.",
+      "metadata": {
+        "char_end": 3288,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_start": 1389,
+        "end_sentence": 17,
+        "token_count": 387,
+        "start_sentence": 5,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md",
+        "chunk_index": 5
+      },
+      "distance": 0.35517990589141846
+    },
+    {
+      "content": "As shown in the two types of experiments, hrLDA has the lowest average perplexities and smallest confidence intervals, followed by phrase_hLDA, and then hLDA. Our interpretation is that hLDA and phrase_hLDA tend to assign terms to the largest topic and thus do not guarantee that each topic path contains terms with similar meaning. Robustness\n\nFigure FIGREF55 shows exhaustive hierarchical topic trees extracted from a small text sample with topics from four domains: INLINEFORM0 , INLINEFORM1 INLINEFORM2 , INLINEFORM3 , and INLINEFORM4 . hLDA tends to mix words from different domains into one topic. For instance, words on the first level of the topic tree come from all four domains. This is because the topic path drawing method in existing hLDA-based models takes words in the most important topic of every document and labels them as the main topic of the corpus. In contrast, hrLDA is able to create four big branches for the four domains from the root. Hence, it generates clean topic hierarchies from the corpus.\n\n## Gold Standard-based Ontology Evaluation\n\nThe visualization of one concrete ontology on the INLINEFORM0 INLINEFORM1 domain is presented in Figure FIGREF60 . For instance, Topic packaging contains topic integrated circuit packaging, and topic label jedec is associated with relation triplet (jedec, be short for, joint electron device engineering council). We use KB-LDA, phrase_hLDA, and LDA+GSHL as our baseline methods, and compare ontologies extracted from hrLDA, KB-LDA, phrase_hLDA, and LDA+GSHL with DBpedia ontologies. We use precision, recall and F-measure for this ontology evaluation. A true positive case is an ontology rule that can be found in an extracted ontology and the associated ontology of DBpedia. A false positive case is an incorrectly identified ontology rule.",
+      "metadata": {
+        "start_sentence": 157,
+        "token_count": 392,
+        "char_end": 27267,
+        "end_sentence": 168,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_start": 25455,
+        "chunk_index": 106
+      },
+      "distance": 0.35637974739074707
+    },
+    {
+      "content": "Robustness\n\nFigure FIGREF55 shows exhaustive hierarchical topic trees extracted from a small text sample with topics from four domains: INLINEFORM0 , INLINEFORM1 INLINEFORM2 , INLINEFORM3 , and INLINEFORM4 . hLDA tends to mix words from different domains into one topic. For instance, words on the first level of the topic tree come from all four domains. This is because the topic path drawing method in existing hLDA-based models takes words in the most important topic of every document and labels them as the main topic of the corpus. In contrast, hrLDA is able to create four big branches for the four domains from the root. Hence, it generates clean topic hierarchies from the corpus.\n\n## Gold Standard-based Ontology Evaluation\n\nThe visualization of one concrete ontology on the INLINEFORM0 INLINEFORM1 domain is presented in Figure FIGREF60 . For instance, Topic packaging contains topic integrated circuit packaging, and topic label jedec is associated with relation triplet (jedec, be short for, joint electron device engineering council). We use KB-LDA, phrase_hLDA, and LDA+GSHL as our baseline methods, and compare ontologies extracted from hrLDA, KB-LDA, phrase_hLDA, and LDA+GSHL with DBpedia ontologies. We use precision, recall and F-measure for this ontology evaluation. A true positive case is an ontology rule that can be found in an extracted ontology and the associated ontology of DBpedia. A false positive case is an incorrectly identified ontology rule. A false negative case is a missed ontology rule.",
+      "metadata": {
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "chunk_index": 107,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "start_sentence": 159,
+        "extension": ".md",
+        "end_sentence": 169,
+        "token_count": 331,
+        "char_end": 27316,
+        "char_start": 25788
+      },
+      "distance": 0.3620690703392029
+    },
+    {
+      "content": "For instance, words on the first level of the topic tree come from all four domains. This is because the topic path drawing method in existing hLDA-based models takes words in the most important topic of every document and labels them as the main topic of the corpus. In contrast, hrLDA is able to create four big branches for the four domains from the root. Hence, it generates clean topic hierarchies from the corpus.\n\n## Gold Standard-based Ontology Evaluation\n\nThe visualization of one concrete ontology on the INLINEFORM0 INLINEFORM1 domain is presented in Figure FIGREF60 . For instance, Topic packaging contains topic integrated circuit packaging, and topic label jedec is associated with relation triplet (jedec, be short for, joint electron device engineering council). We use KB-LDA, phrase_hLDA, and LDA+GSHL as our baseline methods, and compare ontologies extracted from hrLDA, KB-LDA, phrase_hLDA, and LDA+GSHL with DBpedia ontologies. We use precision, recall and F-measure for this ontology evaluation. A true positive case is an ontology rule that can be found in an extracted ontology and the associated ontology of DBpedia. A false positive case is an incorrectly identified ontology rule. A false negative case is a missed ontology rule. Table TABREF61 shows the evaluation results of ontologies extracted from Wikipedia articles pertaining to European Capital Cities (Corpus E), Office Buildings in Chicago (Corpus O) and Birds of the United States (Corpus B) using hrLDA, KB-LDA, phrase_hLDA (tree depth INLINEFORM0 = 3), and LDA+GSHL in contrast to these gold ontologies belonging to DBpedia. The three corpora used in this evaluation were collected from Wikipedia abstracts, the same text source of DBpedia.",
+      "metadata": {
+        "char_end": 27790,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 171,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md",
+        "char_start": 26059,
+        "chunk_index": 108,
+        "start_sentence": 160,
+        "token_count": 382
+      },
+      "distance": 0.3623202443122864
+    },
+    {
+      "content": "Then, we apply the procedure recursively until each noun phrase is selected as a topic label. After every rLDA assignment, each inner node only contains the topic label (top phrase), and the rest of the phrases are divided into nodes at the next level using ACRP and rLDA. Hence, we build a topic tree with each node as a topic label (noun phrase), and each topic is composed of its topic labels and the topic labels of the topic's descendants. In the end, we finalize our terminological ontology by linking the extracted relation triplets with the topic labels as subjects. We use collapsed Gibbs sampling BIBREF26 for inference from posterior distribution INLINEFORM0 based on Equation EQREF11 . Assume the INLINEFORM1 noun phrase INLINEFORM2 in parent node INLINEFORM3 comes from document INLINEFORM4 . We denote unassigned noun phrases from document INLINEFORM5 in parent node INLINEFORM6 by INLINEFORM7 , and unique noun phrases in parent node INLINEFORM8 by INLINEFORM9 . We simplify the probability of assigning the INLINEFORM10 noun phrase in parent node INLINEFORM11 to topic INLINEFORM12 among INLINEFORM13 topics as DISPLAYFORM0 \n\nwhere INLINEFORM0 refers to all topic assignments other than INLINEFORM1 , INLINEFORM2 is multinational document-topic distribution for unassigned noun phrases INLINEFORM3 , INLINEFORM4 is the multinational topic-relation distribution for topic INLINEFORM5 , INLINEFORM6 is the number of occurrences of noun phrase INLINEFORM7 in topic INLINEFORM8 except the INLINEFORM9 noun phrase in INLINEFORM10 , INLINEFORM11 stands for the number of times that topic INLINEFORM12 occurs in INLINEFORM13 excluding the INLINEFORM14 noun phrase in INLINEFORM15 . The time complexity of hrLDA is INLINEFORM16 , where INLINEFORM17 is the number of topics at level INLINEFORM18 .",
+      "metadata": {
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 133,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_start": 19896,
+        "token_count": 392,
+        "start_sentence": 125,
+        "chunk_index": 74,
+        "char_end": 21701,
+        "extension": ".md"
+      },
+      "distance": 0.3639339208602905
+    },
+    {
+      "content": "In the end, we finalize our terminological ontology by linking the extracted relation triplets with the topic labels as subjects. We use collapsed Gibbs sampling BIBREF26 for inference from posterior distribution INLINEFORM0 based on Equation EQREF11 . Assume the INLINEFORM1 noun phrase INLINEFORM2 in parent node INLINEFORM3 comes from document INLINEFORM4 . We denote unassigned noun phrases from document INLINEFORM5 in parent node INLINEFORM6 by INLINEFORM7 , and unique noun phrases in parent node INLINEFORM8 by INLINEFORM9 . We simplify the probability of assigning the INLINEFORM10 noun phrase in parent node INLINEFORM11 to topic INLINEFORM12 among INLINEFORM13 topics as DISPLAYFORM0 \n\nwhere INLINEFORM0 refers to all topic assignments other than INLINEFORM1 , INLINEFORM2 is multinational document-topic distribution for unassigned noun phrases INLINEFORM3 , INLINEFORM4 is the multinational topic-relation distribution for topic INLINEFORM5 , INLINEFORM6 is the number of occurrences of noun phrase INLINEFORM7 in topic INLINEFORM8 except the INLINEFORM9 noun phrase in INLINEFORM10 , INLINEFORM11 stands for the number of times that topic INLINEFORM12 occurs in INLINEFORM13 excluding the INLINEFORM14 noun phrase in INLINEFORM15 . The time complexity of hrLDA is INLINEFORM16 , where INLINEFORM17 is the number of topics at level INLINEFORM18 . The space complexity is INLINEFORM19 . In order to build a hierarchical topic tree of a specific domain, we must generate a subset of the relation triplets using external constraints or semantic seeds via a pruning process BIBREF27 . As mentioned above, in a relation triplet, each relation connects one subject and one object. By assembling all subject and object pairs, we can build an undirected graph with the objects and the subjects constituting the nodes of the graph BIBREF28 .",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 128,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "chunk_index": 77,
+        "end_sentence": 137,
+        "char_end": 22187,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_start": 20341,
+        "token_count": 394
+      },
+      "distance": 0.36453795433044434
+    },
+    {
+      "content": "We begin by describing the process of reconstructing LDA. Subsequently, we explain relation extraction from heterogeneous documents. Next, we propose an improved topic partition method over CRP. Finally, we demonstrate how to build topic hierarchies that bind with extracted relation triplets.\n\n## Relation-based Latent Dirichlet Allocation\n\nDocuments are typically composed of chunks of texts, which may be referred to as sections in Word documents, paragraphs in PDF documents, slides in presentation documents, etc. Each chunk is composed of multiple sentences that are either atomic or complex in structure, which means a document is also a collection of atomic and/or complex sentences. An atomic sentence (see module INLINEFORM0 in Figure FIGREF10 ) is a sentence that contains only one subject ( INLINEFORM1 ), one object ( INLINEFORM2 ) and one verb ( INLINEFORM3 ) between the subject and the object. For every atomic sentence whose object is also a noun phrase, there are at least two relation triplets (e.g., “The tiger that gave the excellent speech is handsome\" has relation triplets: (tiger, give, speech), (speech, be given by, tiger), and (tiger, be, handsome)). By contrast, a complex sentence can be subdivided into multiple atomic sentences. Given that the syntactic verb in a relation triplet is determined by the subject and the object, a document INLINEFORM4 in a corpus INLINEFORM5 can be ultimately reduced to INLINEFORM6 subject phrases (we convert objects to subjects using passive voice) associated with INLINEFORM7 relation triplets INLINEFORM8 . Number INLINEFORM9 is usually larger than the actual number of noun phrases in document INLINEFORM10 . By replacing the unigrams in LDA with relation triplets, we retain definitive information and assign salient noun phrases high weights.",
+      "metadata": {
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 10679,
+        "token_count": 369,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 64,
+        "chunk_index": 28,
+        "start_sentence": 55,
+        "char_start": 8865
+      },
+      "distance": 0.3669240474700928
+    },
+    {
+      "content": "After every rLDA assignment, each inner node only contains the topic label (top phrase), and the rest of the phrases are divided into nodes at the next level using ACRP and rLDA. Hence, we build a topic tree with each node as a topic label (noun phrase), and each topic is composed of its topic labels and the topic labels of the topic's descendants. In the end, we finalize our terminological ontology by linking the extracted relation triplets with the topic labels as subjects. We use collapsed Gibbs sampling BIBREF26 for inference from posterior distribution INLINEFORM0 based on Equation EQREF11 . Assume the INLINEFORM1 noun phrase INLINEFORM2 in parent node INLINEFORM3 comes from document INLINEFORM4 . We denote unassigned noun phrases from document INLINEFORM5 in parent node INLINEFORM6 by INLINEFORM7 , and unique noun phrases in parent node INLINEFORM8 by INLINEFORM9 . We simplify the probability of assigning the INLINEFORM10 noun phrase in parent node INLINEFORM11 to topic INLINEFORM12 among INLINEFORM13 topics as DISPLAYFORM0 \n\nwhere INLINEFORM0 refers to all topic assignments other than INLINEFORM1 , INLINEFORM2 is multinational document-topic distribution for unassigned noun phrases INLINEFORM3 , INLINEFORM4 is the multinational topic-relation distribution for topic INLINEFORM5 , INLINEFORM6 is the number of occurrences of noun phrase INLINEFORM7 in topic INLINEFORM8 except the INLINEFORM9 noun phrase in INLINEFORM10 , INLINEFORM11 stands for the number of times that topic INLINEFORM12 occurs in INLINEFORM13 excluding the INLINEFORM14 noun phrase in INLINEFORM15 . The time complexity of hrLDA is INLINEFORM16 , where INLINEFORM17 is the number of topics at level INLINEFORM18 . The space complexity is INLINEFORM19 .",
+      "metadata": {
+        "token_count": 383,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "start_sentence": 126,
+        "chunk_index": 75,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 21740,
+        "char_start": 19990,
+        "extension": ".md",
+        "end_sentence": 134
+      },
+      "distance": 0.367034912109375
+    },
+    {
+      "content": "KB-LDA performs better than phrase_hLDA and LDA+GSHL, and phrase_hLDA performs similarly to LDA+GSHL. In general, hrLDA works well especially when the pre-knowledge already exists inside the corpora. Consider the following two statements taken from the corpus on Birds of the United States as an example. In order to use two short documents “The Acadian flycatcher is a small insect-eating bird.\" and “The Pacific loon is a medium-sized member of the loon.\" to infer that the Acadian flycatcher and the Pacific loon are both related to topic bird, the pre-knowledge that “the loon is a species of bird\" is required for hrLDA. This example explains why the accuracy of extracting ontologies from this kind of corpus is low.\n\n## Concluding Remarks\n\nIn this paper, we have proposed a completely unsupervised model, hrLDA, for terminological ontology learning. hrLDA is a domain-independent and self-learning model, which means it is very promising for learning ontologies in new domains and thus can save significant time and effort in ontology acquisition. We have compared hrLDA with popular topic models to interpret how our algorithm learns meaningful hierarchies. By taking syntax and document structures into consideration, hrLDA is able to extract more descriptive topics. In addition, hrLDA eliminates the restrictions on the fixed topic tree depth and the limited number of topic paths. Furthermore, ACRP allows hrLDA to create more reasonable topics and to converge faster in Gibbs sampling. We have also compared hrLDA to several unsupervised ontology learning models and shown that hrLDA can learn applicable terminological ontologies from real world data. Although hrLDA cannot be applied directly in formal reasoning, it is efficient for building knowledge bases for information retrieval and simple question answering. Also, hrLDA is sensitive to the quality of extracted relation triplets.",
+      "metadata": {
+        "token_count": 400,
+        "start_sentence": 174,
+        "char_start": 28132,
+        "extension": ".md",
+        "end_sentence": 185,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "char_end": 30035,
+        "chunk_index": 120,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md"
+      },
+      "distance": 0.36740756034851074
+    },
+    {
+      "content": "To summarize this process more succinctly: we build the topic hierarchies with rLDA in a divisive way (see Figure FIGREF35 ). We start with the collection of extracted noun phrases and split them using rLDA and ACRP. Then, we apply the procedure recursively until each noun phrase is selected as a topic label. After every rLDA assignment, each inner node only contains the topic label (top phrase), and the rest of the phrases are divided into nodes at the next level using ACRP and rLDA. Hence, we build a topic tree with each node as a topic label (noun phrase), and each topic is composed of its topic labels and the topic labels of the topic's descendants. In the end, we finalize our terminological ontology by linking the extracted relation triplets with the topic labels as subjects. We use collapsed Gibbs sampling BIBREF26 for inference from posterior distribution INLINEFORM0 based on Equation EQREF11 . Assume the INLINEFORM1 noun phrase INLINEFORM2 in parent node INLINEFORM3 comes from document INLINEFORM4 . We denote unassigned noun phrases from document INLINEFORM5 in parent node INLINEFORM6 by INLINEFORM7 , and unique noun phrases in parent node INLINEFORM8 by INLINEFORM9 .",
+      "metadata": {
+        "start_sentence": 123,
+        "char_end": 20874,
+        "extension": ".md",
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "chunk_index": 72,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "end_sentence": 131,
+        "char_start": 19679,
+        "token_count": 261
+      },
+      "distance": 0.36991918087005615
+    },
+    {
+      "content": "Figure FIGREF52 highlights the perplexity values of the three models with confidence intervals in the final state. As shown in the two types of experiments, hrLDA has the lowest average perplexities and smallest confidence intervals, followed by phrase_hLDA, and then hLDA. Our interpretation is that hLDA and phrase_hLDA tend to assign terms to the largest topic and thus do not guarantee that each topic path contains terms with similar meaning. Robustness\n\nFigure FIGREF55 shows exhaustive hierarchical topic trees extracted from a small text sample with topics from four domains: INLINEFORM0 , INLINEFORM1 INLINEFORM2 , INLINEFORM3 , and INLINEFORM4 . hLDA tends to mix words from different domains into one topic. For instance, words on the first level of the topic tree come from all four domains. This is because the topic path drawing method in existing hLDA-based models takes words in the most important topic of every document and labels them as the main topic of the corpus. In contrast, hrLDA is able to create four big branches for the four domains from the root. Hence, it generates clean topic hierarchies from the corpus.\n\n## Gold Standard-based Ontology Evaluation\n\nThe visualization of one concrete ontology on the INLINEFORM0 INLINEFORM1 domain is presented in Figure FIGREF60 . For instance, Topic packaging contains topic integrated circuit packaging, and topic label jedec is associated with relation triplet (jedec, be short for, joint electron device engineering council). We use KB-LDA, phrase_hLDA, and LDA+GSHL as our baseline methods, and compare ontologies extracted from hrLDA, KB-LDA, phrase_hLDA, and LDA+GSHL with DBpedia ontologies. We use precision, recall and F-measure for this ontology evaluation.",
+      "metadata": {
+        "end_sentence": 166,
+        "char_end": 27077,
+        "start_sentence": 156,
+        "char_start": 25340,
+        "chunk_index": 105,
+        "token_count": 379,
+        "filename": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling.md",
+        "extension": ".md"
+      },
+      "distance": 0.371628999710083
+    }
+  ],
+  "question_id": "ce504a7ee2c1f068ef4dde8d435245b4e77bb0b5",
+  "paper_id": "1708.09025",
+  "paper_title": "Unsupervised Terminological Ontology Learning based on Hierarchical Topic Modeling",
+  "qa": {
+    "question": "How do they obtain syntax from raw documents in hrLDA?",
+    "question_id": "ce504a7ee2c1f068ef4dde8d435245b4e77bb0b5",
+    "nlp_background": "infinity",
+    "topic_background": "unfamiliar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "2cfd959e433f290bb50b55722370f0d22fe090b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "By extracting syntactically related noun phrases and their connections using a language parser.",
+          "evidence": [
+            "Extracting relation triplets is the essential step of hrLDA, and it is also the key process for converting a hierarchical topic tree to an ontology structure. The idea is to find all syntactically related noun phrases and their connections using a language parser such as the Stanford NLP parser BIBREF24 and Ollie BIBREF25 . Generally, there are two types of relation triplets:"
+          ],
+          "highlighted_evidence": [
+            "Extracting relation triplets is the essential step of hrLDA, and it is also the key process for converting a hierarchical topic tree to an ontology structure. The idea is to find all syntactically related noun phrases and their connections using a language parser such as the Stanford NLP parser BIBREF24 and Ollie BIBREF25 ."
+          ]
+        },
+        "annotation_id": "2c68b56655d4ba75ae1e9d5b3cf848a295ad61b5",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            " syntax and document structures such as paragraph indentations and item lists, assigns multiple topic paths for every document, and allows topic trees to grow vertically and horizontally.",
+            ". By contrast, a complex sentence can be subdivided into multiple atomic sentences. Given that the syntactic verb in a relation triplet is determined by the subject and the object, a document INLINEFORM4 in a corpus INLINEFORM5 can be ultimately reduced to INLINEFORM6 subject phrases (we convert objects to subjects using passive voice) associated with INLINEFORM7 relation triplets INLINEFORM8",
+            " The idea is to find all syntactically related noun phrases and their connections using a language parser such as the Stanford NLP parser BIBREF24 and Ollie BIBREF25 . "
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "To achieve the first objective, we extract noun phrases and then propose a sampling method to estimate the number of topics. For the second objective, we use language parsing and relation extraction to learn relations for the noun phrases. Regarding the third objective, we adapt and improve the hierarchical latent Dirichlet allocation (hLDA) model BIBREF19 , BIBREF20 . hLDA is not ideal for ontology learning because it builds topics from unigrams (which are not descriptive enough to serve as entities in ontologies) and the topics may contain words from multiple domains when input data have documents from many domains (see Section SECREF2 and Figure FIGREF55 ). Our model, hrLDA, overcomes these deficiencies. In particular, hrLDA represents topics with noun phrases, uses syntax and document structures such as paragraph indentations and item lists, assigns multiple topic paths for every document, and allows topic trees to grow vertically and horizontally.",
+            "Documents are typically composed of chunks of texts, which may be referred to as sections in Word documents, paragraphs in PDF documents, slides in presentation documents, etc. Each chunk is composed of multiple sentences that are either atomic or complex in structure, which means a document is also a collection of atomic and/or complex sentences. An atomic sentence (see module INLINEFORM0 in Figure FIGREF10 ) is a sentence that contains only one subject ( INLINEFORM1 ), one object ( INLINEFORM2 ) and one verb ( INLINEFORM3 ) between the subject and the object. For every atomic sentence whose object is also a noun phrase, there are at least two relation triplets (e.g., “The tiger that gave the excellent speech is handsome\" has relation triplets: (tiger, give, speech), (speech, be given by, tiger), and (tiger, be, handsome)). By contrast, a complex sentence can be subdivided into multiple atomic sentences. Given that the syntactic verb in a relation triplet is determined by the subject and the object, a document INLINEFORM4 in a corpus INLINEFORM5 can be ultimately reduced to INLINEFORM6 subject phrases (we convert objects to subjects using passive voice) associated with INLINEFORM7 relation triplets INLINEFORM8 . Number INLINEFORM9 is usually larger than the actual number of noun phrases in document INLINEFORM10 . By replacing the unigrams in LDA with relation triplets, we retain definitive information and assign salient noun phrases high weights.",
+            "Extracting relation triplets is the essential step of hrLDA, and it is also the key process for converting a hierarchical topic tree to an ontology structure. The idea is to find all syntactically related noun phrases and their connections using a language parser such as the Stanford NLP parser BIBREF24 and Ollie BIBREF25 . Generally, there are two types of relation triplets:",
+            "Subject-predicate-object-based relations,",
+            "e.g., New York is the largest city in the United States INLINEFORM0 (New York, be the largest city in, the United States);"
+          ],
+          "highlighted_evidence": [
+            " Our model, hrLDA, overcomes these deficiencies. In particular, hrLDA represents topics with noun phrases, uses syntax and document structures such as paragraph indentations and item lists, assigns multiple topic paths for every document, and allows topic trees to grow vertically and horizontally.",
+            "Documents are typically composed of chunks of texts, which may be referred to as sections in Word documents, paragraphs in PDF documents, slides in presentation documents, etc. Each chunk is composed of multiple sentences that are either atomic or complex in structure, which means a document is also a collection of atomic and/or complex sentences. An atomic sentence (see module INLINEFORM0 in Figure FIGREF10 ) is a sentence that contains only one subject ( INLINEFORM1 ), one object ( INLINEFORM2 ) and one verb ( INLINEFORM3 ) between the subject and the object. For every atomic sentence whose object is also a noun phrase, there are at least two relation triplets (e.g., “The tiger that gave the excellent speech is handsome\" has relation triplets: (tiger, give, speech), (speech, be given by, tiger), and (tiger, be, handsome)). By contrast, a complex sentence can be subdivided into multiple atomic sentences. Given that the syntactic verb in a relation triplet is determined by the subject and the object, a document INLINEFORM4 in a corpus INLINEFORM5 can be ultimately reduced to INLINEFORM6 subject phrases (we convert objects to subjects using passive voice) associated with INLINEFORM7 relation triplets INLINEFORM8 . Number INLINEFORM9 is usually larger than the actual number of noun phrases in document INLINEFORM10 . By replacing the unigrams in LDA with relation triplets, we retain definitive information and assign salient noun phrases high weights.",
+            "Extracting relation triplets is the essential step of hrLDA, and it is also the key process for converting a hierarchical topic tree to an ontology structure. The idea is to find all syntactically related noun phrases and their connections using a language parser such as the Stanford NLP parser BIBREF24 and Ollie BIBREF25 . Generally, there are two types of relation triplets:\n\nSubject-predicate-object-based relations,\n\ne.g., New York is the largest city in the United States INLINEFORM0 (New York, be the largest city in, the United States);"
+          ]
+        },
+        "annotation_id": "3e1185197829dcd2e083bc54e10523575fcd3daf",
+        "worker_id": "a0b403873302db7cada39008f04d01155ef68f4f"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "How does hierarchical relation-based latent Dirichlet allocation (hrLDA) obtain syntax from raw documents for terminological ontology learning?",
+      "key_terms_used": [
+        "hierarchical relation-based latent Dirichlet allocation (hrLDA)",
+        "terminological ontology learning"
+      ],
+      "rationale": "The question asks about a specific model 'hrLDA' which is the main contribution of the paper. Adding the full name 'hierarchical relation-based latent Dirichlet allocation' and the domain context 'terminological ontology learning' makes the question unambiguous and searchable without using the paper title directly.",
+      "confidence": "high"
+    }
+  }
+}

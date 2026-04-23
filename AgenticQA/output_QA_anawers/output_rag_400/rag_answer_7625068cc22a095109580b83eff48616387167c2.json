@@ -1,0 +1,816 @@
+{
+  "question": "Which dialog tasks did researchers experiment on using the Interview dataset with speaker role annotations?",
+  "answer": "\n\nBased on the provided context, researchers experimented with two specific dialog tasks using the Interview dataset with speaker role annotations:\n\n1. **Speaker Role Modeling**: This task involves generating appropriate responses for a specific role given a conversation history. The researchers specifically focused on modeling how an interview host speaks and inquires, rather than using speaker-agnostic dialog approaches. As stated in Source 3, \"We generate a response conditioned on the host speaker role, to specifically model how an interview host speaks and inquires, contrary to speaker-agnostic dialog settings.\" The context indicates that speaker-conditioned models produced \"more specific and inquisitive responses in interview-style conversations,\" with human evaluations showing raters preferred speaker model responses over speaker-agnostic models 62.5% of the time across 150 pairwise comparisons (Source 47).\n\n2. **Role Change Detection**: This is a binary classification task where the goal is to predict whether a new speaker will interject on the next sentence of a conversation. As described in Source 32, \"We also investigate role change detection as a binary classification task for two-party dialogs. As a single turn of dialog may consist of multiple sentences, we aim to use a series of historical sentences and their speakers to classify whether a role change will occur in the next sentence of dialog.\" The researchers found that including speaker labels improved performance from 63.2 F1 score (without speaker information) to 66.1 F1 score (with speaker labels) (Source 47).\n\nThese two tasks were identified as \"crucial components to building fluent and role-specific dialog systems, for settings such as healthcare and customer service\" (Source 11). The researchers demonstrated that leveraging role information in both tasks led to improved performance compared to speaker-agnostic baselines.",
+  "sources": [
+    {
+      "content": "In this paper, we investigate how appropriate such data is for modeling natural dialog, and introduce Interview, a new high-quality large-scale open-domain conversational dataset grounded in interview settings with annotations for specific speaker roles. We compare the performance of state-of-the-art language models fine-tuned on Interview and other popular conversational datasets, demonstrating that Interview contains more complex dialog and better models the characteristics of natural spoken conversations. Our dataset is an order of magnitude larger than existing high-quality natural dialog datasets and contains speaker role annotations for each turn, facilitating the development of conversational agents and assistive systems for settings involving specific speaker roles, such as doctor-patient interviews or hosted talk shows. In particular, we explore the tasks of role modeling in media dialog and role change detection on Interview and find that leveraging role information can enable more nuanced, on-topic and natural dialog generation, as well as improve role change classification performance. In summary, we present Interview, the first large-scale open-domain media dialog dataset. We explore two tasks for which it serves as a promising benchmark dataset: speaker role modeling and speaker change detection. We build simple yet strong models to show quantitatively that role labels from Interview improve performance on such tasks. Interview's scale, spoken origins, role diversity, and complex utterances make it a better source for grounded open-domain conversations.\n\n## Related Works\n\nBroadly speaking, dialog and conversation datasets can be classified as constrained (goal-oriented) or open-domain, written or spoken, and scripted or spontaneous BIBREF5. In the realm of written dialog, the closest proxy to natural dialog comes in the form of role-play-style BIBREF6 conversations, featuring two agents instructed to participate in a constrained conversation. This setup has seen recent usage to construct goal-oriented BIBREF7, BIBREF8 and grounded conversations BIBREF9, BIBREF10. These datasets are expensive to collect at scale and are heavily constrained/guided by the instructions given to participants.",
+      "metadata": {
+        "chunk_index": 5,
+        "end_sentence": 15,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "token_count": 398,
+        "char_start": 1361,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 3602,
+        "start_sentence": 5,
+        "extension": ".md"
+      },
+      "distance": 0.2727257013320923
+    },
+    {
+      "content": "Our dataset is an order of magnitude larger than existing high-quality natural dialog datasets and contains speaker role annotations for each turn, facilitating the development of conversational agents and assistive systems for settings involving specific speaker roles, such as doctor-patient interviews or hosted talk shows. In particular, we explore the tasks of role modeling in media dialog and role change detection on Interview and find that leveraging role information can enable more nuanced, on-topic and natural dialog generation, as well as improve role change classification performance. In summary, we present Interview, the first large-scale open-domain media dialog dataset. We explore two tasks for which it serves as a promising benchmark dataset: speaker role modeling and speaker change detection. We build simple yet strong models to show quantitatively that role labels from Interview improve performance on such tasks. Interview's scale, spoken origins, role diversity, and complex utterances make it a better source for grounded open-domain conversations.\n\n## Related Works\n\nBroadly speaking, dialog and conversation datasets can be classified as constrained (goal-oriented) or open-domain, written or spoken, and scripted or spontaneous BIBREF5. In the realm of written dialog, the closest proxy to natural dialog comes in the form of role-play-style BIBREF6 conversations, featuring two agents instructed to participate in a constrained conversation. This setup has seen recent usage to construct goal-oriented BIBREF7, BIBREF8 and grounded conversations BIBREF9, BIBREF10. These datasets are expensive to collect at scale and are heavily constrained/guided by the instructions given to participants. Several initiatives have recorded and manually transcribed natural conversations occurring in the course of normal life, resulting in small, high-quality natural dialog datasets BIBREF11, BIBREF12, BIBREF13, BIBREF14. We explore an alternative venue for collecting a large-scale dataset of natural dialog: conversations and interviews on public radio.",
+      "metadata": {
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 3954,
+        "start_sentence": 7,
+        "token_count": 389,
+        "chunk_index": 7,
+        "end_sentence": 17,
+        "extension": ".md",
+        "char_start": 1875
+      },
+      "distance": 0.2813568711280823
+    },
+    {
+      "content": "These experiments confirm that Interview, a dataset of real, complex conversations, is useful for modeling patterns in natural spoken dialog. We show statistics for Interview compared to other dialog datasets in tab:nprstats.\n\n## Tasks and Experiments\n\nWe additionally explore two tasks that are facilitated by speaker role annotations in Interview: 1) generating appropriate responses for a specific role given a conversation history (speaker role modeling); and 2) predicting whether a new speaker will interject on the next sentence of a conversation. These tasks are crucial components to building fluent and role-specific dialog systems, for settings such as healthcare and customer service.\n\n## Tasks and Experiments ::: Task 1: Role Modeling\n\nWe generate a response conditioned on the host speaker role, to specifically model how an interview host speaks and inquires, contrary to speaker-agnostic dialog settings BIBREF28, BIBREF29. Individual guests appear sparsely and their utterances heavily rely on external world knowledge. Thus, we model host responses, which are generally aimed towards moderating the conversation via follow-up questions and acknowledgements. Role-specific generation like this can benefit the development of assistive technologies and role-dependent dialog systems. We approach speaker role modeling conditional language modeling task: generating the next response $T_{t, \\textbf {h}}$ for host $\\textbf {h}$ with the highest likelihood given a trace of prior utterances $T_{1\\dots t, g}$ and $T_{1\\dots t-1, \\textbf {h}}$. We use a transformer decoder to generate tokens $T_{1 \\dots t}$ from inputs $T_{0 \\dots t-1}$, but calculate loss only across the target sequence (gold host response).",
+      "metadata": {
+        "end_sentence": 49,
+        "char_start": 8411,
+        "token_count": 353,
+        "extension": ".md",
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "start_sentence": 42,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "chunk_index": 40,
+        "char_end": 10138
+      },
+      "distance": 0.28434932231903076
+    },
+    {
+      "content": "However, conversations in these settings differ from natural dialog: turns may be sparsely scattered over a large temporal span, contain distinct syntax and vocabulary BIBREF3, and differ greatly in formality and focus BIBREF4. In this paper, we investigate how appropriate such data is for modeling natural dialog, and introduce Interview, a new high-quality large-scale open-domain conversational dataset grounded in interview settings with annotations for specific speaker roles. We compare the performance of state-of-the-art language models fine-tuned on Interview and other popular conversational datasets, demonstrating that Interview contains more complex dialog and better models the characteristics of natural spoken conversations. Our dataset is an order of magnitude larger than existing high-quality natural dialog datasets and contains speaker role annotations for each turn, facilitating the development of conversational agents and assistive systems for settings involving specific speaker roles, such as doctor-patient interviews or hosted talk shows. In particular, we explore the tasks of role modeling in media dialog and role change detection on Interview and find that leveraging role information can enable more nuanced, on-topic and natural dialog generation, as well as improve role change classification performance. In summary, we present Interview, the first large-scale open-domain media dialog dataset. We explore two tasks for which it serves as a promising benchmark dataset: speaker role modeling and speaker change detection. We build simple yet strong models to show quantitatively that role labels from Interview improve performance on such tasks. Interview's scale, spoken origins, role diversity, and complex utterances make it a better source for grounded open-domain conversations.\n\n## Related Works\n\nBroadly speaking, dialog and conversation datasets can be classified as constrained (goal-oriented) or open-domain, written or spoken, and scripted or spontaneous BIBREF5. In the realm of written dialog, the closest proxy to natural dialog comes in the form of role-play-style BIBREF6 conversations, featuring two agents instructed to participate in a constrained conversation.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_start": 1133,
+        "char_end": 3352,
+        "chunk_index": 4,
+        "start_sentence": 4,
+        "extension": ".md",
+        "token_count": 390,
+        "end_sentence": 13
+      },
+      "distance": 0.2865462303161621
+    },
+    {
+      "content": "Compared to existing large-scale proxies for conversational data, language models trained on our dataset exhibit better zero-shot out-of-domain performance on existing spoken dialog datasets, demonstrating its usefulness in modeling real-world conversations. 'Interview' contains speaker role annotations for each turn, facilitating the development of engaging, responsive dialog systems. In fact, experiments on two dialog tasks show that leveraging such labels improves performance over strong speaker-agnostic baselines, and enabling models to generate more specific and inquisitive responses in interview-style conversations.\n\n## Introduction\n\nLarge repositories of textual communications (e.g. forum and microblog posts) have gained recent popularity as proxies for dialog BIBREF0, BIBREF1, BIBREF2. However, conversations in these settings differ from natural dialog: turns may be sparsely scattered over a large temporal span, contain distinct syntax and vocabulary BIBREF3, and differ greatly in formality and focus BIBREF4. In this paper, we investigate how appropriate such data is for modeling natural dialog, and introduce Interview, a new high-quality large-scale open-domain conversational dataset grounded in interview settings with annotations for specific speaker roles. We compare the performance of state-of-the-art language models fine-tuned on Interview and other popular conversational datasets, demonstrating that Interview contains more complex dialog and better models the characteristics of natural spoken conversations. Our dataset is an order of magnitude larger than existing high-quality natural dialog datasets and contains speaker role annotations for each turn, facilitating the development of conversational agents and assistive systems for settings involving specific speaker roles, such as doctor-patient interviews or hosted talk shows. In particular, we explore the tasks of role modeling in media dialog and role change detection on Interview and find that leveraging role information can enable more nuanced, on-topic and natural dialog generation, as well as improve role change classification performance. In summary, we present Interview, the first large-scale open-domain media dialog dataset.",
+      "metadata": {
+        "token_count": 388,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 2566,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_start": 328,
+        "end_sentence": 9,
+        "start_sentence": 2,
+        "chunk_index": 2,
+        "extension": ".md"
+      },
+      "distance": 0.28662383556365967
+    },
+    {
+      "content": "We compare the performance of state-of-the-art language models fine-tuned on Interview and other popular conversational datasets, demonstrating that Interview contains more complex dialog and better models the characteristics of natural spoken conversations. Our dataset is an order of magnitude larger than existing high-quality natural dialog datasets and contains speaker role annotations for each turn, facilitating the development of conversational agents and assistive systems for settings involving specific speaker roles, such as doctor-patient interviews or hosted talk shows. In particular, we explore the tasks of role modeling in media dialog and role change detection on Interview and find that leveraging role information can enable more nuanced, on-topic and natural dialog generation, as well as improve role change classification performance. In summary, we present Interview, the first large-scale open-domain media dialog dataset. We explore two tasks for which it serves as a promising benchmark dataset: speaker role modeling and speaker change detection. We build simple yet strong models to show quantitatively that role labels from Interview improve performance on such tasks. Interview's scale, spoken origins, role diversity, and complex utterances make it a better source for grounded open-domain conversations.\n\n## Related Works\n\nBroadly speaking, dialog and conversation datasets can be classified as constrained (goal-oriented) or open-domain, written or spoken, and scripted or spontaneous BIBREF5. In the realm of written dialog, the closest proxy to natural dialog comes in the form of role-play-style BIBREF6 conversations, featuring two agents instructed to participate in a constrained conversation. This setup has seen recent usage to construct goal-oriented BIBREF7, BIBREF8 and grounded conversations BIBREF9, BIBREF10. These datasets are expensive to collect at scale and are heavily constrained/guided by the instructions given to participants.",
+      "metadata": {
+        "start_sentence": 6,
+        "char_start": 1616,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "token_count": 356,
+        "chunk_index": 6,
+        "extension": ".md",
+        "end_sentence": 15,
+        "char_end": 3602
+      },
+      "distance": 0.2889188528060913
+    },
+    {
+      "content": "In summary, we present Interview, the first large-scale open-domain media dialog dataset. We explore two tasks for which it serves as a promising benchmark dataset: speaker role modeling and speaker change detection. We build simple yet strong models to show quantitatively that role labels from Interview improve performance on such tasks. Interview's scale, spoken origins, role diversity, and complex utterances make it a better source for grounded open-domain conversations.\n\n## Related Works\n\nBroadly speaking, dialog and conversation datasets can be classified as constrained (goal-oriented) or open-domain, written or spoken, and scripted or spontaneous BIBREF5. In the realm of written dialog, the closest proxy to natural dialog comes in the form of role-play-style BIBREF6 conversations, featuring two agents instructed to participate in a constrained conversation. This setup has seen recent usage to construct goal-oriented BIBREF7, BIBREF8 and grounded conversations BIBREF9, BIBREF10. These datasets are expensive to collect at scale and are heavily constrained/guided by the instructions given to participants. Several initiatives have recorded and manually transcribed natural conversations occurring in the course of normal life, resulting in small, high-quality natural dialog datasets BIBREF11, BIBREF12, BIBREF13, BIBREF14. We explore an alternative venue for collecting a large-scale dataset of natural dialog: conversations and interviews on public radio. The US Defense Advanced Research Projects Agency (DARPA) has undertaken efforts to collect broadcast and informal conversation from public and private sources including messaging boards, SMS BIBREF15, and broadcast newswire content BIBREF16, BIBREF17. However, it proves difficult to adopt these datasets as widely available benchmarks on dialog modeling tasks, as they come with a substantial cost ($100-$1000 per dataset/year, covering up to a hundred hours of transcribed conversation).",
+      "metadata": {
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "start_sentence": 9,
+        "extension": ".md",
+        "char_end": 4444,
+        "char_start": 2476,
+        "chunk_index": 9,
+        "token_count": 393,
+        "end_sentence": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md"
+      },
+      "distance": 0.2922411561012268
+    },
+    {
+      "content": "We introduce 'Interview': a large-scale (105K conversations) media dialog dataset collected from news interview transcripts. Compared to existing large-scale proxies for conversational data, language models trained on our dataset exhibit better zero-shot out-of-domain performance on existing spoken dialog datasets, demonstrating its usefulness in modeling real-world conversations. 'Interview' contains speaker role annotations for each turn, facilitating the development of engaging, responsive dialog systems. In fact, experiments on two dialog tasks show that leveraging such labels improves performance over strong speaker-agnostic baselines, and enabling models to generate more specific and inquisitive responses in interview-style conversations.\n\n## Introduction\n\nLarge repositories of textual communications (e.g. forum and microblog posts) have gained recent popularity as proxies for dialog BIBREF0, BIBREF1, BIBREF2. However, conversations in these settings differ from natural dialog: turns may be sparsely scattered over a large temporal span, contain distinct syntax and vocabulary BIBREF3, and differ greatly in formality and focus BIBREF4. In this paper, we investigate how appropriate such data is for modeling natural dialog, and introduce Interview, a new high-quality large-scale open-domain conversational dataset grounded in interview settings with annotations for specific speaker roles. We compare the performance of state-of-the-art language models fine-tuned on Interview and other popular conversational datasets, demonstrating that Interview contains more complex dialog and better models the characteristics of natural spoken conversations. Our dataset is an order of magnitude larger than existing high-quality natural dialog datasets and contains speaker role annotations for each turn, facilitating the development of conversational agents and assistive systems for settings involving specific speaker roles, such as doctor-patient interviews or hosted talk shows. In particular, we explore the tasks of role modeling in media dialog and role change detection on Interview and find that leveraging role information can enable more nuanced, on-topic and natural dialog generation, as well as improve role change classification performance.",
+      "metadata": {
+        "char_end": 2476,
+        "extension": ".md",
+        "token_count": 395,
+        "start_sentence": 1,
+        "chunk_index": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_start": 203,
+        "end_sentence": 8,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md"
+      },
+      "distance": 0.29241758584976196
+    },
+    {
+      "content": "In particular, we explore the tasks of role modeling in media dialog and role change detection on Interview and find that leveraging role information can enable more nuanced, on-topic and natural dialog generation, as well as improve role change classification performance. In summary, we present Interview, the first large-scale open-domain media dialog dataset. We explore two tasks for which it serves as a promising benchmark dataset: speaker role modeling and speaker change detection. We build simple yet strong models to show quantitatively that role labels from Interview improve performance on such tasks. Interview's scale, spoken origins, role diversity, and complex utterances make it a better source for grounded open-domain conversations.\n\n## Related Works\n\nBroadly speaking, dialog and conversation datasets can be classified as constrained (goal-oriented) or open-domain, written or spoken, and scripted or spontaneous BIBREF5. In the realm of written dialog, the closest proxy to natural dialog comes in the form of role-play-style BIBREF6 conversations, featuring two agents instructed to participate in a constrained conversation. This setup has seen recent usage to construct goal-oriented BIBREF7, BIBREF8 and grounded conversations BIBREF9, BIBREF10. These datasets are expensive to collect at scale and are heavily constrained/guided by the instructions given to participants. Several initiatives have recorded and manually transcribed natural conversations occurring in the course of normal life, resulting in small, high-quality natural dialog datasets BIBREF11, BIBREF12, BIBREF13, BIBREF14. We explore an alternative venue for collecting a large-scale dataset of natural dialog: conversations and interviews on public radio. The US Defense Advanced Research Projects Agency (DARPA) has undertaken efforts to collect broadcast and informal conversation from public and private sources including messaging boards, SMS BIBREF15, and broadcast newswire content BIBREF16, BIBREF17.",
+      "metadata": {
+        "char_end": 4206,
+        "start_sentence": 8,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md",
+        "chunk_index": 8,
+        "token_count": 390,
+        "char_start": 2202,
+        "end_sentence": 18
+      },
+      "distance": 0.294497013092041
+    },
+    {
+      "content": "In fact, experiments on two dialog tasks show that leveraging such labels improves performance over strong speaker-agnostic baselines, and enabling models to generate more specific and inquisitive responses in interview-style conversations.\n\n## Introduction\n\nLarge repositories of textual communications (e.g. forum and microblog posts) have gained recent popularity as proxies for dialog BIBREF0, BIBREF1, BIBREF2. However, conversations in these settings differ from natural dialog: turns may be sparsely scattered over a large temporal span, contain distinct syntax and vocabulary BIBREF3, and differ greatly in formality and focus BIBREF4. In this paper, we investigate how appropriate such data is for modeling natural dialog, and introduce Interview, a new high-quality large-scale open-domain conversational dataset grounded in interview settings with annotations for specific speaker roles. We compare the performance of state-of-the-art language models fine-tuned on Interview and other popular conversational datasets, demonstrating that Interview contains more complex dialog and better models the characteristics of natural spoken conversations. Our dataset is an order of magnitude larger than existing high-quality natural dialog datasets and contains speaker role annotations for each turn, facilitating the development of conversational agents and assistive systems for settings involving specific speaker roles, such as doctor-patient interviews or hosted talk shows. In particular, we explore the tasks of role modeling in media dialog and role change detection on Interview and find that leveraging role information can enable more nuanced, on-topic and natural dialog generation, as well as improve role change classification performance. In summary, we present Interview, the first large-scale open-domain media dialog dataset. We explore two tasks for which it serves as a promising benchmark dataset: speaker role modeling and speaker change detection. We build simple yet strong models to show quantitatively that role labels from Interview improve performance on such tasks.",
+      "metadata": {
+        "token_count": 370,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md",
+        "end_sentence": 11,
+        "chunk_index": 3,
+        "start_sentence": 3,
+        "char_end": 2817,
+        "char_start": 717
+      },
+      "distance": 0.2973881959915161
+    },
+    {
+      "content": "We show statistics for Interview compared to other dialog datasets in tab:nprstats.\n\n## Tasks and Experiments\n\nWe additionally explore two tasks that are facilitated by speaker role annotations in Interview: 1) generating appropriate responses for a specific role given a conversation history (speaker role modeling); and 2) predicting whether a new speaker will interject on the next sentence of a conversation. These tasks are crucial components to building fluent and role-specific dialog systems, for settings such as healthcare and customer service.\n\n## Tasks and Experiments ::: Task 1: Role Modeling\n\nWe generate a response conditioned on the host speaker role, to specifically model how an interview host speaks and inquires, contrary to speaker-agnostic dialog settings BIBREF28, BIBREF29. Individual guests appear sparsely and their utterances heavily rely on external world knowledge. Thus, we model host responses, which are generally aimed towards moderating the conversation via follow-up questions and acknowledgements. Role-specific generation like this can benefit the development of assistive technologies and role-dependent dialog systems. We approach speaker role modeling conditional language modeling task: generating the next response $T_{t, \\textbf {h}}$ for host $\\textbf {h}$ with the highest likelihood given a trace of prior utterances $T_{1\\dots t, g}$ and $T_{1\\dots t-1, \\textbf {h}}$. We use a transformer decoder to generate tokens $T_{1 \\dots t}$ from inputs $T_{0 \\dots t-1}$, but calculate loss only across the target sequence (gold host response). We mimic the input schema for DialoGPT, concatenating all historical turns with separator tokens, appending the host target response.\n\n## Tasks and Experiments ::: Task 1: Role Modeling ::: Conditioning on Speakers\n\nTo condition on a speaker role, we prepend each utterance in the dialog history with a role-specific speaker ID.",
+      "metadata": {
+        "char_end": 10467,
+        "chunk_index": 41,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_start": 8553,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "token_count": 395,
+        "start_sentence": 43,
+        "end_sentence": 50,
+        "extension": ".md"
+      },
+      "distance": 0.3059212565422058
+    },
+    {
+      "content": "Our results show that while Reddit threads can be used to emulate conversation, they may not resemble natural speech; DialoGPT posts by far the worst zero-shot modeling performance across all test datasets ($>$500 perplexity)—inferior to zero-shot GPT2. These experiments confirm that Interview, a dataset of real, complex conversations, is useful for modeling patterns in natural spoken dialog. We show statistics for Interview compared to other dialog datasets in tab:nprstats.\n\n## Tasks and Experiments\n\nWe additionally explore two tasks that are facilitated by speaker role annotations in Interview: 1) generating appropriate responses for a specific role given a conversation history (speaker role modeling); and 2) predicting whether a new speaker will interject on the next sentence of a conversation. These tasks are crucial components to building fluent and role-specific dialog systems, for settings such as healthcare and customer service.\n\n## Tasks and Experiments ::: Task 1: Role Modeling\n\nWe generate a response conditioned on the host speaker role, to specifically model how an interview host speaks and inquires, contrary to speaker-agnostic dialog settings BIBREF28, BIBREF29. Individual guests appear sparsely and their utterances heavily rely on external world knowledge. Thus, we model host responses, which are generally aimed towards moderating the conversation via follow-up questions and acknowledgements. Role-specific generation like this can benefit the development of assistive technologies and role-dependent dialog systems. We approach speaker role modeling conditional language modeling task: generating the next response $T_{t, \\textbf {h}}$ for host $\\textbf {h}$ with the highest likelihood given a trace of prior utterances $T_{1\\dots t, g}$ and $T_{1\\dots t-1, \\textbf {h}}$.",
+      "metadata": {
+        "end_sentence": 48,
+        "extension": ".md",
+        "char_start": 8157,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "token_count": 366,
+        "chunk_index": 39,
+        "start_sentence": 41,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 9970
+      },
+      "distance": 0.31460118293762207
+    },
+    {
+      "content": "We explore two tasks for which it serves as a promising benchmark dataset: speaker role modeling and speaker change detection. We build simple yet strong models to show quantitatively that role labels from Interview improve performance on such tasks. Interview's scale, spoken origins, role diversity, and complex utterances make it a better source for grounded open-domain conversations.\n\n## Related Works\n\nBroadly speaking, dialog and conversation datasets can be classified as constrained (goal-oriented) or open-domain, written or spoken, and scripted or spontaneous BIBREF5. In the realm of written dialog, the closest proxy to natural dialog comes in the form of role-play-style BIBREF6 conversations, featuring two agents instructed to participate in a constrained conversation. This setup has seen recent usage to construct goal-oriented BIBREF7, BIBREF8 and grounded conversations BIBREF9, BIBREF10. These datasets are expensive to collect at scale and are heavily constrained/guided by the instructions given to participants. Several initiatives have recorded and manually transcribed natural conversations occurring in the course of normal life, resulting in small, high-quality natural dialog datasets BIBREF11, BIBREF12, BIBREF13, BIBREF14. We explore an alternative venue for collecting a large-scale dataset of natural dialog: conversations and interviews on public radio. The US Defense Advanced Research Projects Agency (DARPA) has undertaken efforts to collect broadcast and informal conversation from public and private sources including messaging boards, SMS BIBREF15, and broadcast newswire content BIBREF16, BIBREF17. However, it proves difficult to adopt these datasets as widely available benchmarks on dialog modeling tasks, as they come with a substantial cost ($100-$1000 per dataset/year, covering up to a hundred hours of transcribed conversation). In this vein, we contribute an open-access large-scale corpus of cleanly annotated broadcast media dialog.",
+      "metadata": {
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "end_sentence": 20,
+        "char_start": 2566,
+        "char_end": 4551,
+        "chunk_index": 10,
+        "start_sentence": 10,
+        "token_count": 395,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md"
+      },
+      "distance": 0.3200647830963135
+    },
+    {
+      "content": "This suggests that language models trained on Interview can learn patterns characteristic of natural open-domain dialog in both simple daily conversation and informal long spoken exchanges. We also investigate DialoGPT, a model pre-trained on 147M Reddit threads as a proxy for dialog BIBREF22. Our results show that while Reddit threads can be used to emulate conversation, they may not resemble natural speech; DialoGPT posts by far the worst zero-shot modeling performance across all test datasets ($>$500 perplexity)—inferior to zero-shot GPT2. These experiments confirm that Interview, a dataset of real, complex conversations, is useful for modeling patterns in natural spoken dialog. We show statistics for Interview compared to other dialog datasets in tab:nprstats.\n\n## Tasks and Experiments\n\nWe additionally explore two tasks that are facilitated by speaker role annotations in Interview: 1) generating appropriate responses for a specific role given a conversation history (speaker role modeling); and 2) predicting whether a new speaker will interject on the next sentence of a conversation. These tasks are crucial components to building fluent and role-specific dialog systems, for settings such as healthcare and customer service.\n\n## Tasks and Experiments ::: Task 1: Role Modeling\n\nWe generate a response conditioned on the host speaker role, to specifically model how an interview host speaks and inquires, contrary to speaker-agnostic dialog settings BIBREF28, BIBREF29. Individual guests appear sparsely and their utterances heavily rely on external world knowledge. Thus, we model host responses, which are generally aimed towards moderating the conversation via follow-up questions and acknowledgements. Role-specific generation like this can benefit the development of assistive technologies and role-dependent dialog systems.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "token_count": 352,
+        "chunk_index": 37,
+        "char_start": 7862,
+        "char_end": 9712,
+        "end_sentence": 47,
+        "start_sentence": 39,
+        "extension": ".md"
+      },
+      "distance": 0.3259055018424988
+    },
+    {
+      "content": "# Interview: A Large-Scale Open-Source Corpus of Media Dialog\n\n## Abstract\n\nExisting conversational datasets consist either of written proxies for dialog or small-scale transcriptions of natural speech. We introduce 'Interview': a large-scale (105K conversations) media dialog dataset collected from news interview transcripts. Compared to existing large-scale proxies for conversational data, language models trained on our dataset exhibit better zero-shot out-of-domain performance on existing spoken dialog datasets, demonstrating its usefulness in modeling real-world conversations. 'Interview' contains speaker role annotations for each turn, facilitating the development of engaging, responsive dialog systems. In fact, experiments on two dialog tasks show that leveraging such labels improves performance over strong speaker-agnostic baselines, and enabling models to generate more specific and inquisitive responses in interview-style conversations.\n\n## Introduction\n\nLarge repositories of textual communications (e.g. forum and microblog posts) have gained recent popularity as proxies for dialog BIBREF0, BIBREF1, BIBREF2. However, conversations in these settings differ from natural dialog: turns may be sparsely scattered over a large temporal span, contain distinct syntax and vocabulary BIBREF3, and differ greatly in formality and focus BIBREF4. In this paper, we investigate how appropriate such data is for modeling natural dialog, and introduce Interview, a new high-quality large-scale open-domain conversational dataset grounded in interview settings with annotations for specific speaker roles. We compare the performance of state-of-the-art language models fine-tuned on Interview and other popular conversational datasets, demonstrating that Interview contains more complex dialog and better models the characteristics of natural spoken conversations. Our dataset is an order of magnitude larger than existing high-quality natural dialog datasets and contains speaker role annotations for each turn, facilitating the development of conversational agents and assistive systems for settings involving specific speaker roles, such as doctor-patient interviews or hosted talk shows.",
+      "metadata": {
+        "char_start": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "start_sentence": 0,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md",
+        "end_sentence": 7,
+        "token_count": 387,
+        "chunk_index": 0,
+        "char_end": 2202
+      },
+      "distance": 0.3274683952331543
+    },
+    {
+      "content": "We evaluated the zero-shot performance of these models on the test splits of these datasets, with perplexities shown in tab:datasetcomparison. While models fine-tuned on the training set performed best on each dataset as expected, we observe that 1) models trained on other datasets obtain relatively poor zero-shot performance on Interview; and 2) the model trained on Interview achieved the best out-of-domain performance on DailyDialog and CALLHOME by large margins. This suggests that language models trained on Interview can learn patterns characteristic of natural open-domain dialog in both simple daily conversation and informal long spoken exchanges. We also investigate DialoGPT, a model pre-trained on 147M Reddit threads as a proxy for dialog BIBREF22. Our results show that while Reddit threads can be used to emulate conversation, they may not resemble natural speech; DialoGPT posts by far the worst zero-shot modeling performance across all test datasets ($>$500 perplexity)—inferior to zero-shot GPT2. These experiments confirm that Interview, a dataset of real, complex conversations, is useful for modeling patterns in natural spoken dialog. We show statistics for Interview compared to other dialog datasets in tab:nprstats.\n\n## Tasks and Experiments\n\nWe additionally explore two tasks that are facilitated by speaker role annotations in Interview: 1) generating appropriate responses for a specific role given a conversation history (speaker role modeling); and 2) predicting whether a new speaker will interject on the next sentence of a conversation. These tasks are crucial components to building fluent and role-specific dialog systems, for settings such as healthcare and customer service.\n\n## Tasks and Experiments ::: Task 1: Role Modeling\n\nWe generate a response conditioned on the host speaker role, to specifically model how an interview host speaks and inquires, contrary to speaker-agnostic dialog settings BIBREF28, BIBREF29. Individual guests appear sparsely and their utterances heavily rely on external world knowledge.",
+      "metadata": {
+        "char_start": 7392,
+        "extension": ".md",
+        "end_sentence": 45,
+        "char_end": 9449,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "token_count": 399,
+        "start_sentence": 37,
+        "chunk_index": 35
+      },
+      "distance": 0.3283270001411438
+    },
+    {
+      "content": "We build simple yet strong models to show quantitatively that role labels from Interview improve performance on such tasks. Interview's scale, spoken origins, role diversity, and complex utterances make it a better source for grounded open-domain conversations.\n\n## Related Works\n\nBroadly speaking, dialog and conversation datasets can be classified as constrained (goal-oriented) or open-domain, written or spoken, and scripted or spontaneous BIBREF5. In the realm of written dialog, the closest proxy to natural dialog comes in the form of role-play-style BIBREF6 conversations, featuring two agents instructed to participate in a constrained conversation. This setup has seen recent usage to construct goal-oriented BIBREF7, BIBREF8 and grounded conversations BIBREF9, BIBREF10. These datasets are expensive to collect at scale and are heavily constrained/guided by the instructions given to participants. Several initiatives have recorded and manually transcribed natural conversations occurring in the course of normal life, resulting in small, high-quality natural dialog datasets BIBREF11, BIBREF12, BIBREF13, BIBREF14. We explore an alternative venue for collecting a large-scale dataset of natural dialog: conversations and interviews on public radio. The US Defense Advanced Research Projects Agency (DARPA) has undertaken efforts to collect broadcast and informal conversation from public and private sources including messaging boards, SMS BIBREF15, and broadcast newswire content BIBREF16, BIBREF17. However, it proves difficult to adopt these datasets as widely available benchmarks on dialog modeling tasks, as they come with a substantial cost ($100-$1000 per dataset/year, covering up to a hundred hours of transcribed conversation). In this vein, we contribute an open-access large-scale corpus of cleanly annotated broadcast media dialog. BIBREF18 explores the patterns and discourse within media dialog and contrast the associated speaker role dynamics with spontaneous natural conversation.",
+      "metadata": {
+        "char_end": 4705,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "end_sentence": 21,
+        "chunk_index": 11,
+        "char_start": 2693,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "start_sentence": 11,
+        "token_count": 398
+      },
+      "distance": 0.3385208249092102
+    },
+    {
+      "content": "While models fine-tuned on the training set performed best on each dataset as expected, we observe that 1) models trained on other datasets obtain relatively poor zero-shot performance on Interview; and 2) the model trained on Interview achieved the best out-of-domain performance on DailyDialog and CALLHOME by large margins. This suggests that language models trained on Interview can learn patterns characteristic of natural open-domain dialog in both simple daily conversation and informal long spoken exchanges. We also investigate DialoGPT, a model pre-trained on 147M Reddit threads as a proxy for dialog BIBREF22. Our results show that while Reddit threads can be used to emulate conversation, they may not resemble natural speech; DialoGPT posts by far the worst zero-shot modeling performance across all test datasets ($>$500 perplexity)—inferior to zero-shot GPT2. These experiments confirm that Interview, a dataset of real, complex conversations, is useful for modeling patterns in natural spoken dialog. We show statistics for Interview compared to other dialog datasets in tab:nprstats.\n\n## Tasks and Experiments\n\nWe additionally explore two tasks that are facilitated by speaker role annotations in Interview: 1) generating appropriate responses for a specific role given a conversation history (speaker role modeling); and 2) predicting whether a new speaker will interject on the next sentence of a conversation. These tasks are crucial components to building fluent and role-specific dialog systems, for settings such as healthcare and customer service.\n\n## Tasks and Experiments ::: Task 1: Role Modeling\n\nWe generate a response conditioned on the host speaker role, to specifically model how an interview host speaks and inquires, contrary to speaker-agnostic dialog settings BIBREF28, BIBREF29. Individual guests appear sparsely and their utterances heavily rely on external world knowledge. Thus, we model host responses, which are generally aimed towards moderating the conversation via follow-up questions and acknowledgements.",
+      "metadata": {
+        "start_sentence": 38,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md",
+        "char_start": 7535,
+        "chunk_index": 36,
+        "end_sentence": 46,
+        "token_count": 396,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 9588
+      },
+      "distance": 0.33898669481277466
+    },
+    {
+      "content": "We note that the host and guest roles have differing discourse patterns, which support the notion of role modeling.\n\n## Interview Dataset ::: Comparison with Other Datasets\n\nTo assess how well Interview represents open-domain dialog, we look to two datasets in widespread usage: DailyDialog BIBREF4, 13K short dialogs written to simulate simple conversations from daily life; and CALLHOME BIBREF11, transcriptions from 120 half-hour casual telephone conversations. We measure the language modeling performance of a pre-trained transformer model—117M-parameter GPT2 BIBREF27—both in its original form and versions fine-tuned (FT) on the training splits for Interview, DailyDialog, and CALLHOME. We evaluated the zero-shot performance of these models on the test splits of these datasets, with perplexities shown in tab:datasetcomparison. While models fine-tuned on the training set performed best on each dataset as expected, we observe that 1) models trained on other datasets obtain relatively poor zero-shot performance on Interview; and 2) the model trained on Interview achieved the best out-of-domain performance on DailyDialog and CALLHOME by large margins. This suggests that language models trained on Interview can learn patterns characteristic of natural open-domain dialog in both simple daily conversation and informal long spoken exchanges. We also investigate DialoGPT, a model pre-trained on 147M Reddit threads as a proxy for dialog BIBREF22. Our results show that while Reddit threads can be used to emulate conversation, they may not resemble natural speech; DialoGPT posts by far the worst zero-shot modeling performance across all test datasets ($>$500 perplexity)—inferior to zero-shot GPT2. These experiments confirm that Interview, a dataset of real, complex conversations, is useful for modeling patterns in natural spoken dialog.",
+      "metadata": {
+        "start_sentence": 35,
+        "extension": ".md",
+        "char_start": 6698,
+        "char_end": 8553,
+        "token_count": 376,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "chunk_index": 33,
+        "end_sentence": 42,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md"
+      },
+      "distance": 0.33931124210357666
+    },
+    {
+      "content": "When asking questions, hosts and guests use interrogative forms BIBREF26 at the same rate (65%). We note that the host and guest roles have differing discourse patterns, which support the notion of role modeling.\n\n## Interview Dataset ::: Comparison with Other Datasets\n\nTo assess how well Interview represents open-domain dialog, we look to two datasets in widespread usage: DailyDialog BIBREF4, 13K short dialogs written to simulate simple conversations from daily life; and CALLHOME BIBREF11, transcriptions from 120 half-hour casual telephone conversations. We measure the language modeling performance of a pre-trained transformer model—117M-parameter GPT2 BIBREF27—both in its original form and versions fine-tuned (FT) on the training splits for Interview, DailyDialog, and CALLHOME. We evaluated the zero-shot performance of these models on the test splits of these datasets, with perplexities shown in tab:datasetcomparison. While models fine-tuned on the training set performed best on each dataset as expected, we observe that 1) models trained on other datasets obtain relatively poor zero-shot performance on Interview; and 2) the model trained on Interview achieved the best out-of-domain performance on DailyDialog and CALLHOME by large margins. This suggests that language models trained on Interview can learn patterns characteristic of natural open-domain dialog in both simple daily conversation and informal long spoken exchanges. We also investigate DialoGPT, a model pre-trained on 147M Reddit threads as a proxy for dialog BIBREF22. Our results show that while Reddit threads can be used to emulate conversation, they may not resemble natural speech; DialoGPT posts by far the worst zero-shot modeling performance across all test datasets ($>$500 perplexity)—inferior to zero-shot GPT2. These experiments confirm that Interview, a dataset of real, complex conversations, is useful for modeling patterns in natural spoken dialog.",
+      "metadata": {
+        "chunk_index": 32,
+        "char_end": 8553,
+        "end_sentence": 42,
+        "extension": ".md",
+        "token_count": 400,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "start_sentence": 34,
+        "char_start": 6601
+      },
+      "distance": 0.34098637104034424
+    },
+    {
+      "content": "We also investigate DialoGPT, a model pre-trained on 147M Reddit threads as a proxy for dialog BIBREF22. Our results show that while Reddit threads can be used to emulate conversation, they may not resemble natural speech; DialoGPT posts by far the worst zero-shot modeling performance across all test datasets ($>$500 perplexity)—inferior to zero-shot GPT2. These experiments confirm that Interview, a dataset of real, complex conversations, is useful for modeling patterns in natural spoken dialog. We show statistics for Interview compared to other dialog datasets in tab:nprstats.\n\n## Tasks and Experiments\n\nWe additionally explore two tasks that are facilitated by speaker role annotations in Interview: 1) generating appropriate responses for a specific role given a conversation history (speaker role modeling); and 2) predicting whether a new speaker will interject on the next sentence of a conversation. These tasks are crucial components to building fluent and role-specific dialog systems, for settings such as healthcare and customer service.\n\n## Tasks and Experiments ::: Task 1: Role Modeling\n\nWe generate a response conditioned on the host speaker role, to specifically model how an interview host speaks and inquires, contrary to speaker-agnostic dialog settings BIBREF28, BIBREF29. Individual guests appear sparsely and their utterances heavily rely on external world knowledge. Thus, we model host responses, which are generally aimed towards moderating the conversation via follow-up questions and acknowledgements. Role-specific generation like this can benefit the development of assistive technologies and role-dependent dialog systems. We approach speaker role modeling conditional language modeling task: generating the next response $T_{t, \\textbf {h}}$ for host $\\textbf {h}$ with the highest likelihood given a trace of prior utterances $T_{1\\dots t, g}$ and $T_{1\\dots t-1, \\textbf {h}}$.",
+      "metadata": {
+        "start_sentence": 40,
+        "char_start": 8052,
+        "char_end": 9970,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "end_sentence": 48,
+        "extension": ".md",
+        "chunk_index": 38,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "token_count": 397
+      },
+      "distance": 0.34107303619384766
+    },
+    {
+      "content": "However, it proves difficult to adopt these datasets as widely available benchmarks on dialog modeling tasks, as they come with a substantial cost ($100-$1000 per dataset/year, covering up to a hundred hours of transcribed conversation). In this vein, we contribute an open-access large-scale corpus of cleanly annotated broadcast media dialog. BIBREF18 explores the patterns and discourse within media dialog and contrast the associated speaker role dynamics with spontaneous natural conversation. The author manually annotates and investigates 24 hours of Israeli news television programs. We see an opportunity for the investigation of speaker dynamics and significance of speaker roles at scale with our dataset. Dialog modeling of open-domain chit-chat predicts one turn of dialog from one or many context turn(s). Structured approaches for dialog modeling build on hierarchical RNNs BIBREF19, BIBREF20, BIBREF21, with recent work employing a simple concatenation of dialog history in a transformer-based architecture BIBREF22. We draw inspiration from recent works in dialog generation that model speakers via persistent `personas,' whose representations are learned from a set of grounding facts BIBREF23 or other non-conversational metadata BIBREF24. Our approach eschews external grounding and learns speaker embeddings via dialog modeling, similar to BIBREF25. We, however, propose to learn speaker embeddings for different roles and capture role-dependent lexical profiles in conversation.\n\n## Interview Dataset\n\nWe collect a novel dataset of 105K multi-party interview transcripts for 7 programs on National Public Radio (NPR) over 20 years (1999–2019), total of 10k hours. These transcripts contain a total of 3M turns comprising 7.5M sentences (127M words) from 184K speakers, of which 287 are hosts.",
+      "metadata": {
+        "char_end": 6021,
+        "char_start": 4206,
+        "start_sentence": 19,
+        "chunk_index": 17,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "end_sentence": 29,
+        "token_count": 389,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md"
+      },
+      "distance": 0.34925150871276855
+    },
+    {
+      "content": "In the realm of written dialog, the closest proxy to natural dialog comes in the form of role-play-style BIBREF6 conversations, featuring two agents instructed to participate in a constrained conversation. This setup has seen recent usage to construct goal-oriented BIBREF7, BIBREF8 and grounded conversations BIBREF9, BIBREF10. These datasets are expensive to collect at scale and are heavily constrained/guided by the instructions given to participants. Several initiatives have recorded and manually transcribed natural conversations occurring in the course of normal life, resulting in small, high-quality natural dialog datasets BIBREF11, BIBREF12, BIBREF13, BIBREF14. We explore an alternative venue for collecting a large-scale dataset of natural dialog: conversations and interviews on public radio. The US Defense Advanced Research Projects Agency (DARPA) has undertaken efforts to collect broadcast and informal conversation from public and private sources including messaging boards, SMS BIBREF15, and broadcast newswire content BIBREF16, BIBREF17. However, it proves difficult to adopt these datasets as widely available benchmarks on dialog modeling tasks, as they come with a substantial cost ($100-$1000 per dataset/year, covering up to a hundred hours of transcribed conversation). In this vein, we contribute an open-access large-scale corpus of cleanly annotated broadcast media dialog. BIBREF18 explores the patterns and discourse within media dialog and contrast the associated speaker role dynamics with spontaneous natural conversation. The author manually annotates and investigates 24 hours of Israeli news television programs. We see an opportunity for the investigation of speaker dynamics and significance of speaker roles at scale with our dataset. Dialog modeling of open-domain chit-chat predicts one turn of dialog from one or many context turn(s).",
+      "metadata": {
+        "char_start": 3146,
+        "token_count": 372,
+        "end_sentence": 24,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "chunk_index": 13,
+        "char_end": 5026,
+        "extension": ".md",
+        "start_sentence": 13
+      },
+      "distance": 0.3496324419975281
+    },
+    {
+      "content": "We, however, propose to learn speaker embeddings for different roles and capture role-dependent lexical profiles in conversation.\n\n## Interview Dataset\n\nWe collect a novel dataset of 105K multi-party interview transcripts for 7 programs on National Public Radio (NPR) over 20 years (1999–2019), total of 10k hours. These transcripts contain a total of 3M turns comprising 7.5M sentences (127M words) from 184K speakers, of which 287 are hosts. To investigate role-play in media dialog, we curate a subset, Interview 2P, with two roles: a host and a guest, comprising 23K two-party conversations encompassing 455K turns, with 1.24M sentences and 21.7M words. In these two-party conversations, each speaker takes an average of nine turns per dialog. Guests tend to speak longer on their turns, with 1.6x as many sentences spoken and 2x as many words per turn, and also use a more diverse vocabulary (1.6x size). Meanwhile, hosts ask five times as many questions as guests, with 40% of their dialog turns containing questions. When asking questions, hosts and guests use interrogative forms BIBREF26 at the same rate (65%). We note that the host and guest roles have differing discourse patterns, which support the notion of role modeling.\n\n## Interview Dataset ::: Comparison with Other Datasets\n\nTo assess how well Interview represents open-domain dialog, we look to two datasets in widespread usage: DailyDialog BIBREF4, 13K short dialogs written to simulate simple conversations from daily life; and CALLHOME BIBREF11, transcriptions from 120 half-hour casual telephone conversations.",
+      "metadata": {
+        "end_sentence": 35,
+        "extension": ".md",
+        "chunk_index": 26,
+        "char_start": 5577,
+        "token_count": 383,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 7163,
+        "start_sentence": 28,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md"
+      },
+      "distance": 0.3526298999786377
+    },
+    {
+      "content": "In these two-party conversations, each speaker takes an average of nine turns per dialog. Guests tend to speak longer on their turns, with 1.6x as many sentences spoken and 2x as many words per turn, and also use a more diverse vocabulary (1.6x size). Meanwhile, hosts ask five times as many questions as guests, with 40% of their dialog turns containing questions. When asking questions, hosts and guests use interrogative forms BIBREF26 at the same rate (65%). We note that the host and guest roles have differing discourse patterns, which support the notion of role modeling.\n\n## Interview Dataset ::: Comparison with Other Datasets\n\nTo assess how well Interview represents open-domain dialog, we look to two datasets in widespread usage: DailyDialog BIBREF4, 13K short dialogs written to simulate simple conversations from daily life; and CALLHOME BIBREF11, transcriptions from 120 half-hour casual telephone conversations. We measure the language modeling performance of a pre-trained transformer model—117M-parameter GPT2 BIBREF27—both in its original form and versions fine-tuned (FT) on the training splits for Interview, DailyDialog, and CALLHOME. We evaluated the zero-shot performance of these models on the test splits of these datasets, with perplexities shown in tab:datasetcomparison. While models fine-tuned on the training set performed best on each dataset as expected, we observe that 1) models trained on other datasets obtain relatively poor zero-shot performance on Interview; and 2) the model trained on Interview achieved the best out-of-domain performance on DailyDialog and CALLHOME by large margins. This suggests that language models trained on Interview can learn patterns characteristic of natural open-domain dialog in both simple daily conversation and informal long spoken exchanges.",
+      "metadata": {
+        "chunk_index": 29,
+        "start_sentence": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "token_count": 375,
+        "char_start": 6235,
+        "end_sentence": 39,
+        "char_end": 8052,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md"
+      },
+      "distance": 0.35278624296188354
+    },
+    {
+      "content": "We see an opportunity for the investigation of speaker dynamics and significance of speaker roles at scale with our dataset. Dialog modeling of open-domain chit-chat predicts one turn of dialog from one or many context turn(s). Structured approaches for dialog modeling build on hierarchical RNNs BIBREF19, BIBREF20, BIBREF21, with recent work employing a simple concatenation of dialog history in a transformer-based architecture BIBREF22. We draw inspiration from recent works in dialog generation that model speakers via persistent `personas,' whose representations are learned from a set of grounding facts BIBREF23 or other non-conversational metadata BIBREF24. Our approach eschews external grounding and learns speaker embeddings via dialog modeling, similar to BIBREF25. We, however, propose to learn speaker embeddings for different roles and capture role-dependent lexical profiles in conversation.\n\n## Interview Dataset\n\nWe collect a novel dataset of 105K multi-party interview transcripts for 7 programs on National Public Radio (NPR) over 20 years (1999–2019), total of 10k hours. These transcripts contain a total of 3M turns comprising 7.5M sentences (127M words) from 184K speakers, of which 287 are hosts. To investigate role-play in media dialog, we curate a subset, Interview 2P, with two roles: a host and a guest, comprising 23K two-party conversations encompassing 455K turns, with 1.24M sentences and 21.7M words. In these two-party conversations, each speaker takes an average of nine turns per dialog.",
+      "metadata": {
+        "char_end": 6325,
+        "char_start": 4798,
+        "chunk_index": 21,
+        "end_sentence": 31,
+        "start_sentence": 23,
+        "extension": ".md",
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "token_count": 359
+      },
+      "distance": 0.3540692925453186
+    },
+    {
+      "content": "BIBREF18 explores the patterns and discourse within media dialog and contrast the associated speaker role dynamics with spontaneous natural conversation. The author manually annotates and investigates 24 hours of Israeli news television programs. We see an opportunity for the investigation of speaker dynamics and significance of speaker roles at scale with our dataset. Dialog modeling of open-domain chit-chat predicts one turn of dialog from one or many context turn(s). Structured approaches for dialog modeling build on hierarchical RNNs BIBREF19, BIBREF20, BIBREF21, with recent work employing a simple concatenation of dialog history in a transformer-based architecture BIBREF22. We draw inspiration from recent works in dialog generation that model speakers via persistent `personas,' whose representations are learned from a set of grounding facts BIBREF23 or other non-conversational metadata BIBREF24. Our approach eschews external grounding and learns speaker embeddings via dialog modeling, similar to BIBREF25. We, however, propose to learn speaker embeddings for different roles and capture role-dependent lexical profiles in conversation.\n\n## Interview Dataset\n\nWe collect a novel dataset of 105K multi-party interview transcripts for 7 programs on National Public Radio (NPR) over 20 years (1999–2019), total of 10k hours. These transcripts contain a total of 3M turns comprising 7.5M sentences (127M words) from 184K speakers, of which 287 are hosts. To investigate role-play in media dialog, we curate a subset, Interview 2P, with two roles: a host and a guest, comprising 23K two-party conversations encompassing 455K turns, with 1.24M sentences and 21.7M words.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 384,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 6235,
+        "end_sentence": 30,
+        "char_start": 4551,
+        "chunk_index": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "start_sentence": 21
+      },
+      "distance": 0.3553507924079895
+    },
+    {
+      "content": "Guests tend to speak longer on their turns, with 1.6x as many sentences spoken and 2x as many words per turn, and also use a more diverse vocabulary (1.6x size). Meanwhile, hosts ask five times as many questions as guests, with 40% of their dialog turns containing questions. When asking questions, hosts and guests use interrogative forms BIBREF26 at the same rate (65%). We note that the host and guest roles have differing discourse patterns, which support the notion of role modeling.\n\n## Interview Dataset ::: Comparison with Other Datasets\n\nTo assess how well Interview represents open-domain dialog, we look to two datasets in widespread usage: DailyDialog BIBREF4, 13K short dialogs written to simulate simple conversations from daily life; and CALLHOME BIBREF11, transcriptions from 120 half-hour casual telephone conversations. We measure the language modeling performance of a pre-trained transformer model—117M-parameter GPT2 BIBREF27—both in its original form and versions fine-tuned (FT) on the training splits for Interview, DailyDialog, and CALLHOME. We evaluated the zero-shot performance of these models on the test splits of these datasets, with perplexities shown in tab:datasetcomparison. While models fine-tuned on the training set performed best on each dataset as expected, we observe that 1) models trained on other datasets obtain relatively poor zero-shot performance on Interview; and 2) the model trained on Interview achieved the best out-of-domain performance on DailyDialog and CALLHOME by large margins. This suggests that language models trained on Interview can learn patterns characteristic of natural open-domain dialog in both simple daily conversation and informal long spoken exchanges. We also investigate DialoGPT, a model pre-trained on 147M Reddit threads as a proxy for dialog BIBREF22.",
+      "metadata": {
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_start": 6325,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 8157,
+        "token_count": 389,
+        "extension": ".md",
+        "chunk_index": 30,
+        "start_sentence": 32,
+        "end_sentence": 40
+      },
+      "distance": 0.35575616359710693
+    },
+    {
+      "content": "In this vein, we contribute an open-access large-scale corpus of cleanly annotated broadcast media dialog. BIBREF18 explores the patterns and discourse within media dialog and contrast the associated speaker role dynamics with spontaneous natural conversation. The author manually annotates and investigates 24 hours of Israeli news television programs. We see an opportunity for the investigation of speaker dynamics and significance of speaker roles at scale with our dataset. Dialog modeling of open-domain chit-chat predicts one turn of dialog from one or many context turn(s). Structured approaches for dialog modeling build on hierarchical RNNs BIBREF19, BIBREF20, BIBREF21, with recent work employing a simple concatenation of dialog history in a transformer-based architecture BIBREF22. We draw inspiration from recent works in dialog generation that model speakers via persistent `personas,' whose representations are learned from a set of grounding facts BIBREF23 or other non-conversational metadata BIBREF24. Our approach eschews external grounding and learns speaker embeddings via dialog modeling, similar to BIBREF25. We, however, propose to learn speaker embeddings for different roles and capture role-dependent lexical profiles in conversation.\n\n## Interview Dataset\n\nWe collect a novel dataset of 105K multi-party interview transcripts for 7 programs on National Public Radio (NPR) over 20 years (1999–2019), total of 10k hours. These transcripts contain a total of 3M turns comprising 7.5M sentences (127M words) from 184K speakers, of which 287 are hosts.",
+      "metadata": {
+        "token_count": 340,
+        "char_start": 4444,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "start_sentence": 20,
+        "char_end": 6021,
+        "end_sentence": 29,
+        "chunk_index": 18,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md"
+      },
+      "distance": 0.3567558526992798
+    },
+    {
+      "content": "To investigate role-play in media dialog, we curate a subset, Interview 2P, with two roles: a host and a guest, comprising 23K two-party conversations encompassing 455K turns, with 1.24M sentences and 21.7M words. In these two-party conversations, each speaker takes an average of nine turns per dialog. Guests tend to speak longer on their turns, with 1.6x as many sentences spoken and 2x as many words per turn, and also use a more diverse vocabulary (1.6x size). Meanwhile, hosts ask five times as many questions as guests, with 40% of their dialog turns containing questions. When asking questions, hosts and guests use interrogative forms BIBREF26 at the same rate (65%). We note that the host and guest roles have differing discourse patterns, which support the notion of role modeling.\n\n## Interview Dataset ::: Comparison with Other Datasets\n\nTo assess how well Interview represents open-domain dialog, we look to two datasets in widespread usage: DailyDialog BIBREF4, 13K short dialogs written to simulate simple conversations from daily life; and CALLHOME BIBREF11, transcriptions from 120 half-hour casual telephone conversations. We measure the language modeling performance of a pre-trained transformer model—117M-parameter GPT2 BIBREF27—both in its original form and versions fine-tuned (FT) on the training splits for Interview, DailyDialog, and CALLHOME. We evaluated the zero-shot performance of these models on the test splits of these datasets, with perplexities shown in tab:datasetcomparison.",
+      "metadata": {
+        "chunk_index": 28,
+        "char_end": 7535,
+        "extension": ".md",
+        "token_count": 347,
+        "end_sentence": 37,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_start": 6021,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "start_sentence": 30
+      },
+      "distance": 0.35689932107925415
+    },
+    {
+      "content": "Meanwhile, hosts ask five times as many questions as guests, with 40% of their dialog turns containing questions. When asking questions, hosts and guests use interrogative forms BIBREF26 at the same rate (65%). We note that the host and guest roles have differing discourse patterns, which support the notion of role modeling.\n\n## Interview Dataset ::: Comparison with Other Datasets\n\nTo assess how well Interview represents open-domain dialog, we look to two datasets in widespread usage: DailyDialog BIBREF4, 13K short dialogs written to simulate simple conversations from daily life; and CALLHOME BIBREF11, transcriptions from 120 half-hour casual telephone conversations. We measure the language modeling performance of a pre-trained transformer model—117M-parameter GPT2 BIBREF27—both in its original form and versions fine-tuned (FT) on the training splits for Interview, DailyDialog, and CALLHOME. We evaluated the zero-shot performance of these models on the test splits of these datasets, with perplexities shown in tab:datasetcomparison. While models fine-tuned on the training set performed best on each dataset as expected, we observe that 1) models trained on other datasets obtain relatively poor zero-shot performance on Interview; and 2) the model trained on Interview achieved the best out-of-domain performance on DailyDialog and CALLHOME by large margins. This suggests that language models trained on Interview can learn patterns characteristic of natural open-domain dialog in both simple daily conversation and informal long spoken exchanges. We also investigate DialoGPT, a model pre-trained on 147M Reddit threads as a proxy for dialog BIBREF22. Our results show that while Reddit threads can be used to emulate conversation, they may not resemble natural speech; DialoGPT posts by far the worst zero-shot modeling performance across all test datasets ($>$500 perplexity)—inferior to zero-shot GPT2.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_start": 6487,
+        "end_sentence": 41,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md",
+        "chunk_index": 31,
+        "token_count": 400,
+        "char_end": 8411,
+        "start_sentence": 33
+      },
+      "distance": 0.3586146831512451
+    },
+    {
+      "content": "We further performed a human evaluation on a Likert scale to assess subjective dialog quality, with human raters preferring speaker model responses to speaker-agnostic models 62.5% of the time across 150 pairwise comparisons.\n\n## Tasks and Experiments ::: Task 2: Role Change Detection\n\nWe also investigate role change detection as a binary classification task for two-party dialogs. As a single turn of dialog may consist of multiple sentences, we aim to use a series of historical sentences and their speakers to classify whether a role change will occur in the next sentence of dialog. In contrast to previous textual speaker change detection tasks BIBREF33, we do not provide the target sentence for which we are predicting the role change. This setting is more realistic for a real-time assistive dialog system and online prediction in general. We fine-tune BERT BIBREF34 to encode the dialog history, classifying speaker changes with a linear layer over the [CLS] representation. To understand the role of contextual speaker information in this task, we investigate representing the dialog history with and without speaker labels for each turn. This is a difficult task on our dataset, as BERT obtains a 63.2 F1 score without speaker information, struggling to predict role changes substantially better than random. While the task remains difficult, the classifier benefits from the inclusion of speaker labels, learning speaker embeddings and achieving a 66.1 F1 score. We see the potential for further research toward learning speaker representations to predict role changes and infer the structure of dialogs.\n\n## Conclusion\n\nWe contribute a large-scale media dialog dataset that can act as a benchmark for complex open-domain, role-dependent grounded dialog. We present baseline model for role-conditioned dialog generation and show that they benefit from speaker information when added. In future work, we aim to perform temporal analyses of trends and biases within Interview and take advantage of the news setting to investigate external knowledge grounding in long natural conversations.",
+      "metadata": {
+        "token_count": 395,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_start": 14681,
+        "char_end": 16783,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "end_sentence": 87,
+        "chunk_index": 69,
+        "extension": ".md",
+        "start_sentence": 77
+      },
+      "distance": 0.3641212582588196
+    },
+    {
+      "content": "Interview's scale, spoken origins, role diversity, and complex utterances make it a better source for grounded open-domain conversations.\n\n## Related Works\n\nBroadly speaking, dialog and conversation datasets can be classified as constrained (goal-oriented) or open-domain, written or spoken, and scripted or spontaneous BIBREF5. In the realm of written dialog, the closest proxy to natural dialog comes in the form of role-play-style BIBREF6 conversations, featuring two agents instructed to participate in a constrained conversation. This setup has seen recent usage to construct goal-oriented BIBREF7, BIBREF8 and grounded conversations BIBREF9, BIBREF10. These datasets are expensive to collect at scale and are heavily constrained/guided by the instructions given to participants. Several initiatives have recorded and manually transcribed natural conversations occurring in the course of normal life, resulting in small, high-quality natural dialog datasets BIBREF11, BIBREF12, BIBREF13, BIBREF14. We explore an alternative venue for collecting a large-scale dataset of natural dialog: conversations and interviews on public radio. The US Defense Advanced Research Projects Agency (DARPA) has undertaken efforts to collect broadcast and informal conversation from public and private sources including messaging boards, SMS BIBREF15, and broadcast newswire content BIBREF16, BIBREF17. However, it proves difficult to adopt these datasets as widely available benchmarks on dialog modeling tasks, as they come with a substantial cost ($100-$1000 per dataset/year, covering up to a hundred hours of transcribed conversation). In this vein, we contribute an open-access large-scale corpus of cleanly annotated broadcast media dialog. BIBREF18 explores the patterns and discourse within media dialog and contrast the associated speaker role dynamics with spontaneous natural conversation. The author manually annotates and investigates 24 hours of Israeli news television programs.",
+      "metadata": {
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md",
+        "token_count": 393,
+        "chunk_index": 12,
+        "start_sentence": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_start": 2817,
+        "end_sentence": 22,
+        "char_end": 4798
+      },
+      "distance": 0.36423081159591675
+    },
+    {
+      "content": "We explore an alternative venue for collecting a large-scale dataset of natural dialog: conversations and interviews on public radio. The US Defense Advanced Research Projects Agency (DARPA) has undertaken efforts to collect broadcast and informal conversation from public and private sources including messaging boards, SMS BIBREF15, and broadcast newswire content BIBREF16, BIBREF17. However, it proves difficult to adopt these datasets as widely available benchmarks on dialog modeling tasks, as they come with a substantial cost ($100-$1000 per dataset/year, covering up to a hundred hours of transcribed conversation). In this vein, we contribute an open-access large-scale corpus of cleanly annotated broadcast media dialog. BIBREF18 explores the patterns and discourse within media dialog and contrast the associated speaker role dynamics with spontaneous natural conversation. The author manually annotates and investigates 24 hours of Israeli news television programs. We see an opportunity for the investigation of speaker dynamics and significance of speaker roles at scale with our dataset. Dialog modeling of open-domain chit-chat predicts one turn of dialog from one or many context turn(s). Structured approaches for dialog modeling build on hierarchical RNNs BIBREF19, BIBREF20, BIBREF21, with recent work employing a simple concatenation of dialog history in a transformer-based architecture BIBREF22. We draw inspiration from recent works in dialog generation that model speakers via persistent `personas,' whose representations are learned from a set of grounding facts BIBREF23 or other non-conversational metadata BIBREF24. Our approach eschews external grounding and learns speaker embeddings via dialog modeling, similar to BIBREF25.",
+      "metadata": {
+        "token_count": 348,
+        "extension": ".md",
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "start_sentence": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "end_sentence": 27,
+        "chunk_index": 15,
+        "char_start": 3820,
+        "char_end": 5577
+      },
+      "distance": 0.36441051959991455
+    },
+    {
+      "content": "The US Defense Advanced Research Projects Agency (DARPA) has undertaken efforts to collect broadcast and informal conversation from public and private sources including messaging boards, SMS BIBREF15, and broadcast newswire content BIBREF16, BIBREF17. However, it proves difficult to adopt these datasets as widely available benchmarks on dialog modeling tasks, as they come with a substantial cost ($100-$1000 per dataset/year, covering up to a hundred hours of transcribed conversation). In this vein, we contribute an open-access large-scale corpus of cleanly annotated broadcast media dialog. BIBREF18 explores the patterns and discourse within media dialog and contrast the associated speaker role dynamics with spontaneous natural conversation. The author manually annotates and investigates 24 hours of Israeli news television programs. We see an opportunity for the investigation of speaker dynamics and significance of speaker roles at scale with our dataset. Dialog modeling of open-domain chit-chat predicts one turn of dialog from one or many context turn(s). Structured approaches for dialog modeling build on hierarchical RNNs BIBREF19, BIBREF20, BIBREF21, with recent work employing a simple concatenation of dialog history in a transformer-based architecture BIBREF22. We draw inspiration from recent works in dialog generation that model speakers via persistent `personas,' whose representations are learned from a set of grounding facts BIBREF23 or other non-conversational metadata BIBREF24. Our approach eschews external grounding and learns speaker embeddings via dialog modeling, similar to BIBREF25.",
+      "metadata": {
+        "char_start": 3954,
+        "end_sentence": 27,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 5577,
+        "chunk_index": 16,
+        "start_sentence": 18,
+        "token_count": 326,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md"
+      },
+      "distance": 0.36573904752731323
+    },
+    {
+      "content": "DailyDialogue BIBREF21. DailyDialogue is a high-quality multi-turn dialogue dataset, which contains conversations about daily life. In this dataset, humans often first respond to previous context and then propose their own questions and suggestions. In this way, people show their attention others’ words and are willing to continue the conversation. Compare to the task-oriented dialogue datasets, the speaker's behavior will be more unpredictable and complex for the arbitrator.\n\n## Experimental Setup ::: Datasets Modification\n\nBecause the task we concentrate on is different from traditional ones, to make the datasets fit our problems and real life, we modify the datasets with the following steps:\n\nDrop Slots and Values For task-oriented dialogue, slot labels are important for navigating the system to complete a specific task. However, those labels and accurate values from ontology files will not benefit our task essentially. So we replace all specific values with a slot placeholder in preprocessing step. Split Utterances Existing datasets concentrate on the dialogue content, combining multiple sentences into one utterance each turn when gathering the data. In this step, we randomly split the combined utterance into multiple utterances according to the punctuation. And we set a determined probability to decide if the preprocessing program should split a certain sentence. Add Turn Tag We add turn tags, subturn tags and role tags to each split and original sentences to (1) label the speaker role and dialogue turns (2) tag the ground truth for training and testing the supervised baselines and our model. Finally, we have the modified datasets which imitate the real life human chatting behaviors as shown in Figure FIGREF1. Our datasets and code will be released to public for further researches in both academic and industry.\n\n## Experimental Setup ::: Evaluation Method\n\nTo compare with dataset baselines in multiple dimensions and test the model's performance, we use the overall Bilingual Evaluation Understudy (BLEU) BIBREF22 to evaluate the imaginators' generation performance.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Wait, I'm Still Talking!Predicting the Dialogue Interaction Behavior Using Imagine-Then-Arbitrate Model.md",
+        "extension": ".md",
+        "filename": "Wait, I'm Still Talking!Predicting the Dialogue Interaction Behavior Using Imagine-Then-Arbitrate Model.md",
+        "char_end": 18361,
+        "end_sentence": 114,
+        "start_sentence": 102,
+        "chunk_index": 64,
+        "char_start": 16256,
+        "token_count": 389
+      },
+      "distance": 0.36623477935791016
+    },
+    {
+      "content": "These transcripts contain a total of 3M turns comprising 7.5M sentences (127M words) from 184K speakers, of which 287 are hosts. To investigate role-play in media dialog, we curate a subset, Interview 2P, with two roles: a host and a guest, comprising 23K two-party conversations encompassing 455K turns, with 1.24M sentences and 21.7M words. In these two-party conversations, each speaker takes an average of nine turns per dialog. Guests tend to speak longer on their turns, with 1.6x as many sentences spoken and 2x as many words per turn, and also use a more diverse vocabulary (1.6x size). Meanwhile, hosts ask five times as many questions as guests, with 40% of their dialog turns containing questions. When asking questions, hosts and guests use interrogative forms BIBREF26 at the same rate (65%). We note that the host and guest roles have differing discourse patterns, which support the notion of role modeling.\n\n## Interview Dataset ::: Comparison with Other Datasets\n\nTo assess how well Interview represents open-domain dialog, we look to two datasets in widespread usage: DailyDialog BIBREF4, 13K short dialogs written to simulate simple conversations from daily life; and CALLHOME BIBREF11, transcriptions from 120 half-hour casual telephone conversations. We measure the language modeling performance of a pre-trained transformer model—117M-parameter GPT2 BIBREF27—both in its original form and versions fine-tuned (FT) on the training splits for Interview, DailyDialog, and CALLHOME. We evaluated the zero-shot performance of these models on the test splits of these datasets, with perplexities shown in tab:datasetcomparison.",
+      "metadata": {
+        "start_sentence": 29,
+        "char_end": 7535,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md",
+        "chunk_index": 27,
+        "char_start": 5892,
+        "token_count": 388,
+        "end_sentence": 37
+      },
+      "distance": 0.36640024185180664
+    },
+    {
+      "content": "Compare to the task-oriented dialogue datasets, the speaker's behavior will be more unpredictable and complex for the arbitrator.\n\n## Experimental Setup ::: Datasets Modification\n\nBecause the task we concentrate on is different from traditional ones, to make the datasets fit our problems and real life, we modify the datasets with the following steps:\n\nDrop Slots and Values For task-oriented dialogue, slot labels are important for navigating the system to complete a specific task. However, those labels and accurate values from ontology files will not benefit our task essentially. So we replace all specific values with a slot placeholder in preprocessing step. Split Utterances Existing datasets concentrate on the dialogue content, combining multiple sentences into one utterance each turn when gathering the data. In this step, we randomly split the combined utterance into multiple utterances according to the punctuation. And we set a determined probability to decide if the preprocessing program should split a certain sentence. Add Turn Tag We add turn tags, subturn tags and role tags to each split and original sentences to (1) label the speaker role and dialogue turns (2) tag the ground truth for training and testing the supervised baselines and our model. Finally, we have the modified datasets which imitate the real life human chatting behaviors as shown in Figure FIGREF1. Our datasets and code will be released to public for further researches in both academic and industry.\n\n## Experimental Setup ::: Evaluation Method\n\nTo compare with dataset baselines in multiple dimensions and test the model's performance, we use the overall Bilingual Evaluation Understudy (BLEU) BIBREF22 to evaluate the imaginators' generation performance. As for arbitrator, we use accuracy score of the classification to evaluate. Accuracy in our experiments is the correct ratio in all samples.\n\n## Experimental Setup ::: Baselines and Training Setup\n\nThe hyper-parameter settings adopted in baselines and our model are the best practice settings for each training set. All models are tested with various hyper-parameter settings to get their best performance.",
+      "metadata": {
+        "char_start": 16607,
+        "chunk_index": 66,
+        "extension": ".md",
+        "start_sentence": 106,
+        "end_sentence": 117,
+        "token_count": 397,
+        "char_end": 18768,
+        "filename": "Wait, I'm Still Talking!Predicting the Dialogue Interaction Behavior Using Imagine-Then-Arbitrate Model.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Wait, I'm Still Talking!Predicting the Dialogue Interaction Behavior Using Imagine-Then-Arbitrate Model.md"
+      },
+      "distance": 0.3673762083053589
+    },
+    {
+      "content": "The author manually annotates and investigates 24 hours of Israeli news television programs. We see an opportunity for the investigation of speaker dynamics and significance of speaker roles at scale with our dataset. Dialog modeling of open-domain chit-chat predicts one turn of dialog from one or many context turn(s). Structured approaches for dialog modeling build on hierarchical RNNs BIBREF19, BIBREF20, BIBREF21, with recent work employing a simple concatenation of dialog history in a transformer-based architecture BIBREF22. We draw inspiration from recent works in dialog generation that model speakers via persistent `personas,' whose representations are learned from a set of grounding facts BIBREF23 or other non-conversational metadata BIBREF24. Our approach eschews external grounding and learns speaker embeddings via dialog modeling, similar to BIBREF25. We, however, propose to learn speaker embeddings for different roles and capture role-dependent lexical profiles in conversation.\n\n## Interview Dataset\n\nWe collect a novel dataset of 105K multi-party interview transcripts for 7 programs on National Public Radio (NPR) over 20 years (1999–2019), total of 10k hours. These transcripts contain a total of 3M turns comprising 7.5M sentences (127M words) from 184K speakers, of which 287 are hosts. To investigate role-play in media dialog, we curate a subset, Interview 2P, with two roles: a host and a guest, comprising 23K two-party conversations encompassing 455K turns, with 1.24M sentences and 21.7M words. In these two-party conversations, each speaker takes an average of nine turns per dialog.",
+      "metadata": {
+        "token_count": 376,
+        "chunk_index": 20,
+        "start_sentence": 22,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 6325,
+        "extension": ".md",
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "end_sentence": 31,
+        "char_start": 4705
+      },
+      "distance": 0.3682210445404053
+    },
+    {
+      "content": "In this way, people show their attention others’ words and are willing to continue the conversation. Compare to the task-oriented dialogue datasets, the speaker's behavior will be more unpredictable and complex for the arbitrator.\n\n## Experimental Setup ::: Datasets Modification\n\nBecause the task we concentrate on is different from traditional ones, to make the datasets fit our problems and real life, we modify the datasets with the following steps:\n\nDrop Slots and Values For task-oriented dialogue, slot labels are important for navigating the system to complete a specific task. However, those labels and accurate values from ontology files will not benefit our task essentially. So we replace all specific values with a slot placeholder in preprocessing step. Split Utterances Existing datasets concentrate on the dialogue content, combining multiple sentences into one utterance each turn when gathering the data. In this step, we randomly split the combined utterance into multiple utterances according to the punctuation. And we set a determined probability to decide if the preprocessing program should split a certain sentence. Add Turn Tag We add turn tags, subturn tags and role tags to each split and original sentences to (1) label the speaker role and dialogue turns (2) tag the ground truth for training and testing the supervised baselines and our model. Finally, we have the modified datasets which imitate the real life human chatting behaviors as shown in Figure FIGREF1. Our datasets and code will be released to public for further researches in both academic and industry.\n\n## Experimental Setup ::: Evaluation Method\n\nTo compare with dataset baselines in multiple dimensions and test the model's performance, we use the overall Bilingual Evaluation Understudy (BLEU) BIBREF22 to evaluate the imaginators' generation performance. As for arbitrator, we use accuracy score of the classification to evaluate.",
+      "metadata": {
+        "end_sentence": 115,
+        "start_sentence": 105,
+        "char_end": 18437,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Wait, I'm Still Talking!Predicting the Dialogue Interaction Behavior Using Imagine-Then-Arbitrate Model.md",
+        "chunk_index": 65,
+        "token_count": 358,
+        "filename": "Wait, I'm Still Talking!Predicting the Dialogue Interaction Behavior Using Imagine-Then-Arbitrate Model.md",
+        "char_start": 16506
+      },
+      "distance": 0.36831116676330566
+    },
+    {
+      "content": "We draw inspiration from recent works in dialog generation that model speakers via persistent `personas,' whose representations are learned from a set of grounding facts BIBREF23 or other non-conversational metadata BIBREF24. Our approach eschews external grounding and learns speaker embeddings via dialog modeling, similar to BIBREF25. We, however, propose to learn speaker embeddings for different roles and capture role-dependent lexical profiles in conversation.\n\n## Interview Dataset\n\nWe collect a novel dataset of 105K multi-party interview transcripts for 7 programs on National Public Radio (NPR) over 20 years (1999–2019), total of 10k hours. These transcripts contain a total of 3M turns comprising 7.5M sentences (127M words) from 184K speakers, of which 287 are hosts. To investigate role-play in media dialog, we curate a subset, Interview 2P, with two roles: a host and a guest, comprising 23K two-party conversations encompassing 455K turns, with 1.24M sentences and 21.7M words. In these two-party conversations, each speaker takes an average of nine turns per dialog. Guests tend to speak longer on their turns, with 1.6x as many sentences spoken and 2x as many words per turn, and also use a more diverse vocabulary (1.6x size). Meanwhile, hosts ask five times as many questions as guests, with 40% of their dialog turns containing questions. When asking questions, hosts and guests use interrogative forms BIBREF26 at the same rate (65%).",
+      "metadata": {
+        "token_count": 358,
+        "extension": ".md",
+        "chunk_index": 24,
+        "start_sentence": 26,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "end_sentence": 34,
+        "char_end": 6698,
+        "char_start": 5239
+      },
+      "distance": 0.3709676265716553
+    },
+    {
+      "content": "Our approach eschews external grounding and learns speaker embeddings via dialog modeling, similar to BIBREF25. We, however, propose to learn speaker embeddings for different roles and capture role-dependent lexical profiles in conversation.\n\n## Interview Dataset\n\nWe collect a novel dataset of 105K multi-party interview transcripts for 7 programs on National Public Radio (NPR) over 20 years (1999–2019), total of 10k hours. These transcripts contain a total of 3M turns comprising 7.5M sentences (127M words) from 184K speakers, of which 287 are hosts. To investigate role-play in media dialog, we curate a subset, Interview 2P, with two roles: a host and a guest, comprising 23K two-party conversations encompassing 455K turns, with 1.24M sentences and 21.7M words. In these two-party conversations, each speaker takes an average of nine turns per dialog. Guests tend to speak longer on their turns, with 1.6x as many sentences spoken and 2x as many words per turn, and also use a more diverse vocabulary (1.6x size). Meanwhile, hosts ask five times as many questions as guests, with 40% of their dialog turns containing questions. When asking questions, hosts and guests use interrogative forms BIBREF26 at the same rate (65%).",
+      "metadata": {
+        "start_sentence": 27,
+        "end_sentence": 34,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md",
+        "token_count": 312,
+        "char_end": 6698,
+        "char_start": 5465,
+        "chunk_index": 25,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md"
+      },
+      "distance": 0.37130290269851685
+    },
+    {
+      "content": "The experiments in this paper are limited to the setting where the number of supervised and deployment examples are on the same order of magnitude; however, we envision scenarios in which the number of deployment examples can easily grow to INLINEFORM0 or more the number of supervised examples over the chatbot's deployment lifetime, effectively providing a massive task-specific corpus at minimal cost. Table TABREF8 reports the sizes of each dataset, all of which are available via ParlAI.\n\n## Task 1: Dialogue\n\nThe chatbot's primary task (Dialogue) is to carry on a coherent and engaging conversation with a speaking partner. Training examples take the form of INLINEFORM0 pairs, where INLINEFORM1 is the context of the conversation (the concatenation of all responses so far up to some history length, delimited with tokens marking the speaker), and INLINEFORM2 is the appropriate response given by the human. The Human-Human (HH) portion of the Dialogue dataset comes from the PersonaChat dataset BIBREF11 , which consists of short dialogs (6-8 turns) between two crowdworkers (humans) who have been assigned short text profiles and are instructed to “chat with the other person naturally and try to get to know each other.” We chose this dataset because of its size (over 145k total examples), the breadth of topics it covers, and its focus on promoting engaging conversations, which we anticipate being a necessary property of a chatbot that people will be willing to chat with voluntarily and repeatedly. We use the standard splits of the dataset made available in ParlAI as a part of the ConvAI2 challenge BIBREF34 .",
+      "metadata": {
+        "token_count": 331,
+        "extension": ".md",
+        "filename": "Learning from Dialogue after Deployment Feed Yourself, Chatbot!.md",
+        "char_start": 9937,
+        "chunk_index": 50,
+        "start_sentence": 53,
+        "end_sentence": 57,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Learning from Dialogue after Deployment Feed Yourself, Chatbot!.md",
+        "char_end": 11564
+      },
+      "distance": 0.3714097738265991
+    },
+    {
+      "content": "We measure the language modeling performance of a pre-trained transformer model—117M-parameter GPT2 BIBREF27—both in its original form and versions fine-tuned (FT) on the training splits for Interview, DailyDialog, and CALLHOME. We evaluated the zero-shot performance of these models on the test splits of these datasets, with perplexities shown in tab:datasetcomparison. While models fine-tuned on the training set performed best on each dataset as expected, we observe that 1) models trained on other datasets obtain relatively poor zero-shot performance on Interview; and 2) the model trained on Interview achieved the best out-of-domain performance on DailyDialog and CALLHOME by large margins. This suggests that language models trained on Interview can learn patterns characteristic of natural open-domain dialog in both simple daily conversation and informal long spoken exchanges. We also investigate DialoGPT, a model pre-trained on 147M Reddit threads as a proxy for dialog BIBREF22. Our results show that while Reddit threads can be used to emulate conversation, they may not resemble natural speech; DialoGPT posts by far the worst zero-shot modeling performance across all test datasets ($>$500 perplexity)—inferior to zero-shot GPT2. These experiments confirm that Interview, a dataset of real, complex conversations, is useful for modeling patterns in natural spoken dialog. We show statistics for Interview compared to other dialog datasets in tab:nprstats.\n\n## Tasks and Experiments\n\nWe additionally explore two tasks that are facilitated by speaker role annotations in Interview: 1) generating appropriate responses for a specific role given a conversation history (speaker role modeling); and 2) predicting whether a new speaker will interject on the next sentence of a conversation.",
+      "metadata": {
+        "chunk_index": 34,
+        "extension": ".md",
+        "char_start": 7163,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 8966,
+        "end_sentence": 43,
+        "token_count": 358,
+        "start_sentence": 36,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md"
+      },
+      "distance": 0.37206995487213135
+    },
+    {
+      "content": "These datasets are expensive to collect at scale and are heavily constrained/guided by the instructions given to participants. Several initiatives have recorded and manually transcribed natural conversations occurring in the course of normal life, resulting in small, high-quality natural dialog datasets BIBREF11, BIBREF12, BIBREF13, BIBREF14. We explore an alternative venue for collecting a large-scale dataset of natural dialog: conversations and interviews on public radio. The US Defense Advanced Research Projects Agency (DARPA) has undertaken efforts to collect broadcast and informal conversation from public and private sources including messaging boards, SMS BIBREF15, and broadcast newswire content BIBREF16, BIBREF17. However, it proves difficult to adopt these datasets as widely available benchmarks on dialog modeling tasks, as they come with a substantial cost ($100-$1000 per dataset/year, covering up to a hundred hours of transcribed conversation). In this vein, we contribute an open-access large-scale corpus of cleanly annotated broadcast media dialog. BIBREF18 explores the patterns and discourse within media dialog and contrast the associated speaker role dynamics with spontaneous natural conversation. The author manually annotates and investigates 24 hours of Israeli news television programs. We see an opportunity for the investigation of speaker dynamics and significance of speaker roles at scale with our dataset. Dialog modeling of open-domain chit-chat predicts one turn of dialog from one or many context turn(s). Structured approaches for dialog modeling build on hierarchical RNNs BIBREF19, BIBREF20, BIBREF21, with recent work employing a simple concatenation of dialog history in a transformer-based architecture BIBREF22. We draw inspiration from recent works in dialog generation that model speakers via persistent `personas,' whose representations are learned from a set of grounding facts BIBREF23 or other non-conversational metadata BIBREF24.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "char_end": 5465,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "end_sentence": 26,
+        "char_start": 3475,
+        "chunk_index": 14,
+        "start_sentence": 15,
+        "extension": ".md",
+        "token_count": 398
+      },
+      "distance": 0.37224864959716797
+    },
+    {
+      "content": "Table TABREF8 reports the sizes of each dataset, all of which are available via ParlAI.\n\n## Task 1: Dialogue\n\nThe chatbot's primary task (Dialogue) is to carry on a coherent and engaging conversation with a speaking partner. Training examples take the form of INLINEFORM0 pairs, where INLINEFORM1 is the context of the conversation (the concatenation of all responses so far up to some history length, delimited with tokens marking the speaker), and INLINEFORM2 is the appropriate response given by the human. The Human-Human (HH) portion of the Dialogue dataset comes from the PersonaChat dataset BIBREF11 , which consists of short dialogs (6-8 turns) between two crowdworkers (humans) who have been assigned short text profiles and are instructed to “chat with the other person naturally and try to get to know each other.” We chose this dataset because of its size (over 145k total examples), the breadth of topics it covers, and its focus on promoting engaging conversations, which we anticipate being a necessary property of a chatbot that people will be willing to chat with voluntarily and repeatedly. We use the standard splits of the dataset made available in ParlAI as a part of the ConvAI2 challenge BIBREF34 . Since the question of how to incorporate external knowledge (such as profiles) in dialogue is an open research question of its own BIBREF35 , BIBREF36 , BIBREF37 and we are primarily interested in the question of learning from dialogue, we discard the profiles and simply train and test on the conversations themselves, making the dataset more challenging in terms of raw performance scores. The Human-Bot (HB) portion of the Dialogue dataset is extracted during deployment as described earlier. The context may contain responses from both the human and the bot, but the target response is always from the human, as we will see experimentally that targeting bot responses degrades performance.",
+      "metadata": {
+        "char_start": 10342,
+        "end_sentence": 60,
+        "extension": ".md",
+        "filename": "Learning from Dialogue after Deployment Feed Yourself, Chatbot!.md",
+        "start_sentence": 54,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Learning from Dialogue after Deployment Feed Yourself, Chatbot!.md",
+        "chunk_index": 51,
+        "token_count": 397,
+        "char_end": 12258
+      },
+      "distance": 0.3735783100128174
+    },
+    {
+      "content": "While GPT2 generates a natural-sounding short question with little relevance to the topic at hand, our Speaker DialoGPT model paraphrases previous turns and refers to existing entities to ask a substantial and coherent question. We further performed a human evaluation on a Likert scale to assess subjective dialog quality, with human raters preferring speaker model responses to speaker-agnostic models 62.5% of the time across 150 pairwise comparisons.\n\n## Tasks and Experiments ::: Task 2: Role Change Detection\n\nWe also investigate role change detection as a binary classification task for two-party dialogs. As a single turn of dialog may consist of multiple sentences, we aim to use a series of historical sentences and their speakers to classify whether a role change will occur in the next sentence of dialog. In contrast to previous textual speaker change detection tasks BIBREF33, we do not provide the target sentence for which we are predicting the role change. This setting is more realistic for a real-time assistive dialog system and online prediction in general. We fine-tune BERT BIBREF34 to encode the dialog history, classifying speaker changes with a linear layer over the [CLS] representation. To understand the role of contextual speaker information in this task, we investigate representing the dialog history with and without speaker labels for each turn. This is a difficult task on our dataset, as BERT obtains a 63.2 F1 score without speaker information, struggling to predict role changes substantially better than random. While the task remains difficult, the classifier benefits from the inclusion of speaker labels, learning speaker embeddings and achieving a 66.1 F1 score. We see the potential for further research toward learning speaker representations to predict role changes and infer the structure of dialogs.\n\n## Conclusion\n\nWe contribute a large-scale media dialog dataset that can act as a benchmark for complex open-domain, role-dependent grounded dialog.",
+      "metadata": {
+        "chunk_index": 68,
+        "end_sentence": 85,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md",
+        "token_count": 385,
+        "char_start": 14452,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "start_sentence": 76,
+        "char_end": 16450
+      },
+      "distance": 0.373634934425354
+    },
+    {
+      "content": "Our speaker-conditioned models achieve much higher HMA and MRR compared to strong speaker-agnostic baselines, indicating significant conditioning on host profiles.\n\n## Tasks and Experiments ::: Task 1: Role Modeling ::: Qualitative Analysis\n\nOur models additionally exhibit several qualitative properties of high-quality and fluent conversation. We present a sample generation in tab:sampleconv (additional samples in the Appendix) that is indicative of broad trends across the test set. None of the models are able to introduce novel information (like Gold), but our speaker-conditioned models produce markedly better inquisitive responses. While GPT2 generates a natural-sounding short question with little relevance to the topic at hand, our Speaker DialoGPT model paraphrases previous turns and refers to existing entities to ask a substantial and coherent question. We further performed a human evaluation on a Likert scale to assess subjective dialog quality, with human raters preferring speaker model responses to speaker-agnostic models 62.5% of the time across 150 pairwise comparisons.\n\n## Tasks and Experiments ::: Task 2: Role Change Detection\n\nWe also investigate role change detection as a binary classification task for two-party dialogs. As a single turn of dialog may consist of multiple sentences, we aim to use a series of historical sentences and their speakers to classify whether a role change will occur in the next sentence of dialog. In contrast to previous textual speaker change detection tasks BIBREF33, we do not provide the target sentence for which we are predicting the role change. This setting is more realistic for a real-time assistive dialog system and online prediction in general. We fine-tune BERT BIBREF34 to encode the dialog history, classifying speaker changes with a linear layer over the [CLS] representation. To understand the role of contextual speaker information in this task, we investigate representing the dialog history with and without speaker labels for each turn.",
+      "metadata": {
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md",
+        "start_sentence": 73,
+        "char_start": 13810,
+        "token_count": 385,
+        "chunk_index": 65,
+        "end_sentence": 82,
+        "char_end": 15832,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md"
+      },
+      "distance": 0.3747636079788208
+    },
+    {
+      "content": "In particular, at no point are the new Feedback examples inspected, post-processed, or cleaned. Instead, we rely on the fact that the feedback is not random: regardless of whether it is a verbatim response, a description of a response, or a list of possible responses (see Table TABREF9 for examples), there is a learnable relationship between conversation contexts and their corresponding feedback which requires many of the same language understanding skills to master as does carrying on a normal conversation. The experiments in this paper are limited to the setting where the number of supervised and deployment examples are on the same order of magnitude; however, we envision scenarios in which the number of deployment examples can easily grow to INLINEFORM0 or more the number of supervised examples over the chatbot's deployment lifetime, effectively providing a massive task-specific corpus at minimal cost. Table TABREF8 reports the sizes of each dataset, all of which are available via ParlAI.\n\n## Task 1: Dialogue\n\nThe chatbot's primary task (Dialogue) is to carry on a coherent and engaging conversation with a speaking partner. Training examples take the form of INLINEFORM0 pairs, where INLINEFORM1 is the context of the conversation (the concatenation of all responses so far up to some history length, delimited with tokens marking the speaker), and INLINEFORM2 is the appropriate response given by the human. The Human-Human (HH) portion of the Dialogue dataset comes from the PersonaChat dataset BIBREF11 , which consists of short dialogs (6-8 turns) between two crowdworkers (humans) who have been assigned short text profiles and are instructed to “chat with the other person naturally and try to get to know each other.” We chose this dataset because of its size (over 145k total examples), the breadth of topics it covers, and its focus on promoting engaging conversations, which we anticipate being a necessary property of a chatbot that people will be willing to chat with voluntarily and repeatedly.",
+      "metadata": {
+        "char_end": 11451,
+        "filename": "Learning from Dialogue after Deployment Feed Yourself, Chatbot!.md",
+        "start_sentence": 51,
+        "end_sentence": 56,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Learning from Dialogue after Deployment Feed Yourself, Chatbot!.md",
+        "token_count": 400,
+        "extension": ".md",
+        "chunk_index": 48,
+        "char_start": 9423
+      },
+      "distance": 0.3760641813278198
+    },
+    {
+      "content": "None of the models are able to introduce novel information (like Gold), but our speaker-conditioned models produce markedly better inquisitive responses. While GPT2 generates a natural-sounding short question with little relevance to the topic at hand, our Speaker DialoGPT model paraphrases previous turns and refers to existing entities to ask a substantial and coherent question. We further performed a human evaluation on a Likert scale to assess subjective dialog quality, with human raters preferring speaker model responses to speaker-agnostic models 62.5% of the time across 150 pairwise comparisons.\n\n## Tasks and Experiments ::: Task 2: Role Change Detection\n\nWe also investigate role change detection as a binary classification task for two-party dialogs. As a single turn of dialog may consist of multiple sentences, we aim to use a series of historical sentences and their speakers to classify whether a role change will occur in the next sentence of dialog. In contrast to previous textual speaker change detection tasks BIBREF33, we do not provide the target sentence for which we are predicting the role change. This setting is more realistic for a real-time assistive dialog system and online prediction in general. We fine-tune BERT BIBREF34 to encode the dialog history, classifying speaker changes with a linear layer over the [CLS] representation. To understand the role of contextual speaker information in this task, we investigate representing the dialog history with and without speaker labels for each turn. This is a difficult task on our dataset, as BERT obtains a 63.2 F1 score without speaker information, struggling to predict role changes substantially better than random. While the task remains difficult, the classifier benefits from the inclusion of speaker labels, learning speaker embeddings and achieving a 66.1 F1 score.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "chunk_index": 67,
+        "token_count": 364,
+        "filename": "Interview A Large-Scale Open-Source Corpus of Media Dialog.md",
+        "extension": ".md",
+        "char_end": 16158,
+        "start_sentence": 75,
+        "char_start": 14298,
+        "end_sentence": 84
+      },
+      "distance": 0.3779311776161194
+    }
+  ],
+  "question_id": "7625068cc22a095109580b83eff48616387167c2",
+  "paper_id": "2004.03090",
+  "paper_title": "Interview: A Large-Scale Open-Source Corpus of Media Dialog",
+  "qa": {
+    "question": "Which dialog tasks did they experiment on?",
+    "question_id": "7625068cc22a095109580b83eff48616387167c2",
+    "nlp_background": "",
+    "topic_background": "unfamiliar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "c1fbdd7a261021041f75fbe00a55b4c386ebbbb4",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            " role modeling in media dialog and role change detection on Interview"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "In particular, we explore the tasks of role modeling in media dialog and role change detection on Interview and find that leveraging role information can enable more nuanced, on-topic and natural dialog generation, as well as improve role change classification performance."
+          ],
+          "highlighted_evidence": [
+            "In particular, we explore the tasks of role modeling in media dialog and role change detection on Interview and find that leveraging role information can enable more nuanced, on-topic and natural dialog generation, as well as improve role change classification performance."
+          ]
+        },
+        "annotation_id": "17be40f133b58a2524d89d3562435fdd7ac10276",
+        "worker_id": "34c35a1877e453ecaebcf625df3ef788e1953cc4"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "1) generating appropriate responses for a specific role given a conversation history (speaker role modeling)",
+            "2) predicting whether a new speaker will interject on the next sentence of a conversation"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We additionally explore two tasks that are facilitated by speaker role annotations in Interview: 1) generating appropriate responses for a specific role given a conversation history (speaker role modeling); and 2) predicting whether a new speaker will interject on the next sentence of a conversation. These tasks are crucial components to building fluent and role-specific dialog systems, for settings such as healthcare and customer service."
+          ],
+          "highlighted_evidence": [
+            "We additionally explore two tasks that are facilitated by speaker role annotations in Interview: 1) generating appropriate responses for a specific role given a conversation history (speaker role modeling); and 2) predicting whether a new speaker will interject on the next sentence of a conversation."
+          ]
+        },
+        "annotation_id": "db9bc934ffd26f034dec722ee19bfc7592dc0baa",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "Which dialog tasks did researchers experiment on using the Interview dataset with speaker role annotations?",
+      "key_terms_used": [
+        "Interview dataset",
+        "speaker role annotations"
+      ],
+      "rationale": "The question asks about experiments on dialog tasks from this specific work. 'Interview' is the unique dataset name introduced in this paper, and 'speaker role annotations' is a distinguishing technical feature that differentiates it from other conversational datasets. These terms clearly identify the work without using the paper title directly.",
+      "confidence": "high"
+    }
+  }
+}

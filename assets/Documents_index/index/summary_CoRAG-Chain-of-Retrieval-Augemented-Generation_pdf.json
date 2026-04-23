@@ -1,0 +1,446 @@
+{
+  "document_metadata": {
+    "title": "CoRAG-Chain-of-Retrieval-Augemented-Generation.pdf",
+    "path": "C:\\Users\\kexinsun\\my_project\\ToKexin\\assets\\Documents_index\\Paper\\RAG\\CoRAG-Chain-of-Retrieval-Augemented-Generation.pdf"
+  },
+  "overview": "Here is a dense, information-rich executive summary optimized for retrieval system document selection (398 words):\n\n**Core Contribution:** This document introduces **CoRAG (Chain-of-Retrieval Augmented Generation)**, a novel framework for training Retrieval-Augmented Generation (RAG) models to perform *iterative, step-by-step retrieval and reasoning* before generating answers. It specifically addresses the limitation of single-step retrieval in handling complex, multi-hop queries by training models on automatically generated **retrieval chains**.\n\n**Key Topics & Domains:** The document covers:\n*   **Core Methodology:** Training data generation via **rejection sampling** to create sequences of sub-queries (`Q1:L`) and sub-answers (`A1:L`).\n*   **Model Training:** Fine-tuning open-source LLMs (e.g., Llama-3.1-8B-Instruct) on augmented tuples `(Q, A, Q1:L, A1:L)` using multi-task cross-entropy loss.\n*   **Test-Time Strategies:** Employing greedy decoding, best-of-N sampling (N=4-8, temp=0.7), and tree search (breadth-first, rollouts=2) to dynamically scale compute.\n*   **Evaluation:** Rigorous testing on multi-hop QA benchmarks (**MuSiQue**, **HotpotQA**, **2WikiMultihopQA**) and the comprehensive **KILT benchmark**.\n*   **Scalability & Robustness:** Analysis of token consumption vs. performance (log-linear scaling up to 128k tokens), weak-to-strong generalization (using Llama-3.2-3B for chain gen), and retriever flexibility (E5-base, BM25).\n\n**Unique Value:** CoRAG is distinguished by:\n1.  Its **automatic generation of high-quality retrieval chains** via rejection sampling based on conditional log-likelihood scoring (`logP(A|Q, Q1:L, A1:L)`).\n2.  Explicit training for **iterative retrieval/reasoning**, contrasting with single-step RAG or active retrieval methods (e.g., FLARE).\n3.  Dedicated **test-time compute control strategies** (decoding, adaptive stopping) integrated into the generation process.\n4.  Demonstrated effectiveness across diverse knowledge tasks, setting new SOTA on KILT's hidden test set.\n\n**Question Coverage:** This document provides definitive answers to:\n*   *What is CoRAG and how does it work?* (Training data gen via rejection sampling, fine-tuning procedure, decoding strategies)\n*   *How was it evaluated?* (Datasets: MuSiQue, HotpotQA, KILT; Metrics: EM, F1, Accuracy; Hyperparameters: L=6-10, batch size=256, LR=5e-6)\n*   *What are the results?* (>10% EM gain over baselines on MuSiQue, SOTA on KILT, log-linear scaling, robustness to retriever quality)\n*   *How can it be implemented?* (Prompt structures, specific temperature settings, chain length ranges `[1,5]`, sample counts=16)\n\n**Target Audience:** Researchers and practitioners in **AI/ML**, particularly those focused on:\n*   Improving complex question answering systems.\n*   Enhancing retrieval-augmented generation pipelines.\n*   Scaling LLM inference efficiently.\n*   Building robust multi-hop reasoning models.\n\n**Notable Findings/Claims:**\n1.  Achieves **>10 EM points improvement** over strong baselines (e.g., Self-RAG, GPT-4o) on MuSiQue.\n2.  Sets **new SOTA on the KILT benchmark** hidden test set across diverse tasks (e.g., 93.9% EM on FEVER).\n3.  Exhibits **log-linear scaling**: Performance (EM) improves predictably with increasing token consumption (up to ~128k tokens).\n4.  Demonstrates **effective weak-to-strong generalization**: Training with Llama-3.2-3B chains yields near-identical performance to the 8B model.\n5.  Shows **robustness**: Performance gains hold across different text retrievers (E5-base, BM25) and query complexities, excelling on multi-hop QA.",
+  "summary_type": "hierarchical",
+  "total_chunks": 5,
+  "chunks": [
+    {
+      "chunk_id": 0,
+      "location": {
+        "start_sentence": 0,
+        "end_sentence": 111,
+        "char_start": 0,
+        "char_end": 17922,
+        "token_count": 3981
+      },
+      "summary": "[**Retrieval-Optimized Summary: CoRAG Framework Overview**]\n\n**Core Contribution:** Introduces **CoRAG (Chain-of-Retrieval Augmented Generation)**, a method for training RAG models to perform *step-by-step retrieval and reasoning* before generating answers, overcoming limitations of single-step retrieval in complex queries.\n\n**Key Methodological Details:**\n1.  **Training Data Augmentation:** Uses **rejection sampling** to automatically generate intermediate **retrieval chains** (sequence of sub-queries `Q1:L` and sub-answers `A1:L`) from existing QA datasets. Chain quality assessed via `logP(A|Q, Q1:L, A1:L)`.\n2.  **Model Training:** Fine-tunes open-source LLMs (e.g., Llama-3.1-8B-Instruct) on augmented tuples `(Q, A, Q1:L, A1:L)` with **multi-task cross-entropy loss** (`Lsub_query`, `Lsub_answer`, `Lfinal_answer`). Input includes top-k retrieved docs for `Q` and sub-queries.\n3.  **Test-Time Scaling:** Employs decoding strategies to control compute:\n    *   **Greedy Decoding:** Sequential generation of sub-queries/answers.\n    *   **Best-of-N Sampling:** Samples N chains (temp=0.7), selects best using penalty `logP(\"No relevant information found\"|Chain)`.\n    *   **Tree Search:** Breadth-first search with rollouts and average penalty scoring. Hyperparameters: chain length `L`, sample count `N`, rollouts, expansion size.\n\n**Key Claims & Findings:**\n*   Achieves **>10 EM points improvement** over strong baselines on multi-hop QA (MuSiQue).\n*   Sets **new SOTA on KILT benchmark** hidden test set across diverse knowledge tasks.\n*   Exhibits **log-linear scaling** between token consumption and performance (Pareto frontier).\n*   Shows robustness to retriever quality, effective query decomposition, and flexibility in reformulation.\n\n**Relationships & Distinction:**\n*   **Distinct from:** Single-step RAG, FLARE (active retrieval), Self-RAG (critique/retrieve/generate), Auto-RAG (heuristics). CoRAG explicitly trains *step-by-step retrieval* via augmented data.\n*   **Related to:** Chain-of-Thought (CoT) and Tree-of-Thought (ToT) scaling concepts, but applied specifically to the RAG pipeline with dedicated retrieval augmentation.\n*   **Addresses Bottleneck:** Dynamically addresses limitations of fixed-vector retrievers (`bi-encoders`) in handling complex multi-hop queries by iteratively refining retrieval.\n\n**Definitive Answers:** This section definitively answers *what CoRAG is, how its training data is generated (rejection sampling), the fine-tuning procedure, the test-time decoding strategies, and its core empirical results on multi-hop QA and KILT.*",
+      "metadata": {
+        "topics": [
+          "Chain-of-Retrieval Augmented Generation",
+          "Multi-hop question answering",
+          "Test-time compute scaling",
+          "Retrieval-augmented generation training methods"
+        ],
+        "terminology": {
+          "CoRAG": "Chain-of-Retrieval Augmented Generation framework that enables step-by-step information retrieval and reasoning",
+          "Rejection sampling": "Method for automatically generating intermediate retrieval chains to augment RAG datasets",
+          "Test-time compute scaling": "Techniques to control computational resources during inference through decoding strategies",
+          "Dense retriever": "Retrieval model using bi-encoder architecture with fixed-size vector representations"
+        },
+        "entities": [
+          "Liang Wang",
+          "Haonan Chen",
+          "Nan Yang",
+          "Xiaolong Huang",
+          "Zhicheng Dou",
+          "Furu Wei",
+          "Microsoft Corporation",
+          "Renmin University of China",
+          "KILT benchmark",
+          "MuSiQue",
+          "2WikiMultihopQA",
+          "HotpotQA",
+          "Bamboogle",
+          "Llama-3.1-8B-Instruct",
+          "E5-large retriever",
+          "GPT-4o",
+          "Self-RAG",
+          "ITER-RETGEN",
+          "DRAG",
+          "IterDRAG",
+          "Search-o1"
+        ],
+        "quantitative": [
+          "More than 10 points improvement in EM score",
+          "State-of-the-art performance on KILT benchmark",
+          "Log-linear relationship between total token consumption and model performance"
+        ],
+        "questions": [
+          "What is Chain-of-Retrieval Augmented Generation (CoRAG)?",
+          "How does CoRAG improve over conventional RAG methods?",
+          "What training method does CoRAG use for step-by-step retrieval?",
+          "What decoding strategies does CoRAG employ for test-time scaling?",
+          "What performance improvements did CoRAG achieve on multi-hop QA tasks?"
+        ],
+        "references": [
+          "Figure 1",
+          "Table 1",
+          "KILT benchmark [25]",
+          "MuSiQue [30]",
+          "2WikiMultihopQA [7]",
+          "HotpotQA [36]",
+          "Bamboogle [26]"
+        ]
+      }
+    },
+    {
+      "chunk_id": 1,
+      "location": {
+        "start_sentence": 102,
+        "end_sentence": 155,
+        "char_start": 16382,
+        "char_end": 27198,
+        "token_count": 3915
+      },
+      "summary": "[Retrieval-Optimized Summary: CoRAG Evaluation & Analysis]\n\n**Evaluation Metrics & Training:**\n*   Uses Exact Match (EM) and F1 scores for multi-hop QA datasets. KILT benchmark results submitted to official server; public validation set used for ablation studies.\n*   Trained via full-parameter fine-tuning from Llama-3.1-8B-Instruct checkpoint. Separate models for multi-hop QA (125k instances) and KILT (660k subsampled instances). Fine-tuned for 1 epoch, max seq length 3k tokens.\n*   KILT includes training an E5-Mistral retriever and RankLLaMA re-ranker on respective training sets.\n\n**Main Results:**\n*   **Multi-hop QA (Table 1):** CoRAG-8B significantly outperforms baselines (few-shot Llama-3.1-8B, GPT-4o, Self-RAG-7B, ITER-RETGEN, DRAG, IterDRAG, Search-o1-32B) on 2WikiMultihopQA, HotpotQA, MuSiQue using EM/F1. Exception: Bamboogle (only 125 instances) shows high variance; Search-o1-32B (commercial search) has an advantage for recent knowledge questions. Best config: L=10 best-of-8 (EM: 72.5% / 56.3% / 54.4% / 30.9%).\n*   **KILT Benchmark (Table 2):** Achieves new state-of-the-art on all tasks except FEVER, marginally trailing the larger 11B param Atlas model. Best decoding chosen per task based on public validation set.\n\n**Scaling Test-Time Compute (Fig 2):**\n*   Performance (EM) improves significantly with increasing retrieval chain length (L), especially for smaller L, but gains diminish.\n*   Best-of-N sampling impact is dataset-dependent (e.g., beneficial for MuSiQue, less so for 2WikiMultihopQA).\n*   Pareto frontier between EM score and token consumption follows an approximate log-linear trajectory up to 128k tokens.\n\n**Analysis (Ablation - Table 3):**\n*   **Iterative Rejection Sampling:** Mixed results; improved 2WikiMultihopQA but declined on other datasets, suggesting instruction-tuned LLMs generate good chains.\n*   **Weak-to-Strong Generalization:** Using weaker LLMs (Llama-3B) for chain generation achieves close performance to the full 8B model; Llama-1B shows significant drop due to instruction-following issues.\n*   **Different Retrievers:** Performance gains with increased compute hold across retrievers (E5-base, BM25), but stronger retrievers (E5-large) yield higher absolute performance.",
+      "metadata": {
+        "topics": [
+          "Evaluation metrics for multi-hop QA and KILT benchmark",
+          "Model training procedures with fine-tuning",
+          "Performance comparison of CoRAG-8B against baselines",
+          "Scaling test-time compute strategies",
+          "Ablation studies on iterative training and retrieval"
+        ],
+        "terminology": {
+          "Exact Match (EM)": "Primary evaluation metric measuring exact string match between predicted and gold answers",
+          "F1 score": "Harmonic mean of precision and recall for answer matching",
+          "Retrieval chain augmentation": "Method of generating multi-step retrieval queries during training",
+          "Best-of-N sampling": "Decoding strategy generating N candidate outputs and selecting the best based on probability",
+          "Greedy decoding": "Deterministic decoding selecting highest-probability token at each step",
+          "Tree search": "More computationally expensive decoding method exploring multiple generation paths",
+          "Pareto frontier": "Optimal trade-off curve between EM score and token consumption"
+        },
+        "entities": [
+          "CoRAG-8B",
+          "Llama-3.1-8B-Instruct",
+          "E5-Mistral retriever",
+          "RankLLaMA re-ranker",
+          "KILT benchmark",
+          "Bamboogle dataset",
+          "DRAG",
+          "IterDRAG",
+          "Search-o1-32B",
+          "FiD with RS"
+        ],
+        "quantitative": [
+          "125k training instances (multi-hop QA)",
+          "660k instances (KILT benchmark)",
+          "Fine-tuned for 1 epoch with 3k token sequence length",
+          "CoRAG-8B achieves 71.7% EM on HotpotQA (L=6, best-of-4)",
+          "CoRAG-8B achieves 93.9% entity linking score on KILT",
+          "Performance gains diminish when retrieval chain length exceeds 6",
+          "Llama-3B weak-to-strong generalization achieves 69.9% EM on 2WikiQA"
+        ],
+        "questions": [
+          "How does CoRAG-8B compare to baseline models on multi-hop QA datasets?",
+          "What impact does retrieval chain length have on model performance?",
+          "How does best-of-N sampling affect results across different datasets?",
+          "What are the effects of using different retrievers at test time?",
+          "How does weak-to-strong generalization perform compared to iterative training?"
+        ],
+        "references": [
+          "Table 1: Results on multi-hop QA datasets",
+          "Table 2: Downstream results on KILT benchmark",
+          "Table 3: Ablation study results",
+          "Appendix A: Implementation details",
+          "Appendix Table 5: Decoding strategy results",
+          "Figure 2: Scaling test-time compute"
+        ]
+      }
+    },
+    {
+      "chunk_id": 2,
+      "location": {
+        "start_sentence": 146,
+        "end_sentence": 241,
+        "char_start": 24544,
+        "char_end": 36842,
+        "token_count": 3963
+      },
+      "summary": "[**Document Section Summary: CoRAG Robustness, Generalization & Analysis (Chunk 3)**]\n\n**Content:** This section details experimental analysis of the CoRAG framework's robustness, generalization capabilities, scaling behavior, and test-time optimization strategies.\n\n**Unique Contributions:**\n1.  **Weak-to-Strong Generalization:** Demonstrates using smaller LLMs (Llama-3.2-1B/3B) for retrieval chain generation is feasible, with Llama-3.2-3B achieving near-identical performance to the 8B model (Table 3), significantly reducing computational cost.\n2.  **Retriever Flexibility:** Shows CoRAG's compatibility with alternative text retrievers (E5-base, BM25) at test time, achieving gains over their base performance but still lagging behind E5-large (Table 3).\n3.  **Adaptive Stopping:** Proposes a learnable \"learning to stop\" mechanism using logit bias on \"Yes/No\" tokens to dynamically terminate retrieval chains based on sufficiency prediction, trading off compute for potential performance savings (Figure 4).\n\n**Key Claims:**\n*   Instruction-tuned LLMs possess strong inherent chain-of-retrieval generation ability (mixed Table 3 results).\n*   Weak-to-strong generalization with a 3B model is effective; a 1B model struggles significantly.\n*   Investing test-time compute (stronger retrievers, longer chains) consistently improves performance but has diminishing returns relative to absolute strength.\n*   Chain-of-retrieval provides the most benefit for complex multi-hop QA tasks; its advantage is marginal for single-hop tasks like NQ/TriviaQA (Figure 3).\n*   Adaptive stopping (logit bias) saves tokens but incurs a performance cost dependent on dataset and desired quality.\n\n**Methodological Details:**\n*   **Data Generation:** Uses trained CoRAG model for iterative rejection sampling (\"iterative training\") and weak-to-strong generalization with specific LLMs (Llama-3.2-1B/3B).\n*   **Test-Time Strategies:** Employs \"best-of-N\" decoding, alternative retrievers (E5-base, BM25), and a \"learning to stop\" mechanism with logit bias adjustment.\n*   **Evaluation Metrics:** Entity Match (EM), F1 on QA datasets; Accuracy on NQ.\n\n**Relationships:**\n*   Connects CoRAG's performance gains primarily to its multi-hop reasoning capability.\n*   Links the need for efficient data generation to the weak-to-strong generalization strategy.\n*   Positions adaptive stopping as a solution to manage the compute cost of iterative retrieval, relating it to token consumption trade-offs.\n*   Contrasts CoRAG's results with baselines using larger LLMs (Conclusion).\n\n**Definitive Q&A:** This section answers: *How does CoRAG perform under different test-time retrievers? Can weaker models generate effective retrieval chains? Does chain length scaling always help? How can we optimize compute usage during inference? What is the impact of query complexity on chain-of-retrieval?*",
+      "metadata": {
+        "topics": [
+          "CoRAG framework",
+          "Multi-hop question answering",
+          "Retrieval chain generation",
+          "Test-time compute scaling",
+          "Weak-to-strong generalization"
+        ],
+        "terminology": {
+          "CoRAG": "Chain-of-Retrieval-Augmented Generation framework for iterative retrieval and reasoning",
+          "Ablation study": "Experimental method testing component contributions by removing/modifying elements",
+          "Best-of-N sampling": "Generation strategy selecting highest-likelihood among N samples",
+          "EM/F1": "Exact Match and F1 score metrics for QA evaluation",
+          "Weak-to-strong generalization": "Learning paradigm where weaker models generate data to train stronger models"
+        },
+        "entities": [
+          "CoRAG-8B",
+          "Llama-3.1-8B-Inst",
+          "Llama-3.2-1B-Inst",
+          "Llama-3.2-3B-Inst",
+          "E5-base",
+          "BM25",
+          "2WikiMultihopQA",
+          "HotpotQA",
+          "Bamboogle",
+          "MuSiQue",
+          "KILT benchmark",
+          "NQ",
+          "TriviaQA"
+        ],
+        "quantitative": [
+          "70.6 EM on 2WikiQA",
+          "54.4 EM on HotpotQA",
+          "27.7 EM on MuSiQue",
+          "69.9 EM with Llama-3.2-3B",
+          "59.3 EM with Llama-3.2-1B",
+          "53.1 EM without chain-of-retrieval",
+          "20% performance drop from early stopping",
+          "18-28 EM decrease with logit bias"
+        ],
+        "questions": [
+          "How does CoRAG perform on multi-hop QA datasets?",
+          "What are the effects of different retrieval chain generation strategies?",
+          "How does using weaker LLMs impact CoRAG performance?",
+          "What is the tradeoff between test-time compute and performance in CoRAG?",
+          "When does chain-of-retrieval provide significant benefits?"
+        ],
+        "references": [
+          "Table 3",
+          "Figure 3",
+          "Figure 4",
+          "[3]",
+          "[6]"
+        ]
+      }
+    },
+    {
+      "chunk_id": 3,
+      "location": {
+        "start_sentence": 232,
+        "end_sentence": 337,
+        "char_start": 35581,
+        "char_end": 46862,
+        "token_count": 3975
+      },
+      "summary": "Here is a retrieval-optimized summary for Chunk 4, adhering strictly to your requirements:\n\n**[Structured Retrieval Summary: Section 4 - Implementation Details & References]**\n*   **Core Content:** This section details the `Rejection Sampling` procedure used during CoRAG training. For each training instance, up to 16 `retrieval chains` are sampled, with maximum chain lengths randomly chosen from `[1,5]`. Sampling temperature is set to `0.7` for `sub-query generation` and `0` for `sub-answer generation`.\n*   **Unique Contribution:** It provides the specific, concrete hyperparameters and sampling strategy (`Rejection Sampling`) employed in the CoRAG model's training procedure.\n*   **Key Claim:** The defined `Rejection Sampling` process (chain count: 16 max, length range: [1,5], temperature settings: 0.7/0.0) is the implemented methodology for generating training data involving multi-step reasoning chains.\n*   **Methodological Detail:** The technique involves sampling multiple (`up to 16`) retrieval chains per instance with variable lengths and distinct `sampling temperature` values (`0.7` for sub-queries, `0` for sub-answers) during chain generation.\n*   **Relationships:** This section directly implements the training methodology described earlier in the paper (not shown here), specifically detailing *how* the CoRAG model generates its training data via structured chain sampling.\n*   **Definitive Answers:** This section definitively answers questions about:\n    *   The specific `Rejection Sampling` procedure used for CoRAG training.\n    *   The maximum number of retrieval chains sampled per instance (`16`).\n    *   The range of possible chain lengths (`[1,5]`).\n    *   The exact `sampling temperature` values applied (`0.7` for sub-query generation, `0` for sub-answer generation).\n*   **Note on References:** The extensive citation list preceding this section contains no retrievable technical content about CoRAG's methods, findings, or contributions; it serves as external references.",
+      "metadata": {
+        "topics": [
+          "Reading Comprehension Datasets",
+          "Retrieval-Augmented Generation",
+          "Multi-Hop Question Answering",
+          "Chain-of-Thought Reasoning",
+          "Text Embedding Techniques"
+        ],
+        "terminology": {
+          "Retrieval-Augmented Generation (RAG)": "A framework combining information retrieval with language generation to enhance knowledge-intensive tasks",
+          "Multi-hop Question Answering": "Answering questions requiring integration of information from multiple sources or passages",
+          "Chain-of-Thought Prompting": "A technique prompting LLMs to generate intermediate reasoning steps before final answers",
+          "Distantly Supervised Dataset": "Training data automatically aligned using external resources rather than manual annotation"
+        },
+        "entities": [
+          "TriviaQA",
+          "Natural Questions",
+          "SQuAD",
+          "HotpotQA",
+          "MuSiQue",
+          "KILT benchmark",
+          "Retrieval-Augmented Generation",
+          "Chain-of-Thought Prompting",
+          "Dense Passage Retrieval",
+          "Gemini 1.5",
+          "Qwen2.5",
+          "ACL Anthology",
+          "NeurIPS",
+          "EMNLP",
+          "Association for Computational Linguistics",
+          "Regina Barzilay",
+          "Min-Yen Kan",
+          "Vladimir Karpukhin",
+          "Danqi Chen",
+          "Percy Liang",
+          "WebGPT",
+          "Tree of Thoughts"
+        ],
+        "quantitative": [
+          "100,000+ questions (SQuAD)",
+          "16 retrieval chains",
+          "maximum length [1,5]",
+          "sampling temperature 0.7 for sub-query generation",
+          "0 for sub-answer generation"
+        ],
+        "questions": [
+          "What are the major reading comprehension datasets used in QA research?",
+          "How does Retrieval-Augmented Generation improve knowledge-intensive tasks?",
+          "What distinguishes multi-hop question answering from single-hop?",
+          "Which benchmarks evaluate chain-of-thought reasoning in LLMs?",
+          "What text embedding techniques were developed between 2022-2024?"
+        ],
+        "references": [
+          "[16] Dense Passage Retrieval",
+          "[17] Natural Questions benchmark",
+          "[18] RAG for knowledge tasks",
+          "[19] Generative information retrieval survey",
+          "[20] Search-O1 framework",
+          "[21] RADIT method",
+          "[22] Fine-tuning Llama for retrieval",
+          "[23] Multi-task retrieval techniques",
+          "[24] WebGPT system",
+          "[25] KILT benchmark",
+          "[26] Compositionality gap measurement",
+          "[27] SQuAD dataset",
+          "[28] Iterative retrieval-generation synergy",
+          "[29] Gemini 1.5 model",
+          "[30] MuSiQue multi-hop questions",
+          "[31] Interleaving retrieval with reasoning",
+          "[32] Weakly-supervised text embeddings",
+          "[33] LLM-enhanced text embeddings",
+          "[34] Chain-of-Thought prompting",
+          "[35] Qwen2.5 technical report",
+          "[36] HotpotQA dataset",
+          "[37] Tree of Thoughts framework",
+          "[38] Auto-RAG system",
+          "[39] Inference scaling for RAG",
+          "[40] STAR reasoning bootstrapping",
+          "Rejection Sampling implementation details"
+        ]
+      }
+    },
+    {
+      "chunk_id": 4,
+      "location": {
+        "start_sentence": 328,
+        "end_sentence": 431,
+        "char_start": 46139,
+        "char_end": 60520,
+        "token_count": 3913
+      },
+      "summary": "[**Section Content Summary:**  \nThis section details **implementation specifics and experimental results** for CoRAG. Key elements include:  \n1. **Training Data Generation**: Rejection sampling generates 16 retrieval chains per instance (max length [1,5]), using E5-large retriever (top-5 docs from 36M Wikipedia passages). Termination occurs if sub-answer matches ground truth or log-likelihood > -0.05.  \n2. **Hyperparameters**:  \n   - Multi-hop QA: Llama-3.1-8B-Instruct, LR=5e-6, batch size=256, 1 epoch, 125k samples (2WikiMultihopQA, HotpotQA, MuSiQue).  \n   - KILT Training: 100k samples from T-REx/Zero-Shot RE + BLINK; fine-tunes E5-Mistral retriever and RankLLaMA re-ranker (initialized with Llama-3-8B-Base).  \n3. **Decoding Strategies**:  \n   - Best-of-N: Temperature=0.7 (sub-query), 0 (sub-answer/final answer); expansion size=4, rollouts=2.  \n   - Tree search: Limits to 2 rollouts/expansion to control compute.  \n4. **Evaluation**:  \n   - Metrics: Exact Match (EM)/F1 for multi-hop QA; accuracy for other tasks. KILT evidence alignment not enforced due to chain-based evidence distribution.  \n5. **Results**:  \n   - Table 5: CoRAG-8B achieves 93.9% EM on FEVER (KILT) with greedy decoding (L=6).  \n   - Figure 5: Increasing rejection samples (4→16) reduces training loss but doesn’t consistently improve test performance.  \n   - Figure 6: Temperature effects vary by dataset; 0.7 used for consistency.  \n6. **Prompt Templates**: Task-specific prompts for sub-query generation, answer generation, final answer, and \"stop\" decisions (Table 7).  \n\n**Definitive Answers Enabled:**  \n- Training/data generation methodology (rejection sampling, hyperparameters)  \n- Decoding strategies (best-of-N, tree search parameters)  \n- Dataset-specific results (KILT EM scores, HotpotQA case studies)  \n- Prompt structures for chain-of-retrieval tasks.  \n\n**Unique Contributions:**  \n- Fine-tuning E5-Mistral and RankLLaMA on KILT data.  \n- Adaptive decoding strategies balancing compute/performance trade-offs.  \n- Case analysis showing CoRAG’s self-correction via iterative retrieval.  \n\n**Key Claims:**  \n- Training loss decreases with more rejection samples, but test gains are inconsistent.  \n- Temperature optimization is dataset-dependent; 0.7 provides simplicity.  \n- Tree search offers marginal gains over greedy decoding for KILT tasks.]",
+      "metadata": {
+        "topics": [
+          "Rejection Sampling for Training Data Generation",
+          "Multi-hop Question Answering Hyperparameters",
+          "KILT Benchmark Training Configuration",
+          "Decoding Strategies Evaluation",
+          "Retrieval Chain Optimization"
+        ],
+        "terminology": {
+          "Rejection Sampling": "Method to generate training instances by sampling retrieval chains with termination conditions based on answer matching or likelihood thresholds",
+          "KILT Benchmark": "Knowledge Intensive Language Tasks benchmark for evaluating NLP systems on tasks requiring external knowledge",
+          "Multi-hop QA": "Question answering requiring integration of information from multiple sources or passages",
+          "Best-of-N Sampling": "Decoding strategy generating multiple candidates and selecting the best based on scoring",
+          "Tree Search": "Decoding method expanding multiple query-answer paths simultaneously with pruning"
+        },
+        "entities": [
+          "Goodman",
+          "Sanmi Koyejo",
+          "S. Mohamed",
+          "A. Agarwal",
+          "Danielle Belgrave",
+          "K. Cho",
+          "A. Oh",
+          "NeurIPS 2022",
+          "Llama-3.1-8B-Instruct",
+          "E5-large retriever",
+          "KILT Wikipedia corpus (36M passages)",
+          "2WikiMultihopQA",
+          "HotpotQA",
+          "MuSiQue",
+          "Bamboogle",
+          "T-REx",
+          "Zero-Shot RE",
+          "NQ",
+          "AIDA",
+          "WnWi",
+          "WnCw",
+          "BLINK",
+          "FEVER",
+          "Trivia QA",
+          "FlashRAG toolkit",
+          "E5-Mistral retriever",
+          "RankLLaMA re-ranker"
+        ],
+        "quantitative": [
+          "16 retrieval chains per training instance",
+          "Temperature 0.7 for sub-query generation, 0 for sub-answer generation",
+          "Average conditional log-likelihood threshold: -0.05",
+          "Top-5 document retrieval per sub-query",
+          "Learning rate range: 5×10−6 to 10−5",
+          "Batch size range: 256 to 1024",
+          "Training epochs: 1",
+          "Warmup steps: 100",
+          "Training samples: 125k (multi-hop), 100k (KILT)",
+          "Max sequence length: 3072",
+          "Training time: <6 hours (multi-hop), ~30 hours (KILT)",
+          "Decoding temperature: 0.7",
+          "Expansion size: 4",
+          "Rollouts per expansion: 2",
+          "EM scores up to 93.9%",
+          "R-Precision up to 97.6%"
+        ],
+        "questions": [
+          "How does rejection sampling work in CoRAG?",
+          "What are the optimal hyperparameters for multi-hop QA training?",
+          "How does CoRAG compare to standard RAG on multi-hop tasks?",
+          "What decoding strategies were tested and how do they perform?",
+          "What training data composition was used for KILT benchmark?"
+        ],
+        "references": [
+          "Table 4: Hyperparameters",
+          "Table 6: Retrieval results",
+          "Figure 5: Scaling rejection sampling compute",
+          "Figure 6: Effects of sampling temperature",
+          "Table 8: Case analysis examples",
+          "Section 3.2: Loss balancing",
+          "Wang et al. (retriever fine-tuning)",
+          "Ma et al. (RankLLaMA re-ranker)"
+        ]
+      }
+    }
+  ],
+  "document_terminology": {
+    "CoRAG": "Chain-of-Retrieval-Augmented Generation framework for iterative retrieval and reasoning",
+    "Rejection sampling": "Method for automatically generating intermediate retrieval chains to augment RAG datasets",
+    "Test-time compute scaling": "Techniques to control computational resources during inference through decoding strategies",
+    "Dense retriever": "Retrieval model using bi-encoder architecture with fixed-size vector representations",
+    "Exact Match (EM)": "Primary evaluation metric measuring exact string match between predicted and gold answers",
+    "F1 score": "Harmonic mean of precision and recall for answer matching",
+    "Retrieval chain augmentation": "Method of generating multi-step retrieval queries during training",
+    "Best-of-N sampling": "Generation strategy selecting highest-likelihood among N samples",
+    "Greedy decoding": "Deterministic decoding selecting highest-probability token at each step",
+    "Tree search": "More computationally expensive decoding method exploring multiple generation paths",
+    "Pareto frontier": "Optimal trade-off curve between EM score and token consumption",
+    "Ablation study": "Experimental method testing component contributions by removing/modifying elements",
+    "EM/F1": "Exact Match and F1 score metrics for QA evaluation",
+    "Weak-to-strong generalization": "Learning paradigm where weaker models generate data to train stronger models",
+    "Retrieval-Augmented Generation (RAG)": "A framework combining information retrieval with language generation to enhance knowledge-intensive tasks",
+    "Multi-hop Question Answering": "Answering questions requiring integration of information from multiple sources or passages",
+    "Chain-of-Thought Prompting": "A technique prompting LLMs to generate intermediate reasoning steps before final answers",
+    "Distantly Supervised Dataset": "Training data automatically aligned using external resources rather than manual annotation",
+    "Rejection Sampling": "Method to generate training instances by sampling retrieval chains with termination conditions based on answer matching or likelihood thresholds",
+    "KILT Benchmark": "Knowledge Intensive Language Tasks benchmark for evaluating NLP systems on tasks requiring external knowledge",
+    "Multi-hop QA": "Question answering requiring integration of information from multiple sources or passages",
+    "Best-of-N Sampling": "Decoding strategy generating multiple candidates and selecting the best based on scoring",
+    "Tree Search": "Decoding method expanding multiple query-answer paths simultaneously with pruning"
+  },
+  "document_questions": [
+    "What are the major reading comprehension datasets used in QA research?",
+    "What decoding strategies does CoRAG employ for test-time scaling?",
+    "How does CoRAG-8B compare to baseline models on multi-hop QA datasets?",
+    "What decoding strategies were tested and how do they perform?",
+    "What distinguishes multi-hop question answering from single-hop?",
+    "What performance improvements did CoRAG achieve on multi-hop QA tasks?",
+    "How does rejection sampling work in CoRAG?",
+    "How does best-of-N sampling affect results across different datasets?",
+    "What are the effects of different retrieval chain generation strategies?",
+    "What are the effects of using different retrievers at test time?",
+    "When does chain-of-retrieval provide significant benefits?",
+    "What text embedding techniques were developed between 2022-2024?",
+    "What is Chain-of-Retrieval Augmented Generation (CoRAG)?",
+    "What is the tradeoff between test-time compute and performance in CoRAG?",
+    "How does Retrieval-Augmented Generation improve knowledge-intensive tasks?",
+    "How does weak-to-strong generalization perform compared to iterative training?",
+    "How does using weaker LLMs impact CoRAG performance?",
+    "How does CoRAG compare to standard RAG on multi-hop tasks?",
+    "What impact does retrieval chain length have on model performance?",
+    "What training data composition was used for KILT benchmark?",
+    "How does CoRAG improve over conventional RAG methods?",
+    "What are the optimal hyperparameters for multi-hop QA training?",
+    "Which benchmarks evaluate chain-of-thought reasoning in LLMs?",
+    "How does CoRAG perform on multi-hop QA datasets?",
+    "What training method does CoRAG use for step-by-step retrieval?"
+  ]
+}

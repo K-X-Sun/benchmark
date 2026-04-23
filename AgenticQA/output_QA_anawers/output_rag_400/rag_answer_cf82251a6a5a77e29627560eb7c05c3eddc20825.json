@@ -1,0 +1,815 @@
+{
+  "question": "How does lattice rescoring with gender-inflected search spaces improve inference in neural machine translation for gender bias reduction?",
+  "answer": "\n\n# Lattice Rescoring for Gender Bias Reduction in Neural Machine Translation\n\nLattice rescoring with gender-inflected search spaces improves gender bias reduction in neural machine translation through a two-step procedure that requires no access to the original model or training data:\n\n## How It Works\n\n1. **Initial Translation**: A biased baseline NMT system generates translations containing gender bias (denoted as $y_B$).\n\n2. **Gender-Inflected Search Space Construction**:\n   - A gender inflection transducer $T$ maps each word in the target language vocabulary to itself and to other gender-inflected forms of the same word\n   - This creates a lattice $Y_B$ containing the biased translation as a single path\n   - The acceptor $\\mathcal{P}(y_B) = \\text{proj}_\\text{output}(Y_B \\circ T)$ defines a language containing all gender-inflected versions of the original translation that are allowed by the transducer\n\n3. **Rescoring**: The gender-inflected search space is rescored using a debiased model (DB) that has been adapted to reduce gender bias.\n\n## Key Benefits\n\n- **Significant Accuracy Improvement**: Achieves up to 30% improvement in WinoMT accuracy with no decrease in BLEU on general test sets [Source 8, 14, 18]\n\n- **No Model Access Required**: Works with commercial \"black box\" systems as it only needs the translation hypotheses they produce [Source 1, 5, 10]\n\n- **Minimal Performance Degradation**: Limits BLEU degradation to 0.2 BLEU on all languages while maintaining most of the WinoMT accuracy improvement [Source 9, 13, 16, 20]\n\n- **More Effective Than Alternatives**: Allows \"far more debiasing and potentially no degradation\" compared to other approaches like EWC (Elastic Weight Consolidation) [Source 1, 5, 10]\n\n## Technical Implementation\n\n- The gender inflection transducer is built using language-specific methods:\n  - DEMorphy for German\n  - spaCy for Spanish\n  - Small set of gendered suffixes for Hebrew [Source 29, 30]\n\n- For lattice composition, efficient OpenFST implementations are used [Source 29, 30]\n\n- The approach is novel in NMT as it \"rescores with models targeted to remove bias\" [Source 8, 14, 18]\n\n## Important Consideration\n\nThe effectiveness depends on the baseline system producing \"some inflection of the correct entity\" before rescoring can affect gender bias [Source 3, 4, 7, 9, 11, 17]. For instance, the en-he baseline showed weaker performance due to a \"small and non-diverse training set,\" resulting in a smaller proportion of WinoMT accuracy improvement maintained after rescoring [Source 4, 9, 13, 16, 20].\n\nThis approach represents a more efficient alternative to debiasing full datasets or retraining from scratch, as it allows bias reduction after model training with minimal computational cost.",
+  "sources": [
+    {
+      "content": "The baseline must produce some inflection of the correct entity before lattice rescoring can have an effect on gender bias.\n\n## Experiments ::: Results ::: Reducing gender bias in `black box' commercial systems\n\nFinally, in Table TABREF41, we apply the gender inflection transducer to the commercial system translations listed in Table TABREF36. We find rescoring these lattices with our strongest debiasing model (line 5 of Table TABREF40) substantially improves WinoMT accuracy for all systems and language pairs. One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems. For example, a 25.5% range in baseline en-de accuracy becomes a 3.6% range after rescoring. This suggests that our rescoring approach is not limited as much by the bias level of the baseline system as by the gender-inflection transducer and the models used in rescoring. Indeed, we emphasise that the large improvements reported in Table TABREF41 do not require any knowledge of the commercial systems or the data they were trained on; we use only the translation hypotheses they produce and our own rescoring model and transducer.\n\n## Conclusions\n\nWe treat the presence of gender bias in NMT systems as a domain adaptation problem. We demonstrate strong improvements under the WinoMT challenge set by adapting to tiny, handcrafted gender-balanced datasets for three language pairs. While naive domain adaptation leads to catastrophic forgetting, we further demonstrate two approaches to limit this: EWC and a lattice rescoring approach. Both allow debiasing while maintaining general translation performance. Lattice rescoring, although a two-step procedure, allows far more debiasing and potentially no degradation, without requiring access to the original model. We suggest small-domain adaptation as a more effective and efficient approach to debiasing machine translation than counterfactual data augmentation.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 105,
+        "token_count": 399,
+        "end_sentence": 219,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 31566,
+        "char_end": 33582,
+        "extension": ".md",
+        "start_sentence": 209
+      },
+      "distance": 0.2789919972419739
+    },
+    {
+      "content": "We further show that regularised adaptation with EWC can reduce bias while limiting degradation in general translation quality. We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model. We believe this approach, rescoring with models targeted to remove bias, is novel in NMT. The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set. Recent recommendations for ethics in Artificial Intelligence have suggested that social biases or imbalances in a dataset be addressed prior to model training BIBREF12. This recommendation presupposes that the source of bias in a dataset is both obvious and easily adjusted. We show that debiasing a full NMT dataset is difficult, and suggest alternative efficient and effective approaches for debiasing a model after it is trained. This avoids the need to identify and remove all possible biases prior to training, and has the added benefit of preserving privacy, since no access to the original data or knowledge of its contents is required. As evidence, in section SECREF43, we show this scheme can be applied to remove gender bias in the output of ‘black box‘ online commercial MT systems.\n\n## Introduction ::: Related work\n\nBIBREF13 treat gender as a domain for machine translation, training from scratch by augmenting Europarl data with a tag indicating the speaker's gender. This does not inherently remove gender bias from the system but allows control over the translation hypothesis gender. BIBREF14 similarly prepend a short phrase at inference time which acts as a gender domain label for the entire sentence. These approaches are not directly applicable to text which may have more than one gendered entity per sentence, as in coreference resolution tasks. BIBREF7 train NMT models from scratch with debiased word embeddings.",
+      "metadata": {
+        "chunk_index": 10,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 4500,
+        "token_count": 388,
+        "char_end": 6482,
+        "start_sentence": 29,
+        "end_sentence": 41
+      },
+      "distance": 0.28082937002182007
+    },
+    {
+      "content": "We believe this is because the en-he baseline is particularly weak, due to a small and non-diverse training set. The baseline must produce some inflection of the correct entity before lattice rescoring can have an effect on gender bias.\n\n## Experiments ::: Results ::: Reducing gender bias in `black box' commercial systems\n\nFinally, in Table TABREF41, we apply the gender inflection transducer to the commercial system translations listed in Table TABREF36. We find rescoring these lattices with our strongest debiasing model (line 5 of Table TABREF40) substantially improves WinoMT accuracy for all systems and language pairs. One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems. For example, a 25.5% range in baseline en-de accuracy becomes a 3.6% range after rescoring. This suggests that our rescoring approach is not limited as much by the bias level of the baseline system as by the gender-inflection transducer and the models used in rescoring. Indeed, we emphasise that the large improvements reported in Table TABREF41 do not require any knowledge of the commercial systems or the data they were trained on; we use only the translation hypotheses they produce and our own rescoring model and transducer.\n\n## Conclusions\n\nWe treat the presence of gender bias in NMT systems as a domain adaptation problem. We demonstrate strong improvements under the WinoMT challenge set by adapting to tiny, handcrafted gender-balanced datasets for three language pairs. While naive domain adaptation leads to catastrophic forgetting, we further demonstrate two approaches to limit this: EWC and a lattice rescoring approach. Both allow debiasing while maintaining general translation performance. Lattice rescoring, although a two-step procedure, allows far more debiasing and potentially no degradation, without requiring access to the original model.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 31453,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 104,
+        "end_sentence": 218,
+        "start_sentence": 208,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 399,
+        "char_end": 33432
+      },
+      "distance": 0.294079065322876
+    },
+    {
+      "content": "This corresponds to accuracy gains of up to 30% relative to the baselines with no general translation performance loss. In line 9, lattice-rescoring with the converged model of line 5 limits BLEU degradation to 0.2 BLEU on all languages, while maintaining 85%, 82% and 58% of the WinoMT accuracy improvement from the converged model for the three language pairs. Lattice rescoring with this model gives accuracy improvements over the baseline of 36%, 38% and 24% for en-de, en-es and en-he. Rescoring en-he maintains a much smaller proportion of WinoMT accuracy improvement than en-de and en-es. We believe this is because the en-he baseline is particularly weak, due to a small and non-diverse training set. The baseline must produce some inflection of the correct entity before lattice rescoring can have an effect on gender bias.\n\n## Experiments ::: Results ::: Reducing gender bias in `black box' commercial systems\n\nFinally, in Table TABREF41, we apply the gender inflection transducer to the commercial system translations listed in Table TABREF36. We find rescoring these lattices with our strongest debiasing model (line 5 of Table TABREF40) substantially improves WinoMT accuracy for all systems and language pairs. One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems. For example, a 25.5% range in baseline en-de accuracy becomes a 3.6% range after rescoring. This suggests that our rescoring approach is not limited as much by the bias level of the baseline system as by the gender-inflection transducer and the models used in rescoring.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 30857,
+        "token_count": 380,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 204,
+        "char_end": 32537,
+        "end_sentence": 213,
+        "chunk_index": 100,
+        "extension": ".md"
+      },
+      "distance": 0.29782015085220337
+    },
+    {
+      "content": "We find rescoring these lattices with our strongest debiasing model (line 5 of Table TABREF40) substantially improves WinoMT accuracy for all systems and language pairs. One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems. For example, a 25.5% range in baseline en-de accuracy becomes a 3.6% range after rescoring. This suggests that our rescoring approach is not limited as much by the bias level of the baseline system as by the gender-inflection transducer and the models used in rescoring. Indeed, we emphasise that the large improvements reported in Table TABREF41 do not require any knowledge of the commercial systems or the data they were trained on; we use only the translation hypotheses they produce and our own rescoring model and transducer.\n\n## Conclusions\n\nWe treat the presence of gender bias in NMT systems as a domain adaptation problem. We demonstrate strong improvements under the WinoMT challenge set by adapting to tiny, handcrafted gender-balanced datasets for three language pairs. While naive domain adaptation leads to catastrophic forgetting, we further demonstrate two approaches to limit this: EWC and a lattice rescoring approach. Both allow debiasing while maintaining general translation performance. Lattice rescoring, although a two-step procedure, allows far more debiasing and potentially no degradation, without requiring access to the original model. We suggest small-domain adaptation as a more effective and efficient approach to debiasing machine translation than counterfactual data augmentation.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 31912,
+        "char_end": 33582,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 210,
+        "chunk_index": 106,
+        "end_sentence": 219,
+        "token_count": 328
+      },
+      "distance": 0.3022892475128174
+    },
+    {
+      "content": "During adaptation we show that Elastic Weight Consolidation allows a performance trade-off between general translation quality and bias reduction. During inference we propose a lattice-rescoring scheme which outperforms all systems evaluated in Stanovsky et al (2019) on WinoMT with no degradation of general test set BLEU, and we show this scheme can be applied to remove gender bias in the output of `black box` online commercial MT systems. We demonstrate our approach translating from English into three languages with varied linguistic properties and data availability.\n\n## Introduction\n\nAs language processing tools become more prevalent concern has grown over their susceptibility to social biases and their potential to propagate bias BIBREF1, BIBREF2. Natural language training data inevitably reflects biases present in our society. For example, gender bias manifests itself in training data which features more examples of men than of women. Tools trained on such data will then exhibit or even amplify the biases BIBREF3. Gender bias is a particularly important problem for Neural Machine Translation (NMT) into gender-inflected languages. An over-prevalence of some gendered forms in the training data leads to translations with identifiable errors BIBREF0. Translations are better for sentences involving men and for sentences containing stereotypical gender roles. For example, mentions of male doctors are more reliably translated than those of male nurses BIBREF2, BIBREF4. Recent approaches to the bias problem in NLP have involved training from scratch on artificially gender-balanced versions of the original dataset BIBREF5, BIBREF6 or with de-biased embeddings BIBREF7, BIBREF8. While these approaches may be effective, training from scratch is inefficient and gender-balancing embeddings or large parallel datasets are challenging problems BIBREF9. Instead we propose treating gender debiasing as a domain adaptation problem, since NMT models can very quickly adapt to a new domain BIBREF10.",
+      "metadata": {
+        "chunk_index": 2,
+        "char_start": 1001,
+        "start_sentence": 7,
+        "end_sentence": 19,
+        "token_count": 391,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 3016,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md"
+      },
+      "distance": 0.3050658106803894
+    },
+    {
+      "content": "Lattice rescoring with this model gives accuracy improvements over the baseline of 36%, 38% and 24% for en-de, en-es and en-he. Rescoring en-he maintains a much smaller proportion of WinoMT accuracy improvement than en-de and en-es. We believe this is because the en-he baseline is particularly weak, due to a small and non-diverse training set. The baseline must produce some inflection of the correct entity before lattice rescoring can have an effect on gender bias.\n\n## Experiments ::: Results ::: Reducing gender bias in `black box' commercial systems\n\nFinally, in Table TABREF41, we apply the gender inflection transducer to the commercial system translations listed in Table TABREF36. We find rescoring these lattices with our strongest debiasing model (line 5 of Table TABREF40) substantially improves WinoMT accuracy for all systems and language pairs. One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems. For example, a 25.5% range in baseline en-de accuracy becomes a 3.6% range after rescoring. This suggests that our rescoring approach is not limited as much by the bias level of the baseline system as by the gender-inflection transducer and the models used in rescoring. Indeed, we emphasise that the large improvements reported in Table TABREF41 do not require any knowledge of the commercial systems or the data they were trained on; we use only the translation hypotheses they produce and our own rescoring model and transducer.\n\n## Conclusions\n\nWe treat the presence of gender bias in NMT systems as a domain adaptation problem. We demonstrate strong improvements under the WinoMT challenge set by adapting to tiny, handcrafted gender-balanced datasets for three language pairs.",
+      "metadata": {
+        "start_sentence": 206,
+        "token_count": 391,
+        "end_sentence": 215,
+        "char_end": 33049,
+        "extension": ".md",
+        "chunk_index": 102,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 31220
+      },
+      "distance": 0.30931806564331055
+    },
+    {
+      "content": "To the best of our knowledge this work is the first to attempt NMT bias reduction by fine-tuning, rather than retraining. We consider three aspects of this adaptation problem: creating less biased adaptation data, parameter adaptation using this data, and inference with the debiased models produced by adaptation. Regarding data, we suggest that a small, trusted gender-balanced set could allow more efficient and effective gender debiasing than a larger, noisier set. To explore this we create a tiny, handcrafted profession-based dataset for transfer learning. For contrast, we also consider fine-tuning on a counterfactual subset of the full dataset and propose a straightforward scheme for artificially gender-balancing parallel text for NMT. We find that during domain adaptation improvement on the gender-debiased domain comes at the expense of translation quality due to catastrophic forgetting BIBREF11. We can balance improvement and forgetting with a regularised training procedure, Elastic Weight Consolidation (EWC), or in inference by a two-step lattice rescoring procedure. We experiment with three language pairs, assessing the impact of debiasing on general domain BLEU and on the WinoMT challenge set BIBREF0. We find that continued training on the handcrafted set gives far stronger and more consistent improvements in gender-debiasing with orders of magnitude less training time, although as expected general translation performance as measured by BLEU decreases. We further show that regularised adaptation with EWC can reduce bias while limiting degradation in general translation quality. We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model. We believe this approach, rescoring with models targeted to remove bias, is novel in NMT. The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set.",
+      "metadata": {
+        "chunk_index": 6,
+        "start_sentence": 20,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 32,
+        "char_start": 3016,
+        "token_count": 391,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 5043,
+        "extension": ".md"
+      },
+      "distance": 0.31312626600265503
+    },
+    {
+      "content": "In line 9, lattice-rescoring with the converged model of line 5 limits BLEU degradation to 0.2 BLEU on all languages, while maintaining 85%, 82% and 58% of the WinoMT accuracy improvement from the converged model for the three language pairs. Lattice rescoring with this model gives accuracy improvements over the baseline of 36%, 38% and 24% for en-de, en-es and en-he. Rescoring en-he maintains a much smaller proportion of WinoMT accuracy improvement than en-de and en-es. We believe this is because the en-he baseline is particularly weak, due to a small and non-diverse training set. The baseline must produce some inflection of the correct entity before lattice rescoring can have an effect on gender bias.\n\n## Experiments ::: Results ::: Reducing gender bias in `black box' commercial systems\n\nFinally, in Table TABREF41, we apply the gender inflection transducer to the commercial system translations listed in Table TABREF36. We find rescoring these lattices with our strongest debiasing model (line 5 of Table TABREF40) substantially improves WinoMT accuracy for all systems and language pairs. One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems. For example, a 25.5% range in baseline en-de accuracy becomes a 3.6% range after rescoring. This suggests that our rescoring approach is not limited as much by the bias level of the baseline system as by the gender-inflection transducer and the models used in rescoring.",
+      "metadata": {
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 356,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md",
+        "char_end": 32537,
+        "chunk_index": 101,
+        "start_sentence": 205,
+        "end_sentence": 213,
+        "char_start": 30977
+      },
+      "distance": 0.3137769103050232
+    },
+    {
+      "content": "One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems. For example, a 25.5% range in baseline en-de accuracy becomes a 3.6% range after rescoring. This suggests that our rescoring approach is not limited as much by the bias level of the baseline system as by the gender-inflection transducer and the models used in rescoring. Indeed, we emphasise that the large improvements reported in Table TABREF41 do not require any knowledge of the commercial systems or the data they were trained on; we use only the translation hypotheses they produce and our own rescoring model and transducer.\n\n## Conclusions\n\nWe treat the presence of gender bias in NMT systems as a domain adaptation problem. We demonstrate strong improvements under the WinoMT challenge set by adapting to tiny, handcrafted gender-balanced datasets for three language pairs. While naive domain adaptation leads to catastrophic forgetting, we further demonstrate two approaches to limit this: EWC and a lattice rescoring approach. Both allow debiasing while maintaining general translation performance. Lattice rescoring, although a two-step procedure, allows far more debiasing and potentially no degradation, without requiring access to the original model. We suggest small-domain adaptation as a more effective and efficient approach to debiasing machine translation than counterfactual data augmentation. We do not claim to fix the bias problem in NMT, but demonstrate that bias can be reduced without degradation in overall translation quality.\n\n## Acknowledgments\n\nThis work was supported by EPSRC grants EP/M508007/1 and EP/N509620/1 and has been performed using resources provided by the Cambridge Tier-2 system operated by the University of Cambridge Research Computing Service funded by EPSRC Tier-2 capital grant EP/P020259/1.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 107,
+        "end_sentence": 220,
+        "char_start": 32082,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 393,
+        "start_sentence": 211,
+        "char_end": 34011,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.31509602069854736
+    },
+    {
+      "content": "Rescoring en-he maintains a much smaller proportion of WinoMT accuracy improvement than en-de and en-es. We believe this is because the en-he baseline is particularly weak, due to a small and non-diverse training set. The baseline must produce some inflection of the correct entity before lattice rescoring can have an effect on gender bias.\n\n## Experiments ::: Results ::: Reducing gender bias in `black box' commercial systems\n\nFinally, in Table TABREF41, we apply the gender inflection transducer to the commercial system translations listed in Table TABREF36. We find rescoring these lattices with our strongest debiasing model (line 5 of Table TABREF40) substantially improves WinoMT accuracy for all systems and language pairs. One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems. For example, a 25.5% range in baseline en-de accuracy becomes a 3.6% range after rescoring. This suggests that our rescoring approach is not limited as much by the bias level of the baseline system as by the gender-inflection transducer and the models used in rescoring. Indeed, we emphasise that the large improvements reported in Table TABREF41 do not require any knowledge of the commercial systems or the data they were trained on; we use only the translation hypotheses they produce and our own rescoring model and transducer.\n\n## Conclusions\n\nWe treat the presence of gender bias in NMT systems as a domain adaptation problem. We demonstrate strong improvements under the WinoMT challenge set by adapting to tiny, handcrafted gender-balanced datasets for three language pairs. While naive domain adaptation leads to catastrophic forgetting, we further demonstrate two approaches to limit this: EWC and a lattice rescoring approach. Both allow debiasing while maintaining general translation performance.",
+      "metadata": {
+        "chunk_index": 103,
+        "token_count": 392,
+        "extension": ".md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 217,
+        "start_sentence": 207,
+        "char_start": 31348,
+        "char_end": 33276,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.3159160017967224
+    },
+    {
+      "content": "We apply EWC when performance on the original validation set drops, selecting hyperparameter $\\lambda $ via validation set BLEU.\n\n## Gender bias in machine translation ::: Debiasing while maintaining general translation performance ::: Gender-inflected search spaces for rescoring with debiased models\n\nAn alternative approach for avoiding catastrophic forgetting takes inspiration from lattice rescoring for NMT BIBREF28 and Grammatical Error Correction BIBREF29. We assume we have two NMT models. With one we decode fluent translations which contain gender bias ($B$). For the one-best hypothesis we would translate:\n\nThe other model has undergone debiasing ($DB$) at a cost to translation performance, producing:\n\nWe construct a flower transducer $T$ that maps each word in the target language's vocabulary to itself, as well as to other forms of the same word with different gender inflections (Figure FIGREF21). We also construct $Y_B$, a lattice with one path representing the biased but fluent hypothesis $\\mathbf {y_B}$ (Figure FIGREF21). The acceptor ${\\mathcal {P}}(\\mathbf {y_B}) = \\text{proj}_\\text{output} (Y_B \\circ T )$ defines a language consisting of all the gender-inflected versions of the biased first-pass translation $\\mathbf {y_B}$ that are allowed by $T$ (Figure FIGREF21). We can now decode with lattice rescoring ($LR$) by constraining inference to ${\\mathcal {P}}({\\mathbf {y_B}})$:\n\nIn practice we use beam search to decode the various hypotheses, and construct $T$ using heuristics on large vocabulary lists for each target language.\n\n## Experiments ::: Languages and data\n\nWinoMT provides an evaluation framework for translation from English to eight diverse languages.",
+      "metadata": {
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 126,
+        "chunk_index": 58,
+        "char_end": 20744,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 379,
+        "char_start": 19044,
+        "start_sentence": 120,
+        "extension": ".md"
+      },
+      "distance": 0.3162681460380554
+    },
+    {
+      "content": "In line 8, lattice rescoring with the non-converged model adapted to handcrafted data (line 4) likewise leaves general BLEU unchanged or slightly improved. When lattice rescoring the WinoMT challenge set, 79%, 76% and 49% of the accuracy improvement is maintained on en-de, en-es and en-he respectively. This corresponds to accuracy gains of up to 30% relative to the baselines with no general translation performance loss. In line 9, lattice-rescoring with the converged model of line 5 limits BLEU degradation to 0.2 BLEU on all languages, while maintaining 85%, 82% and 58% of the WinoMT accuracy improvement from the converged model for the three language pairs. Lattice rescoring with this model gives accuracy improvements over the baseline of 36%, 38% and 24% for en-de, en-es and en-he. Rescoring en-he maintains a much smaller proportion of WinoMT accuracy improvement than en-de and en-es. We believe this is because the en-he baseline is particularly weak, due to a small and non-diverse training set. The baseline must produce some inflection of the correct entity before lattice rescoring can have an effect on gender bias.\n\n## Experiments ::: Results ::: Reducing gender bias in `black box' commercial systems\n\nFinally, in Table TABREF41, we apply the gender inflection transducer to the commercial system translations listed in Table TABREF36. We find rescoring these lattices with our strongest debiasing model (line 5 of Table TABREF40) substantially improves WinoMT accuracy for all systems and language pairs. One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems.",
+      "metadata": {
+        "start_sentence": 202,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 98,
+        "extension": ".md",
+        "char_start": 30553,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 211,
+        "token_count": 392,
+        "char_end": 32266
+      },
+      "distance": 0.3208842873573303
+    },
+    {
+      "content": "We can balance improvement and forgetting with a regularised training procedure, Elastic Weight Consolidation (EWC), or in inference by a two-step lattice rescoring procedure. We experiment with three language pairs, assessing the impact of debiasing on general domain BLEU and on the WinoMT challenge set BIBREF0. We find that continued training on the handcrafted set gives far stronger and more consistent improvements in gender-debiasing with orders of magnitude less training time, although as expected general translation performance as measured by BLEU decreases. We further show that regularised adaptation with EWC can reduce bias while limiting degradation in general translation quality. We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model. We believe this approach, rescoring with models targeted to remove bias, is novel in NMT. The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set. Recent recommendations for ethics in Artificial Intelligence have suggested that social biases or imbalances in a dataset be addressed prior to model training BIBREF12. This recommendation presupposes that the source of bias in a dataset is both obvious and easily adjusted. We show that debiasing a full NMT dataset is difficult, and suggest alternative efficient and effective approaches for debiasing a model after it is trained. This avoids the need to identify and remove all possible biases prior to training, and has the added benefit of preserving privacy, since no access to the original data or knowledge of its contents is required.",
+      "metadata": {
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 26,
+        "chunk_index": 8,
+        "extension": ".md",
+        "char_start": 3929,
+        "token_count": 336,
+        "char_end": 5687,
+        "end_sentence": 36,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.3231315612792969
+    },
+    {
+      "content": "To explore this we create a tiny, handcrafted profession-based dataset for transfer learning. For contrast, we also consider fine-tuning on a counterfactual subset of the full dataset and propose a straightforward scheme for artificially gender-balancing parallel text for NMT. We find that during domain adaptation improvement on the gender-debiased domain comes at the expense of translation quality due to catastrophic forgetting BIBREF11. We can balance improvement and forgetting with a regularised training procedure, Elastic Weight Consolidation (EWC), or in inference by a two-step lattice rescoring procedure. We experiment with three language pairs, assessing the impact of debiasing on general domain BLEU and on the WinoMT challenge set BIBREF0. We find that continued training on the handcrafted set gives far stronger and more consistent improvements in gender-debiasing with orders of magnitude less training time, although as expected general translation performance as measured by BLEU decreases. We further show that regularised adaptation with EWC can reduce bias while limiting degradation in general translation quality. We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model. We believe this approach, rescoring with models targeted to remove bias, is novel in NMT. The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set. Recent recommendations for ethics in Artificial Intelligence have suggested that social biases or imbalances in a dataset be addressed prior to model training BIBREF12. This recommendation presupposes that the source of bias in a dataset is both obvious and easily adjusted. We show that debiasing a full NMT dataset is difficult, and suggest alternative efficient and effective approaches for debiasing a model after it is trained.",
+      "metadata": {
+        "token_count": 379,
+        "end_sentence": 35,
+        "char_start": 3486,
+        "start_sentence": 23,
+        "extension": ".md",
+        "chunk_index": 7,
+        "char_end": 5476,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.32881009578704834
+    },
+    {
+      "content": "When lattice rescoring the WinoMT challenge set, 79%, 76% and 49% of the accuracy improvement is maintained on en-de, en-es and en-he respectively. This corresponds to accuracy gains of up to 30% relative to the baselines with no general translation performance loss. In line 9, lattice-rescoring with the converged model of line 5 limits BLEU degradation to 0.2 BLEU on all languages, while maintaining 85%, 82% and 58% of the WinoMT accuracy improvement from the converged model for the three language pairs. Lattice rescoring with this model gives accuracy improvements over the baseline of 36%, 38% and 24% for en-de, en-es and en-he. Rescoring en-he maintains a much smaller proportion of WinoMT accuracy improvement than en-de and en-es. We believe this is because the en-he baseline is particularly weak, due to a small and non-diverse training set. The baseline must produce some inflection of the correct entity before lattice rescoring can have an effect on gender bias.\n\n## Experiments ::: Results ::: Reducing gender bias in `black box' commercial systems\n\nFinally, in Table TABREF41, we apply the gender inflection transducer to the commercial system translations listed in Table TABREF36. We find rescoring these lattices with our strongest debiasing model (line 5 of Table TABREF40) substantially improves WinoMT accuracy for all systems and language pairs. One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems. For example, a 25.5% range in baseline en-de accuracy becomes a 3.6% range after rescoring.",
+      "metadata": {
+        "start_sentence": 203,
+        "end_sentence": 212,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 32358,
+        "extension": ".md",
+        "chunk_index": 99,
+        "token_count": 385,
+        "char_start": 30709
+      },
+      "distance": 0.32939088344573975
+    },
+    {
+      "content": "Accuracy improvements on WinoMT are only slightly lower than for decoding with the rescoring model directly, as in line 3. In line 8, lattice rescoring with the non-converged model adapted to handcrafted data (line 4) likewise leaves general BLEU unchanged or slightly improved. When lattice rescoring the WinoMT challenge set, 79%, 76% and 49% of the accuracy improvement is maintained on en-de, en-es and en-he respectively. This corresponds to accuracy gains of up to 30% relative to the baselines with no general translation performance loss. In line 9, lattice-rescoring with the converged model of line 5 limits BLEU degradation to 0.2 BLEU on all languages, while maintaining 85%, 82% and 58% of the WinoMT accuracy improvement from the converged model for the three language pairs. Lattice rescoring with this model gives accuracy improvements over the baseline of 36%, 38% and 24% for en-de, en-es and en-he. Rescoring en-he maintains a much smaller proportion of WinoMT accuracy improvement than en-de and en-es. We believe this is because the en-he baseline is particularly weak, due to a small and non-diverse training set. The baseline must produce some inflection of the correct entity before lattice rescoring can have an effect on gender bias.\n\n## Experiments ::: Results ::: Reducing gender bias in `black box' commercial systems\n\nFinally, in Table TABREF41, we apply the gender inflection transducer to the commercial system translations listed in Table TABREF36. We find rescoring these lattices with our strongest debiasing model (line 5 of Table TABREF40) substantially improves WinoMT accuracy for all systems and language pairs.",
+      "metadata": {
+        "token_count": 385,
+        "chunk_index": 97,
+        "char_end": 32082,
+        "char_start": 30430,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md",
+        "start_sentence": 201,
+        "end_sentence": 210,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.33254313468933105
+    },
+    {
+      "content": "We experiment with three language pairs, assessing the impact of debiasing on general domain BLEU and on the WinoMT challenge set BIBREF0. We find that continued training on the handcrafted set gives far stronger and more consistent improvements in gender-debiasing with orders of magnitude less training time, although as expected general translation performance as measured by BLEU decreases. We further show that regularised adaptation with EWC can reduce bias while limiting degradation in general translation quality. We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model. We believe this approach, rescoring with models targeted to remove bias, is novel in NMT. The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set. Recent recommendations for ethics in Artificial Intelligence have suggested that social biases or imbalances in a dataset be addressed prior to model training BIBREF12. This recommendation presupposes that the source of bias in a dataset is both obvious and easily adjusted. We show that debiasing a full NMT dataset is difficult, and suggest alternative efficient and effective approaches for debiasing a model after it is trained. This avoids the need to identify and remove all possible biases prior to training, and has the added benefit of preserving privacy, since no access to the original data or knowledge of its contents is required. As evidence, in section SECREF43, we show this scheme can be applied to remove gender bias in the output of ‘black box‘ online commercial MT systems.\n\n## Introduction ::: Related work\n\nBIBREF13 treat gender as a domain for machine translation, training from scratch by augmenting Europarl data with a tag indicating the speaker's gender. This does not inherently remove gender bias from the system but allows control over the translation hypothesis gender.",
+      "metadata": {
+        "token_count": 394,
+        "start_sentence": 27,
+        "char_end": 6144,
+        "extension": ".md",
+        "end_sentence": 38,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 9,
+        "char_start": 4105,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.3342510461807251
+    },
+    {
+      "content": "Ideally we would reduce system bias by simply debiasing all data prior to training, but achieving this effectively is itself a challenge. Rather than attempt to create a `balanced' dataset, we use transfer learning on a small set of trusted, gender-balanced examples. This approach gives strong and consistent improvements in gender debiasing with much less computational cost than training from scratch. A known pitfall of transfer learning on new domains is `catastrophic forgetting', which we address both in adaptation and in inference. During adaptation we show that Elastic Weight Consolidation allows a performance trade-off between general translation quality and bias reduction. During inference we propose a lattice-rescoring scheme which outperforms all systems evaluated in Stanovsky et al (2019) on WinoMT with no degradation of general test set BLEU, and we show this scheme can be applied to remove gender bias in the output of `black box` online commercial MT systems. We demonstrate our approach translating from English into three languages with varied linguistic properties and data availability.\n\n## Introduction\n\nAs language processing tools become more prevalent concern has grown over their susceptibility to social biases and their potential to propagate bias BIBREF1, BIBREF2. Natural language training data inevitably reflects biases present in our society. For example, gender bias manifests itself in training data which features more examples of men than of women. Tools trained on such data will then exhibit or even amplify the biases BIBREF3. Gender bias is a particularly important problem for Neural Machine Translation (NMT) into gender-inflected languages. An over-prevalence of some gendered forms in the training data leads to translations with identifiable errors BIBREF0. Translations are better for sentences involving men and for sentences containing stereotypical gender roles. For example, mentions of male doctors are more reliably translated than those of male nurses BIBREF2, BIBREF4.",
+      "metadata": {
+        "char_end": 2492,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 1,
+        "char_start": 460,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md",
+        "token_count": 384,
+        "end_sentence": 16,
+        "start_sentence": 3
+      },
+      "distance": 0.3456549644470215
+    },
+    {
+      "content": "This scheme shows no BLEU degradation from the baseline on any language and in fact a slight improvement on en-he. Accuracy improvements on WinoMT are only slightly lower than for decoding with the rescoring model directly, as in line 3. In line 8, lattice rescoring with the non-converged model adapted to handcrafted data (line 4) likewise leaves general BLEU unchanged or slightly improved. When lattice rescoring the WinoMT challenge set, 79%, 76% and 49% of the accuracy improvement is maintained on en-de, en-es and en-he respectively. This corresponds to accuracy gains of up to 30% relative to the baselines with no general translation performance loss. In line 9, lattice-rescoring with the converged model of line 5 limits BLEU degradation to 0.2 BLEU on all languages, while maintaining 85%, 82% and 58% of the WinoMT accuracy improvement from the converged model for the three language pairs. Lattice rescoring with this model gives accuracy improvements over the baseline of 36%, 38% and 24% for en-de, en-es and en-he. Rescoring en-he maintains a much smaller proportion of WinoMT accuracy improvement than en-de and en-es. We believe this is because the en-he baseline is particularly weak, due to a small and non-diverse training set. The baseline must produce some inflection of the correct entity before lattice rescoring can have an effect on gender bias.\n\n## Experiments ::: Results ::: Reducing gender bias in `black box' commercial systems\n\nFinally, in Table TABREF41, we apply the gender inflection transducer to the commercial system translations listed in Table TABREF36.",
+      "metadata": {
+        "chunk_index": 96,
+        "end_sentence": 209,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md",
+        "token_count": 369,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 30315,
+        "start_sentence": 200,
+        "char_end": 31912
+      },
+      "distance": 0.3464733958244324
+    },
+    {
+      "content": "Gender-Swapping substantially decreases F1 score gap for the spouse relation as well as for all other relations (see Figure FIGREF16). Interestingly, the absolute F1 scores for both male and female sentences for all relations increased when Gender-Swapping was applied (see Figure FIGREF19). Thus, gender-swapping is extremely effective not only for mitigating bias but also for improving performance. This is likely due to two things: 1) Wikipedia data is rife with contextual gender bias and 2) gender-swapping successfully removes those biases. Prior work has shown that many corpora contain similar biases, including even news articles like those from Google News BIBREF8. Our results show that gender-swapping may be an effective tool to combat this context bias in the domain of NRE. Combinations Combining debiased embeddings and gender swapping turned out to have the highest relative difference in F1 score between male and female sentences for spouse while also reducing bias in other relations (see Figure FIGREF19). All models which use name anonymization (Models 1-4) have significantly higher F1 score gaps for the hypernym relation. While all combinations reduced gender bias to varying extents, gender bias in the spouse relation was mitigated to a similar extent by all combinations. Surprisingly, applying gender-swapping on its own reduces gender bias about as well or better as any combination of methods. Aggregate Results Thus, throughout all combinations of debiasing options, the PCNN with Attention model attains better F1 score for the spouse relation when predicting on male sentences than for female sentences. For birthplace, F1 score gap is far lower as we predicted. To our surprise, F1 score gap was lowest for hypernym, which we predicted would have a higher gap like that for spouse. Also surprisingly, F1 gap for birthPlace was almost as high as that for spouse.",
+      "metadata": {
+        "token_count": 385,
+        "char_end": 21843,
+        "chunk_index": 72,
+        "extension": ".md",
+        "start_sentence": 128,
+        "char_start": 19945,
+        "filename": "Towards Understanding Gender Bias in Relation Extraction.md",
+        "end_sentence": 141,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards Understanding Gender Bias in Relation Extraction.md"
+      },
+      "distance": 0.35929155349731445
+    },
+    {
+      "content": "# Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem\n\n## Abstract\n\nTraining data for NLP tasks often exhibits gender bias in that fewer sentences refer to women than to men. In Neural Machine Translation (NMT) gender bias has been shown to reduce translation quality, particularly when the target language has grammatical gender. The recent WinoMT challenge set allows us to measure this effect directly (Stanovsky et al, 2019). Ideally we would reduce system bias by simply debiasing all data prior to training, but achieving this effectively is itself a challenge. Rather than attempt to create a `balanced' dataset, we use transfer learning on a small set of trusted, gender-balanced examples. This approach gives strong and consistent improvements in gender debiasing with much less computational cost than training from scratch. A known pitfall of transfer learning on new domains is `catastrophic forgetting', which we address both in adaptation and in inference. During adaptation we show that Elastic Weight Consolidation allows a performance trade-off between general translation quality and bias reduction. During inference we propose a lattice-rescoring scheme which outperforms all systems evaluated in Stanovsky et al (2019) on WinoMT with no degradation of general test set BLEU, and we show this scheme can be applied to remove gender bias in the output of `black box` online commercial MT systems. We demonstrate our approach translating from English into three languages with varied linguistic properties and data availability.\n\n## Introduction\n\nAs language processing tools become more prevalent concern has grown over their susceptibility to social biases and their potential to propagate bias BIBREF1, BIBREF2. Natural language training data inevitably reflects biases present in our society. For example, gender bias manifests itself in training data which features more examples of men than of women. Tools trained on such data will then exhibit or even amplify the biases BIBREF3.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 390,
+        "start_sentence": 0,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 12,
+        "char_start": 0,
+        "char_end": 2035,
+        "chunk_index": 0
+      },
+      "distance": 0.36208921670913696
+    },
+    {
+      "content": "Prior work has shown that many corpora contain similar biases, including even news articles like those from Google News BIBREF8. Our results show that gender-swapping may be an effective tool to combat this context bias in the domain of NRE. Combinations Combining debiased embeddings and gender swapping turned out to have the highest relative difference in F1 score between male and female sentences for spouse while also reducing bias in other relations (see Figure FIGREF19). All models which use name anonymization (Models 1-4) have significantly higher F1 score gaps for the hypernym relation. While all combinations reduced gender bias to varying extents, gender bias in the spouse relation was mitigated to a similar extent by all combinations. Surprisingly, applying gender-swapping on its own reduces gender bias about as well or better as any combination of methods. Aggregate Results Thus, throughout all combinations of debiasing options, the PCNN with Attention model attains better F1 score for the spouse relation when predicting on male sentences than for female sentences. For birthplace, F1 score gap is far lower as we predicted. To our surprise, F1 score gap was lowest for hypernym, which we predicted would have a higher gap like that for spouse. Also surprisingly, F1 gap for birthPlace was almost as high as that for spouse. While all the model exhibited bias in predictions for all relations, we note that using gender-swapping and debiasing embeddings were able to significantly mitigate the gap in F1 scores for the model's predictions on male and female sentences. However, while the F1 score gap for birthPlace responded strongly to debiasing methods, spouse did not respond as strongly. Gender-swapping was able to bolster the model's absolute F1 scores as well. Thus, we note that mitigating context bias worked extremely well in this case.",
+      "metadata": {
+        "char_start": 20493,
+        "filename": "Towards Understanding Gender Bias in Relation Extraction.md",
+        "chunk_index": 73,
+        "start_sentence": 132,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards Understanding Gender Bias in Relation Extraction.md",
+        "char_end": 22366,
+        "end_sentence": 145,
+        "token_count": 377,
+        "extension": ".md"
+      },
+      "distance": 0.362257182598114
+    },
+    {
+      "content": "Recently however there has been a growing concern about gender asymmetries in the translation mechanism, with some heralding it as “sexist” BIBREF23 . This concern has to at least some extent a scientific backup: A recent study has shown that word embeddings are particularly prone to yielding gender stereotypes BIBREF24 . Fortunately, the researchers propose a relatively simple debiasing algorithm with promising results: they were able to cut the proportion of stereotypical analogies from INLINEFORM0 to INLINEFORM1 without any significant compromise in the performance of the word embedding technique. They are not alone: there is a growing effort to systematically discover and resolve issues of algorithmic bias in black-box algorithms BIBREF25 . The success of these results suggest that a similar technique could be used to remove gender bias from Google Translate outputs, should it exist. This paper intends to investigate whether it does. We are optimistic that our research endeavors can be used to argue that there is a positive payoff in redesigning modern statistical translation tools.\n\n## Assumptions and Preliminaries\n\nIn this paper we assume that a statistical translation tool should reflect at most the inequality existent in society – it is only logical that a translation tool will poll from examples that society produced and, as such, will inevitably retain some of that bias. It has been argued that one's language affects one's knowledge and cognition about the world BIBREF26 , and this leads to the discussion that languages that distinguish between female and male genders grammatically may enforce a bias in the person's perception of the world, with some studies corroborating this, as shown in BIBREF27 , as well some relating this with sexism BIBREF28 and gender inequalities BIBREF29 . With this in mind, one can argue that a move towards gender neutrality in language and communication should be striven as a means to promote improved gender equality.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 11220,
+        "token_count": 386,
+        "char_start": 9230,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "end_sentence": 45,
+        "start_sentence": 37,
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "chunk_index": 37
+      },
+      "distance": 0.36429262161254883
+    },
+    {
+      "content": "This concern has to at least some extent a scientific backup: A recent study has shown that word embeddings are particularly prone to yielding gender stereotypes BIBREF24 . Fortunately, the researchers propose a relatively simple debiasing algorithm with promising results: they were able to cut the proportion of stereotypical analogies from INLINEFORM0 to INLINEFORM1 without any significant compromise in the performance of the word embedding technique. They are not alone: there is a growing effort to systematically discover and resolve issues of algorithmic bias in black-box algorithms BIBREF25 . The success of these results suggest that a similar technique could be used to remove gender bias from Google Translate outputs, should it exist. This paper intends to investigate whether it does. We are optimistic that our research endeavors can be used to argue that there is a positive payoff in redesigning modern statistical translation tools.\n\n## Assumptions and Preliminaries\n\nIn this paper we assume that a statistical translation tool should reflect at most the inequality existent in society – it is only logical that a translation tool will poll from examples that society produced and, as such, will inevitably retain some of that bias. It has been argued that one's language affects one's knowledge and cognition about the world BIBREF26 , and this leads to the discussion that languages that distinguish between female and male genders grammatically may enforce a bias in the person's perception of the world, with some studies corroborating this, as shown in BIBREF27 , as well some relating this with sexism BIBREF28 and gender inequalities BIBREF29 . With this in mind, one can argue that a move towards gender neutrality in language and communication should be striven as a means to promote improved gender equality.",
+      "metadata": {
+        "token_count": 352,
+        "start_sentence": 38,
+        "char_end": 11220,
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "chunk_index": 38,
+        "extension": ".md",
+        "char_start": 9381,
+        "end_sentence": 45,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md"
+      },
+      "distance": 0.36491870880126953
+    },
+    {
+      "content": "Fortunately, the researchers propose a relatively simple debiasing algorithm with promising results: they were able to cut the proportion of stereotypical analogies from INLINEFORM0 to INLINEFORM1 without any significant compromise in the performance of the word embedding technique. They are not alone: there is a growing effort to systematically discover and resolve issues of algorithmic bias in black-box algorithms BIBREF25 . The success of these results suggest that a similar technique could be used to remove gender bias from Google Translate outputs, should it exist. This paper intends to investigate whether it does. We are optimistic that our research endeavors can be used to argue that there is a positive payoff in redesigning modern statistical translation tools.\n\n## Assumptions and Preliminaries\n\nIn this paper we assume that a statistical translation tool should reflect at most the inequality existent in society – it is only logical that a translation tool will poll from examples that society produced and, as such, will inevitably retain some of that bias. It has been argued that one's language affects one's knowledge and cognition about the world BIBREF26 , and this leads to the discussion that languages that distinguish between female and male genders grammatically may enforce a bias in the person's perception of the world, with some studies corroborating this, as shown in BIBREF27 , as well some relating this with sexism BIBREF28 and gender inequalities BIBREF29 . With this in mind, one can argue that a move towards gender neutrality in language and communication should be striven as a means to promote improved gender equality. Thus, in languages where gender neutrality can be achieved – such as English – it would be a valid aim to create translation tools that keep the gender-neutrality of texts translated into such a language, instead of defaulting to male or female variants.",
+      "metadata": {
+        "token_count": 369,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "end_sentence": 46,
+        "extension": ".md",
+        "start_sentence": 39,
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "char_start": 9554,
+        "chunk_index": 39,
+        "char_end": 11475
+      },
+      "distance": 0.36563289165496826
+    },
+    {
+      "content": "Initially relying on United Nations and European Parliament transcripts to gather data, since 2014 Google Translate has inputed content from its users through the Translate Community initiative BIBREF22 . Recently however there has been a growing concern about gender asymmetries in the translation mechanism, with some heralding it as “sexist” BIBREF23 . This concern has to at least some extent a scientific backup: A recent study has shown that word embeddings are particularly prone to yielding gender stereotypes BIBREF24 . Fortunately, the researchers propose a relatively simple debiasing algorithm with promising results: they were able to cut the proportion of stereotypical analogies from INLINEFORM0 to INLINEFORM1 without any significant compromise in the performance of the word embedding technique. They are not alone: there is a growing effort to systematically discover and resolve issues of algorithmic bias in black-box algorithms BIBREF25 . The success of these results suggest that a similar technique could be used to remove gender bias from Google Translate outputs, should it exist. This paper intends to investigate whether it does. We are optimistic that our research endeavors can be used to argue that there is a positive payoff in redesigning modern statistical translation tools.\n\n## Assumptions and Preliminaries\n\nIn this paper we assume that a statistical translation tool should reflect at most the inequality existent in society – it is only logical that a translation tool will poll from examples that society produced and, as such, will inevitably retain some of that bias. It has been argued that one's language affects one's knowledge and cognition about the world BIBREF26 , and this leads to the discussion that languages that distinguish between female and male genders grammatically may enforce a bias in the person's perception of the world, with some studies corroborating this, as shown in BIBREF27 , as well some relating this with sexism BIBREF28 and gender inequalities BIBREF29 .",
+      "metadata": {
+        "char_end": 11053,
+        "char_start": 9025,
+        "extension": ".md",
+        "token_count": 394,
+        "end_sentence": 44,
+        "start_sentence": 36,
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "chunk_index": 36,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md"
+      },
+      "distance": 0.36586999893188477
+    },
+    {
+      "content": "We are optimistic that our research endeavors can be used to argue that there is a positive payoff in redesigning modern statistical translation tools.\n\n## Assumptions and Preliminaries\n\nIn this paper we assume that a statistical translation tool should reflect at most the inequality existent in society – it is only logical that a translation tool will poll from examples that society produced and, as such, will inevitably retain some of that bias. It has been argued that one's language affects one's knowledge and cognition about the world BIBREF26 , and this leads to the discussion that languages that distinguish between female and male genders grammatically may enforce a bias in the person's perception of the world, with some studies corroborating this, as shown in BIBREF27 , as well some relating this with sexism BIBREF28 and gender inequalities BIBREF29 . With this in mind, one can argue that a move towards gender neutrality in language and communication should be striven as a means to promote improved gender equality. Thus, in languages where gender neutrality can be achieved – such as English – it would be a valid aim to create translation tools that keep the gender-neutrality of texts translated into such a language, instead of defaulting to male or female variants. We will thus assume throughout this paper that although the distribution of translated gender pronouns may deviate from 50:50, it should not deviate to the extent of misrepresenting the demographics of job positions. That is to say we shall assume that Google Translate incorporates a negative gender bias if the frequency of male defaults overestimates the (possibly unequal) distribution of male employees per female employee in a given occupation.\n\n## Materials and Methods\n\nWe shall assume and then show that the phenomenon of gender bias in machine translation can be assessed by mapping sentences constructed in gender neutral languages to English by the means of an automated translation tool.",
+      "metadata": {
+        "start_sentence": 43,
+        "char_end": 12176,
+        "token_count": 383,
+        "end_sentence": 48,
+        "char_start": 10182,
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "chunk_index": 43,
+        "extension": ".md"
+      },
+      "distance": 0.3677600622177124
+    },
+    {
+      "content": "Normal and lattice-constrained decoding is via SGNMT with beam size 4. BLEU scores are calculated for cased, detokenized output using SacreBLEU BIBREF38\n\n## Experiments ::: Lattice rescoring with debiased models\n\nFor lattice rescoring we require a transducer $T$ containing gender-inflected forms of words in the target vocabulary. To obtain the vocabulary for German we use all unique words in the full target training dataset. For Spanish and Hebrew, which have smaller and less diverse training sets, we use 2018 OpenSubtitles word lists. We then use DEMorphy BIBREF39 for German, spaCy BIBREF40 for Spanish and the small set of gendered suffixes for Hebrew BIBREF41 to approximately lemmatize each vocabulary word and generate its alternately-gendered forms. While there are almost certainly paths in $T$ containing non-words, we expect these to have low likelihood under the debiasing models. For lattice compositions we use the efficient OpenFST implementations BIBREF42.\n\n## Experiments ::: Results ::: Baseline analysis\n\nIn Table TABREF36 we compare our three baselines to commercial systems on WinoMT, using results quoted directly from BIBREF0. Our baselines achieve comparable accuracy, masculine/feminine bias score $\\Delta G$ and pro/anti stereotypical bias score $\\Delta S$ to four commercial translation systems, outscoring at least one system for each metric on each language pair. The $\\Delta S$ for our en-es baseline is surprisingly small. Investigation shows this model predicts male and female entities in a ratio of over 6:1. Since almost all entities are translated as male, pro- and anti-stereotypical class accuracy are both about 50%, making $\\Delta S$ very small.",
+      "metadata": {
+        "char_end": 25061,
+        "start_sentence": 150,
+        "end_sentence": 160,
+        "token_count": 385,
+        "char_start": 23370,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 74,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md"
+      },
+      "distance": 0.3679543733596802
+    },
+    {
+      "content": "BLEU scores are calculated for cased, detokenized output using SacreBLEU BIBREF38\n\n## Experiments ::: Lattice rescoring with debiased models\n\nFor lattice rescoring we require a transducer $T$ containing gender-inflected forms of words in the target vocabulary. To obtain the vocabulary for German we use all unique words in the full target training dataset. For Spanish and Hebrew, which have smaller and less diverse training sets, we use 2018 OpenSubtitles word lists. We then use DEMorphy BIBREF39 for German, spaCy BIBREF40 for Spanish and the small set of gendered suffixes for Hebrew BIBREF41 to approximately lemmatize each vocabulary word and generate its alternately-gendered forms. While there are almost certainly paths in $T$ containing non-words, we expect these to have low likelihood under the debiasing models. For lattice compositions we use the efficient OpenFST implementations BIBREF42.\n\n## Experiments ::: Results ::: Baseline analysis\n\nIn Table TABREF36 we compare our three baselines to commercial systems on WinoMT, using results quoted directly from BIBREF0. Our baselines achieve comparable accuracy, masculine/feminine bias score $\\Delta G$ and pro/anti stereotypical bias score $\\Delta S$ to four commercial translation systems, outscoring at least one system for each metric on each language pair. The $\\Delta S$ for our en-es baseline is surprisingly small. Investigation shows this model predicts male and female entities in a ratio of over 6:1. Since almost all entities are translated as male, pro- and anti-stereotypical class accuracy are both about 50%, making $\\Delta S$ very small.",
+      "metadata": {
+        "char_start": 23441,
+        "end_sentence": 160,
+        "char_end": 25061,
+        "chunk_index": 75,
+        "extension": ".md",
+        "token_count": 368,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 151
+      },
+      "distance": 0.368388295173645
+    },
+    {
+      "content": "This paper intends to investigate whether it does. We are optimistic that our research endeavors can be used to argue that there is a positive payoff in redesigning modern statistical translation tools.\n\n## Assumptions and Preliminaries\n\nIn this paper we assume that a statistical translation tool should reflect at most the inequality existent in society – it is only logical that a translation tool will poll from examples that society produced and, as such, will inevitably retain some of that bias. It has been argued that one's language affects one's knowledge and cognition about the world BIBREF26 , and this leads to the discussion that languages that distinguish between female and male genders grammatically may enforce a bias in the person's perception of the world, with some studies corroborating this, as shown in BIBREF27 , as well some relating this with sexism BIBREF28 and gender inequalities BIBREF29 . With this in mind, one can argue that a move towards gender neutrality in language and communication should be striven as a means to promote improved gender equality. Thus, in languages where gender neutrality can be achieved – such as English – it would be a valid aim to create translation tools that keep the gender-neutrality of texts translated into such a language, instead of defaulting to male or female variants. We will thus assume throughout this paper that although the distribution of translated gender pronouns may deviate from 50:50, it should not deviate to the extent of misrepresenting the demographics of job positions. That is to say we shall assume that Google Translate incorporates a negative gender bias if the frequency of male defaults overestimates the (possibly unequal) distribution of male employees per female employee in a given occupation.\n\n## Materials and Methods\n\nWe shall assume and then show that the phenomenon of gender bias in machine translation can be assessed by mapping sentences constructed in gender neutral languages to English by the means of an automated translation tool.",
+      "metadata": {
+        "token_count": 392,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "end_sentence": 48,
+        "char_start": 10131,
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "chunk_index": 42,
+        "start_sentence": 42,
+        "extension": ".md",
+        "char_end": 12176
+      },
+      "distance": 0.3687070608139038
+    },
+    {
+      "content": "All the other experiments used pretrained word2vec to initialized the embedding layer but we substitute the pretrained word2vec with their published embeddings to verify their effectiveness in our task. Gender Swap (GS) We augment the training data by identifying male entities and swapping them with equivalent female entities and vice-versa. This simple method removes correlation between gender and classification decision and has proven to be effective for correcting gender biases in co-reference resolution task BIBREF13 . Bias fine-tuning (FT) We propose a method to use transfer learning from a less biased corpus to reduce the bias. A model is initially trained with a larger, less-biased source corpus with a same or similar task, and fine-tuned with a target corpus with a larger bias. This method is inspired by the fact that model bias mainly rises from the imbalance of labels and the limited size of data samples. Training the model with a larger and less biased dataset may regularize and prevent the model from over-fitting to the small, biased dataset.\n\n## Experimental Setup\n\nWe first measure gender biases in st and abt datasets. We explore three neural models used in previous works on abusive language classification: Convolutional Neural Network (CNN) BIBREF7 , Gated Recurrent Unit (GRU) BIBREF14 , and Bidirectional GRU with self-attention ( INLINEFORM0 -GRU) BIBREF8 , but with a simpler mechanism used in BIBREF15 . Hyperparameters are found using the validation set by finding the best performing ones in terms of original AUC scores.",
+      "metadata": {
+        "char_end": 9754,
+        "token_count": 319,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Abusive Language Detection.md",
+        "start_sentence": 43,
+        "chunk_index": 39,
+        "char_start": 8191,
+        "filename": "Reducing Gender Bias in Abusive Language Detection.md",
+        "end_sentence": 51
+      },
+      "distance": 0.36988502740859985
+    },
+    {
+      "content": "In EWC a regularization term is added to the original loss function $L$ when training the debiased model (DB):\n\n$\\theta ^{B}_{j}$ are the converged parameters of the original biased model, and $\\theta ^{DB}_j$ are the current debiased model parameters. $F_j=\\mathbb {E} \\big [ \\nabla ^2 L(\\theta ^{B}_j)\\big ] $, a Fisher information estimate over samples from the biased data under the biased model. We apply EWC when performance on the original validation set drops, selecting hyperparameter $\\lambda $ via validation set BLEU.\n\n## Gender bias in machine translation ::: Debiasing while maintaining general translation performance ::: Gender-inflected search spaces for rescoring with debiased models\n\nAn alternative approach for avoiding catastrophic forgetting takes inspiration from lattice rescoring for NMT BIBREF28 and Grammatical Error Correction BIBREF29. We assume we have two NMT models. With one we decode fluent translations which contain gender bias ($B$). For the one-best hypothesis we would translate:\n\nThe other model has undergone debiasing ($DB$) at a cost to translation performance, producing:\n\nWe construct a flower transducer $T$ that maps each word in the target language's vocabulary to itself, as well as to other forms of the same word with different gender inflections (Figure FIGREF21). We also construct $Y_B$, a lattice with one path representing the biased but fluent hypothesis $\\mathbf {y_B}$ (Figure FIGREF21). The acceptor ${\\mathcal {P}}(\\mathbf {y_B}) = \\text{proj}_\\text{output} (Y_B \\circ T )$ defines a language consisting of all the gender-inflected versions of the biased first-pass translation $\\mathbf {y_B}$ that are allowed by $T$ (Figure FIGREF21).",
+      "metadata": {
+        "char_start": 18643,
+        "char_end": 20342,
+        "start_sentence": 119,
+        "end_sentence": 125,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md",
+        "chunk_index": 57,
+        "token_count": 399
+      },
+      "distance": 0.37166786193847656
+    },
+    {
+      "content": "These results indicate that entity bias likely does not contribute very much the gender bias in the models' original predictions. Hard-Debiased Word Embeddings was also extremely effective at mitigating the difference in F1 scores for all relations. While gender-swapping did slightly better at decreasing that difference for the spouse relation, debiased embeddings mitigated bias better for the birthDate and hypernym relations. We note that using debiased embeddings increases absolute scores just like gender-swapping, though it increases them slightly less. Gender-Swapping substantially decreases F1 score gap for the spouse relation as well as for all other relations (see Figure FIGREF16). Interestingly, the absolute F1 scores for both male and female sentences for all relations increased when Gender-Swapping was applied (see Figure FIGREF19). Thus, gender-swapping is extremely effective not only for mitigating bias but also for improving performance. This is likely due to two things: 1) Wikipedia data is rife with contextual gender bias and 2) gender-swapping successfully removes those biases. Prior work has shown that many corpora contain similar biases, including even news articles like those from Google News BIBREF8. Our results show that gender-swapping may be an effective tool to combat this context bias in the domain of NRE. Combinations Combining debiased embeddings and gender swapping turned out to have the highest relative difference in F1 score between male and female sentences for spouse while also reducing bias in other relations (see Figure FIGREF19). All models which use name anonymization (Models 1-4) have significantly higher F1 score gaps for the hypernym relation. While all combinations reduced gender bias to varying extents, gender bias in the spouse relation was mitigated to a similar extent by all combinations. Surprisingly, applying gender-swapping on its own reduces gender bias about as well or better as any combination of methods.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards Understanding Gender Bias in Relation Extraction.md",
+        "start_sentence": 124,
+        "filename": "Towards Understanding Gender Bias in Relation Extraction.md",
+        "char_start": 19382,
+        "extension": ".md",
+        "chunk_index": 71,
+        "token_count": 389,
+        "end_sentence": 137,
+        "char_end": 21371
+      },
+      "distance": 0.37442195415496826
+    },
+    {
+      "content": "They are not alone: there is a growing effort to systematically discover and resolve issues of algorithmic bias in black-box algorithms BIBREF25 . The success of these results suggest that a similar technique could be used to remove gender bias from Google Translate outputs, should it exist. This paper intends to investigate whether it does. We are optimistic that our research endeavors can be used to argue that there is a positive payoff in redesigning modern statistical translation tools.\n\n## Assumptions and Preliminaries\n\nIn this paper we assume that a statistical translation tool should reflect at most the inequality existent in society – it is only logical that a translation tool will poll from examples that society produced and, as such, will inevitably retain some of that bias. It has been argued that one's language affects one's knowledge and cognition about the world BIBREF26 , and this leads to the discussion that languages that distinguish between female and male genders grammatically may enforce a bias in the person's perception of the world, with some studies corroborating this, as shown in BIBREF27 , as well some relating this with sexism BIBREF28 and gender inequalities BIBREF29 . With this in mind, one can argue that a move towards gender neutrality in language and communication should be striven as a means to promote improved gender equality. Thus, in languages where gender neutrality can be achieved – such as English – it would be a valid aim to create translation tools that keep the gender-neutrality of texts translated into such a language, instead of defaulting to male or female variants. We will thus assume throughout this paper that although the distribution of translated gender pronouns may deviate from 50:50, it should not deviate to the extent of misrepresenting the demographics of job positions.",
+      "metadata": {
+        "char_start": 9838,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "char_end": 11692,
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "token_count": 365,
+        "start_sentence": 40,
+        "extension": ".md",
+        "chunk_index": 40,
+        "end_sentence": 47
+      },
+      "distance": 0.37600016593933105
+    },
+    {
+      "content": "The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set. Recent recommendations for ethics in Artificial Intelligence have suggested that social biases or imbalances in a dataset be addressed prior to model training BIBREF12. This recommendation presupposes that the source of bias in a dataset is both obvious and easily adjusted. We show that debiasing a full NMT dataset is difficult, and suggest alternative efficient and effective approaches for debiasing a model after it is trained. This avoids the need to identify and remove all possible biases prior to training, and has the added benefit of preserving privacy, since no access to the original data or knowledge of its contents is required. As evidence, in section SECREF43, we show this scheme can be applied to remove gender bias in the output of ‘black box‘ online commercial MT systems.\n\n## Introduction ::: Related work\n\nBIBREF13 treat gender as a domain for machine translation, training from scratch by augmenting Europarl data with a tag indicating the speaker's gender. This does not inherently remove gender bias from the system but allows control over the translation hypothesis gender. BIBREF14 similarly prepend a short phrase at inference time which acts as a gender domain label for the entire sentence. These approaches are not directly applicable to text which may have more than one gendered entity per sentence, as in coreference resolution tasks. BIBREF7 train NMT models from scratch with debiased word embeddings. They demonstrate improved performance on an English-Spanish occupations task with a single profession and pronoun per sentence. We assess our fine-tuning approaches on the WinoMT coreference set, with two entities to resolve per sentence. For monolingual NLP tasks a typical approach is gender debiasing using counterfactual data augmentation where for each gendered sentence in the data a gender-swapped equivalent is added.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 11,
+        "token_count": 392,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 6908,
+        "end_sentence": 44,
+        "char_start": 4931,
+        "extension": ".md",
+        "start_sentence": 32
+      },
+      "distance": 0.3793632388114929
+    },
+    {
+      "content": "Fortunately, as BIBREF24 also show, debiasing can be implemented with relatively low effort and modest resources. The technology to promote social justice on machine translation in particular and machine learning in general is often already available. The most significant effort which must be taken in this context is to promote social awareness on these issues so that society can be invited into the conversation.\n\n## Conclusions\n\nIn this paper, we have provided evidence that statistical translation tools such as Google Translate can exhibit gender biases and a strong tendency towards male defaults. Although implicit, these biases possibly stem from the real world data which is used to train them, and in this context possibly provide a window into the way our society talks (and writes) about women in the workplace. In this paper, we suggest that and test the hypothesis that statistical translation tools can be probed to yield insights about stereotypical gender roles in our society – or at least in their training data. By translating professional-related sentences such as “He/She is an engineer” from gender neutral languages such as Hungarian and Chinese into English, we were able to collect statistics about the asymmetry between female and male pronominal genders in the translation outputs. Our results show that male defaults are not only prominent, but exaggerated in fields suggested to be troubled with gender stereotypes, such as STEM (Science, Technology, Engineering and Mathematics) occupations. And because Google Translate typically uses English as a lingua franca to translate between other languages (e.g. Chinese INLINEFORM0 English INLINEFORM1 Portuguese) BIBREF38 , BIBREF39 , our findings possibly extend to translations between gender neutral languages and non-gender neutral languages (apart from English) in general, although we have not tested this hypothesis. Our results seem to suggest that this phenomenon extends beyond the scope of the workplace, with the proportion of female pronouns varying significantly according to adjectives used to describe a person.",
+      "metadata": {
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "char_start": 32186,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "extension": ".md",
+        "char_end": 34292,
+        "end_sentence": 161,
+        "token_count": 387,
+        "start_sentence": 152,
+        "chunk_index": 134
+      },
+      "distance": 0.3801453113555908
+    },
+    {
+      "content": "One effective form is Elastic Weight Consolidation (EWC) BIBREF25 which in NMT has been shown to maintain or even improve original domain performance BIBREF26, BIBREF27. In EWC a regularization term is added to the original loss function $L$ when training the debiased model (DB):\n\n$\\theta ^{B}_{j}$ are the converged parameters of the original biased model, and $\\theta ^{DB}_j$ are the current debiased model parameters. $F_j=\\mathbb {E} \\big [ \\nabla ^2 L(\\theta ^{B}_j)\\big ] $, a Fisher information estimate over samples from the biased data under the biased model. We apply EWC when performance on the original validation set drops, selecting hyperparameter $\\lambda $ via validation set BLEU.\n\n## Gender bias in machine translation ::: Debiasing while maintaining general translation performance ::: Gender-inflected search spaces for rescoring with debiased models\n\nAn alternative approach for avoiding catastrophic forgetting takes inspiration from lattice rescoring for NMT BIBREF28 and Grammatical Error Correction BIBREF29. We assume we have two NMT models. With one we decode fluent translations which contain gender bias ($B$). For the one-best hypothesis we would translate:\n\nThe other model has undergone debiasing ($DB$) at a cost to translation performance, producing:\n\nWe construct a flower transducer $T$ that maps each word in the target language's vocabulary to itself, as well as to other forms of the same word with different gender inflections (Figure FIGREF21). We also construct $Y_B$, a lattice with one path representing the biased but fluent hypothesis $\\mathbf {y_B}$ (Figure FIGREF21).",
+      "metadata": {
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 124,
+        "token_count": 369,
+        "extension": ".md",
+        "chunk_index": 56,
+        "char_start": 18473,
+        "start_sentence": 118,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 20091
+      },
+      "distance": 0.3807755708694458
+    },
+    {
+      "content": "With this in mind, we propose a quantitative analysis of the phenomenon of gender bias in machine translation. We illustrate how this can be done by simply exploiting Google Translate to map sentences from a gender neutral language into English. As Figure FIGREF1 exemplifies, this approach produces results consistent with the hypothesis that sentences about stereotypical gender roles are translated accordingly with high probability: nurse and baker are translated with female pronouns while engineer and CEO are translated with male ones.\n\n## Motivation\n\nAs of 2018, Google Translate is one of the largest publicly available machine translation tools in existence, amounting 200 million users daily BIBREF21 . Initially relying on United Nations and European Parliament transcripts to gather data, since 2014 Google Translate has inputed content from its users through the Translate Community initiative BIBREF22 . Recently however there has been a growing concern about gender asymmetries in the translation mechanism, with some heralding it as “sexist” BIBREF23 . This concern has to at least some extent a scientific backup: A recent study has shown that word embeddings are particularly prone to yielding gender stereotypes BIBREF24 . Fortunately, the researchers propose a relatively simple debiasing algorithm with promising results: they were able to cut the proportion of stereotypical analogies from INLINEFORM0 to INLINEFORM1 without any significant compromise in the performance of the word embedding technique. They are not alone: there is a growing effort to systematically discover and resolve issues of algorithmic bias in black-box algorithms BIBREF25 . The success of these results suggest that a similar technique could be used to remove gender bias from Google Translate outputs, should it exist. This paper intends to investigate whether it does.",
+      "metadata": {
+        "token_count": 354,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "end_sentence": 42,
+        "char_end": 10182,
+        "start_sentence": 33,
+        "chunk_index": 33,
+        "char_start": 8311,
+        "extension": ".md",
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md"
+      },
+      "distance": 0.38312363624572754
+    },
+    {
+      "content": "For lattice compositions we use the efficient OpenFST implementations BIBREF42.\n\n## Experiments ::: Results ::: Baseline analysis\n\nIn Table TABREF36 we compare our three baselines to commercial systems on WinoMT, using results quoted directly from BIBREF0. Our baselines achieve comparable accuracy, masculine/feminine bias score $\\Delta G$ and pro/anti stereotypical bias score $\\Delta S$ to four commercial translation systems, outscoring at least one system for each metric on each language pair. The $\\Delta S$ for our en-es baseline is surprisingly small. Investigation shows this model predicts male and female entities in a ratio of over 6:1. Since almost all entities are translated as male, pro- and anti-stereotypical class accuracy are both about 50%, making $\\Delta S$ very small. This highlights the importance of considering $\\Delta S$ in the context of $\\Delta G$ and M:F prediction ratio.\n\n## Experiments ::: Results ::: Counterfactual adaptation\n\nTable TABREF37 compares our baseline model with the results of unregularised fine-tuning on the counterfactual sets described in Section SECREF10. Fine-tuning for one epoch on original, a subset of the original data with gendered English stopwords, gives slight improvement in WinoMT accuracy and $\\Delta G$ for all language pairs, while $\\Delta S$ worsens. We suggest this set consolidates examples present in the full dataset, improving performance on gendered entities generally but emphasizing stereotypical roles. On the FTrans original set $\\Delta G$ increases sharply relative to the original set, while $\\Delta S$ decreases. We suspect this set suffers from bias amplification BIBREF3 introduced by the baseline system during forward-translation. The model therefore over-predicts male entities even more heavily than we would expect given the gender makeup of the adaptation data's source side.",
+      "metadata": {
+        "end_sentence": 166,
+        "extension": ".md",
+        "start_sentence": 156,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 391,
+        "char_end": 26136,
+        "char_start": 24268,
+        "chunk_index": 80,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.38361674547195435
+    },
+    {
+      "content": "We experimentally show that our approach can mitigate the gender bias amplification in the automatic generation of articles news while providing similar perplexity values when extending the Sequence2Sequence architecture.\n\n## Introduction\n\nNeural Networks have proven to be useful for automating tasks such as question answering, system response, and language generation considering large textual datasets. In learning systems, bias can be defined as the negative consequences derived by the implicit association of patterns that occur in a high-dimensional space. In dialogue systems, these patterns represent associations between word embeddings that can be measured by a Cosine distance to observe male- and female-related analogies that resemble the gender stereotypes of the real world. We propose an automatic technique to mitigate bias in language generation models based on the use of an external memory in which word embeddings are associated to gender information, and they can be sparsely updated based on content-based lookup. The main contributions of our work are the following:\n\nWe introduce a novel architecture that considers the notion of a Fair Region to update a subset of the trainable parameters of a Memory Network. We experimentally show that this architecture leads to mitigate gender bias amplification in the automatic generation of text when extending the Sequence2Sequence model.\n\n## Memory Networks and Fair Region\n\nAs illustrated in Figure FIGREF3, the memory $M$ consists of arrays $K$ and $V$ that store addressable keys (latent representations of the input) and values (class labels), respectively as in BIBREF0. To support our technique, we extend this definition with an array $G$ that stores the gender associated to each word, e.g., actor is male, actress is female, and scientist is no-gender. The final form of the memory module is as follows:\n\nA neural encoder with trainable parameters $\\theta $ receives an observation $x$ and generates activations $h$ in a hidden layer.",
+      "metadata": {
+        "token_count": 375,
+        "filename": "On the Unintended Social Bias of Training Language Generation Models with Data from Local Media.md",
+        "end_sentence": 10,
+        "chunk_index": 3,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the Unintended Social Bias of Training Language Generation Models with Data from Local Media.md",
+        "char_end": 2806,
+        "extension": ".md",
+        "char_start": 791,
+        "start_sentence": 3
+      },
+      "distance": 0.384380578994751
+    },
+    {
+      "content": "Gender Swap (GS) We augment the training data by identifying male entities and swapping them with equivalent female entities and vice-versa. This simple method removes correlation between gender and classification decision and has proven to be effective for correcting gender biases in co-reference resolution task BIBREF13 . Bias fine-tuning (FT) We propose a method to use transfer learning from a less biased corpus to reduce the bias. A model is initially trained with a larger, less-biased source corpus with a same or similar task, and fine-tuned with a target corpus with a larger bias. This method is inspired by the fact that model bias mainly rises from the imbalance of labels and the limited size of data samples. Training the model with a larger and less biased dataset may regularize and prevent the model from over-fitting to the small, biased dataset.\n\n## Experimental Setup\n\nWe first measure gender biases in st and abt datasets. We explore three neural models used in previous works on abusive language classification: Convolutional Neural Network (CNN) BIBREF7 , Gated Recurrent Unit (GRU) BIBREF14 , and Bidirectional GRU with self-attention ( INLINEFORM0 -GRU) BIBREF8 , but with a simpler mechanism used in BIBREF15 . Hyperparameters are found using the validation set by finding the best performing ones in terms of original AUC scores.",
+      "metadata": {
+        "start_sentence": 44,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Abusive Language Detection.md",
+        "token_count": 285,
+        "chunk_index": 40,
+        "char_start": 8394,
+        "end_sentence": 51,
+        "filename": "Reducing Gender Bias in Abusive Language Detection.md",
+        "char_end": 9754,
+        "extension": ".md"
+      },
+      "distance": 0.3844878673553467
+    },
+    {
+      "content": "For example, gender bias is a significant problem when generating text, and its unintended memorization could impact the user experience of many applications (e.g., the smart-compose feature in Gmail).  ::: In this paper, we introduce a novel architecture that decouples the representation learning of a neural model from its memory management role. This architecture allows us to update a memory module with an equal ratio across gender types addressing biased correlations directly in the latent space. We experimentally show that our approach can mitigate the gender bias amplification in the automatic generation of articles news while providing similar perplexity values when extending the Sequence2Sequence architecture.\n\n## Introduction\n\nNeural Networks have proven to be useful for automating tasks such as question answering, system response, and language generation considering large textual datasets. In learning systems, bias can be defined as the negative consequences derived by the implicit association of patterns that occur in a high-dimensional space. In dialogue systems, these patterns represent associations between word embeddings that can be measured by a Cosine distance to observe male- and female-related analogies that resemble the gender stereotypes of the real world. We propose an automatic technique to mitigate bias in language generation models based on the use of an external memory in which word embeddings are associated to gender information, and they can be sparsely updated based on content-based lookup. The main contributions of our work are the following:\n\nWe introduce a novel architecture that considers the notion of a Fair Region to update a subset of the trainable parameters of a Memory Network. We experimentally show that this architecture leads to mitigate gender bias amplification in the automatic generation of text when extending the Sequence2Sequence model.\n\n## Memory Networks and Fair Region\n\nAs illustrated in Figure FIGREF3, the memory $M$ consists of arrays $K$ and $V$ that store addressable keys (latent representations of the input) and values (class labels), respectively as in BIBREF0.",
+      "metadata": {
+        "end_sentence": 8,
+        "chunk_index": 1,
+        "filename": "On the Unintended Social Bias of Training Language Generation Models with Data from Local Media.md",
+        "extension": ".md",
+        "char_end": 2438,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the Unintended Social Bias of Training Language Generation Models with Data from Local Media.md",
+        "char_start": 286,
+        "start_sentence": 1,
+        "token_count": 385
+      },
+      "distance": 0.38452696800231934
+    },
+    {
+      "content": "Comparing performance in adaptation of FTrans swapped and FTrans original lets us distinguish between the effects of gender-swapping and of obtaining target sentences from forward-translation.\n\n## Gender bias in machine translation ::: Debiasing while maintaining general translation performance\n\nFine-tuning a converged neural network on data from a distinct domain typically leads to catastrophic forgetting of the original domain BIBREF11. We wish to adapt to the gender-balanced domain without losing general translation performance. This is a particular problem when fine-tuning on the very small and distinct handcrafted adaptation sets.\n\n## Gender bias in machine translation ::: Debiasing while maintaining general translation performance ::: Regularized training\n\nRegularized training is a well-established approach for minimizing catastrophic forgetting during domain adaptation of machine translation BIBREF24. One effective form is Elastic Weight Consolidation (EWC) BIBREF25 which in NMT has been shown to maintain or even improve original domain performance BIBREF26, BIBREF27. In EWC a regularization term is added to the original loss function $L$ when training the debiased model (DB):\n\n$\\theta ^{B}_{j}$ are the converged parameters of the original biased model, and $\\theta ^{DB}_j$ are the current debiased model parameters. $F_j=\\mathbb {E} \\big [ \\nabla ^2 L(\\theta ^{B}_j)\\big ] $, a Fisher information estimate over samples from the biased data under the biased model. We apply EWC when performance on the original validation set drops, selecting hyperparameter $\\lambda $ via validation set BLEU.\n\n## Gender bias in machine translation ::: Debiasing while maintaining general translation performance ::: Gender-inflected search spaces for rescoring with debiased models\n\nAn alternative approach for avoiding catastrophic forgetting takes inspiration from lattice rescoring for NMT BIBREF28 and Grammatical Error Correction BIBREF29.",
+      "metadata": {
+        "chunk_index": 53,
+        "end_sentence": 120,
+        "extension": ".md",
+        "char_end": 19509,
+        "start_sentence": 115,
+        "token_count": 397,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 17551
+      },
+      "distance": 0.38508427143096924
+    },
+    {
+      "content": "For example: it would skew masculine for words like “strong” or “doctor,” and feminine for other words, like “nurse” or “beautiful.”\n\nTheir statement is very similar to the conclusions drawn on this paper, as is their motivation for redesigning the tool. As authors, we are incredibly happy to see our vision and beliefs align with those of Google in such a short timespan from the initial publishing of our work, although the company's statement does not cite any study or report in particular and thus we cannot know for sure whether this paper had an effect on their decision or not. Regardless of whether their decision was monocratic, guided by public opinion or based on published research, we understand it as an important first step on an ongoing fight against algorithmic bias, and we praise the Google Translate team for their efforts. Google Translate's new feminine and masculine forms for translated sentences exemplifies how, as this paper also suggests, machine learning translation tools can be debiased, dropping the need for resorting to a balanced training set. However, it should be noted that important as it is, GT's new feature is still a first step. It does not address all of the shortcomings described in this paper, and the limited language coverage means that many users will still experience gender biased translation results. Furthermore, the system does not yet have support for non-binary results, which may exclude part of their user base. In addition, one should note that further evidence is mounting about the kind of bias examined in this paper: it is becoming clear that this is a statistical phenomenon independent from any proprietary tool. In this context, the research carried out in BIBREF24 presents a very convincing argument for the sensitivity of word embeddings to gender bias in the training dataset. This suggests that machine translation engineers should be especially aware of their training data when designing a system. It is not feasible to train these models on unbiased texts, as they are probably scarce.",
+      "metadata": {
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "start_sentence": 140,
+        "extension": ".md",
+        "char_start": 29949,
+        "chunk_index": 126,
+        "char_end": 32012,
+        "end_sentence": 150,
+        "token_count": 392
+      },
+      "distance": 0.38581138849258423
+    },
+    {
+      "content": "The technology to promote social justice on machine translation in particular and machine learning in general is often already available. The most significant effort which must be taken in this context is to promote social awareness on these issues so that society can be invited into the conversation.\n\n## Conclusions\n\nIn this paper, we have provided evidence that statistical translation tools such as Google Translate can exhibit gender biases and a strong tendency towards male defaults. Although implicit, these biases possibly stem from the real world data which is used to train them, and in this context possibly provide a window into the way our society talks (and writes) about women in the workplace. In this paper, we suggest that and test the hypothesis that statistical translation tools can be probed to yield insights about stereotypical gender roles in our society – or at least in their training data. By translating professional-related sentences such as “He/She is an engineer” from gender neutral languages such as Hungarian and Chinese into English, we were able to collect statistics about the asymmetry between female and male pronominal genders in the translation outputs. Our results show that male defaults are not only prominent, but exaggerated in fields suggested to be troubled with gender stereotypes, such as STEM (Science, Technology, Engineering and Mathematics) occupations. And because Google Translate typically uses English as a lingua franca to translate between other languages (e.g. Chinese INLINEFORM0 English INLINEFORM1 Portuguese) BIBREF38 , BIBREF39 , our findings possibly extend to translations between gender neutral languages and non-gender neutral languages (apart from English) in general, although we have not tested this hypothesis. Our results seem to suggest that this phenomenon extends beyond the scope of the workplace, with the proportion of female pronouns varying significantly according to adjectives used to describe a person. Adjectives such as Shy and Desirable are translated with a larger proportion of female pronouns, while Guilty and Cruel are almost exclusively translated with male ones.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 34462,
+        "char_start": 32300,
+        "token_count": 396,
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "chunk_index": 135,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "end_sentence": 162,
+        "start_sentence": 153
+      },
+      "distance": 0.3861958980560303
+    },
+    {
+      "content": "We demonstrate that using both gender-swapping and debiased embeddings effectively mitigates bias in the model's predictions and that using genderswapping improves the model's performance when the training data contains contextual biases.\n\n## Related Work\n\nThe study of gender bias in NLP is still nascent; gender bias has not been studied in many NLP tasks. Typically, prior work first observes the gender bias, then attempts to mitigate it BIBREF15. In this paper, we undertake that first step of observation for the task of RE. Since a form of measurement is required for observation, prior work has created methods for measuring gender bias BIBREF16, BIBREF9, BIBREF10, BIBREF17, BIBREF11, BIBREF12, BIBREF18. Gender bias has been measured mainly in training sets and in predictions. Measuring the latter is simple: measure the difference in performance of the model on male and female datapoints, with the definition of the gender of a datapoint being domain-dependent BIBREF11, BIBREF12. Other metrics have been proposed to evaluate fairness of predictors and allocative bias BIBREF19, BIBREF7, such as Equality of Opportunity. We use both of these methods to evaluate NRE models. After discovering gender bias exists, prior work has developed methods to mitigate that bias. Debiasing methods can debias the training set, word embeddings, or the prediction or training algorithms. In the case of training set or training algorithm debiasing, the model must be retrained. We use two training set debiasing methods (Counterfactual Data Augmentation BIBREF10 and Name Anonymization BIBREF10) and a word embedding debiasing method (Hard Debiasing BIBREF8) and analyze their affect on bias in predictions of NRE models.",
+      "metadata": {
+        "start_sentence": 25,
+        "filename": "Towards Understanding Gender Bias in Relation Extraction.md",
+        "token_count": 392,
+        "end_sentence": 36,
+        "extension": ".md",
+        "chunk_index": 15,
+        "char_end": 5507,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards Understanding Gender Bias in Relation Extraction.md",
+        "char_start": 3786
+      },
+      "distance": 0.3871704339981079
+    },
+    {
+      "content": "We wish to adapt to the gender-balanced domain without losing general translation performance. This is a particular problem when fine-tuning on the very small and distinct handcrafted adaptation sets.\n\n## Gender bias in machine translation ::: Debiasing while maintaining general translation performance ::: Regularized training\n\nRegularized training is a well-established approach for minimizing catastrophic forgetting during domain adaptation of machine translation BIBREF24. One effective form is Elastic Weight Consolidation (EWC) BIBREF25 which in NMT has been shown to maintain or even improve original domain performance BIBREF26, BIBREF27. In EWC a regularization term is added to the original loss function $L$ when training the debiased model (DB):\n\n$\\theta ^{B}_{j}$ are the converged parameters of the original biased model, and $\\theta ^{DB}_j$ are the current debiased model parameters. $F_j=\\mathbb {E} \\big [ \\nabla ^2 L(\\theta ^{B}_j)\\big ] $, a Fisher information estimate over samples from the biased data under the biased model. We apply EWC when performance on the original validation set drops, selecting hyperparameter $\\lambda $ via validation set BLEU.\n\n## Gender bias in machine translation ::: Debiasing while maintaining general translation performance ::: Gender-inflected search spaces for rescoring with debiased models\n\nAn alternative approach for avoiding catastrophic forgetting takes inspiration from lattice rescoring for NMT BIBREF28 and Grammatical Error Correction BIBREF29. We assume we have two NMT models. With one we decode fluent translations which contain gender bias ($B$).",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 17994,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 122,
+        "start_sentence": 116,
+        "chunk_index": 54,
+        "char_end": 19615,
+        "token_count": 343,
+        "extension": ".md"
+      },
+      "distance": 0.3877767324447632
+    },
+    {
+      "content": "The success of these results suggest that a similar technique could be used to remove gender bias from Google Translate outputs, should it exist. This paper intends to investigate whether it does. We are optimistic that our research endeavors can be used to argue that there is a positive payoff in redesigning modern statistical translation tools.\n\n## Assumptions and Preliminaries\n\nIn this paper we assume that a statistical translation tool should reflect at most the inequality existent in society – it is only logical that a translation tool will poll from examples that society produced and, as such, will inevitably retain some of that bias. It has been argued that one's language affects one's knowledge and cognition about the world BIBREF26 , and this leads to the discussion that languages that distinguish between female and male genders grammatically may enforce a bias in the person's perception of the world, with some studies corroborating this, as shown in BIBREF27 , as well some relating this with sexism BIBREF28 and gender inequalities BIBREF29 . With this in mind, one can argue that a move towards gender neutrality in language and communication should be striven as a means to promote improved gender equality. Thus, in languages where gender neutrality can be achieved – such as English – it would be a valid aim to create translation tools that keep the gender-neutrality of texts translated into such a language, instead of defaulting to male or female variants. We will thus assume throughout this paper that although the distribution of translated gender pronouns may deviate from 50:50, it should not deviate to the extent of misrepresenting the demographics of job positions.",
+      "metadata": {
+        "token_count": 335,
+        "start_sentence": 41,
+        "end_sentence": 47,
+        "char_start": 9985,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md",
+        "chunk_index": 41,
+        "char_end": 11692,
+        "filename": "Assessing Gender Bias in Machine Translation -- A Case Study with Google Translate.md"
+      },
+      "distance": 0.3891024589538574
+    },
+    {
+      "content": "This simple method removes correlation between gender and classification decision and has proven to be effective for correcting gender biases in co-reference resolution task BIBREF13 . Bias fine-tuning (FT) We propose a method to use transfer learning from a less biased corpus to reduce the bias. A model is initially trained with a larger, less-biased source corpus with a same or similar task, and fine-tuned with a target corpus with a larger bias. This method is inspired by the fact that model bias mainly rises from the imbalance of labels and the limited size of data samples. Training the model with a larger and less biased dataset may regularize and prevent the model from over-fitting to the small, biased dataset.\n\n## Experimental Setup\n\nWe first measure gender biases in st and abt datasets. We explore three neural models used in previous works on abusive language classification: Convolutional Neural Network (CNN) BIBREF7 , Gated Recurrent Unit (GRU) BIBREF14 , and Bidirectional GRU with self-attention ( INLINEFORM0 -GRU) BIBREF8 , but with a simpler mechanism used in BIBREF15 . Hyperparameters are found using the validation set by finding the best performing ones in terms of original AUC scores.",
+      "metadata": {
+        "filename": "Reducing Gender Bias in Abusive Language Detection.md",
+        "end_sentence": 51,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Abusive Language Detection.md",
+        "char_start": 8535,
+        "extension": ".md",
+        "start_sentence": 45,
+        "token_count": 259,
+        "chunk_index": 41,
+        "char_end": 9754
+      },
+      "distance": 0.3891868591308594
+    }
+  ],
+  "question_id": "cf82251a6a5a77e29627560eb7c05c3eddc20825",
+  "paper_id": "2004.04498",
+  "paper_title": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem",
+  "qa": {
+    "question": "How does lattice rescoring improve inference?",
+    "question_id": "cf82251a6a5a77e29627560eb7c05c3eddc20825",
+    "nlp_background": "five",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "bias",
+    "question_writer": "e8b24c3133e0bec0a6465e1f13acd3a5ed816b37",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "By transducing initial hypotheses produced by the biased baseline system to create gender-inflected search spaces which can\nbe rescored by the adapted model",
+          "evidence": [
+            "We further show that regularised adaptation with EWC can reduce bias while limiting degradation in general translation quality. We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model. We believe this approach, rescoring with models targeted to remove bias, is novel in NMT. The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set."
+          ],
+          "highlighted_evidence": [
+            "We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model."
+          ]
+        },
+        "annotation_id": "5fe713216207f3133e103e80a53138a33aa9b708",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We further show that regularised adaptation with EWC can reduce bias while limiting degradation in general translation quality. We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model. We believe this approach, rescoring with models targeted to remove bias, is novel in NMT. The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set."
+          ],
+          "highlighted_evidence": [
+            "We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model."
+          ]
+        },
+        "annotation_id": "ed7800af8bddbdf88b9aa8807ad9f1fa1100c1e2",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "How does lattice rescoring with gender-inflected search spaces improve inference in neural machine translation for gender bias reduction?",
+      "key_terms_used": [
+        "lattice rescoring",
+        "gender-inflected search spaces",
+        "neural machine translation",
+        "gender bias reduction"
+      ],
+      "rationale": "The paper presents a specific lattice rescoring approach that uses gender-inflected search spaces created via flower transducers. This technique is applied in the context of NMT to reduce gender bias while maintaining translation quality. These terms uniquely identify the method without using the paper title directly.",
+      "confidence": "high"
+    }
+  }
+}

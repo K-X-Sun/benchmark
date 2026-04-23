@@ -1,0 +1,815 @@
+{
+  "question": "Are the hint-based training results for Non-Autoregressive Machine Translation applicable to other language pairs than German-English?",
+  "answer": "\n\nBased on the provided context, I cannot confirm that the hint-based training results for Non-Autoregressive Machine Translation are applicable to other language pairs beyond German-English. \n\nThe context specifically states that the authors evaluated their approach on \"two widely used public machine translation datasets: IWSLT14 German-to-English (De-En) and WMT14 English-to-German (En-De) dataset\" [Source 3, Source 5, Source 11]. They also mention reversing the WMT14 English-to-German dataset to obtain WMT14 German-to-English dataset for comparison purposes.\n\nIn Source 13 (Conclusion), they state: \"Our results on WMT14 En-De and De-En significantly outperform previous NART baselines, with one order of magnitude faster in inference than ART models.\" This clearly indicates they only tested on English-German and German-English.\n\nThroughout all the context provided, there is no mention of testing the hint-based training approach on other language pairs such as English-French, Chinese-English, or any other language combinations. The evaluation was specifically limited to the German-English language pair in both directions.\n\nThe authors do not make any claims about the generalizability of their approach to other language pairs in the context provided. The paper appears to be focused specifically on the German-English translation task, with results reported only for those language pairs.",
+  "sources": [
+    {
+      "content": "# Hint-Based Training for Non-Autoregressive Machine Translation\n\n## Abstract\n\nDue to the unparallelizable nature of the autoregressive factorization, AutoRegressive Translation (ART) models have to generate tokens sequentially during decoding and thus suffer from high inference latency. Non-AutoRegressive Translation (NART) models were proposed to reduce the inference time, but could only achieve inferior translation accuracy. In this paper, we proposed a novel approach to leveraging the hints from hidden states and word alignments to help the training of NART models. The results achieve significant improvement over previous NART models for the WMT14 En-De and De-En datasets and are even comparable to a strong LSTM-based ART baseline but one order of magnitude faster in inference.\n\n## Introduction\n\nNeural machine translation has attracted much attention in recent years BIBREF0, BIBREF1, BIBREF2, BIBREF3. Given a sentence $x=(x_1, \\dots ,x_{T_x})$ from the source language, the straight-forward way for translation is to generate the target words $y=(y_1, \\dots , y_{T_y})$ one by one from left to right. This is also known as the AutoRegressive Translation (ART) models, in which the joint probability is decomposed into a chain of conditional probabilities:\n\nWhile the ART models have achieved great success in terms of translation quality, the time consumption during inference is still far away from satisfactory. During training, the predictions at different positions can be estimated in parallel since the ground truth pair $(x,y)$ is exposed to the model. However, during inference, the model has to generate tokens sequentially as $y_{<t}$ must be inferred on the fly. Such autoregressive behavior becomes the bottleneck of the computational time BIBREF4. In order to speed up the inference process, a line of works begin to develop non-autoregressive translation models.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 9,
+        "token_count": 397,
+        "start_sentence": 0,
+        "char_start": 0,
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "char_end": 1895,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "chunk_index": 0
+      },
+      "distance": 0.33075129985809326
+    },
+    {
+      "content": "In this paper, we proposed a novel approach to leveraging the hints from hidden states and word alignments to help the training of NART models. The results achieve significant improvement over previous NART models for the WMT14 En-De and De-En datasets and are even comparable to a strong LSTM-based ART baseline but one order of magnitude faster in inference.\n\n## Introduction\n\nNeural machine translation has attracted much attention in recent years BIBREF0, BIBREF1, BIBREF2, BIBREF3. Given a sentence $x=(x_1, \\dots ,x_{T_x})$ from the source language, the straight-forward way for translation is to generate the target words $y=(y_1, \\dots , y_{T_y})$ one by one from left to right. This is also known as the AutoRegressive Translation (ART) models, in which the joint probability is decomposed into a chain of conditional probabilities:\n\nWhile the ART models have achieved great success in terms of translation quality, the time consumption during inference is still far away from satisfactory. During training, the predictions at different positions can be estimated in parallel since the ground truth pair $(x,y)$ is exposed to the model. However, during inference, the model has to generate tokens sequentially as $y_{<t}$ must be inferred on the fly. Such autoregressive behavior becomes the bottleneck of the computational time BIBREF4. In order to speed up the inference process, a line of works begin to develop non-autoregressive translation models. These models break the autoregressive dependency by decomposing the joint probability with\n\nThe lost of autoregressive dependency largely hurt the consistency of the output sentences, increase the difficulty in the learning process and thus lead to a low quality translation.",
+      "metadata": {
+        "end_sentence": 10,
+        "char_end": 2171,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "chunk_index": 2,
+        "extension": ".md",
+        "start_sentence": 2,
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "token_count": 364,
+        "char_start": 432
+      },
+      "distance": 0.3493117094039917
+    },
+    {
+      "content": "In particular, we minimize KL-divergence between the per-head encoder-to-decoder attention distributions of the teacher and the student to encourage the student to have similar word alignments to the teacher model, i.e. Our final training loss $\\mathcal {L}$ is a weighted sum of two parts stated above and the negative log-likelihood loss $\\mathcal {L}_\\mathit {nll}$ defined on bilingual sentence pair $(x, y)$, i.e.\n\nwhere $\\lambda $ and $\\mu $ are hyperparameters controlling the weight of different loss terms.\n\n## Experiments ::: Experimental Settings\n\nThe evaluation is on two widely used public machine translation datasets: IWSLT14 German-to-English (De-En) BIBREF9, BIBREF1 and WMT14 English-to-German (En-De) dataset BIBREF4, BIBREF10. To compare with previous works, we also reverse WMT14 English-to-German dataset and obtain WMT14 German-to-English dataset. We pretrain Transformer BIBREF8 as the teacher model on each dataset, which achieves 33.26/27.30/31.29 in terms of BLEU BIBREF11 in IWSLT14 De-En, WMT14 En-De and De-En test sets. The student model shares the same number of layers in encoder/decoder, size of hidden states/embeddings and number of heads as the teacher models (Figure FIGREF11). Following BIBREF5, BIBREF12, we replace the target sentences by the decoded output of the teacher models. Hyperparameters ($\\gamma _\\mathit {st}, \\gamma _\\mathit {tr}, \\lambda , \\mu $) for hint-based learning are determined to make the scales of three loss components similar after initialization.",
+      "metadata": {
+        "chunk_index": 44,
+        "char_end": 10168,
+        "extension": ".md",
+        "token_count": 389,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "char_start": 8654,
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "end_sentence": 51,
+        "start_sentence": 45
+      },
+      "distance": 0.35343271493911743
+    },
+    {
+      "content": "Non-AutoRegressive Translation (NART) models were proposed to reduce the inference time, but could only achieve inferior translation accuracy. In this paper, we proposed a novel approach to leveraging the hints from hidden states and word alignments to help the training of NART models. The results achieve significant improvement over previous NART models for the WMT14 En-De and De-En datasets and are even comparable to a strong LSTM-based ART baseline but one order of magnitude faster in inference.\n\n## Introduction\n\nNeural machine translation has attracted much attention in recent years BIBREF0, BIBREF1, BIBREF2, BIBREF3. Given a sentence $x=(x_1, \\dots ,x_{T_x})$ from the source language, the straight-forward way for translation is to generate the target words $y=(y_1, \\dots , y_{T_y})$ one by one from left to right. This is also known as the AutoRegressive Translation (ART) models, in which the joint probability is decomposed into a chain of conditional probabilities:\n\nWhile the ART models have achieved great success in terms of translation quality, the time consumption during inference is still far away from satisfactory. During training, the predictions at different positions can be estimated in parallel since the ground truth pair $(x,y)$ is exposed to the model. However, during inference, the model has to generate tokens sequentially as $y_{<t}$ must be inferred on the fly. Such autoregressive behavior becomes the bottleneck of the computational time BIBREF4. In order to speed up the inference process, a line of works begin to develop non-autoregressive translation models. These models break the autoregressive dependency by decomposing the joint probability with\n\nThe lost of autoregressive dependency largely hurt the consistency of the output sentences, increase the difficulty in the learning process and thus lead to a low quality translation.",
+      "metadata": {
+        "start_sentence": 1,
+        "token_count": 391,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "chunk_index": 1,
+        "char_end": 2171,
+        "end_sentence": 10,
+        "extension": ".md",
+        "char_start": 289,
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md"
+      },
+      "distance": 0.3649275302886963
+    },
+    {
+      "content": "Therefore, we use the word alignment information from the ART model to help the training of the NART model. In particular, we minimize KL-divergence between the per-head encoder-to-decoder attention distributions of the teacher and the student to encourage the student to have similar word alignments to the teacher model, i.e. Our final training loss $\\mathcal {L}$ is a weighted sum of two parts stated above and the negative log-likelihood loss $\\mathcal {L}_\\mathit {nll}$ defined on bilingual sentence pair $(x, y)$, i.e.\n\nwhere $\\lambda $ and $\\mu $ are hyperparameters controlling the weight of different loss terms.\n\n## Experiments ::: Experimental Settings\n\nThe evaluation is on two widely used public machine translation datasets: IWSLT14 German-to-English (De-En) BIBREF9, BIBREF1 and WMT14 English-to-German (En-De) dataset BIBREF4, BIBREF10. To compare with previous works, we also reverse WMT14 English-to-German dataset and obtain WMT14 German-to-English dataset. We pretrain Transformer BIBREF8 as the teacher model on each dataset, which achieves 33.26/27.30/31.29 in terms of BLEU BIBREF11 in IWSLT14 De-En, WMT14 En-De and De-En test sets. The student model shares the same number of layers in encoder/decoder, size of hidden states/embeddings and number of heads as the teacher models (Figure FIGREF11). Following BIBREF5, BIBREF12, we replace the target sentences by the decoded output of the teacher models.",
+      "metadata": {
+        "start_sentence": 44,
+        "token_count": 365,
+        "char_end": 9976,
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "extension": ".md",
+        "end_sentence": 50,
+        "char_start": 8546,
+        "chunk_index": 43,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md"
+      },
+      "distance": 0.3788824677467346
+    },
+    {
+      "content": "Secondly, we use a statistical machine translation system instead of a neural one for more stable translations.\n\n## Machine Translation\n\nWe train three MT systems to back-translate French, German and Czech to English. To have words alignments, better and stable back-translations, we employ a statistical machine translation system Moses BIBREF12 , trained on the same parallel corpora. Source and target sentences are first tokenized, true-cased and then fed into the system for training. In our case, the translation target texts are identical with the training set of the translation systems; this would not be a problem because our only objective in the translation is to back-translate connectives in the translation into English. On the training set, the translation system achieves BLEU scores of 66.20 (French), 65.30 (German) and 69.05 (Czech).\n\n## Majority Vote\n\nAfter parsing the back-translations of French, German and Czech, we can compare whether they contain explicit relations which connect the same relational arguments. The analysis of this subset then allows us to identify those instances which could be labeled with high confidence.\n\n## Data\n\nEuroparl Corpora The parallel corpora used here are from Europarl BIBREF13 , it contains about 2.05M English-French, 1.96M English-German and 0.65M English-Czech pairs. After preprocessing, we got about 0.53M parallel sentence pairs in all these four languages. The Penn Discourse Treebank (PDTB) It is the largest manually annotated corpus of discourse relations from Wall Street Journal. Each discourse relation has been annotated in three hierarchy levels.",
+      "metadata": {
+        "token_count": 349,
+        "char_end": 6752,
+        "start_sentence": 27,
+        "end_sentence": 35,
+        "filename": "Acquiring Annotated Data with Cross-lingual Explicitation for Implicit Discourse Relation Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Acquiring Annotated Data with Cross-lingual Explicitation for Implicit Discourse Relation Classification.md",
+        "extension": ".md",
+        "chunk_index": 21,
+        "char_start": 5128
+      },
+      "distance": 0.38033878803253174
+    },
+    {
+      "content": "We add morphological features, part-of-speech tags, and syntactic dependency labels as input features to English<->German, and English->Romanian neural machine translation systems. In experiments on WMT16 training and test sets, we find that linguistic input features improve model quality according to three metrics: perplexity, BLEU and CHRF3. An open-source implementation of our neural MT system is available, as are sample files and configurations.\n\n## Introduction\n\nNeural machine translation has recently achieved impressive results BIBREF0 , BIBREF1 , while learning from raw, sentence-aligned parallel text and using little in the way of external linguistic information. However, we hypothesize that various levels of linguistic annotation can be valuable for neural machine translation. Lemmatisation can reduce data sparseness, and allow inflectional variants of the same word to explicitly share a representation in the model. Other types of annotation, such as parts-of-speech (POS) or syntactic dependency labels, can help in disambiguation. In this paper we investigate whether linguistic information is beneficial to neural translation models, or whether their strong learning capability makes explicit linguistic features redundant. Let us motivate the use of linguistic features using examples of actual translation errors by neural MT systems. In translation out of English, one problem is that the same surface word form may be shared between several word types, due to homonymy or word formation processes such as conversion. For instance, close can be a verb, adjective, or noun, and these different meanings often have distinct translations into other languages. Consider the following English INLINEFORM0 German example:\n\nFor the English source sentence in Example SECREF4 (our translation in Example SECREF5 ), a neural MT system (our baseline system from Section SECREF4 ) mistranslates close as a verb, and produces the German verb schließen (Example SECREF6 ), even though close is an adjective in this sentence, which has the German translation nah.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "extension": ".md",
+        "end_sentence": 13,
+        "char_end": 2682,
+        "token_count": 399,
+        "char_start": 603,
+        "start_sentence": 3,
+        "chunk_index": 2,
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md"
+      },
+      "distance": 0.38230329751968384
+    },
+    {
+      "content": "BIBREF0 proposed a fully unsupervised learning method to build a bilingual dictionary without using any foregone word pairs, but by considering words from two languages that are near each other as pseudo word pairs. BIBREF24 showed that cross-lingual language model pre-training can learn a better cross-lingual embeddings to initialize an unsupervised machine translation model.\n\n## Related Work ::: Unsupervised Machine Translation\n\nIn BIBREF8 and BIBREF25, the authors proposed the first unsupervised machine translation models which combines an auto-encoding language model and back-translation in the training procedure. BIBREF10 illustrated that initialization, language modeling, and back-translation are key for both unsupervised neural and statistical machine translation. BIBREF9 combined back-translation and MERT BIBREF26 to iteratively refine the SMT model. BIBREF11 proposed to discard back-translation. Instead, they extracted and edited the nearest sentences in the target language to construct pseudo-parallel data, which was used as a supervision signal.\n\n## Conclusion\n\nIn this paper, we propose to combine word-level and subword-level input representation in unsupervised NMT training on a morphologically rich language pair, German-Czech, without using any parallel data. Our results show the effectiveness of using language model rescoring to choose more fluent translation candidates. A series of pre-processing and post-processing approaches improve the quality of final translations, particularly to replace unknown words with possible relevant target words.\n\n## Acknowledgments\n\nWe would like to thank our colleagues Jamin Shin, Andrea Madotto, and Peng Xu for insightful discussions. This work has been partially funded by ITF/319/16FP and MRP/055/18 of the Innovation Technology Commission, the Hong Kong SAR Government.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 375,
+        "char_end": 19895,
+        "chunk_index": 86,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incorporating Word and Subword Units in Unsupervised Machine Translation Using Language Model Rescoring.md",
+        "filename": "Incorporating Word and Subword Units in Unsupervised Machine Translation Using Language Model Rescoring.md",
+        "end_sentence": 96,
+        "char_start": 18046,
+        "start_sentence": 88
+      },
+      "distance": 0.38427746295928955
+    },
+    {
+      "content": "Round trip neural machine translation is an effective approach for question or sentence paraphrasing BIBREF32, BIBREF9, BIBREF20. It first translates a sentence to another pivot language, then translates it back to the original language. We consider the use of both German (De) and French (Fr) as the pivot language, so we require translation systems for En$\\leftrightarrow $De and En$\\leftrightarrow $Fr. The English-German translation models are trained on WMT datasets, including News Commentary 13, Europarl v7, and Common Crawl, and evaluated on newstest2013 for early stopping. On the newstest2013 dev set, the En$\\rightarrow $De model reaches a BLEU-4 score of 19.6, and the De$\\rightarrow $En model reaches a BLEU-4 score of 24.6. The English-French models are trained on Common Crawl 13, Europarl v7, News Commentary v9, Giga release 2, and UN doc 2000. On the newstest2013 dev set, the En$\\rightarrow $Fr model reaches a BLEU-4 score of 25.6, and the Fr$\\rightarrow $En model reaches a BLEU-4 score of 26.1.\n\n## Models and Experiments ::: Methods Built from Other Resources ::: Grammatical Error Correction (GEC). As some ill-formed questions are not grammatical, we benchmark a state-of-the-art grammatical error correction system on this task. We use the system of BIBREF33, a GEC ensemble model trained from Wikipedia edit histories and round trip translations.\n\n## Models and Experiments ::: Methods Built from Other Resources ::: Paraphrase Generator Trained on ParaNMT.",
+      "metadata": {
+        "token_count": 379,
+        "char_start": 17115,
+        "end_sentence": 141,
+        "char_end": 18601,
+        "chunk_index": 42,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "filename": "How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "start_sentence": 133
+      },
+      "distance": 0.38465142250061035
+    },
+    {
+      "content": "We achieved an average improvement of 2.23 BLEU points across 12 language pairs compared to the zero-shot performance of a state-of-the-art multilingual system. Additionally, we carry out further experiments in which the effect is confirmed even for language pairs with multiple intermediate pivots.\n\n## Introduction\n\nNeural machine translation (NMT) exploits neural networks to directly learn to transform sentences from a source language to a target language BIBREF0 , BIBREF1 . Universal multilingual NMT discovered that a neural translation system can be trained on datasets containing source and target sentences in multiple languages BIBREF2 , BIBREF3 . Successfully trained models using this approach can be used to translate arbitrarily between any languages included in the training data. In low-resource scenarios, multilingual NMT has proven to be an extremely useful regularization method since each language direction benefits from the information of the others BIBREF4 , BIBREF5 . An important research focus of multilingual NMT is zero-shot translation (ZS), or translation between languages included in multilingual data for which no directly parallel training data exists. Application-wise, ZS offers a faster and more direct path between languages compared to pivot translation, which requires translation to one or many intermediate languages. This can result in large latency and error propagation, common issues in non-end-to-end pipelines.From a representation learning point of view, there is evidence of NMT's ability to capture language-independent features, which have proved useful for cross-lingual transfer learning BIBREF6 , BIBREF7 and provide motivation for ZS translation. However it is still unclear if minimizing the difference in representations between languages is beneficial for zero-shot learning. On the other hand, the current neural architecture and learning mechanisms of multilingual NMT is not geared towards having a common representation. Different languages are likely to convey the same semantic content with sentences of different lengths BIBREF8 , which makes the desiderata difficult to achieve.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "token_count": 399,
+        "chunk_index": 5,
+        "char_start": 1059,
+        "end_sentence": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "char_end": 3208,
+        "start_sentence": 7
+      },
+      "distance": 0.3859662413597107
+    },
+    {
+      "content": "Our final training loss $\\mathcal {L}$ is a weighted sum of two parts stated above and the negative log-likelihood loss $\\mathcal {L}_\\mathit {nll}$ defined on bilingual sentence pair $(x, y)$, i.e.\n\nwhere $\\lambda $ and $\\mu $ are hyperparameters controlling the weight of different loss terms.\n\n## Experiments ::: Experimental Settings\n\nThe evaluation is on two widely used public machine translation datasets: IWSLT14 German-to-English (De-En) BIBREF9, BIBREF1 and WMT14 English-to-German (En-De) dataset BIBREF4, BIBREF10. To compare with previous works, we also reverse WMT14 English-to-German dataset and obtain WMT14 German-to-English dataset. We pretrain Transformer BIBREF8 as the teacher model on each dataset, which achieves 33.26/27.30/31.29 in terms of BLEU BIBREF11 in IWSLT14 De-En, WMT14 En-De and De-En test sets. The student model shares the same number of layers in encoder/decoder, size of hidden states/embeddings and number of heads as the teacher models (Figure FIGREF11). Following BIBREF5, BIBREF12, we replace the target sentences by the decoded output of the teacher models. Hyperparameters ($\\gamma _\\mathit {st}, \\gamma _\\mathit {tr}, \\lambda , \\mu $) for hint-based learning are determined to make the scales of three loss components similar after initialization. We also employ label smoothing of value $\\epsilon _\\mathit {ls}=0.1$ BIBREF13 in all experiments. We use Adam optimizer and follow the setting in BIBREF8.",
+      "metadata": {
+        "start_sentence": 46,
+        "token_count": 390,
+        "chunk_index": 45,
+        "char_start": 8874,
+        "end_sentence": 53,
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "char_end": 10323,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "extension": ".md"
+      },
+      "distance": 0.38622230291366577
+    },
+    {
+      "content": "All the methods in this subsection use transformer models.\n\n## Models and Experiments ::: Methods Built from Other Resources ::: Round Trip Neural Machine Translation. Round trip neural machine translation is an effective approach for question or sentence paraphrasing BIBREF32, BIBREF9, BIBREF20. It first translates a sentence to another pivot language, then translates it back to the original language. We consider the use of both German (De) and French (Fr) as the pivot language, so we require translation systems for En$\\leftrightarrow $De and En$\\leftrightarrow $Fr. The English-German translation models are trained on WMT datasets, including News Commentary 13, Europarl v7, and Common Crawl, and evaluated on newstest2013 for early stopping. On the newstest2013 dev set, the En$\\rightarrow $De model reaches a BLEU-4 score of 19.6, and the De$\\rightarrow $En model reaches a BLEU-4 score of 24.6. The English-French models are trained on Common Crawl 13, Europarl v7, News Commentary v9, Giga release 2, and UN doc 2000. On the newstest2013 dev set, the En$\\rightarrow $Fr model reaches a BLEU-4 score of 25.6, and the Fr$\\rightarrow $En model reaches a BLEU-4 score of 26.1.\n\n## Models and Experiments ::: Methods Built from Other Resources ::: Grammatical Error Correction (GEC). As some ill-formed questions are not grammatical, we benchmark a state-of-the-art grammatical error correction system on this task.",
+      "metadata": {
+        "end_sentence": 140,
+        "chunk_index": 41,
+        "token_count": 358,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "char_end": 18371,
+        "start_sentence": 132,
+        "extension": ".md",
+        "filename": "How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "char_start": 16947
+      },
+      "distance": 0.38706719875335693
+    },
+    {
+      "content": "The attention distribution of the NART model after hint-based training is more similar to the ART teacher model and less ambiguous comparing to the NART model without hints. According to our empirical analysis, the percentage of repetitive words drops from 8.3% to 6.5% by our proposed methods on the IWSLT14 De-En test set, which is a 20%+ reduction. This shows that our proposed method effectively improve the quality of the translation outputs. We also provide several case studies in Appendix. Finally, we conduct an ablation study on IWSLT14 De-En task. As shown in Table TABREF18, the hints from word alignments provide an improvement of about 1.6 BLEU points, and the hints from hidden states improve the results by about 0.8 BLEU points. We also test these models on a subsampled set whose source sentence lengths are at least 40. Our model outperforms the baseline model by more than 3 BLEU points (20.63 v.s. 17.48).\n\n## Conclusion\n\nIn this paper, we proposed to use hints from a well-trained ART model to enhance the training of NART models. Our results on WMT14 En-De and De-En significantly outperform previous NART baselines, with one order of magnitude faster in inference than ART models. In the future, we will focus on designing new architectures and training methods for NART models to achieve comparable accuracy as ART models.\n\n## Acknowledgment\n\nThis work is supported by National Key R&D Program of China (2018YFB1402600), NSFC (61573026) and BJNSF (L172037) and a grant from Microsoft Research Asia. We would like to thank the anonymous reviewers for their valuable comments on our paper.",
+      "metadata": {
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "start_sentence": 72,
+        "end_sentence": 82,
+        "chunk_index": 64,
+        "extension": ".md",
+        "char_end": 14931,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "token_count": 394,
+        "char_start": 13318
+      },
+      "distance": 0.38752299547195435
+    },
+    {
+      "content": "In experiments on WMT16 training and test sets, we find that linguistic input features improve model quality according to three metrics: perplexity, BLEU and CHRF3. An open-source implementation of our neural MT system is available, as are sample files and configurations.\n\n## Introduction\n\nNeural machine translation has recently achieved impressive results BIBREF0 , BIBREF1 , while learning from raw, sentence-aligned parallel text and using little in the way of external linguistic information. However, we hypothesize that various levels of linguistic annotation can be valuable for neural machine translation. Lemmatisation can reduce data sparseness, and allow inflectional variants of the same word to explicitly share a representation in the model. Other types of annotation, such as parts-of-speech (POS) or syntactic dependency labels, can help in disambiguation. In this paper we investigate whether linguistic information is beneficial to neural translation models, or whether their strong learning capability makes explicit linguistic features redundant. Let us motivate the use of linguistic features using examples of actual translation errors by neural MT systems. In translation out of English, one problem is that the same surface word form may be shared between several word types, due to homonymy or word formation processes such as conversion. For instance, close can be a verb, adjective, or noun, and these different meanings often have distinct translations into other languages. Consider the following English INLINEFORM0 German example:\n\nFor the English source sentence in Example SECREF4 (our translation in Example SECREF5 ), a neural MT system (our baseline system from Section SECREF4 ) mistranslates close as a verb, and produces the German verb schließen (Example SECREF6 ), even though close is an adjective in this sentence, which has the German translation nah. Intuitively, part-of-speech annotation of the English input could disambiguate between verb, noun, and adjective meanings of close.",
+      "metadata": {
+        "char_start": 784,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "start_sentence": 4,
+        "token_count": 392,
+        "chunk_index": 3,
+        "end_sentence": 14,
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md",
+        "char_end": 2814,
+        "extension": ".md"
+      },
+      "distance": 0.3893362879753113
+    },
+    {
+      "content": "The German coreference resolution system does not resolve es because most instances of es in German are either non-referential forms, or they refer to a clause instead of a nominal antecedent. We limit the test set to nominal antecedents, as these are the only ambiguous cases with respect to translation. For this reason, we have to rely entirely on the English coreference links for the extraction of sentence pairs with it INLINEFORM0 es, as opposed to pairs with it INLINEFORM1 er and it INLINEFORM2 sie where we have coreference chains in both languages. Our extraction process respects document boundaries, to ensure we always search for the right context. We extract additional information from the annotated documents, such as the distance (in sentences) between pronouns and their antecedents, the document of origin, lemma, morphology and dependency information if available.\n\n## Evaluation by scoring\n\nContrastive evaluation is different from conventional evaluation of machine translation in that it does not require any translation. Rather than testing a model's ability to translate, it is a method to test a model's ability to discriminate between given good and bad translations. We exploit the fact that NMT systems are in fact language models of the target language, conditioned on source text. Like language models, NMT systems can be used to compute a model score (the negative log probability) for an existing translation. Contrastive evaluation, then, means to compare the model score of two pairs of inputs: INLINEFORM0 and INLINEFORM1 . If the model score of the actual reference translation is higher, we assume that this model can detect wrong pronoun translations. However, this does not mean that systems actually produce the reference translation when given the source sentence for translation. An entirely different target sequence might rank higher in the system's beam during decoding. The only conclusion permitted by contrastive evaluation is whether or not the reference translation is more probable than a contrastive variant.",
+      "metadata": {
+        "token_count": 389,
+        "char_start": 13273,
+        "start_sentence": 80,
+        "end_sentence": 92,
+        "char_end": 15336,
+        "chunk_index": 47,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.38941389322280884
+    },
+    {
+      "content": "In this paper we investigate whether linguistic information is beneficial to neural translation models, or whether their strong learning capability makes explicit linguistic features redundant. Let us motivate the use of linguistic features using examples of actual translation errors by neural MT systems. In translation out of English, one problem is that the same surface word form may be shared between several word types, due to homonymy or word formation processes such as conversion. For instance, close can be a verb, adjective, or noun, and these different meanings often have distinct translations into other languages. Consider the following English INLINEFORM0 German example:\n\nFor the English source sentence in Example SECREF4 (our translation in Example SECREF5 ), a neural MT system (our baseline system from Section SECREF4 ) mistranslates close as a verb, and produces the German verb schließen (Example SECREF6 ), even though close is an adjective in this sentence, which has the German translation nah. Intuitively, part-of-speech annotation of the English input could disambiguate between verb, noun, and adjective meanings of close. As a second example, consider the following German INLINEFORM0 English example:\n\nGerman main clauses have a verb-second (V2) word order, whereas English word order is generally SVO. The German sentence (Example UID7 ; English reference in Example UID8 ) topicalizes the predicate gefährlich 'dangerous', putting the subject die Route 'the route' after the verb. Our baseline system (Example UID9 ) retains the original word order, which is highly unusual in English, especially for prose in the news domain. A syntactic annotation of the source sentence could support the attentional encoder-decoder in learning which words in the German source to attend (and translate) first.",
+      "metadata": {
+        "chunk_index": 8,
+        "char_end": 3492,
+        "token_count": 357,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md",
+        "start_sentence": 9,
+        "extension": ".md",
+        "char_start": 1659,
+        "end_sentence": 18
+      },
+      "distance": 0.38993561267852783
+    },
+    {
+      "content": "However, we hypothesize that various levels of linguistic annotation can be valuable for neural machine translation. Lemmatisation can reduce data sparseness, and allow inflectional variants of the same word to explicitly share a representation in the model. Other types of annotation, such as parts-of-speech (POS) or syntactic dependency labels, can help in disambiguation. In this paper we investigate whether linguistic information is beneficial to neural translation models, or whether their strong learning capability makes explicit linguistic features redundant. Let us motivate the use of linguistic features using examples of actual translation errors by neural MT systems. In translation out of English, one problem is that the same surface word form may be shared between several word types, due to homonymy or word formation processes such as conversion. For instance, close can be a verb, adjective, or noun, and these different meanings often have distinct translations into other languages. Consider the following English INLINEFORM0 German example:\n\nFor the English source sentence in Example SECREF4 (our translation in Example SECREF5 ), a neural MT system (our baseline system from Section SECREF4 ) mistranslates close as a verb, and produces the German verb schließen (Example SECREF6 ), even though close is an adjective in this sentence, which has the German translation nah. Intuitively, part-of-speech annotation of the English input could disambiguate between verb, noun, and adjective meanings of close. As a second example, consider the following German INLINEFORM0 English example:\n\nGerman main clauses have a verb-second (V2) word order, whereas English word order is generally SVO. The German sentence (Example UID7 ; English reference in Example UID8 ) topicalizes the predicate gefährlich 'dangerous', putting the subject die Route 'the route' after the verb.",
+      "metadata": {
+        "end_sentence": 16,
+        "char_start": 1283,
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "char_end": 3176,
+        "extension": ".md",
+        "token_count": 372,
+        "chunk_index": 5,
+        "start_sentence": 6
+      },
+      "distance": 0.3901808261871338
+    },
+    {
+      "content": "We included the other pretraining methods: masked language modeling (MLM, BERT) BIBREF27, denoising auto-encoder (DAE) BIBREF28, and masked sequence to sequence (MASS) BIBREF13 to compare with our unsupervised pretraining method in the semi-supervised setting.\n\n## Experiments ::: Setup ::: Machine Translation\n\nThe proposed NMT model was evaluated on the WMT14 English-to-German (EN-DE) and English-to-French (EN-FR) tasks, which are both standard large-scale corpora for NMT evaluation. For the EN-DE translation task, 4.43 M bilingual sentence pairs from the WMT14 dataset were used as training data, including Common Crawl, News Commentary, and Europarl v7. The newstest2013 and newstest2014 datasets were used as the dev set and test set, respectively. For the EN-FR translation task, 36 M bilingual sentence pairs from the WMT14 dataset were were used as training data. Newstest12 and newstest13 were combined for validation and the newstest14 was the test set, following the setting of BIBREF29. The BPE algorithm BIBREF23 was also adopted, and the joint vocabulary size was set at 40 K. For the hyper-parameters of our Transformer (base/large) models, we followed the settings used in BIBREF0's work. In addition, we also reported the state-of-the-art results in recent literatures, including modelling local dependencies (Localness) BIBREF30, fusing multiple-layer representations in SANs (Context-Aware) BIBREF31, and fusing all global context representations in SANs (global-deep context) BIBREF32.",
+      "metadata": {
+        "token_count": 392,
+        "filename": "Explicit Sentence Compression for Neural Machine Translation.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Explicit Sentence Compression for Neural Machine Translation.md",
+        "end_sentence": 91,
+        "start_sentence": 84,
+        "chunk_index": 75,
+        "char_end": 19823,
+        "char_start": 18313
+      },
+      "distance": 0.39305543899536133
+    },
+    {
+      "content": "The results achieve significant improvement over previous NART models for the WMT14 En-De and De-En datasets and are even comparable to a strong LSTM-based ART baseline but one order of magnitude faster in inference.\n\n## Introduction\n\nNeural machine translation has attracted much attention in recent years BIBREF0, BIBREF1, BIBREF2, BIBREF3. Given a sentence $x=(x_1, \\dots ,x_{T_x})$ from the source language, the straight-forward way for translation is to generate the target words $y=(y_1, \\dots , y_{T_y})$ one by one from left to right. This is also known as the AutoRegressive Translation (ART) models, in which the joint probability is decomposed into a chain of conditional probabilities:\n\nWhile the ART models have achieved great success in terms of translation quality, the time consumption during inference is still far away from satisfactory. During training, the predictions at different positions can be estimated in parallel since the ground truth pair $(x,y)$ is exposed to the model. However, during inference, the model has to generate tokens sequentially as $y_{<t}$ must be inferred on the fly. Such autoregressive behavior becomes the bottleneck of the computational time BIBREF4. In order to speed up the inference process, a line of works begin to develop non-autoregressive translation models. These models break the autoregressive dependency by decomposing the joint probability with\n\nThe lost of autoregressive dependency largely hurt the consistency of the output sentences, increase the difficulty in the learning process and thus lead to a low quality translation. Previous works mainly focus on adding different components into the NART model to improve the expressiveness of the network structure to overcome the loss of autoregressive dependency BIBREF5, BIBREF6, BIBREF7.",
+      "metadata": {
+        "start_sentence": 3,
+        "char_end": 2382,
+        "chunk_index": 3,
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "token_count": 382,
+        "char_start": 576,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "extension": ".md",
+        "end_sentence": 11
+      },
+      "distance": 0.39326155185699463
+    },
+    {
+      "content": "An open-source implementation of our neural MT system is available, as are sample files and configurations.\n\n## Introduction\n\nNeural machine translation has recently achieved impressive results BIBREF0 , BIBREF1 , while learning from raw, sentence-aligned parallel text and using little in the way of external linguistic information. However, we hypothesize that various levels of linguistic annotation can be valuable for neural machine translation. Lemmatisation can reduce data sparseness, and allow inflectional variants of the same word to explicitly share a representation in the model. Other types of annotation, such as parts-of-speech (POS) or syntactic dependency labels, can help in disambiguation. In this paper we investigate whether linguistic information is beneficial to neural translation models, or whether their strong learning capability makes explicit linguistic features redundant. Let us motivate the use of linguistic features using examples of actual translation errors by neural MT systems. In translation out of English, one problem is that the same surface word form may be shared between several word types, due to homonymy or word formation processes such as conversion. For instance, close can be a verb, adjective, or noun, and these different meanings often have distinct translations into other languages. Consider the following English INLINEFORM0 German example:\n\nFor the English source sentence in Example SECREF4 (our translation in Example SECREF5 ), a neural MT system (our baseline system from Section SECREF4 ) mistranslates close as a verb, and produces the German verb schließen (Example SECREF6 ), even though close is an adjective in this sentence, which has the German translation nah. Intuitively, part-of-speech annotation of the English input could disambiguate between verb, noun, and adjective meanings of close. As a second example, consider the following German INLINEFORM0 English example:\n\nGerman main clauses have a verb-second (V2) word order, whereas English word order is generally SVO.",
+      "metadata": {
+        "char_start": 949,
+        "token_count": 394,
+        "chunk_index": 4,
+        "start_sentence": 5,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md",
+        "extension": ".md",
+        "char_end": 2996,
+        "end_sentence": 15
+      },
+      "distance": 0.3933403491973877
+    },
+    {
+      "content": "We note that our experiments with this data entail a syntactic annotation of automatically translated data, which may be a source of noise. For the systems with synthetic data, we double the training time to two weeks. We also evaluate linguistic features for the lower-resourced translation direction English INLINEFORM0 Romanian, with 0.6 million sentence pairs of parallel training data, and 2.2 million sentence pairs of synthetic parallel data. We use the same linguistic features as for English INLINEFORM1 German. We follow sennrich-wmt16 in the configuration, and use dropout for the English INLINEFORM2 Romanian systems. We drop out full words (both on the source and target side) with a probability of 0.1. For all other layers, the dropout probability is set to 0.2.\n\n## Results\n\nTable TABREF32 shows our main results for German INLINEFORM0 English, and English INLINEFORM1 German. The baseline system is a neural MT system with only one input feature, the (sub)words themselves. For both translation directions, linguistic features improve the best perplexity on the development data (47.3 INLINEFORM2 46.2, and 54.9 INLINEFORM3 52.9, respectively). For German INLINEFORM4 English, the linguistic features lead to an increase of 1.5 Bleu (31.4 INLINEFORM5 32.9) and 0.5 chrF3 (58.0 INLINEFORM6 58.5), on the newstest2016 test set. For English INLINEFORM7 German, we observe improvements of 0.6 Bleu (27.8 INLINEFORM8 28.4) and 1.2 chrF3 (56.0 INLINEFORM9 57.2).",
+      "metadata": {
+        "char_end": 15210,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "chunk_index": 57,
+        "end_sentence": 89,
+        "char_start": 13736,
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md",
+        "token_count": 380,
+        "extension": ".md",
+        "start_sentence": 79
+      },
+      "distance": 0.39392489194869995
+    },
+    {
+      "content": "In the unsupervised senario, BIBREF12 independently trained embeddings in different languages using monolingual corpora, and then learned a linear mapping to align them in a shared space based on a bilingual dictionary of a negligibly small size. BIBREF0 proposed a fully unsupervised learning method to build a bilingual dictionary without using any foregone word pairs, but by considering words from two languages that are near each other as pseudo word pairs. BIBREF24 showed that cross-lingual language model pre-training can learn a better cross-lingual embeddings to initialize an unsupervised machine translation model.\n\n## Related Work ::: Unsupervised Machine Translation\n\nIn BIBREF8 and BIBREF25, the authors proposed the first unsupervised machine translation models which combines an auto-encoding language model and back-translation in the training procedure. BIBREF10 illustrated that initialization, language modeling, and back-translation are key for both unsupervised neural and statistical machine translation. BIBREF9 combined back-translation and MERT BIBREF26 to iteratively refine the SMT model. BIBREF11 proposed to discard back-translation. Instead, they extracted and edited the nearest sentences in the target language to construct pseudo-parallel data, which was used as a supervision signal.\n\n## Conclusion\n\nIn this paper, we propose to combine word-level and subword-level input representation in unsupervised NMT training on a morphologically rich language pair, German-Czech, without using any parallel data. Our results show the effectiveness of using language model rescoring to choose more fluent translation candidates. A series of pre-processing and post-processing approaches improve the quality of final translations, particularly to replace unknown words with possible relevant target words.\n\n## Acknowledgments\n\nWe would like to thank our colleagues Jamin Shin, Andrea Madotto, and Peng Xu for insightful discussions.",
+      "metadata": {
+        "end_sentence": 95,
+        "char_end": 19757,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incorporating Word and Subword Units in Unsupervised Machine Translation Using Language Model Rescoring.md",
+        "start_sentence": 87,
+        "token_count": 387,
+        "char_start": 17799,
+        "extension": ".md",
+        "chunk_index": 85,
+        "filename": "Incorporating Word and Subword Units in Unsupervised Machine Translation Using Language Model Rescoring.md"
+      },
+      "distance": 0.39397478103637695
+    },
+    {
+      "content": "# Improving Zero-shot Translation with Language-Independent Constraints\n\n## Abstract\n\nAn important concern in training multilingual neural machine translation (NMT) is to translate between language pairs unseen during training, i.e zero-shot translation. Improving this ability kills two birds with one stone by providing an alternative to pivot translation which also allows us to better understand how the model captures information between languages. In this work, we carried out an investigation on this capability of the multilingual NMT models. First, we intentionally create an encoder architecture which is independent with respect to the source language. Such experiments shed light on the ability of NMT encoders to learn multilingual representations, in general. Based on such proof of concept, we were able to design regularization methods into the standard Transformer model, so that the whole architecture becomes more robust in zero-shot conditions. We investigated the behaviour of such models on the standard IWSLT 2017 multilingual dataset. We achieved an average improvement of 2.23 BLEU points across 12 language pairs compared to the zero-shot performance of a state-of-the-art multilingual system. Additionally, we carry out further experiments in which the effect is confirmed even for language pairs with multiple intermediate pivots.\n\n## Introduction\n\nNeural machine translation (NMT) exploits neural networks to directly learn to transform sentences from a source language to a target language BIBREF0 , BIBREF1 . Universal multilingual NMT discovered that a neural translation system can be trained on datasets containing source and target sentences in multiple languages BIBREF2 , BIBREF3 . Successfully trained models using this approach can be used to translate arbitrarily between any languages included in the training data. In low-resource scenarios, multilingual NMT has proven to be an extremely useful regularization method since each language direction benefits from the information of the others BIBREF4 , BIBREF5 .",
+      "metadata": {
+        "token_count": 382,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "end_sentence": 11,
+        "char_start": 0,
+        "chunk_index": 0,
+        "char_end": 2054,
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "start_sentence": 0
+      },
+      "distance": 0.39405953884124756
+    },
+    {
+      "content": "For machine translation, we used two kinds of language pairs: English-French and English-German sentences in the IWSLT 2016 dataset. The dataset contains about 208K English-French pairs and 189K English-German pairs. We conducted four translation tasks: from English to each language (En-Fr and En-De), and their reverses (Fr-En and De-En). For headline generation, we used sentence-headline pairs extracted from the annotated English Gigaword corpus BIBREF35 in the same manner as BIBREF2 . The training set contains about 3.8M sentence-headline pairs. For evaluation, we exclude the test set constructed by BIBREF2 because it contains some invalid instances, as reported in BIBREF33 . We instead used the test sets constructed by BIBREF33 and BIBREF34 .\n\n## Baseline RNN Language Model\n\nFor base RNN language models, we adopted the state-of-the-art LSTM language model BIBREF19 for PTB and WT2, and QRNN for WT103 BIBREF12 . BIBREF20 demonstrated that the standard LSTM trained with appropriate hyperparameters outperformed various architectures such as Recurrent Highway Networks (RHN) BIBREF21 . In addition to several regularizations, BIBREF19 introduced Averaged Stochastic Gradient Descent (ASGD) BIBREF22 to train the 3-layered LSTM language model. As a result, their ASGD Weight-Dropped LSTM (AWD-LSTM) achieved state-of-the-art results on PTB and WT2. For WT103, BIBREF23 achieved the top score with the 4-layered QRNN.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 11454,
+        "char_start": 10024,
+        "token_count": 370,
+        "end_sentence": 74,
+        "start_sentence": 64,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Character n-gram Embeddings to Improve RNN Language Models.md",
+        "chunk_index": 38,
+        "filename": "Character n-gram Embeddings to Improve RNN Language Models.md"
+      },
+      "distance": 0.39436769485473633
+    },
+    {
+      "content": "It first translates a sentence to another pivot language, then translates it back to the original language. We consider the use of both German (De) and French (Fr) as the pivot language, so we require translation systems for En$\\leftrightarrow $De and En$\\leftrightarrow $Fr. The English-German translation models are trained on WMT datasets, including News Commentary 13, Europarl v7, and Common Crawl, and evaluated on newstest2013 for early stopping. On the newstest2013 dev set, the En$\\rightarrow $De model reaches a BLEU-4 score of 19.6, and the De$\\rightarrow $En model reaches a BLEU-4 score of 24.6. The English-French models are trained on Common Crawl 13, Europarl v7, News Commentary v9, Giga release 2, and UN doc 2000. On the newstest2013 dev set, the En$\\rightarrow $Fr model reaches a BLEU-4 score of 25.6, and the Fr$\\rightarrow $En model reaches a BLEU-4 score of 26.1.\n\n## Models and Experiments ::: Methods Built from Other Resources ::: Grammatical Error Correction (GEC). As some ill-formed questions are not grammatical, we benchmark a state-of-the-art grammatical error correction system on this task. We use the system of BIBREF33, a GEC ensemble model trained from Wikipedia edit histories and round trip translations.\n\n## Models and Experiments ::: Methods Built from Other Resources ::: Paraphrase Generator Trained on ParaNMT. We also train a paraphrase generation model on a subset of the ParaNMT dataset BIBREF24, which was created automatically by using neural machine translation to translate the Czech side of a large Czech-English parallel corpus.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "char_start": 17245,
+        "token_count": 393,
+        "extension": ".md",
+        "char_end": 18828,
+        "start_sentence": 134,
+        "chunk_index": 43,
+        "end_sentence": 142,
+        "filename": "How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md"
+      },
+      "distance": 0.39498722553253174
+    },
+    {
+      "content": "We have tested several choices of $-\\log (1-d_\\mathit {st})$, e.g., $\\exp (d_\\mathit {st})$, from which we find similar experimental results.\n\n## Approach ::: Hints from the ART teacher Model ::: Hints from word alignments\n\nWe observe that meaningful words in the source sentence are sometimes untranslated by the NART model, and the corresponding positions often suffer from ambiguous attention distributions. Therefore, we use the word alignment information from the ART model to help the training of the NART model. In particular, we minimize KL-divergence between the per-head encoder-to-decoder attention distributions of the teacher and the student to encourage the student to have similar word alignments to the teacher model, i.e. Our final training loss $\\mathcal {L}$ is a weighted sum of two parts stated above and the negative log-likelihood loss $\\mathcal {L}_\\mathit {nll}$ defined on bilingual sentence pair $(x, y)$, i.e.\n\nwhere $\\lambda $ and $\\mu $ are hyperparameters controlling the weight of different loss terms.\n\n## Experiments ::: Experimental Settings\n\nThe evaluation is on two widely used public machine translation datasets: IWSLT14 German-to-English (De-En) BIBREF9, BIBREF1 and WMT14 English-to-German (En-De) dataset BIBREF4, BIBREF10. To compare with previous works, we also reverse WMT14 English-to-German dataset and obtain WMT14 German-to-English dataset. We pretrain Transformer BIBREF8 as the teacher model on each dataset, which achieves 33.26/27.30/31.29 in terms of BLEU BIBREF11 in IWSLT14 De-En, WMT14 En-De and De-En test sets.",
+      "metadata": {
+        "char_start": 8135,
+        "extension": ".md",
+        "chunk_index": 42,
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "char_end": 9705,
+        "start_sentence": 43,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "end_sentence": 48,
+        "token_count": 391
+      },
+      "distance": 0.3950306177139282
+    },
+    {
+      "content": "We compare against a strong baseline, multilingual BERT (mBERT), in different cross-lingual transfer learning scenarios and show gains in zero-shot transfer in 4 out of these 5 tasks.\n\n## Introduction\n\nEnglish has an abundance of labeled data that can be used for various Natural Language Processing (NLP) tasks, such as part-of-speech tagging (POS), named entity recognition (NER), and natural language inference (NLI). This richness of labeled data manifests itself as a boost in accuracy in the current era of data-hungry deep learning algorithms. However, the same is not true for many other languages where task specific data is scarce and expensive to acquire. This motivates the need for cross-lingual transfer learning – the ability to leverage the knowledge from task specific data available in one or more languages to solve that task in languages with little or no task-specific data. Recent progress in NMT has enabled one to train multilingual systems that support translation from multiple source languages into multiple target languages within a single model BIBREF2, BIBREF3, BIBREF0. Such multilingual NMT (mNMT) systems often demonstrate large improvements in translation quality on low resource languages. This positive transfer originates from the model's ability to learn representations which are transferable across languages. Previous work has shown that these representations can then be used for cross-lingual transfer in other downstream NLP tasks - albeit on only a pair of language pairs BIBREF4, or by limiting the decoder to use a pooled vector representation of the entire sentence from the encoder BIBREF5. In this paper we scale up the number of translation directions used in the NMT model to include 102 languages to and from English. Unlike BIBREF5, we do not apply any restricting operations such as pooling while training mNMT which allows us to obtain token level representations making it possible to transfer them to sequence tagging tasks as well.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 2669,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "token_count": 396,
+        "end_sentence": 12,
+        "start_sentence": 3,
+        "filename": "Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "char_start": 678,
+        "chunk_index": 3
+      },
+      "distance": 0.3951406478881836
+    },
+    {
+      "content": "Accordingly, we want to explore the use of artificially-generated sentences along with data-selection algorithms to improve German-to-English NMT models trained solely with authentic data.  ::: In this work, we show how artificially-generated sentences can be more beneficial than authentic pairs, and demonstrate their advantages when used in combination with data-selection algorithms.\n\n## Introduction\n\nThe data used for training Machine Translation (MT) models consist mainly of a set of parallel sentences (a set of sentence-pairs in which each sentence is paired with its translation). As Neural Machine Translation (NMT) models typically achieve best performance when using large sets of parallel sentences, they can benefit from the sentences created by Natural Language Generation (NLG) systems. Although artificial data is expected to be of lower quality than authentic sentences, it still can help the model to learn how to better generalize over the training instances and produce better translations. A popular technique used to create artificial data is the back-translation technique BIBREF0, BIBREF1. This consists of generating sentences in the source language by translating monolingual sentences in the target language. Then, these sentences in both languages are paired and can be used to augment the original parallel training set used to build better NMT models. Nonetheless, if synthetic data are not in the same domain as the test set, it can also hurt the performance. For this reason, we explore an alternative approach to better use the artificially-generated training instances to improve NMT models. In particular, we propose that instead of blindly adding back-translated sentences into the training set they can be considered as candidate sentences for a data-selection algorithm to decide which sentence-pairs should be used to fine-tune the NMT model. By doing that, instead of increasing the number of training instances in a motivated manner, the generated sentences provide us with more chances of obtaining relevant parallel sentences (and still use smaller sets for fine-tuning).",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 488,
+        "filename": "Selecting Artificially-Generated Sentences for Fine-Tuning Neural Machine Translation.md",
+        "start_sentence": 2,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Selecting Artificially-Generated Sentences for Fine-Tuning Neural Machine Translation.md",
+        "chunk_index": 2,
+        "end_sentence": 11,
+        "char_end": 2606,
+        "token_count": 386
+      },
+      "distance": 0.39563262462615967
+    },
+    {
+      "content": "We design this loss since we only want to penalize hidden states that are highly similar in the NART model, but not similar in the ART model. We have tested several choices of $-\\log (1-d_\\mathit {st})$, e.g., $\\exp (d_\\mathit {st})$, from which we find similar experimental results.\n\n## Approach ::: Hints from the ART teacher Model ::: Hints from word alignments\n\nWe observe that meaningful words in the source sentence are sometimes untranslated by the NART model, and the corresponding positions often suffer from ambiguous attention distributions. Therefore, we use the word alignment information from the ART model to help the training of the NART model. In particular, we minimize KL-divergence between the per-head encoder-to-decoder attention distributions of the teacher and the student to encourage the student to have similar word alignments to the teacher model, i.e. Our final training loss $\\mathcal {L}$ is a weighted sum of two parts stated above and the negative log-likelihood loss $\\mathcal {L}_\\mathit {nll}$ defined on bilingual sentence pair $(x, y)$, i.e.\n\nwhere $\\lambda $ and $\\mu $ are hyperparameters controlling the weight of different loss terms.\n\n## Experiments ::: Experimental Settings\n\nThe evaluation is on two widely used public machine translation datasets: IWSLT14 German-to-English (De-En) BIBREF9, BIBREF1 and WMT14 English-to-German (En-De) dataset BIBREF4, BIBREF10. To compare with previous works, we also reverse WMT14 English-to-German dataset and obtain WMT14 German-to-English dataset.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 352,
+        "chunk_index": 41,
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "end_sentence": 47,
+        "start_sentence": 42,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "char_start": 7993,
+        "char_end": 9525
+      },
+      "distance": 0.39641833305358887
+    },
+    {
+      "content": "Apart from the 103 language setting, we consider 2 additional settings: 1) where we train mNMT on 4 languages to and from English, and 2) where we use 25 languages. The results are presented in Table TABREF37. We see that as we scale up the languages the zero-shot performance goes down on both POS tagging and XNLI tasks. These losses align with the relative BLEU scores of these models suggesting that the regressions are due to interference arising from the large number of languages attenuating the capacity of the NMT model. Scaling up the mNMT model to include more languages without diminishing cross-lingual effectiveness is a direction for future work.\n\n## Analysis ::: Effect of the Target Language Token\n\nDuring the pre-training step, when we perform the translation task using the mNMT system, we prepend a $<$2xx$>$ token to the source sentence, where xx indicates the target language. The encoder therefore has always seen a $<$2en$>$ token in front of non-English sentences and variety of different tokens depending on the target language in front of English sentence. However, when fine-tuning on downstream tasks, we do not use this token. We believe this creates a mismatch between the pre-training and fine-tuning steps. To investigate this further, we perform a small scale study where we train an mNMT model on 4 languages to and from English in two different settings: 1) where we prepend the $<$2xx$>$ token, and 2) where we don't prepend the $<$2xx$>$ token but instead encode it separately. The decoder jointly attends over both the source sentence encoder and the $<$2xx$>$ token encoding. The BLEU scores on the translation tasks are comparable using both these approaches. The results on cross-lingual zero-shot transfer in both settings are provided in Table TABREF39.",
+      "metadata": {
+        "char_start": 20688,
+        "start_sentence": 131,
+        "chunk_index": 86,
+        "end_sentence": 142,
+        "extension": ".md",
+        "char_end": 22486,
+        "filename": "Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "token_count": 395,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md"
+      },
+      "distance": 0.3969283103942871
+    },
+    {
+      "content": "We investigated the behaviour of such models on the standard IWSLT 2017 multilingual dataset. We achieved an average improvement of 2.23 BLEU points across 12 language pairs compared to the zero-shot performance of a state-of-the-art multilingual system. Additionally, we carry out further experiments in which the effect is confirmed even for language pairs with multiple intermediate pivots.\n\n## Introduction\n\nNeural machine translation (NMT) exploits neural networks to directly learn to transform sentences from a source language to a target language BIBREF0 , BIBREF1 . Universal multilingual NMT discovered that a neural translation system can be trained on datasets containing source and target sentences in multiple languages BIBREF2 , BIBREF3 . Successfully trained models using this approach can be used to translate arbitrarily between any languages included in the training data. In low-resource scenarios, multilingual NMT has proven to be an extremely useful regularization method since each language direction benefits from the information of the others BIBREF4 , BIBREF5 . An important research focus of multilingual NMT is zero-shot translation (ZS), or translation between languages included in multilingual data for which no directly parallel training data exists. Application-wise, ZS offers a faster and more direct path between languages compared to pivot translation, which requires translation to one or many intermediate languages. This can result in large latency and error propagation, common issues in non-end-to-end pipelines.From a representation learning point of view, there is evidence of NMT's ability to capture language-independent features, which have proved useful for cross-lingual transfer learning BIBREF6 , BIBREF7 and provide motivation for ZS translation. However it is still unclear if minimizing the difference in representations between languages is beneficial for zero-shot learning. On the other hand, the current neural architecture and learning mechanisms of multilingual NMT is not geared towards having a common representation.",
+      "metadata": {
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "start_sentence": 6,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "end_sentence": 16,
+        "chunk_index": 4,
+        "token_count": 391,
+        "extension": ".md",
+        "char_end": 3046,
+        "char_start": 965
+      },
+      "distance": 0.3970794677734375
+    },
+    {
+      "content": "Table 1 shows that for 4 low-resource languages, a standard string-to-tree statistical MT system (SBMT) BIBREF1 , BIBREF2 strongly outperforms NMT, even when NMT uses the state-of-the-art local attention plus feed-input techniques from luong2015effective. In this paper, we give a method for substantially improving NMT results on these languages. Neural models learn representations of their input that are often useful across tasks. Our key idea is to first train a high-resource language pair, then use the resulting trained network (the parent model) to initialize and constrain training for our low-resource language pair (the child model). We find that we can optimize our results by fixing certain parameters of the parent model, letting the rest be fine-tuned by the child model. We report NMT improvements from transfer learning of 5.6 Bleu on average, and we provide an analysis of why the method works. The final NMT system approaches strong SBMT baselines in in all four language pairs, and exceeds SBMT performance in one of them. Furthermore, we show that NMT is an exceptional re-scorer of `traditional' MT output; even NMT that on its own is worse than SBMT is consistently able to improve upon SBMT system output when incorporated as a re-scoring model. We start by a brief description of our NMT model in Section \"NMT Background\" . Section \"Transfer Results\" gives some background on transfer learning and explains how we use it to improve machine translation performance. Our main experiments translating Hausa, Turkish, Uzbek and Urdu into English with the help of a French-English parent model are presented in Section \"Experiments\" . Section \"Analysis\" explores alternatives to our model to enhance understanding. We find that the choice of parent language pair affects performance, and provide an empirical upper bound on transfer performance using an artificial language.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transfer Learning for Low-Resource Neural Machine Translation.md",
+        "char_start": 1596,
+        "end_sentence": 21,
+        "char_end": 3492,
+        "filename": "Transfer Learning for Low-Resource Neural Machine Translation.md",
+        "start_sentence": 9,
+        "extension": ".md",
+        "chunk_index": 5,
+        "token_count": 390
+      },
+      "distance": 0.3971586227416992
+    },
+    {
+      "content": "We used pretrained English$\\leftrightarrow $German translation models to obtain back-translations of input examples. DeepWordBug BIBREF24: A scoring function is used to determine the important tokens to change. The tokens are then modified to evade a target model. No-RL: We use our pretrained model without the reinforcement learning objective. The performance of these methods are measured by the percentage fall in accuracy of these models on the generated adversarial texts. Higher the percentage dip in the accuracy of the target classifier, more effective is our model.\n\n## Experiments ::: Quantitative Analysis\n\nWe analyze the effectiveness of our approach by comparing the results from using two different baselines against character and word-based models trained on different datasets. Table TABREF40 demonstrates the capability of our model. Without the reinforcement learning objective, the No-RL model performs better than the back-translation approach(NMT-BT). The improvement can be attributed to the word and character perturbations introduced by our hybrid encoder-decoder model as opposed to only paraphrases in the former model. Our complete AEG model outperforms all the other models with significant drop in accuracy. For the CNN-Word, DeepWordBug decreases the accuracy from 89.95% to 28.13% while AEG model further reduces it to 18.5%. It is important to note that our model is able to expose the weaknesses of the target model irrespective of the nature of the model (either word or character level). It is interesting that even simple lexical substitutions and paraphrases can break such models on both datasets we tested. Across different models, the character-based models are less susceptible to adversarial attacks compared to word-based models as they are able to handle misspellings and provide better generalizations.\n\n## Experiments ::: Human Evaluation\n\nWe also evaluated our model based on human judgments.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Generating Black-Box Adversarial Examples for Text Classifiers Using a Deep Reinforced Model.md",
+        "chunk_index": 91,
+        "extension": ".md",
+        "token_count": 377,
+        "char_end": 31072,
+        "start_sentence": 184,
+        "end_sentence": 197,
+        "filename": "Generating Black-Box Adversarial Examples for Text Classifiers Using a Deep Reinforced Model.md",
+        "char_start": 29131
+      },
+      "distance": 0.39728569984436035
+    },
+    {
+      "content": "Additionally, we carry out further experiments in which the effect is confirmed even for language pairs with multiple intermediate pivots.\n\n## Introduction\n\nNeural machine translation (NMT) exploits neural networks to directly learn to transform sentences from a source language to a target language BIBREF0 , BIBREF1 . Universal multilingual NMT discovered that a neural translation system can be trained on datasets containing source and target sentences in multiple languages BIBREF2 , BIBREF3 . Successfully trained models using this approach can be used to translate arbitrarily between any languages included in the training data. In low-resource scenarios, multilingual NMT has proven to be an extremely useful regularization method since each language direction benefits from the information of the others BIBREF4 , BIBREF5 . An important research focus of multilingual NMT is zero-shot translation (ZS), or translation between languages included in multilingual data for which no directly parallel training data exists. Application-wise, ZS offers a faster and more direct path between languages compared to pivot translation, which requires translation to one or many intermediate languages. This can result in large latency and error propagation, common issues in non-end-to-end pipelines.From a representation learning point of view, there is evidence of NMT's ability to capture language-independent features, which have proved useful for cross-lingual transfer learning BIBREF6 , BIBREF7 and provide motivation for ZS translation. However it is still unclear if minimizing the difference in representations between languages is beneficial for zero-shot learning. On the other hand, the current neural architecture and learning mechanisms of multilingual NMT is not geared towards having a common representation. Different languages are likely to convey the same semantic content with sentences of different lengths BIBREF8 , which makes the desiderata difficult to achieve. Moreover, the loss function of the neural translation model does not favour having sentences encoded in the same representation space regardless of the source language.",
+      "metadata": {
+        "chunk_index": 6,
+        "token_count": 390,
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "char_start": 1220,
+        "char_end": 3377,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "end_sentence": 18,
+        "start_sentence": 8,
+        "extension": ".md"
+      },
+      "distance": 0.39780986309051514
+    },
+    {
+      "content": "Our key idea is to first train a high-resource language pair, then use the resulting trained network (the parent model) to initialize and constrain training for our low-resource language pair (the child model). We find that we can optimize our results by fixing certain parameters of the parent model, letting the rest be fine-tuned by the child model. We report NMT improvements from transfer learning of 5.6 Bleu on average, and we provide an analysis of why the method works. The final NMT system approaches strong SBMT baselines in in all four language pairs, and exceeds SBMT performance in one of them. Furthermore, we show that NMT is an exceptional re-scorer of `traditional' MT output; even NMT that on its own is worse than SBMT is consistently able to improve upon SBMT system output when incorporated as a re-scoring model. We start by a brief description of our NMT model in Section \"NMT Background\" . Section \"Transfer Results\" gives some background on transfer learning and explains how we use it to improve machine translation performance. Our main experiments translating Hausa, Turkish, Uzbek and Urdu into English with the help of a French-English parent model are presented in Section \"Experiments\" . Section \"Analysis\" explores alternatives to our model to enhance understanding. We find that the choice of parent language pair affects performance, and provide an empirical upper bound on transfer performance using an artificial language. We experiment with English-only language models, copy models, and word-sorting models to show that what we transfer goes beyond monolingual information and using a translation model trained on bilingual corpora as a parent is essential. We show the effects of freezing, fine-tuning, and smarter initialization of different components of the attention-based NMT system during transfer. We compare the learning curves of transfer and no-transfer models showing that transfer solves an overfitting problem, not a search problem.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transfer Learning for Low-Resource Neural Machine Translation.md",
+        "chunk_index": 6,
+        "token_count": 389,
+        "char_end": 4018,
+        "end_sentence": 24,
+        "start_sentence": 12,
+        "filename": "Transfer Learning for Low-Resource Neural Machine Translation.md",
+        "char_start": 2031,
+        "extension": ".md"
+      },
+      "distance": 0.3979242444038391
+    },
+    {
+      "content": "We find that the choice of parent language pair affects performance, and provide an empirical upper bound on transfer performance using an artificial language. We experiment with English-only language models, copy models, and word-sorting models to show that what we transfer goes beyond monolingual information and using a translation model trained on bilingual corpora as a parent is essential. We show the effects of freezing, fine-tuning, and smarter initialization of different components of the attention-based NMT system during transfer. We compare the learning curves of transfer and no-transfer models showing that transfer solves an overfitting problem, not a search problem. We summarize our contributions in Section \"Conclusion\" .\n\n## NMT Background\n\nIn the neural encoder-decoder framework for MT BIBREF3 , BIBREF4 , BIBREF0 , BIBREF5 , BIBREF6 , we use a recurrent neural network (encoder) to convert a source sentence into a dense, fixed-length vector. We then use another recurrent network (decoder) to convert that vector to a target sentence. In this paper, we use a two-layer encoder-decoder system (Figure 1 ) with long short-term memory (LSTM) units BIBREF7 trained to optimize maximum likelihood (via a softmax layer) with back-propagation through time BIBREF8 . Additionally, we use an attention mechanism that allows the target decoder to look back at the source encoder, specifically the local attention plus feed-input model from luong2015effective.\n\n## Transfer Learning\n\nTransfer learning uses knowledge from a learned task to improve the performance on a related task, typically reducing the amount of required training data BIBREF9 , BIBREF10 . In natural language processing, transfer learning methods have been successfully applied to speech recognition, document classification and sentiment analysis BIBREF11 .",
+      "metadata": {
+        "char_start": 3332,
+        "extension": ".md",
+        "start_sentence": 21,
+        "end_sentence": 29,
+        "chunk_index": 12,
+        "char_end": 5177,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transfer Learning for Low-Resource Neural Machine Translation.md",
+        "filename": "Transfer Learning for Low-Resource Neural Machine Translation.md",
+        "token_count": 370
+      },
+      "distance": 0.39871418476104736
+    },
+    {
+      "content": "Based on such proof of concept, we were able to design regularization methods into the standard Transformer model, so that the whole architecture becomes more robust in zero-shot conditions. We investigated the behaviour of such models on the standard IWSLT 2017 multilingual dataset. We achieved an average improvement of 2.23 BLEU points across 12 language pairs compared to the zero-shot performance of a state-of-the-art multilingual system. Additionally, we carry out further experiments in which the effect is confirmed even for language pairs with multiple intermediate pivots.\n\n## Introduction\n\nNeural machine translation (NMT) exploits neural networks to directly learn to transform sentences from a source language to a target language BIBREF0 , BIBREF1 . Universal multilingual NMT discovered that a neural translation system can be trained on datasets containing source and target sentences in multiple languages BIBREF2 , BIBREF3 . Successfully trained models using this approach can be used to translate arbitrarily between any languages included in the training data. In low-resource scenarios, multilingual NMT has proven to be an extremely useful regularization method since each language direction benefits from the information of the others BIBREF4 , BIBREF5 . An important research focus of multilingual NMT is zero-shot translation (ZS), or translation between languages included in multilingual data for which no directly parallel training data exists. Application-wise, ZS offers a faster and more direct path between languages compared to pivot translation, which requires translation to one or many intermediate languages. This can result in large latency and error propagation, common issues in non-end-to-end pipelines.From a representation learning point of view, there is evidence of NMT's ability to capture language-independent features, which have proved useful for cross-lingual transfer learning BIBREF6 , BIBREF7 and provide motivation for ZS translation. However it is still unclear if minimizing the difference in representations between languages is beneficial for zero-shot learning.",
+      "metadata": {
+        "end_sentence": 15,
+        "token_count": 398,
+        "chunk_index": 3,
+        "char_start": 774,
+        "start_sentence": 5,
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "char_end": 2897,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md"
+      },
+      "distance": 0.3988988399505615
+    },
+    {
+      "content": "Such experiments shed light on the ability of NMT encoders to learn multilingual representations, in general. Based on such proof of concept, we were able to design regularization methods into the standard Transformer model, so that the whole architecture becomes more robust in zero-shot conditions. We investigated the behaviour of such models on the standard IWSLT 2017 multilingual dataset. We achieved an average improvement of 2.23 BLEU points across 12 language pairs compared to the zero-shot performance of a state-of-the-art multilingual system. Additionally, we carry out further experiments in which the effect is confirmed even for language pairs with multiple intermediate pivots.\n\n## Introduction\n\nNeural machine translation (NMT) exploits neural networks to directly learn to transform sentences from a source language to a target language BIBREF0 , BIBREF1 . Universal multilingual NMT discovered that a neural translation system can be trained on datasets containing source and target sentences in multiple languages BIBREF2 , BIBREF3 . Successfully trained models using this approach can be used to translate arbitrarily between any languages included in the training data. In low-resource scenarios, multilingual NMT has proven to be an extremely useful regularization method since each language direction benefits from the information of the others BIBREF4 , BIBREF5 . An important research focus of multilingual NMT is zero-shot translation (ZS), or translation between languages included in multilingual data for which no directly parallel training data exists. Application-wise, ZS offers a faster and more direct path between languages compared to pivot translation, which requires translation to one or many intermediate languages. This can result in large latency and error propagation, common issues in non-end-to-end pipelines.From a representation learning point of view, there is evidence of NMT's ability to capture language-independent features, which have proved useful for cross-lingual transfer learning BIBREF6 , BIBREF7 and provide motivation for ZS translation.",
+      "metadata": {
+        "chunk_index": 2,
+        "char_end": 2765,
+        "start_sentence": 4,
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "token_count": 399,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "extension": ".md",
+        "end_sentence": 14,
+        "char_start": 664
+      },
+      "distance": 0.39891403913497925
+    },
+    {
+      "content": "For the systems with synthetic data, we double the training time to two weeks. We also evaluate linguistic features for the lower-resourced translation direction English INLINEFORM0 Romanian, with 0.6 million sentence pairs of parallel training data, and 2.2 million sentence pairs of synthetic parallel data. We use the same linguistic features as for English INLINEFORM1 German. We follow sennrich-wmt16 in the configuration, and use dropout for the English INLINEFORM2 Romanian systems. We drop out full words (both on the source and target side) with a probability of 0.1. For all other layers, the dropout probability is set to 0.2.\n\n## Results\n\nTable TABREF32 shows our main results for German INLINEFORM0 English, and English INLINEFORM1 German. The baseline system is a neural MT system with only one input feature, the (sub)words themselves. For both translation directions, linguistic features improve the best perplexity on the development data (47.3 INLINEFORM2 46.2, and 54.9 INLINEFORM3 52.9, respectively). For German INLINEFORM4 English, the linguistic features lead to an increase of 1.5 Bleu (31.4 INLINEFORM5 32.9) and 0.5 chrF3 (58.0 INLINEFORM6 58.5), on the newstest2016 test set. For English INLINEFORM7 German, we observe improvements of 0.6 Bleu (27.8 INLINEFORM8 28.4) and 1.2 chrF3 (56.0 INLINEFORM9 57.2). To evaluate the effectiveness of different linguistic features in isolation, we performed contrastive experiments in which only a single feature was added to the baseline. Results are shown in Table TABREF33 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "start_sentence": 80,
+        "char_end": 15420,
+        "token_count": 392,
+        "extension": ".md",
+        "chunk_index": 58,
+        "end_sentence": 91,
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md",
+        "char_start": 13876
+      },
+      "distance": 0.3992301821708679
+    },
+    {
+      "content": "Our main experiments translating Hausa, Turkish, Uzbek and Urdu into English with the help of a French-English parent model are presented in Section \"Experiments\" . Section \"Analysis\" explores alternatives to our model to enhance understanding. We find that the choice of parent language pair affects performance, and provide an empirical upper bound on transfer performance using an artificial language. We experiment with English-only language models, copy models, and word-sorting models to show that what we transfer goes beyond monolingual information and using a translation model trained on bilingual corpora as a parent is essential. We show the effects of freezing, fine-tuning, and smarter initialization of different components of the attention-based NMT system during transfer. We compare the learning curves of transfer and no-transfer models showing that transfer solves an overfitting problem, not a search problem. We summarize our contributions in Section \"Conclusion\" .\n\n## NMT Background\n\nIn the neural encoder-decoder framework for MT BIBREF3 , BIBREF4 , BIBREF0 , BIBREF5 , BIBREF6 , we use a recurrent neural network (encoder) to convert a source sentence into a dense, fixed-length vector. We then use another recurrent network (decoder) to convert that vector to a target sentence. In this paper, we use a two-layer encoder-decoder system (Figure 1 ) with long short-term memory (LSTM) units BIBREF7 trained to optimize maximum likelihood (via a softmax layer) with back-propagation through time BIBREF8 . Additionally, we use an attention mechanism that allows the target decoder to look back at the source encoder, specifically the local attention plus feed-input model from luong2015effective.\n\n## Transfer Learning\n\nTransfer learning uses knowledge from a learned task to improve the performance on a related task, typically reducing the amount of required training data BIBREF9 , BIBREF10 .",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Transfer Learning for Low-Resource Neural Machine Translation.md",
+        "char_start": 3087,
+        "end_sentence": 28,
+        "start_sentence": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transfer Learning for Low-Resource Neural Machine Translation.md",
+        "chunk_index": 10,
+        "char_end": 5007,
+        "token_count": 389
+      },
+      "distance": 0.4000551104545593
+    },
+    {
+      "content": "# A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation\n\n## Abstract\n\nThe translation of pronouns presents a special challenge to machine translation to this day, since it often requires context outside the current sentence. Recent work on models that have access to information across sentence boundaries has seen only moderate improvements in terms of automatic evaluation metrics such as BLEU. However, metrics that quantify the overall translation quality are ill-equipped to measure gains from additional context. We argue that a different kind of evaluation is needed to assess how well models translate inter-sentential phenomena such as pronouns. This paper therefore presents a test suite of contrastive translations focused specifically on the translation of pronouns. Furthermore, we perform experiments with several context-aware models. We show that, while gains in BLEU are moderate for those systems, they outperform baselines by a large margin in terms of accuracy on our contrastive test set. Our experiments also show the effectiveness of parameter tying for multi-encoder architectures.\n\n## Introduction\n\nEven though machine translation has improved considerably with the advent of neural machine translation (NMT) BIBREF0 , BIBREF1 , the translation of pronouns remains a major issue. They are notoriously hard to translate since they often require context outside the current sentence. As an example, consider the sentences in Figure FIGREF1 . In both languages, there is a pronoun in the second sentence that refers to the European Central Bank. When the second sentence is translated from English to German, the translation of the pronoun it is ambiguous. This ambiguity can only be resolved with context awareness: if a translation system has access to the previous English sentence, the previous German translation, or both, it can determine the antecedent the pronoun refers to. In this German sentence, the antecedent Europäische Zentralbank dictates the feminine gender of the pronoun sie.",
+      "metadata": {
+        "chunk_index": 0,
+        "char_end": 2073,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_start": 0,
+        "start_sentence": 0,
+        "extension": ".md",
+        "end_sentence": 13,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 385
+      },
+      "distance": 0.40041017532348633
+    },
+    {
+      "content": "The hidden size is 1000 and we use 4 LSTM hidden layers following BIBREF2.\n\n## Models and Experiments ::: Methods Built from Other Resources\n\nWe also benchmark other methods involving different training datasets and models. All the methods in this subsection use transformer models.\n\n## Models and Experiments ::: Methods Built from Other Resources ::: Round Trip Neural Machine Translation. Round trip neural machine translation is an effective approach for question or sentence paraphrasing BIBREF32, BIBREF9, BIBREF20. It first translates a sentence to another pivot language, then translates it back to the original language. We consider the use of both German (De) and French (Fr) as the pivot language, so we require translation systems for En$\\leftrightarrow $De and En$\\leftrightarrow $Fr. The English-German translation models are trained on WMT datasets, including News Commentary 13, Europarl v7, and Common Crawl, and evaluated on newstest2013 for early stopping. On the newstest2013 dev set, the En$\\rightarrow $De model reaches a BLEU-4 score of 19.6, and the De$\\rightarrow $En model reaches a BLEU-4 score of 24.6. The English-French models are trained on Common Crawl 13, Europarl v7, News Commentary v9, Giga release 2, and UN doc 2000. On the newstest2013 dev set, the En$\\rightarrow $Fr model reaches a BLEU-4 score of 25.6, and the Fr$\\rightarrow $En model reaches a BLEU-4 score of 26.1.\n\n## Models and Experiments ::: Methods Built from Other Resources ::: Grammatical Error Correction (GEC).",
+      "metadata": {
+        "char_start": 16723,
+        "extension": ".md",
+        "end_sentence": 139,
+        "token_count": 379,
+        "start_sentence": 131,
+        "filename": "How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "char_end": 18239,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "chunk_index": 40
+      },
+      "distance": 0.40075021982192993
+    },
+    {
+      "content": "Note that our speedups significantly outperform all previous works, because of our lighter design of the NART model: without any computationally expensive module trying to improve the expressiveness. We also visualize the hidden state cosine similarities and attention distributions for the NART model with hint-based training, as shown in Figure FIGREF4(c) and FIGREF6(c). With hints from hidden states, the hidden states similarities of the NART model decrease in general, and especially for the positions where the original NART model outputs incoherent phrases. The attention distribution of the NART model after hint-based training is more similar to the ART teacher model and less ambiguous comparing to the NART model without hints. According to our empirical analysis, the percentage of repetitive words drops from 8.3% to 6.5% by our proposed methods on the IWSLT14 De-En test set, which is a 20%+ reduction. This shows that our proposed method effectively improve the quality of the translation outputs. We also provide several case studies in Appendix. Finally, we conduct an ablation study on IWSLT14 De-En task. As shown in Table TABREF18, the hints from word alignments provide an improvement of about 1.6 BLEU points, and the hints from hidden states improve the results by about 0.8 BLEU points. We also test these models on a subsampled set whose source sentence lengths are at least 40. Our model outperforms the baseline model by more than 3 BLEU points (20.63 v.s. 17.48).\n\n## Conclusion\n\nIn this paper, we proposed to use hints from a well-trained ART model to enhance the training of NART models. Our results on WMT14 En-De and De-En significantly outperform previous NART baselines, with one order of magnitude faster in inference than ART models.",
+      "metadata": {
+        "char_start": 12752,
+        "token_count": 395,
+        "start_sentence": 69,
+        "end_sentence": 80,
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "char_end": 14523,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "chunk_index": 62
+      },
+      "distance": 0.4008594751358032
+    },
+    {
+      "content": "This paper therefore presents a test suite of contrastive translations focused specifically on the translation of pronouns. Furthermore, we perform experiments with several context-aware models. We show that, while gains in BLEU are moderate for those systems, they outperform baselines by a large margin in terms of accuracy on our contrastive test set. Our experiments also show the effectiveness of parameter tying for multi-encoder architectures.\n\n## Introduction\n\nEven though machine translation has improved considerably with the advent of neural machine translation (NMT) BIBREF0 , BIBREF1 , the translation of pronouns remains a major issue. They are notoriously hard to translate since they often require context outside the current sentence. As an example, consider the sentences in Figure FIGREF1 . In both languages, there is a pronoun in the second sentence that refers to the European Central Bank. When the second sentence is translated from English to German, the translation of the pronoun it is ambiguous. This ambiguity can only be resolved with context awareness: if a translation system has access to the previous English sentence, the previous German translation, or both, it can determine the antecedent the pronoun refers to. In this German sentence, the antecedent Europäische Zentralbank dictates the feminine gender of the pronoun sie. It is unfortunate, then, that current NMT systems generally operate on the sentence level BIBREF2 , BIBREF3 , BIBREF4 . Documents are translated sentence-by-sentence for practical reasons, such as line-based processing in a pipeline and reduced computational complexity. Furthermore, improvements of larger-context models over baselines in terms of document-level metrics such as BLEU or RIBES have been moderate, so that their computational overhead does not seem justified, and so that it is hard to develop more effective context-aware architectures and empirically validate them.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 16,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "start_sentence": 4,
+        "char_start": 710,
+        "token_count": 374,
+        "chunk_index": 1,
+        "extension": ".md",
+        "char_end": 2657
+      },
+      "distance": 0.40147876739501953
+    },
+    {
+      "content": "# Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation\n\n## Abstract\n\nThe recently proposed massively multilingual neural machine translation (NMT) system has been shown to be capable of translating over 100 languages to and from English within a single model. Its improved translation performance on low resource languages hints at potential cross-lingual transfer capability for downstream tasks. In this paper, we evaluate the cross-lingual effectiveness of representations from the encoder of a massively multilingual NMT model on 5 downstream classification and sequence labeling tasks covering a diverse set of over 50 languages. We compare against a strong baseline, multilingual BERT (mBERT), in different cross-lingual transfer learning scenarios and show gains in zero-shot transfer in 4 out of these 5 tasks.\n\n## Introduction\n\nEnglish has an abundance of labeled data that can be used for various Natural Language Processing (NLP) tasks, such as part-of-speech tagging (POS), named entity recognition (NER), and natural language inference (NLI). This richness of labeled data manifests itself as a boost in accuracy in the current era of data-hungry deep learning algorithms. However, the same is not true for many other languages where task specific data is scarce and expensive to acquire. This motivates the need for cross-lingual transfer learning – the ability to leverage the knowledge from task specific data available in one or more languages to solve that task in languages with little or no task-specific data. Recent progress in NMT has enabled one to train multilingual systems that support translation from multiple source languages into multiple target languages within a single model BIBREF2, BIBREF3, BIBREF0. Such multilingual NMT (mNMT) systems often demonstrate large improvements in translation quality on low resource languages. This positive transfer originates from the model's ability to learn representations which are transferable across languages.",
+      "metadata": {
+        "end_sentence": 9,
+        "char_start": 0,
+        "char_end": 2028,
+        "filename": "Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "token_count": 390,
+        "start_sentence": 0,
+        "extension": ".md",
+        "chunk_index": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md"
+      },
+      "distance": 0.4025799632072449
+    },
+    {
+      "content": "In order to speed up the inference process, a line of works begin to develop non-autoregressive translation models. These models break the autoregressive dependency by decomposing the joint probability with\n\nThe lost of autoregressive dependency largely hurt the consistency of the output sentences, increase the difficulty in the learning process and thus lead to a low quality translation. Previous works mainly focus on adding different components into the NART model to improve the expressiveness of the network structure to overcome the loss of autoregressive dependency BIBREF5, BIBREF6, BIBREF7. However, the computational overhead of new components will hurt the inference speed, contradicting with the goal of the NART models: to parallelize and speed up neural machine translation models. To tackle this, we proposed a novel hint-based method for NART model training. We first investigate the causes of the poor performance of the NART model. Comparing with the ART model, we find that: (1) the positions where the NART model outputs incoherent tokens will have very high hidden states similarity; (2) the attention distributions of the NART model are more ambiguous than those of ART model. Therefore, we design two kinds of hints from the hidden states and attention distributions of the ART model to help the training of the NART model. The experimental results show that our model achieves significant improvement over the NART baseline models and is even comparable to a strong ART baseline in BIBREF4.\n\n## Approach\n\nIn this section, we first describe the observations on the ART and NART models, and then discuss what kinds of information can be used as hints to help the training of the NART model. We follow the network structure in BIBREF8, use a copy of the source sentence as decoder input, remove the attention masks in decoder self-attention layers and add a positional attention layer as suggested in BIBREF5.",
+      "metadata": {
+        "chunk_index": 8,
+        "filename": "Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "char_start": 1779,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hint-Based Training for Non-Autoregressive Machine Translation.md",
+        "char_end": 3713,
+        "token_count": 387,
+        "start_sentence": 9,
+        "end_sentence": 18,
+        "extension": ".md"
+      },
+      "distance": 0.40265387296676636
+    },
+    {
+      "content": "For this reason, augmenting the training set with artificially-generated sentence pairs can boost performance.  ::: Nonetheless, the performance can also be improved with a small number of sentences if they are in the same domain as the test set. Accordingly, we want to explore the use of artificially-generated sentences along with data-selection algorithms to improve German-to-English NMT models trained solely with authentic data.  ::: In this work, we show how artificially-generated sentences can be more beneficial than authentic pairs, and demonstrate their advantages when used in combination with data-selection algorithms.\n\n## Introduction\n\nThe data used for training Machine Translation (MT) models consist mainly of a set of parallel sentences (a set of sentence-pairs in which each sentence is paired with its translation). As Neural Machine Translation (NMT) models typically achieve best performance when using large sets of parallel sentences, they can benefit from the sentences created by Natural Language Generation (NLG) systems. Although artificial data is expected to be of lower quality than authentic sentences, it still can help the model to learn how to better generalize over the training instances and produce better translations. A popular technique used to create artificial data is the back-translation technique BIBREF0, BIBREF1. This consists of generating sentences in the source language by translating monolingual sentences in the target language. Then, these sentences in both languages are paired and can be used to augment the original parallel training set used to build better NMT models. Nonetheless, if synthetic data are not in the same domain as the test set, it can also hurt the performance. For this reason, we explore an alternative approach to better use the artificially-generated training instances to improve NMT models. In particular, we propose that instead of blindly adding back-translated sentences into the training set they can be considered as candidate sentences for a data-selection algorithm to decide which sentence-pairs should be used to fine-tune the NMT model.",
+      "metadata": {
+        "char_start": 241,
+        "filename": "Selecting Artificially-Generated Sentences for Fine-Tuning Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Selecting Artificially-Generated Sentences for Fine-Tuning Neural Machine Translation.md",
+        "start_sentence": 1,
+        "token_count": 391,
+        "chunk_index": 1,
+        "char_end": 2373,
+        "end_sentence": 10,
+        "extension": ".md"
+      },
+      "distance": 0.402789831161499
+    },
+    {
+      "content": "During adaptation we show that Elastic Weight Consolidation allows a performance trade-off between general translation quality and bias reduction. During inference we propose a lattice-rescoring scheme which outperforms all systems evaluated in Stanovsky et al (2019) on WinoMT with no degradation of general test set BLEU, and we show this scheme can be applied to remove gender bias in the output of `black box` online commercial MT systems. We demonstrate our approach translating from English into three languages with varied linguistic properties and data availability.\n\n## Introduction\n\nAs language processing tools become more prevalent concern has grown over their susceptibility to social biases and their potential to propagate bias BIBREF1, BIBREF2. Natural language training data inevitably reflects biases present in our society. For example, gender bias manifests itself in training data which features more examples of men than of women. Tools trained on such data will then exhibit or even amplify the biases BIBREF3. Gender bias is a particularly important problem for Neural Machine Translation (NMT) into gender-inflected languages. An over-prevalence of some gendered forms in the training data leads to translations with identifiable errors BIBREF0. Translations are better for sentences involving men and for sentences containing stereotypical gender roles. For example, mentions of male doctors are more reliably translated than those of male nurses BIBREF2, BIBREF4. Recent approaches to the bias problem in NLP have involved training from scratch on artificially gender-balanced versions of the original dataset BIBREF5, BIBREF6 or with de-biased embeddings BIBREF7, BIBREF8. While these approaches may be effective, training from scratch is inefficient and gender-balancing embeddings or large parallel datasets are challenging problems BIBREF9. Instead we propose treating gender debiasing as a domain adaptation problem, since NMT models can very quickly adapt to a new domain BIBREF10.",
+      "metadata": {
+        "end_sentence": 19,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 1001,
+        "token_count": 391,
+        "chunk_index": 2,
+        "start_sentence": 7,
+        "char_end": 3016,
+        "extension": ".md"
+      },
+      "distance": 0.40512925386428833
+    },
+    {
+      "content": "The revised reconstructor state $\\widehat{\\bf h}_t^{rec}$ is then used in Equations ( 13 ) and ( 19 ).\n\n## Setup\n\nWe conducted translation experiments on both Chinese $\\Rightarrow $ English and Japanese $\\Rightarrow $ English translation tasks, since Chinese and Japanese are pro-drop languages while English is not. For Chinese $\\Rightarrow $ English translation task, we used the data of auto-annotated ZPs BIBREF5 . The training, validation, and test sets contain 2.15M, 1.09K, and 1.15K sentence pairs, respectively. In the training data, there are 27% of Chinese pronouns are ZPs, which poses difficulties for NMT models. For Japanese $\\Rightarrow $ English translation task, we respectively selected 1.03M, 1.02K, and 1.02K sentence pairs from Opensubtitle2016 as training, validation, and test sets BIBREF18 . We used case-insensitive 4-gram NIST BLEU BIBREF19 as evaluation metrics, and sign-test BIBREF20 to test for statistical significance. To make fair comparison with Wang:2018:AAAI, we also implemented our approach on top of the RNN-based NMT model, which incorporates dropout BIBREF21 on the output layer and improves the attention model by feeding the most recently generated word. For training the models, we limited the source and target vocabularies to the most frequent 30K words for Chinese $\\Rightarrow $ English and 20K for Japanese $\\Rightarrow $ English. Each model was trained on sentences of length up to a maximum of 20 words with early stopping. Mini-batches were shuffled during processing with a mini-batch size of 80.",
+      "metadata": {
+        "char_end": 16966,
+        "filename": "One Model to Learn Both Zero Pronoun Prediction and Translation.md",
+        "end_sentence": 87,
+        "start_sentence": 78,
+        "extension": ".md",
+        "token_count": 385,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/One Model to Learn Both Zero Pronoun Prediction and Translation.md",
+        "char_start": 15415,
+        "chunk_index": 73
+      },
+      "distance": 0.4053269028663635
+    },
+    {
+      "content": "We evaluate our method on data selection for neural machine translation (NMT) using the multi-domain German-English parallel corpus composed by BIBREF8. Our data selection methods enable to train NMT models that outperform those trained using the well-established cross-entropy difference method of BIBREF4 across five diverse domains, achieving a recall of more than 95% in all cases with respect to an oracle that selects the “true” in-domain data. Our contributions in this work are as follows. First, we show that pre-trained language models are highly capable of clustering textual data to domains with high accuracy in a purely unsupervised manner. Second, we propose methods to select in-domain data based on this property using vector-space retrieval and positive-unlabeled fine-tuning of pretrained language models for binary classification. Third, we show the applicability of our proposed data selection methods on a popular benchmark for domain adaptation in machine translation. An additional contribution is a new, improved data split we create for this benchmark, as we point on issues with previous splits used in the literature. The code and data for this work is publicly available. We hope this work will encourage more research on understanding the data landscape in NLP, enabling to “find the right data for the task” in the age of massive models and diverse data sources.\n\n## Emerging Domain Clusters in Pretrained Language Models ::: Motivation\n\nThe proliferation of massive pretrained neural language models such as ELMo BIBREF9, BERT BIBREF10 or RoBERTa BIBREF11 has enabled great progress on many NLP benchmarks BIBREF12, BIBREF13. Larger and larger models trained on billions of tokens of raw text are released in an ever-increasing pace BIBREF3, enabling the NLP community to fine-tune them for the task of interest.",
+      "metadata": {
+        "start_sentence": 19,
+        "chunk_index": 16,
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "char_start": 3462,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "char_end": 5307,
+        "token_count": 379,
+        "end_sentence": 28,
+        "extension": ".md"
+      },
+      "distance": 0.40561002492904663
+    }
+  ],
+  "question_id": "a86758696926f2db71f982dc1a4fa4404988544e",
+  "paper_id": "1909.06708",
+  "paper_title": "Hint-Based Training for Non-Autoregressive Machine Translation",
+  "qa": {
+    "question": "Are the results applicable to other language pairs than German-English?",
+    "question_id": "a86758696926f2db71f982dc1a4fa4404988544e",
+    "nlp_background": "five",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "2a18a3656984d04249f100633e4c1003417a2255",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": true,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [],
+          "highlighted_evidence": []
+        },
+        "annotation_id": "13cf1e8b9ebc4a1a938d7635c0b697ed72287505",
+        "worker_id": "fa716cd87ce6fd6905e2f23f09b262e90413167f"
+      },
+      {
+        "answer": {
+          "unanswerable": true,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [],
+          "highlighted_evidence": []
+        },
+        "annotation_id": "542e51531e73dbff79c25baf0ab8e8e8f2487731",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": true,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [],
+          "highlighted_evidence": []
+        },
+        "annotation_id": "d1e5ffb8001ecb7dd7bbf289d7f9d29dd5b90102",
+        "worker_id": "a0b403873302db7cada39008f04d01155ef68f4f"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "Are the hint-based training results for Non-Autoregressive Machine Translation applicable to other language pairs than German-English?",
+      "key_terms_used": [
+        "hint-based training",
+        "Non-Autoregressive Machine Translation"
+      ],
+      "rationale": "The paper's core contribution is the hint-based training method for NART models. These terms uniquely identify the approach without using the paper title, as hint-based training refers to the novel method of using hidden states and word alignments from ART teacher models to guide NART student models. The method name combined with the NART acronym provides sufficient specificity.",
+      "confidence": "high"
+    }
+  }
+}

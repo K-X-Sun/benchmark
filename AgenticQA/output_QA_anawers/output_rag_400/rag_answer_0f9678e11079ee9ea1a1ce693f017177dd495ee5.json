@@ -1,0 +1,816 @@
+{
+  "question": "How much is the performance gap between FastQA models pre-trained on SQuAD and those without SQuAD pre-training for BioASQ biomedical question answering?",
+  "answer": "\n\nBased on the provided context, I cannot determine the performance gap between FastQA models pre-trained on SQuAD and those without SQuAD pre-training for BioASQ biomedical question answering.\n\nThe context consistently describes their approach as training FastQA on SQuAD (pre-training phase) followed by fine-tuning on BioASQ (fine-tuning phase) [Sources 1, 3, 6, 10, 11, 12, 13]. However, the context does not provide any performance comparison between:\n\n1. Models that went through the SQuAD pre-training phase\n2. Models that were trained directly on BioASQ without the SQuAD pre-training phase\n\nWhile Source 30 discusses how fine-tuning (which would include SQuAD pre-training for these models) substantially improves performance compared to training from scratch (scratch) for QANet, decaNLP, and BERT models [e.g., \"the largest improvement is seen in bioasq for QANet, where its F1 improves two-fold (from 29.83 to 65.81)\"], this refers to those specific models, not FastQA.\n\nThe context mentions that \"We achieve state-of-the-art results on factoid questions and competitive results on list questions\" [Source 12], but this is referring to their approach with SQuAD pre-training, not a comparison with a model without that pre-training.\n\nThe context does not contain any explicit performance metrics or comparisons that would allow me to quantify the performance gap between FastQA models with and without SQuAD pre-training for BioASQ.",
+  "sources": [
+    {
+      "content": "By computing the start probability via the sigmoid rather than softmax function (as used in FastQA), we enable the model to output multiple spans as likely answer spans. This generalizes the factoid QA network to list questions.\n\n## Training & decoding\n\nWe define our loss as the cross-entropy of the correct start and end indices. In the case of multiple occurrences of the same answer, we only minimize the span of the lowest loss. We train the network in two steps: First, the network is trained on SQuAD, following the procedure by weissenborn2017fastqa (pre-training phase). Second, we fine-tune the network parameters on BioASQ (fine-tuning phase). For both phases, we use the Adam optimizer BIBREF6 with an exponentially decaying learning rate. We start with learning rates of $10^{-3}$ and $10^{-4}$ for the pre-training and fine-tuning phases, respectively. During fine-tuning, we extract answer spans from the BioASQ training data by looking for occurrences of the gold standard answer in the provided snippets. Note that this approach is not perfect as it can produce false positives (e.g., the answer is mentioned in a sentence which does not answer the question) and false negatives (e.g., a sentence answers the question, but the exact string used is not in the synonym list). Because BioASQ usually contains multiple snippets for a given question, we process all snippets independently and then aggregate the answer spans, sorting globally according to their probability $p_{span}^{i, j}$ . During the inference phase, we retrieve the top 20 answers span via beam search with beam size 20. From this sorted list of answer strings, we remove all duplicate strings. For factoid questions, we output the top five answer strings as our ranked list of answer candidates.",
+      "metadata": {
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "char_end": 7231,
+        "start_sentence": 43,
+        "extension": ".md",
+        "token_count": 381,
+        "end_sentence": 55,
+        "char_start": 5450,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "chunk_index": 19
+      },
+      "distance": 0.3627999424934387
+    },
+    {
+      "content": "For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions. We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions.\n\n## Model\n\nOur system is a neural network which takes as input a question and a context (i.e., the snippets) and outputs start and end pointers to tokens in the context. At its core, we use FastQA BIBREF2 , a state-of-the-art neural QA system. In the following, we describe our changes to the architecture and how the network is trained.\n\n## Network architecture\n\nIn the input layer, the context and question tokens are mapped to high-dimensional word vectors. Our word vectors consists of three components, which are concatenated to form a single vector:\n\nGloVe embedding: We use 300-dimensional GloVe embeddings BIBREF4 which have been trained on a large collection of web documents. Character embedding: This embedding is computed by a 1-dimensional convolutional neural network from the characters of the words, as introduced by seo2016bidirectional. Biomedical Word2Vec embeddings: We use the biomedical word embeddings provided by biomedicalword2vec. These are 200-dimensional Word2Vec embeddings BIBREF5 which were trained on $\\approx 10$ million PubMed abstracts. To the embedding vectors, we concatenate a one-hot encoding of the question type (list or factoid). Note that these features are identical for all tokens.",
+      "metadata": {
+        "char_end": 4810,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "token_count": 397,
+        "start_sentence": 26,
+        "end_sentence": 38,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "char_start": 2984,
+        "chunk_index": 7,
+        "extension": ".md"
+      },
+      "distance": 0.3631258010864258
+    },
+    {
+      "content": "We train the network in two steps: First, the network is trained on SQuAD, following the procedure by weissenborn2017fastqa (pre-training phase). Second, we fine-tune the network parameters on BioASQ (fine-tuning phase). For both phases, we use the Adam optimizer BIBREF6 with an exponentially decaying learning rate. We start with learning rates of $10^{-3}$ and $10^{-4}$ for the pre-training and fine-tuning phases, respectively. During fine-tuning, we extract answer spans from the BioASQ training data by looking for occurrences of the gold standard answer in the provided snippets. Note that this approach is not perfect as it can produce false positives (e.g., the answer is mentioned in a sentence which does not answer the question) and false negatives (e.g., a sentence answers the question, but the exact string used is not in the synonym list). Because BioASQ usually contains multiple snippets for a given question, we process all snippets independently and then aggregate the answer spans, sorting globally according to their probability $p_{span}^{i, j}$ . During the inference phase, we retrieve the top 20 answers span via beam search with beam size 20. From this sorted list of answer strings, we remove all duplicate strings. For factoid questions, we output the top five answer strings as our ranked list of answer candidates. For list questions, we use a probability cutoff threshold $t$ , such that $\\lbrace (i, j)|p_{span}^{i, j} \\ge t\\rbrace $ is the set of answers. We set $t$ to be the threshold for which the list F1 score on the development set is optimized. In order to further tweak the performance of our systems, we built a model ensemble. For this, we trained five single models using 5-fold cross-validation on the entire training set.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "extension": ".md",
+        "char_end": 7654,
+        "char_start": 5884,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "start_sentence": 46,
+        "end_sentence": 59,
+        "token_count": 398,
+        "chunk_index": 20
+      },
+      "distance": 0.3656808137893677
+    },
+    {
+      "content": "These systems require a large amount of resources and feature engineering that is specific to the biomedical domain. For example, OAQA BIBREF1 , which has been very successful in last year's challenge, uses a biomedical parser, entity tagger and a thesaurus to retrieve synonyms. Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task. We build upon FastQA BIBREF2 , an extractive factoid QA system which achieves state-of-the-art results on QA benchmarks that provide large amounts of training data. For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions. We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions.\n\n## Model\n\nOur system is a neural network which takes as input a question and a context (i.e., the snippets) and outputs start and end pointers to tokens in the context. At its core, we use FastQA BIBREF2 , a state-of-the-art neural QA system. In the following, we describe our changes to the architecture and how the network is trained.\n\n## Network architecture\n\nIn the input layer, the context and question tokens are mapped to high-dimensional word vectors.",
+      "metadata": {
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "end_sentence": 32,
+        "char_start": 2416,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "start_sentence": 22,
+        "char_end": 4044,
+        "extension": ".md",
+        "token_count": 353,
+        "chunk_index": 4
+      },
+      "distance": 0.3823115825653076
+    },
+    {
+      "content": "Although the performance on SQuAD v2.0 was relatively high, we found that the model predicted no answer for all of the questions (in this dataset, almost half of the questions are no answer). The other answer extraction datasets showed a relative drop of 80–90%. This result is not surprising since this setting forces the model to choose an answer span arbitrarily. On the multiple-choice datasets, on the other hand, the accuracies were higher than those of random choice (50% for MultiRC and 25% for the others), which implies that some bias exists in the context and/or the options. Training and evaluating on the modified context. A question that was raised during the main analysis is what would happen if the model was trained on the modified input. For example, given that the performance with the content words only is high, we would like to know the upper bound performance when the model is forced to ignore function words also during training. Hence we trained the model with the ablations for the following skills: $s_3$ content words only; $s_6$ context word shuffle; and $s_7$ sentence word shuffle. The results are reported in the bottom rows of Table TABREF17. On almost all datasets, the baseline model trained on the ablation training set ($s_3^{\\prime }$, $s_6^{\\prime }$, and $s_7^{\\prime }$) displayed higher scores than that on the original training set ($s_3$, $s_6$, and $s_7$). On CoQA, for instance, the relative change from the original score was only $-$8.3% when the model was trained on $s_3$ content words only. Although $s_3^{\\prime }$ and $s_7^{\\prime }$ with RACE were exceptions, their learning did not converge within the specified number of epochs.",
+      "metadata": {
+        "end_sentence": 152,
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "extension": ".md",
+        "token_count": 400,
+        "char_end": 21541,
+        "start_sentence": 141,
+        "char_start": 19854,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "chunk_index": 57
+      },
+      "distance": 0.3846088647842407
+    },
+    {
+      "content": "Following our embedding layer, we invoke FastQA in order to compute start and end scores for all context tokens. Because end scores are conditioned on the chosen start, there are $O(n^2)$ end scores where $n$ is the number of context tokens. We denote the start index by $i \\in [1, n]$ , the end index by $j \\in [i, n]$ , the start scores by $y_{start}^{i}$ , and end scores by $y_{end}^{i, j}$ . In our output layer, the start, end, and span probabilities are computed as: \n\n$$p_{start}^i = \\sigma (y_{start}^i)$$   (Eq. 8) \n\n$$p_{end}^{i, \\cdot } = softmax(y_{end}^{i, \\cdot })$$   (Eq. 9) \n\nwhere $\\sigma $ denotes the sigmoid function. By computing the start probability via the sigmoid rather than softmax function (as used in FastQA), we enable the model to output multiple spans as likely answer spans. This generalizes the factoid QA network to list questions.\n\n## Training & decoding\n\nWe define our loss as the cross-entropy of the correct start and end indices. In the case of multiple occurrences of the same answer, we only minimize the span of the lowest loss. We train the network in two steps: First, the network is trained on SQuAD, following the procedure by weissenborn2017fastqa (pre-training phase). Second, we fine-tune the network parameters on BioASQ (fine-tuning phase). For both phases, we use the Adam optimizer BIBREF6 with an exponentially decaying learning rate. We start with learning rates of $10^{-3}$ and $10^{-4}$ for the pre-training and fine-tuning phases, respectively.",
+      "metadata": {
+        "chunk_index": 15,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "char_start": 4810,
+        "start_sentence": 39,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "char_end": 6317,
+        "extension": ".md",
+        "end_sentence": 49,
+        "token_count": 392
+      },
+      "distance": 0.3924219012260437
+    },
+    {
+      "content": "Most existing biomedical QA systems employ a traditional QA pipeline, similar in structure to the baseline system by weissenborn2013answering. They consist of several discrete steps, e.g., named-entity recognition, question classification, and candidate answer scoring. These systems require a large amount of resources and feature engineering that is specific to the biomedical domain. For example, OAQA BIBREF1 , which has been very successful in last year's challenge, uses a biomedical parser, entity tagger and a thesaurus to retrieve synonyms. Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task. We build upon FastQA BIBREF2 , an extractive factoid QA system which achieves state-of-the-art results on QA benchmarks that provide large amounts of training data. For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions. We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions.\n\n## Model\n\nOur system is a neural network which takes as input a question and a context (i.e., the snippets) and outputs start and end pointers to tokens in the context. At its core, we use FastQA BIBREF2 , a state-of-the-art neural QA system.",
+      "metadata": {
+        "char_start": 2146,
+        "end_sentence": 31,
+        "token_count": 365,
+        "extension": ".md",
+        "chunk_index": 3,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "char_end": 3827,
+        "start_sentence": 20,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md"
+      },
+      "distance": 0.3940846920013428
+    },
+    {
+      "content": "Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task. We build upon FastQA BIBREF2 , an extractive factoid QA system which achieves state-of-the-art results on QA benchmarks that provide large amounts of training data. For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions. We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions.\n\n## Model\n\nOur system is a neural network which takes as input a question and a context (i.e., the snippets) and outputs start and end pointers to tokens in the context. At its core, we use FastQA BIBREF2 , a state-of-the-art neural QA system. In the following, we describe our changes to the architecture and how the network is trained.\n\n## Network architecture\n\nIn the input layer, the context and question tokens are mapped to high-dimensional word vectors. Our word vectors consists of three components, which are concatenated to form a single vector:\n\nGloVe embedding: We use 300-dimensional GloVe embeddings BIBREF4 which have been trained on a large collection of web documents. Character embedding: This embedding is computed by a 1-dimensional convolutional neural network from the characters of the words, as introduced by seo2016bidirectional. Biomedical Word2Vec embeddings: We use the biomedical word embeddings provided by biomedicalword2vec.",
+      "metadata": {
+        "char_start": 2696,
+        "extension": ".md",
+        "end_sentence": 35,
+        "char_end": 4540,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "start_sentence": 24,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "chunk_index": 6,
+        "token_count": 398
+      },
+      "distance": 0.39418524503707886
+    },
+    {
+      "content": "For example, OAQA BIBREF1 , which has been very successful in last year's challenge, uses a biomedical parser, entity tagger and a thesaurus to retrieve synonyms. Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task. We build upon FastQA BIBREF2 , an extractive factoid QA system which achieves state-of-the-art results on QA benchmarks that provide large amounts of training data. For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions. We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions.\n\n## Model\n\nOur system is a neural network which takes as input a question and a context (i.e., the snippets) and outputs start and end pointers to tokens in the context. At its core, we use FastQA BIBREF2 , a state-of-the-art neural QA system. In the following, we describe our changes to the architecture and how the network is trained.\n\n## Network architecture\n\nIn the input layer, the context and question tokens are mapped to high-dimensional word vectors. Our word vectors consists of three components, which are concatenated to form a single vector:\n\nGloVe embedding: We use 300-dimensional GloVe embeddings BIBREF4 which have been trained on a large collection of web documents.",
+      "metadata": {
+        "end_sentence": 33,
+        "token_count": 382,
+        "char_end": 4269,
+        "char_start": 2533,
+        "chunk_index": 5,
+        "extension": ".md",
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "start_sentence": 23
+      },
+      "distance": 0.3943655490875244
+    },
+    {
+      "content": "To the embedding vectors, we concatenate a one-hot encoding of the question type (list or factoid). Note that these features are identical for all tokens. Following our embedding layer, we invoke FastQA in order to compute start and end scores for all context tokens. Because end scores are conditioned on the chosen start, there are $O(n^2)$ end scores where $n$ is the number of context tokens. We denote the start index by $i \\in [1, n]$ , the end index by $j \\in [i, n]$ , the start scores by $y_{start}^{i}$ , and end scores by $y_{end}^{i, j}$ . In our output layer, the start, end, and span probabilities are computed as: \n\n$$p_{start}^i = \\sigma (y_{start}^i)$$   (Eq. 8) \n\n$$p_{end}^{i, \\cdot } = softmax(y_{end}^{i, \\cdot })$$   (Eq. 9) \n\nwhere $\\sigma $ denotes the sigmoid function. By computing the start probability via the sigmoid rather than softmax function (as used in FastQA), we enable the model to output multiple spans as likely answer spans. This generalizes the factoid QA network to list questions.\n\n## Training & decoding\n\nWe define our loss as the cross-entropy of the correct start and end indices. In the case of multiple occurrences of the same answer, we only minimize the span of the lowest loss. We train the network in two steps: First, the network is trained on SQuAD, following the procedure by weissenborn2017fastqa (pre-training phase). Second, we fine-tune the network parameters on BioASQ (fine-tuning phase). For both phases, we use the Adam optimizer BIBREF6 with an exponentially decaying learning rate.",
+      "metadata": {
+        "chunk_index": 14,
+        "char_start": 4655,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "end_sentence": 48,
+        "extension": ".md",
+        "token_count": 392,
+        "char_end": 6202,
+        "start_sentence": 37,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md"
+      },
+      "distance": 0.40164661407470703
+    },
+    {
+      "content": "In our output layer, the start, end, and span probabilities are computed as: \n\n$$p_{start}^i = \\sigma (y_{start}^i)$$   (Eq. 8) \n\n$$p_{end}^{i, \\cdot } = softmax(y_{end}^{i, \\cdot })$$   (Eq. 9) \n\nwhere $\\sigma $ denotes the sigmoid function. By computing the start probability via the sigmoid rather than softmax function (as used in FastQA), we enable the model to output multiple spans as likely answer spans. This generalizes the factoid QA network to list questions.\n\n## Training & decoding\n\nWe define our loss as the cross-entropy of the correct start and end indices. In the case of multiple occurrences of the same answer, we only minimize the span of the lowest loss. We train the network in two steps: First, the network is trained on SQuAD, following the procedure by weissenborn2017fastqa (pre-training phase). Second, we fine-tune the network parameters on BioASQ (fine-tuning phase). For both phases, we use the Adam optimizer BIBREF6 with an exponentially decaying learning rate. We start with learning rates of $10^{-3}$ and $10^{-4}$ for the pre-training and fine-tuning phases, respectively. During fine-tuning, we extract answer spans from the BioASQ training data by looking for occurrences of the gold standard answer in the provided snippets. Note that this approach is not perfect as it can produce false positives (e.g., the answer is mentioned in a sentence which does not answer the question) and false negatives (e.g., a sentence answers the question, but the exact string used is not in the synonym list).",
+      "metadata": {
+        "chunk_index": 18,
+        "end_sentence": 51,
+        "char_end": 6741,
+        "start_sentence": 42,
+        "token_count": 367,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "char_start": 5207,
+        "extension": ".md"
+      },
+      "distance": 0.40250933170318604
+    },
+    {
+      "content": "# Neural Question Answering at BioASQ 5B\n\n## Abstract\n\nThis paper describes our submission to the 2017 BioASQ challenge. We participated in Task B, Phase B which is concerned with biomedical question answering (QA). We focus on factoid and list question, using an extractive QA model, that is, we restrict our system to output substrings of the provided text snippets. At the core of our system, we use FastQA, a state-of-the-art neural QA system. We extended it with biomedical word embeddings and changed its answer layer to be able to answer list questions in addition to factoid questions. We pre-trained the model on a large-scale open-domain QA dataset, SQuAD, and then fine-tuned the parameters on the BioASQ training set. With our approach, we achieve state-of-the-art results on factoid questions and competitive results on list questions.\n\n## Introduction\n\nBioASQ is a semantic indexing, question answering (QA) and information extraction challenge BIBREF0 . We participated in Task B of the challenge which is concerned with biomedical QA. More specifically, our system participated in Task B, Phase B: Given a question and gold-standard snippets (i.e., pieces of text that contain the answer(s) to the question), the system is asked to return a list of answer candidates. The fifth BioASQ challenge is taking place at the time of writing. Five batches of 100 questions each were released every two weeks. Participating systems have 24 hours to submit their results. At the time of writing, all batches had been released. The questions are categorized into different question types: factoid, list, summary and yes/no. Our work concentrates on answering factoid and list questions. For factoid questions, the system's responses are interpreted as a ranked list of answer candidates. They are evaluated using mean-reciprocal rank (MRR).",
+      "metadata": {
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "char_end": 1846,
+        "end_sentence": 16,
+        "start_sentence": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "char_start": 0,
+        "token_count": 393,
+        "chunk_index": 0,
+        "extension": ".md"
+      },
+      "distance": 0.40283113718032837
+    },
+    {
+      "content": "Because end scores are conditioned on the chosen start, there are $O(n^2)$ end scores where $n$ is the number of context tokens. We denote the start index by $i \\in [1, n]$ , the end index by $j \\in [i, n]$ , the start scores by $y_{start}^{i}$ , and end scores by $y_{end}^{i, j}$ . In our output layer, the start, end, and span probabilities are computed as: \n\n$$p_{start}^i = \\sigma (y_{start}^i)$$   (Eq. 8) \n\n$$p_{end}^{i, \\cdot } = softmax(y_{end}^{i, \\cdot })$$   (Eq. 9) \n\nwhere $\\sigma $ denotes the sigmoid function. By computing the start probability via the sigmoid rather than softmax function (as used in FastQA), we enable the model to output multiple spans as likely answer spans. This generalizes the factoid QA network to list questions.\n\n## Training & decoding\n\nWe define our loss as the cross-entropy of the correct start and end indices. In the case of multiple occurrences of the same answer, we only minimize the span of the lowest loss. We train the network in two steps: First, the network is trained on SQuAD, following the procedure by weissenborn2017fastqa (pre-training phase). Second, we fine-tune the network parameters on BioASQ (fine-tuning phase). For both phases, we use the Adam optimizer BIBREF6 with an exponentially decaying learning rate. We start with learning rates of $10^{-3}$ and $10^{-4}$ for the pre-training and fine-tuning phases, respectively. During fine-tuning, we extract answer spans from the BioASQ training data by looking for occurrences of the gold standard answer in the provided snippets.",
+      "metadata": {
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "extension": ".md",
+        "char_end": 6472,
+        "start_sentence": 40,
+        "end_sentence": 50,
+        "char_start": 4923,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "token_count": 400,
+        "chunk_index": 16
+      },
+      "distance": 0.40672534704208374
+    },
+    {
+      "content": "For this, we trained five single models using 5-fold cross-validation on the entire training set. These models are combined by averaging their start and end scores before computing the span probabilities (Equations 8 - 10 ). As a result, we submit two systems to the challenge: The best single model (according to its development set) and the model ensemble. We implemented our system using TensorFlow BIBREF7 . It was trained on an NVidia GForce Titan X GPU.\n\n## Results & discussion\n\nWe report the results for all five test batches of BioASQ 5 (Task 5b, Phase B) in Table 1 . Note that the performance numbers are not final, as the provided synonyms in the gold-standard answers will be updated as a manual step, in order to reflect valid responses by the participating systems. This has not been done by the time of writing. Note also that – in contrast to previous BioASQ challenges – systems are no longer allowed to provide an own list of synonyms in this year's challenge. In general, the single and ensemble system are performing very similar relative to the rest of field: Their ranks are almost always right next to each other. Between the two, the ensemble model performed slightly better on average. On factoid questions, our system has been very successful, winning three out of five batches. On list questions, however, the relative performance varies significantly. We expect our system to perform better on factoid questions than list questions, because our pre-training dataset (SQuAD) does not contain any list questions. Starting with batch 3, we also submitted responses to yes/no questions by always answering yes. Because of a very skewed class distribution in the BioASQ dataset, this is a strong baseline.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 9286,
+        "char_start": 7556,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "end_sentence": 73,
+        "token_count": 356,
+        "start_sentence": 59,
+        "chunk_index": 23
+      },
+      "distance": 0.4089929461479187
+    },
+    {
+      "content": "However, it is remarkable that even with function words alone, the model could achieve 53.0% and 17.4% F1 on CoQA and SQuAD v1.1, respectively. On ARC, RACE, and SWAG, the model showed more than 40% accuracy ($>$25% of random choice). As for content words only, on all answer extraction datasets, the performance was greater than 78.7% that of the original. On all multiple-choice datasets, it was more than 90.2%. These results imply that most of the questions already solved do not necessarily require grammatical and syntactic reasoning, in which function words are used.\n\n$s_4$: recognizing vocabulary beyond POS tags. Surprisingly, for SQuAD v1.1, the baseline model achieved 61.2% F1. It only uses 248 tokens as the vocabulary with the anonymization tags and no other actual tokens. For the other answer extraction datasets, the largest drop (73.6% relative) is by HotpotQA; it has longer context documents than the other datasets, which seemingly makes its questions more difficult. To verify the effect of its longer documents, we also evaluated the baseline model on HotpotQA without distracting paragraphs. We found that the model's performance was 56.4% F1 (the original performance was 76.3% F1 and its relative drop was 26.1%) which is much higher than that on the context with distracting paragraphs (16.8% F1). This indicates that adding longer distracting documents contributes to encouraging machines to understand a given context beyond matching word patterns. On the other hand, the performance on the multiple choice datasets was significantly worse; if multiple choices do not have sufficient word overlap with the given context, there is no way to infer the correct answer option.",
+      "metadata": {
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "end_sentence": 119,
+        "char_end": 16843,
+        "start_sentence": 108,
+        "token_count": 391,
+        "char_start": 15140,
+        "chunk_index": 43,
+        "extension": ".md"
+      },
+      "distance": 0.41154056787490845
+    },
+    {
+      "content": "We denote the start index by $i \\in [1, n]$ , the end index by $j \\in [i, n]$ , the start scores by $y_{start}^{i}$ , and end scores by $y_{end}^{i, j}$ . In our output layer, the start, end, and span probabilities are computed as: \n\n$$p_{start}^i = \\sigma (y_{start}^i)$$   (Eq. 8) \n\n$$p_{end}^{i, \\cdot } = softmax(y_{end}^{i, \\cdot })$$   (Eq. 9) \n\nwhere $\\sigma $ denotes the sigmoid function. By computing the start probability via the sigmoid rather than softmax function (as used in FastQA), we enable the model to output multiple spans as likely answer spans. This generalizes the factoid QA network to list questions.\n\n## Training & decoding\n\nWe define our loss as the cross-entropy of the correct start and end indices. In the case of multiple occurrences of the same answer, we only minimize the span of the lowest loss. We train the network in two steps: First, the network is trained on SQuAD, following the procedure by weissenborn2017fastqa (pre-training phase). Second, we fine-tune the network parameters on BioASQ (fine-tuning phase). For both phases, we use the Adam optimizer BIBREF6 with an exponentially decaying learning rate. We start with learning rates of $10^{-3}$ and $10^{-4}$ for the pre-training and fine-tuning phases, respectively. During fine-tuning, we extract answer spans from the BioASQ training data by looking for occurrences of the gold standard answer in the provided snippets.",
+      "metadata": {
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "end_sentence": 50,
+        "chunk_index": 17,
+        "char_start": 5052,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "extension": ".md",
+        "start_sentence": 41,
+        "token_count": 369,
+        "char_end": 6472
+      },
+      "distance": 0.41487419605255127
+    },
+    {
+      "content": "On CoQA, for instance, the relative change from the original score was only $-$8.3% when the model was trained on $s_3$ content words only. Although $s_3^{\\prime }$ and $s_7^{\\prime }$ with RACE were exceptions, their learning did not converge within the specified number of epochs. We observed that for all datasets the relative upper bounds of performance were on average 92.5%, 80.1%, and 91.8% for $s_3$, $s_6$, and $s_7$, respectively. These results support our observations in Section SECREF11, that is, the questions allow solutions that do not necessarily require these skills, and thus fall short of testing precise NLU. Even without tuning on the ablation training set, however, our methods can make an optimistic estimation of questions that are possibly dubious for evaluating intended skills. Data leakage in BERT for SWAG. BERT's performance on SWAG is close to the performance by humans (88.0%). However, the questions and corresponding options for SWAG are generated by a language model trained on the BookCorpus BIBREF31, on which BERT's language model is also pretrained. We therefore suspect that there is severe data leakage in BERT's language model as reported in BIBREF32. To confirm this issue, we trained a model without the context (i.e., the first given sentence). The accuracy on the development set, which was also without the context, was 74.9% (a relative decrease of 12.2%).",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "char_end": 22664,
+        "start_sentence": 151,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "chunk_index": 65,
+        "token_count": 339,
+        "char_start": 21258,
+        "end_sentence": 161
+      },
+      "distance": 0.41699647903442383
+    },
+    {
+      "content": "For factoid questions, the system's responses are interpreted as a ranked list of answer candidates. They are evaluated using mean-reciprocal rank (MRR). For list questions, the system's responses are interpreted as a set of answers to the list question. Precision and recall are computed by comparing the given answers to the gold-standard answers. F1 score, i.e., the harmonic mean of precision and recall, is used as the official evaluation measure . Most existing biomedical QA systems employ a traditional QA pipeline, similar in structure to the baseline system by weissenborn2013answering. They consist of several discrete steps, e.g., named-entity recognition, question classification, and candidate answer scoring. These systems require a large amount of resources and feature engineering that is specific to the biomedical domain. For example, OAQA BIBREF1 , which has been very successful in last year's challenge, uses a biomedical parser, entity tagger and a thesaurus to retrieve synonyms. Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task. We build upon FastQA BIBREF2 , an extractive factoid QA system which achieves state-of-the-art results on QA benchmarks that provide large amounts of training data. For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions.",
+      "metadata": {
+        "start_sentence": 15,
+        "char_start": 1692,
+        "chunk_index": 2,
+        "end_sentence": 29,
+        "extension": ".md",
+        "token_count": 370,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "char_end": 3453
+      },
+      "distance": 0.41801077127456665
+    },
+    {
+      "content": "Note that the performance numbers are not final, as the provided synonyms in the gold-standard answers will be updated as a manual step, in order to reflect valid responses by the participating systems. This has not been done by the time of writing. Note also that – in contrast to previous BioASQ challenges – systems are no longer allowed to provide an own list of synonyms in this year's challenge. In general, the single and ensemble system are performing very similar relative to the rest of field: Their ranks are almost always right next to each other. Between the two, the ensemble model performed slightly better on average. On factoid questions, our system has been very successful, winning three out of five batches. On list questions, however, the relative performance varies significantly. We expect our system to perform better on factoid questions than list questions, because our pre-training dataset (SQuAD) does not contain any list questions. Starting with batch 3, we also submitted responses to yes/no questions by always answering yes. Because of a very skewed class distribution in the BioASQ dataset, this is a strong baseline. Because this is done merely to have baseline performance for this question type and because of the naivety of the method, we do not list or discuss the results here.\n\n## Conclusion\n\nIn this paper, we summarized the system design of our BioASQ 5B submission for factoid and list questions. We use a neural architecture which is trained end-to-end on the QA task. This approach has not been applied to BioASQ questions in previous challenges. Our results show that our approach achieves state-of-the art results on factoid questions and competitive results on list questions.",
+      "metadata": {
+        "token_count": 340,
+        "chunk_index": 24,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "extension": ".md",
+        "char_end": 9860,
+        "char_start": 8134,
+        "start_sentence": 64,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "end_sentence": 77
+      },
+      "distance": 0.4199031591415405
+    },
+    {
+      "content": "For SQuAD v2.0, we observed that the model recall increases for the no-answer questions. Because F1 score is computed between the has- and no-answer question subsets, the scores tend to be higher than those for SQuAD v1.1.\n\n## Experiments and Further Analyses ::: Further Analyses\n\nTo complement the observations in Section SECREF11, we performed further experiments as follows. The whole question and/or context ablation. To correctly interpret the result for $s_1$, we should know the performance on the empty questions. Likewise, for multiple-choice questions, the performance on the empty context should be investigated to reveal biases contained in the answer options. Therefore, we report the baseline results on the whole question and/or context ablations. Our results are reported in Table TABREF17. Although the performance on SQuAD v2.0 was relatively high, we found that the model predicted no answer for all of the questions (in this dataset, almost half of the questions are no answer). The other answer extraction datasets showed a relative drop of 80–90%. This result is not surprising since this setting forces the model to choose an answer span arbitrarily. On the multiple-choice datasets, on the other hand, the accuracies were higher than those of random choice (50% for MultiRC and 25% for the others), which implies that some bias exists in the context and/or the options. Training and evaluating on the modified context. A question that was raised during the main analysis is what would happen if the model was trained on the modified input. For example, given that the performance with the content words only is high, we would like to know the upper bound performance when the model is forced to ignore function words also during training.",
+      "metadata": {
+        "chunk_index": 55,
+        "end_sentence": 147,
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "char_end": 20810,
+        "start_sentence": 134,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "token_count": 365,
+        "extension": ".md",
+        "char_start": 19046
+      },
+      "distance": 0.4222176671028137
+    },
+    {
+      "content": "Note that the test partition of squad is not released publicly, and so all reported squad performance in the paper is on the development set. Given the pre-trained squad models, we fine-tune them on the msmarco and bioasq domains. We test vanilla fine-tuning (finetune) and 5 variants of fine-tuning with auxiliary penalty terms: (1) EWC (+ewc); normalised EWC (+ewcn); cosine distance (+cd); L2 (+l2); and combined normalised EWC, cosine distance and L2 (+all). As a benchmark, we also perform fine-tuning with gradient episodic memory (gem), noting that this approach uses the first $m$ examples from squad ($m = 256$ in our experiments). To find the best hyper-parameter configuration, we tune it based on the development partition for each target domain. For a given domain, finetune and its variants (+ewc, +ewcn, +cd, +l2 and +all) all share the same hyper-parameter configuration. Detailed hyper-parameter settings are given in the supplementary material. As a baseline, we train QANet, decaNLP and BERT from scratch (scratch) using the target domain data. As before, we tune their hyper-parameters based on development performance. We present the full results in Table TABREF10. For each target domain, we display two F1 scores: the source squad development performance (“squad”); and the target domain's test performance (“Test”). We first compare the performance between scratch and finetune. Across all domains for QANet, decaNLP and BERT, finetune substantially improves the target domain's performance compared to scratch. The largest improvement is seen in bioasq for QANet, where its F1 improves two-fold (from 29.83 to 65.81).",
+      "metadata": {
+        "char_start": 15757,
+        "extension": ".md",
+        "start_sentence": 101,
+        "token_count": 394,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "end_sentence": 114,
+        "char_end": 17400,
+        "chunk_index": 62
+      },
+      "distance": 0.4243422746658325
+    },
+    {
+      "content": "Although $s_3^{\\prime }$ and $s_7^{\\prime }$ with RACE were exceptions, their learning did not converge within the specified number of epochs. We observed that for all datasets the relative upper bounds of performance were on average 92.5%, 80.1%, and 91.8% for $s_3$, $s_6$, and $s_7$, respectively. These results support our observations in Section SECREF11, that is, the questions allow solutions that do not necessarily require these skills, and thus fall short of testing precise NLU. Even without tuning on the ablation training set, however, our methods can make an optimistic estimation of questions that are possibly dubious for evaluating intended skills. Data leakage in BERT for SWAG. BERT's performance on SWAG is close to the performance by humans (88.0%). However, the questions and corresponding options for SWAG are generated by a language model trained on the BookCorpus BIBREF31, on which BERT's language model is also pretrained. We therefore suspect that there is severe data leakage in BERT's language model as reported in BIBREF32. To confirm this issue, we trained a model without the context (i.e., the first given sentence). The accuracy on the development set, which was also without the context, was 74.9% (a relative decrease of 12.2%). This result suggests that we need to pay more attention to the relations of corpora on which a model is trained and evaluated, but leave further analysis for future work.\n\n## Qualitative Evaluation\n\nIn this section, we qualitatively investigate our ablation methods in terms of the human solvability of questions and the reconstructability of ablated features. We analyze questions of SQuAD v1.1 and RACE which cover both answering styles and are influential in the community.",
+      "metadata": {
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "char_start": 21398,
+        "chunk_index": 66,
+        "token_count": 398,
+        "char_end": 23141,
+        "end_sentence": 163,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "start_sentence": 152,
+        "extension": ".md"
+      },
+      "distance": 0.4243699312210083
+    },
+    {
+      "content": "The observations for all other skills are explained in Appendix F.\n\n$s_2$ and $s_3$: recognizing content words and function words. On all datasets, the relative changes for $s_2$ were greater than those for $s_3$. However, it is remarkable that even with function words alone, the model could achieve 53.0% and 17.4% F1 on CoQA and SQuAD v1.1, respectively. On ARC, RACE, and SWAG, the model showed more than 40% accuracy ($>$25% of random choice). As for content words only, on all answer extraction datasets, the performance was greater than 78.7% that of the original. On all multiple-choice datasets, it was more than 90.2%. These results imply that most of the questions already solved do not necessarily require grammatical and syntactic reasoning, in which function words are used.\n\n$s_4$: recognizing vocabulary beyond POS tags. Surprisingly, for SQuAD v1.1, the baseline model achieved 61.2% F1. It only uses 248 tokens as the vocabulary with the anonymization tags and no other actual tokens. For the other answer extraction datasets, the largest drop (73.6% relative) is by HotpotQA; it has longer context documents than the other datasets, which seemingly makes its questions more difficult. To verify the effect of its longer documents, we also evaluated the baseline model on HotpotQA without distracting paragraphs. We found that the model's performance was 56.4% F1 (the original performance was 76.3% F1 and its relative drop was 26.1%) which is much higher than that on the context with distracting paragraphs (16.8% F1).",
+      "metadata": {
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "char_start": 14926,
+        "start_sentence": 106,
+        "char_end": 16466,
+        "extension": ".md",
+        "end_sentence": 117,
+        "chunk_index": 42,
+        "token_count": 381
+      },
+      "distance": 0.42629098892211914
+    },
+    {
+      "content": "For example, AGNews is ten times smaller than Yahoo. We create a balanced version all datasets used in our experiments by randomly sampling 115,000 training examples and 7,600 test examples from all datasets (i.e., the size of the smallest training and test sets). We leave investigations of lifelong learning in unbalanced datasets to future work. In total, we have 575,000 training examples and 38,000 test examples. We use three question answering datasets: SQuAD 1.1 BIBREF23 , TriviaQA BIBREF24 , and QuAC BIBREF25 . These datasets have different characteristics. SQuAD is a reading comprehension dataset constructed from Wikipedia articles. It includes almost 90,000 training examples and 10,000 validation examples. TriviaQA is a dataset with question-answer pairs written by trivia enthusiasts and evidence collected retrospectively from Wikipedia and the Web. There are two sections of TriviaQA, Web and Wikipedia, which we treat as separate datasets. The Web section contains 76,000 training examples and 10,000 (unverified) validation examples, whereas the Wikipedia section has about 60,000 training examples and 8,000 validation examples. QuAC is an information-seeking dialog-style dataset where a student asks questions about a Wikipedia article and a teacher answers with a short excerpt from the article. It has 80,000 training examples and approximately 7,000 validation examples.\n\n## Models\n\nWe compare the following models in our experiments:\n\nEnc-Dec: a standard encoder-decoder model without any episodic memory module. A-GEM BIBREF9 : Average Gradient Episodic Memory model that defines constraints on the gradients that are used to update model parameters based on retrieved examples from the memory.",
+      "metadata": {
+        "char_end": 12546,
+        "token_count": 395,
+        "char_start": 10821,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "start_sentence": 66,
+        "chunk_index": 31,
+        "end_sentence": 79
+      },
+      "distance": 0.4277224540710449
+    },
+    {
+      "content": "These are 200-dimensional Word2Vec embeddings BIBREF5 which were trained on $\\approx 10$ million PubMed abstracts. To the embedding vectors, we concatenate a one-hot encoding of the question type (list or factoid). Note that these features are identical for all tokens. Following our embedding layer, we invoke FastQA in order to compute start and end scores for all context tokens. Because end scores are conditioned on the chosen start, there are $O(n^2)$ end scores where $n$ is the number of context tokens. We denote the start index by $i \\in [1, n]$ , the end index by $j \\in [i, n]$ , the start scores by $y_{start}^{i}$ , and end scores by $y_{end}^{i, j}$ . In our output layer, the start, end, and span probabilities are computed as: \n\n$$p_{start}^i = \\sigma (y_{start}^i)$$   (Eq. 8) \n\n$$p_{end}^{i, \\cdot } = softmax(y_{end}^{i, \\cdot })$$   (Eq. 9) \n\nwhere $\\sigma $ denotes the sigmoid function. By computing the start probability via the sigmoid rather than softmax function (as used in FastQA), we enable the model to output multiple spans as likely answer spans. This generalizes the factoid QA network to list questions.\n\n## Training & decoding\n\nWe define our loss as the cross-entropy of the correct start and end indices. In the case of multiple occurrences of the same answer, we only minimize the span of the lowest loss. We train the network in two steps: First, the network is trained on SQuAD, following the procedure by weissenborn2017fastqa (pre-training phase).",
+      "metadata": {
+        "token_count": 382,
+        "chunk_index": 13,
+        "end_sentence": 46,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "start_sentence": 36,
+        "char_start": 4540,
+        "char_end": 6030
+      },
+      "distance": 0.4293675422668457
+    },
+    {
+      "content": "We use three question answering datasets: SQuAD 1.1 BIBREF23 , TriviaQA BIBREF24 , and QuAC BIBREF25 . These datasets have different characteristics. SQuAD is a reading comprehension dataset constructed from Wikipedia articles. It includes almost 90,000 training examples and 10,000 validation examples. TriviaQA is a dataset with question-answer pairs written by trivia enthusiasts and evidence collected retrospectively from Wikipedia and the Web. There are two sections of TriviaQA, Web and Wikipedia, which we treat as separate datasets. The Web section contains 76,000 training examples and 10,000 (unverified) validation examples, whereas the Wikipedia section has about 60,000 training examples and 8,000 validation examples. QuAC is an information-seeking dialog-style dataset where a student asks questions about a Wikipedia article and a teacher answers with a short excerpt from the article. It has 80,000 training examples and approximately 7,000 validation examples.\n\n## Models\n\nWe compare the following models in our experiments:\n\nEnc-Dec: a standard encoder-decoder model without any episodic memory module. A-GEM BIBREF9 : Average Gradient Episodic Memory model that defines constraints on the gradients that are used to update model parameters based on retrieved examples from the memory. In its original formulation, A-GEM requires dataset identifiers and randomly samples examples from previous datasets. We generalize it to the setting without dataset identities by randomly sampling from the episodic memory module at fixed intervals, similar to our method. Replay: a model that uses stored examples for sparse experience replay without local adaptation. We perform experience replay by sampling 100 examples from the memory and perform a gradient update after every 10,000 training steps, which gives us a 1% replay rate.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "char_end": 13084,
+        "end_sentence": 83,
+        "chunk_index": 32,
+        "start_sentence": 70,
+        "char_start": 11240,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "token_count": 397
+      },
+      "distance": 0.4303026795387268
+    },
+    {
+      "content": "For $\\sigma _6$ to $\\sigma _8$, we averaged the scores over five runs with different seeds and report their variances in Appendix D.\n\n## Experiments and Further Analyses ::: Results of Reading and Reasoning Skills\n\nWe report the results for the skills in Table TABREF10. In the following, % indicates a relative change from the original F1/accuracy unless specified otherwise. In this section, we describe the notable findings for several skills. The observations for all other skills are explained in Appendix F.\n\n$s_2$ and $s_3$: recognizing content words and function words. On all datasets, the relative changes for $s_2$ were greater than those for $s_3$. However, it is remarkable that even with function words alone, the model could achieve 53.0% and 17.4% F1 on CoQA and SQuAD v1.1, respectively. On ARC, RACE, and SWAG, the model showed more than 40% accuracy ($>$25% of random choice). As for content words only, on all answer extraction datasets, the performance was greater than 78.7% that of the original. On all multiple-choice datasets, it was more than 90.2%. These results imply that most of the questions already solved do not necessarily require grammatical and syntactic reasoning, in which function words are used.\n\n$s_4$: recognizing vocabulary beyond POS tags. Surprisingly, for SQuAD v1.1, the baseline model achieved 61.2% F1. It only uses 248 tokens as the vocabulary with the anonymization tags and no other actual tokens. For the other answer extraction datasets, the largest drop (73.6% relative) is by HotpotQA; it has longer context documents than the other datasets, which seemingly makes its questions more difficult.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 115,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "char_start": 14479,
+        "start_sentence": 103,
+        "chunk_index": 41,
+        "char_end": 16130,
+        "token_count": 391
+      },
+      "distance": 0.43311554193496704
+    },
+    {
+      "content": "Looking at the “Test” performance between finetune and +all, we see that they are generally comparable. We found that the average performance difference (+all-finetune) is 0.23, $-$0.42 and 0.34 for QANet, decaNLP and BERT respectively, implying that it does not (in fact, it has a small positive net impact for QANet and BERT). In some cases it improves target performance substantially, e.g. in bioasq for BERT, the target performance is improved from 71.62 to 76.93, when +all is applied. Based on these observations, we see benefits for incorporating these penalties when adapting comprehension models, as it produces a more robust model that preserves its source performance (to a certain extent) without trading off its target performance. In some cases, it can even improve the target performance.\n\n## Experiments ::: Continuous Learning\n\nIn previous experiments, we fine-tune a pre-trained model to each domain independently. With continuous learning, we seek to investigate the performance of finetune and its four variants (+l2, +cd, +ewcn and +all) when they are applied to a series of fine-tuning on multiple domains. For the remainder of experiments in the paper, we test only with decaNLP. When computing the penalties, we consider the last trained model as the source model. Figure FIGREF11 demonstrates the performance of the models on the development set of squad and test sets of ms -bm and ms -cp when they are adapted to ms -bm, ms -cp, ms -fn, ms -ms, ms -fm and ms -lw in sequence. We exclude plots for the latter domains as they are similar to that of ms -cp.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "start_sentence": 130,
+        "end_sentence": 139,
+        "chunk_index": 84,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "token_count": 375,
+        "char_start": 19645,
+        "char_end": 21228,
+        "extension": ".md"
+      },
+      "distance": 0.4346389174461365
+    },
+    {
+      "content": "We participated in Task B of the challenge which is concerned with biomedical QA. More specifically, our system participated in Task B, Phase B: Given a question and gold-standard snippets (i.e., pieces of text that contain the answer(s) to the question), the system is asked to return a list of answer candidates. The fifth BioASQ challenge is taking place at the time of writing. Five batches of 100 questions each were released every two weeks. Participating systems have 24 hours to submit their results. At the time of writing, all batches had been released. The questions are categorized into different question types: factoid, list, summary and yes/no. Our work concentrates on answering factoid and list questions. For factoid questions, the system's responses are interpreted as a ranked list of answer candidates. They are evaluated using mean-reciprocal rank (MRR). For list questions, the system's responses are interpreted as a set of answers to the list question. Precision and recall are computed by comparing the given answers to the gold-standard answers. F1 score, i.e., the harmonic mean of precision and recall, is used as the official evaluation measure . Most existing biomedical QA systems employ a traditional QA pipeline, similar in structure to the baseline system by weissenborn2013answering. They consist of several discrete steps, e.g., named-entity recognition, question classification, and candidate answer scoring. These systems require a large amount of resources and feature engineering that is specific to the biomedical domain. For example, OAQA BIBREF1 , which has been very successful in last year's challenge, uses a biomedical parser, entity tagger and a thesaurus to retrieve synonyms. Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task.",
+      "metadata": {
+        "chunk_index": 1,
+        "start_sentence": 7,
+        "char_start": 969,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "end_sentence": 24,
+        "char_end": 2819,
+        "token_count": 377,
+        "extension": ".md",
+        "filename": "Neural Question Answering at BioASQ 5B.md"
+      },
+      "distance": 0.43485236167907715
+    },
+    {
+      "content": "As before, we tune their hyper-parameters based on development performance. We present the full results in Table TABREF10. For each target domain, we display two F1 scores: the source squad development performance (“squad”); and the target domain's test performance (“Test”). We first compare the performance between scratch and finetune. Across all domains for QANet, decaNLP and BERT, finetune substantially improves the target domain's performance compared to scratch. The largest improvement is seen in bioasq for QANet, where its F1 improves two-fold (from 29.83 to 65.81). Among the three RC models, BERT has the best performance for both scratch and finetune in most target domains (with a few exceptions such as ms -fn and ms -lw). Between QANet and decaNLP, we see that decaNLP tends to have better scratch performance but the pattern is reversed in finetune, where QANet produces higher F1 than decaNLP in all domains except for ms -lw. In terms of squad performance, we see that finetune degrades it considerably compared to its pre-trained performance. The average drop across all domains compared to their pre-trained performance is 20.30, 15.30 and 15.07 points for QANet, decaNLP and BERT, respectively. For most domains, F1 scores drop by 10-20 points, while for ms -cp the performance is much worse for QANet, with a drop of 41.34. Interestingly, we see BERT suffers from catastrophic forgetting just as much as the other models, even though it is a larger model with orders of magnitude more parameters.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "extension": ".md",
+        "char_start": 16821,
+        "token_count": 377,
+        "end_sentence": 120,
+        "start_sentence": 109,
+        "char_end": 18343,
+        "chunk_index": 64,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md"
+      },
+      "distance": 0.4349318742752075
+    },
+    {
+      "content": "As for content words only, on all answer extraction datasets, the performance was greater than 78.7% that of the original. On all multiple-choice datasets, it was more than 90.2%. These results imply that most of the questions already solved do not necessarily require grammatical and syntactic reasoning, in which function words are used.\n\n$s_4$: recognizing vocabulary beyond POS tags. Surprisingly, for SQuAD v1.1, the baseline model achieved 61.2% F1. It only uses 248 tokens as the vocabulary with the anonymization tags and no other actual tokens. For the other answer extraction datasets, the largest drop (73.6% relative) is by HotpotQA; it has longer context documents than the other datasets, which seemingly makes its questions more difficult. To verify the effect of its longer documents, we also evaluated the baseline model on HotpotQA without distracting paragraphs. We found that the model's performance was 56.4% F1 (the original performance was 76.3% F1 and its relative drop was 26.1%) which is much higher than that on the context with distracting paragraphs (16.8% F1). This indicates that adding longer distracting documents contributes to encouraging machines to understand a given context beyond matching word patterns. On the other hand, the performance on the multiple choice datasets was significantly worse; if multiple choices do not have sufficient word overlap with the given context, there is no way to infer the correct answer option. Therefore, this result shows that multiple choice datasets might have a capacity for requiring more complex understanding beyond matching patterns between the question and the context than the answer extraction datasets.\n\n$s_6$: recognizing the context word order (context words shuffle). We found that for the answer extraction datasets, the relative performance decreased by 55.6% on average.",
+      "metadata": {
+        "start_sentence": 110,
+        "token_count": 387,
+        "end_sentence": 121,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "chunk_index": 44,
+        "char_end": 17238,
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "char_start": 15375
+      },
+      "distance": 0.43554943799972534
+    },
+    {
+      "content": "For each target domain, we display two F1 scores: the source squad development performance (“squad”); and the target domain's test performance (“Test”). We first compare the performance between scratch and finetune. Across all domains for QANet, decaNLP and BERT, finetune substantially improves the target domain's performance compared to scratch. The largest improvement is seen in bioasq for QANet, where its F1 improves two-fold (from 29.83 to 65.81). Among the three RC models, BERT has the best performance for both scratch and finetune in most target domains (with a few exceptions such as ms -fn and ms -lw). Between QANet and decaNLP, we see that decaNLP tends to have better scratch performance but the pattern is reversed in finetune, where QANet produces higher F1 than decaNLP in all domains except for ms -lw. In terms of squad performance, we see that finetune degrades it considerably compared to its pre-trained performance. The average drop across all domains compared to their pre-trained performance is 20.30, 15.30 and 15.07 points for QANet, decaNLP and BERT, respectively. For most domains, F1 scores drop by 10-20 points, while for ms -cp the performance is much worse for QANet, with a drop of 41.34. Interestingly, we see BERT suffers from catastrophic forgetting just as much as the other models, even though it is a larger model with orders of magnitude more parameters. We now turn to the fine-tuning results with auxiliary penalties (+ewc, +ewcn, +cd and +l2).",
+      "metadata": {
+        "end_sentence": 121,
+        "char_start": 16944,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "start_sentence": 111,
+        "char_end": 18435,
+        "chunk_index": 65,
+        "token_count": 378
+      },
+      "distance": 0.4388914704322815
+    },
+    {
+      "content": "We first compare the performance between scratch and finetune. Across all domains for QANet, decaNLP and BERT, finetune substantially improves the target domain's performance compared to scratch. The largest improvement is seen in bioasq for QANet, where its F1 improves two-fold (from 29.83 to 65.81). Among the three RC models, BERT has the best performance for both scratch and finetune in most target domains (with a few exceptions such as ms -fn and ms -lw). Between QANet and decaNLP, we see that decaNLP tends to have better scratch performance but the pattern is reversed in finetune, where QANet produces higher F1 than decaNLP in all domains except for ms -lw. In terms of squad performance, we see that finetune degrades it considerably compared to its pre-trained performance. The average drop across all domains compared to their pre-trained performance is 20.30, 15.30 and 15.07 points for QANet, decaNLP and BERT, respectively. For most domains, F1 scores drop by 10-20 points, while for ms -cp the performance is much worse for QANet, with a drop of 41.34. Interestingly, we see BERT suffers from catastrophic forgetting just as much as the other models, even though it is a larger model with orders of magnitude more parameters. We now turn to the fine-tuning results with auxiliary penalties (+ewc, +ewcn, +cd and +l2). Between +ewc and +ewcn, the normalised versions consistently produces better recovery for the source domain (one exception is ms -ms for decaNLP), demonstrating that normalisation helps.",
+      "metadata": {
+        "token_count": 386,
+        "start_sentence": 112,
+        "chunk_index": 66,
+        "char_start": 17097,
+        "end_sentence": 122,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_end": 18622,
+        "extension": ".md"
+      },
+      "distance": 0.44031453132629395
+    },
+    {
+      "content": "The average F1-scores for the end-to-end query generation task are reported in Table TABREF35 . All these results are based on the gold standard entity/relation linking result as input. Our approach SubQG outperformed all the comparative approaches on both datasets. Furthermore, as the results shown in Table TABREF36 , it gained a more significant improvement on complex questions compared with CompQA.\n\nhttps://github.com/dice-group/NLIWOD\n\nBoth SINA and NLIWOD did not employ a query ranking mechanism, i.e., their accuracy and coverage are limited by the rules and templates. Although both CompQA and SQG have a strong ability of generating candidate queries, they perform not quite well in query ranking. According to our observation, the main reason is that these approaches tried to learn entire representations for questions with different query structures (from simple to complex) using a single network, thus, they may suffer from the lack of training data, especially for the questions with rarely appeared structures. As a contrast, our approach leveraged multiple networks to learn predictors for different query substructures, and ranked query structures using combinational function, which gained a better performance. The results on QALD-5 dataset is not as high as the result on LC-QuAD. This is because QALD-5 contains 11% of very difficult questions, requiring complex filtering conditions such as Regex and numerical comparison. These questions are currently beyond our approach's ability. Also, the size of training data is significant smaller.\n\n## Detailed Analysis\n\nWe compared the following settings of SubQG:\n\nRank w/o substructures. We replaced the query substructure prediction and query structure ranking module, by choosing an existing query structure in the training data for the input question, using a BiLSTM multiple classification network. Rank w/ substructures We removed the merging module described in Section SECREF22 .",
+      "metadata": {
+        "char_start": 17849,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_end": 19808,
+        "end_sentence": 121,
+        "token_count": 387,
+        "chunk_index": 59,
+        "start_sentence": 109
+      },
+      "distance": 0.44032084941864014
+    },
+    {
+      "content": "Likewise, for multiple-choice questions, the performance on the empty context should be investigated to reveal biases contained in the answer options. Therefore, we report the baseline results on the whole question and/or context ablations. Our results are reported in Table TABREF17. Although the performance on SQuAD v2.0 was relatively high, we found that the model predicted no answer for all of the questions (in this dataset, almost half of the questions are no answer). The other answer extraction datasets showed a relative drop of 80–90%. This result is not surprising since this setting forces the model to choose an answer span arbitrarily. On the multiple-choice datasets, on the other hand, the accuracies were higher than those of random choice (50% for MultiRC and 25% for the others), which implies that some bias exists in the context and/or the options. Training and evaluating on the modified context. A question that was raised during the main analysis is what would happen if the model was trained on the modified input. For example, given that the performance with the content words only is high, we would like to know the upper bound performance when the model is forced to ignore function words also during training. Hence we trained the model with the ablations for the following skills: $s_3$ content words only; $s_6$ context word shuffle; and $s_7$ sentence word shuffle. The results are reported in the bottom rows of Table TABREF17. On almost all datasets, the baseline model trained on the ablation training set ($s_3^{\\prime }$, $s_6^{\\prime }$, and $s_7^{\\prime }$) displayed higher scores than that on the original training set ($s_3$, $s_6$, and $s_7$).",
+      "metadata": {
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "char_end": 21258,
+        "chunk_index": 56,
+        "start_sentence": 138,
+        "char_start": 19569,
+        "end_sentence": 150,
+        "token_count": 379
+      },
+      "distance": 0.440937876701355
+    },
+    {
+      "content": "These questions are currently beyond our approach's ability. Also, the size of training data is significant smaller.\n\n## Detailed Analysis\n\nWe compared the following settings of SubQG:\n\nRank w/o substructures. We replaced the query substructure prediction and query structure ranking module, by choosing an existing query structure in the training data for the input question, using a BiLSTM multiple classification network. Rank w/ substructures We removed the merging module described in Section SECREF22 . This setting assumes that the appropriate query structure for an input question exists in the training data. Merge query substructures This setting ignored existing query structures in the training data, and only considered the merged results of query substructures. As the results shown in Table TABREF39 , the full version of SubQG achieved the best results on both datasets. Rank w/o substructures gained a comparatively low performance, especially when there is inadequate training data (on QALD-5). Compared with Rank w/ substructures, SubQG gained a further improvement, which indicates that the merging method successfully handled questions with unseen query structures. Table TABREF40 shows the accuracy of some alternative networks for query substructure prediction (Section SECREF13 ). By removing the attention mechanism (replaced by unweighted average), the accuracy declined approximately 3%. Adding additional part of speech tag sequence of the input question gained no significant improvement. We also tried to replace the attention based BiLSTM with the network in BIBREF14 , which encodes questions with a convolutional layer followed by a max pooling layer. This approach did not perform well since it cannot capture long-term dependencies. We simulated the real KBQA environment by considering noisy entity/relation linking results. We firstly mixed the correct linking result for each mention with the top-5 candidates generated from EARL BIBREF6 , which is a joint entity/relation linking system with state-of-the-art performance on LC-QuAD.",
+      "metadata": {
+        "token_count": 396,
+        "start_sentence": 118,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_end": 21371,
+        "chunk_index": 62,
+        "char_start": 19299,
+        "end_sentence": 133,
+        "extension": ".md",
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md"
+      },
+      "distance": 0.4409465789794922
+    },
+    {
+      "content": "We study how our model, which was not originally trained for this task, performs against state of the art models specifically trained for diagram question answering and textual reading comprehension in a very challenging dataset. We also study how pre-trained semantic embeddings impact in the TQA task: first, by enriching the visual features learnt in the FCC task as shown in section SECREF6 and then by using pre-trained semantic embeddings to enrich word representations in the TQA corpus. We focus on multiple-choice questions, 73% of the dataset. Table TABREF24 shows the performance of our model against the results reported in BIBREF23 for five TQA baselines: random, BiDAF (focused on text machine comprehension), text only ($TQA_1$, based on MemoryNet), text+image ($TQA_2$, VQA), and text+diagrams ($TQA_3$, DSDP-NET). We successfully reproduced the $TQA_1$ and $TQA_2$ architectures and adapted the latter. Then, we replaced the visual features in $TQA_2$ with those learnt by the FCC visual subnetwork both in a completely unsupervised way ($FCC_6$ in table TABREF15) and with pre-trained semantic embeddings ($FCC_7$), resulting in $TQA_4$ and $TQA_5$, respectively. While $TQA_{1-5}$ used no pre-trained embeddings at all, $TQA_{6-10}$ were trained including pre-trained Vecsigrafo semantic embeddings. Unlike FCC, where we used concatenation to combine pre-trained lemma and concept embeddings with the word embeddings learnt by the task, element-wise addition worked best in the case of TQA.",
+      "metadata": {
+        "filename": "Look, Read and Enrich - Learning from Scientific Figures and their Captions.md",
+        "end_sentence": 152,
+        "token_count": 360,
+        "char_start": 25628,
+        "chunk_index": 117,
+        "start_sentence": 145,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Look, Read and Enrich - Learning from Scientific Figures and their Captions.md",
+        "extension": ".md",
+        "char_end": 27138
+      },
+      "distance": 0.44304412603378296
+    },
+    {
+      "content": "Furthermore, as the results shown in Table TABREF36 , it gained a more significant improvement on complex questions compared with CompQA.\n\nhttps://github.com/dice-group/NLIWOD\n\nBoth SINA and NLIWOD did not employ a query ranking mechanism, i.e., their accuracy and coverage are limited by the rules and templates. Although both CompQA and SQG have a strong ability of generating candidate queries, they perform not quite well in query ranking. According to our observation, the main reason is that these approaches tried to learn entire representations for questions with different query structures (from simple to complex) using a single network, thus, they may suffer from the lack of training data, especially for the questions with rarely appeared structures. As a contrast, our approach leveraged multiple networks to learn predictors for different query substructures, and ranked query structures using combinational function, which gained a better performance. The results on QALD-5 dataset is not as high as the result on LC-QuAD. This is because QALD-5 contains 11% of very difficult questions, requiring complex filtering conditions such as Regex and numerical comparison. These questions are currently beyond our approach's ability. Also, the size of training data is significant smaller.\n\n## Detailed Analysis\n\nWe compared the following settings of SubQG:\n\nRank w/o substructures. We replaced the query substructure prediction and query structure ranking module, by choosing an existing query structure in the training data for the input question, using a BiLSTM multiple classification network. Rank w/ substructures We removed the merging module described in Section SECREF22 . This setting assumes that the appropriate query structure for an input question exists in the training data. Merge query substructures This setting ignored existing query structures in the training data, and only considered the merged results of query substructures.",
+      "metadata": {
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "chunk_index": 60,
+        "extension": ".md",
+        "end_sentence": 123,
+        "start_sentence": 112,
+        "token_count": 375,
+        "char_start": 18116,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_end": 20075
+      },
+      "distance": 0.4442242383956909
+    },
+    {
+      "content": "We found that the average performance difference (+all-finetune) is 0.23, $-$0.42 and 0.34 for QANet, decaNLP and BERT respectively, implying that it does not (in fact, it has a small positive net impact for QANet and BERT). In some cases it improves target performance substantially, e.g. in bioasq for BERT, the target performance is improved from 71.62 to 76.93, when +all is applied. Based on these observations, we see benefits for incorporating these penalties when adapting comprehension models, as it produces a more robust model that preserves its source performance (to a certain extent) without trading off its target performance. In some cases, it can even improve the target performance.\n\n## Experiments ::: Continuous Learning\n\nIn previous experiments, we fine-tune a pre-trained model to each domain independently. With continuous learning, we seek to investigate the performance of finetune and its four variants (+l2, +cd, +ewcn and +all) when they are applied to a series of fine-tuning on multiple domains. For the remainder of experiments in the paper, we test only with decaNLP. When computing the penalties, we consider the last trained model as the source model. Figure FIGREF11 demonstrates the performance of the models on the development set of squad and test sets of ms -bm and ms -cp when they are adapted to ms -bm, ms -cp, ms -fn, ms -ms, ms -fm and ms -lw in sequence. We exclude plots for the latter domains as they are similar to that of ms -cp.",
+      "metadata": {
+        "token_count": 352,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "extension": ".md",
+        "char_start": 19749,
+        "end_sentence": 139,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "chunk_index": 85,
+        "start_sentence": 131,
+        "char_end": 21228
+      },
+      "distance": 0.44440561532974243
+    },
+    {
+      "content": "For the first four answer-extraction datasets, the performance decreased by more than 70%. For the multiple-choice datasets, the performance decreased by an average of 23.9%.\n\n$s_5$: attending to the whole context other than similar sentences. Even with only the most similar sentences, the baseline models achieved a performance level greater than half their original performances in 8 out of 10 datasets. In contrast, HotpotQA showed the largest decrease in performance. This result reflects the fact that this dataset contains questions requiring multi-hop reasoning across multiple sentences.\n\n$s_9$–$s_{12}$: various types of reasoning. For these skills, we can see that the performance drops were small; given that the drop for $s_3$ recognizing content words alone was under 20%, we can infer that specific types of reasoning might not be critical for answering the questions. Some types of reasoning, however, might play an essential role for some datasets: $s_9$ numerical reasoning in HotpotQA (whose questions sometimes require answers with numbers) and $s_{11}$ pronoun coreference resolution in DuoRC (consisting of movie scripts).\n\n## Detailed Results of SQuAD v2.0\n\nWe report the ablation results for has-answer and no-answer questions in SQuAD v2.0 in Table TABREF28.\n\n## The Annotation Results\n\nTable TABREF29 shows the frequency of questions for Cases $\\alpha $ to $\\delta $ for SQuAD v1.1 and RACE. See Section 5.2 for details.",
+      "metadata": {
+        "end_sentence": 264,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "char_end": 37472,
+        "char_start": 36025,
+        "extension": ".md",
+        "token_count": 325,
+        "chunk_index": 110,
+        "start_sentence": 257,
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md"
+      },
+      "distance": 0.44631558656692505
+    },
+    {
+      "content": "To find the best hyper-parameter configuration, we tune it based on the development partition for each target domain. For a given domain, finetune and its variants (+ewc, +ewcn, +cd, +l2 and +all) all share the same hyper-parameter configuration. Detailed hyper-parameter settings are given in the supplementary material. As a baseline, we train QANet, decaNLP and BERT from scratch (scratch) using the target domain data. As before, we tune their hyper-parameters based on development performance. We present the full results in Table TABREF10. For each target domain, we display two F1 scores: the source squad development performance (“squad”); and the target domain's test performance (“Test”). We first compare the performance between scratch and finetune. Across all domains for QANet, decaNLP and BERT, finetune substantially improves the target domain's performance compared to scratch. The largest improvement is seen in bioasq for QANet, where its F1 improves two-fold (from 29.83 to 65.81). Among the three RC models, BERT has the best performance for both scratch and finetune in most target domains (with a few exceptions such as ms -fn and ms -lw). Between QANet and decaNLP, we see that decaNLP tends to have better scratch performance but the pattern is reversed in finetune, where QANet produces higher F1 than decaNLP in all domains except for ms -lw. In terms of squad performance, we see that finetune degrades it considerably compared to its pre-trained performance. The average drop across all domains compared to their pre-trained performance is 20.30, 15.30 and 15.07 points for QANet, decaNLP and BERT, respectively.",
+      "metadata": {
+        "chunk_index": 63,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_start": 16398,
+        "end_sentence": 118,
+        "extension": ".md",
+        "char_end": 18040,
+        "token_count": 399,
+        "start_sentence": 105,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md"
+      },
+      "distance": 0.44768625497817993
+    },
+    {
+      "content": "All the seq-to-seq networks in our experiments were trained using the Adam optimizer. We evaluate all models on both clean and far-field test sets. To study the effects of data augmentation, we train a new seq-to-seq model with the same architecture and training procedure as the baseline. However this time, in each epoch, we randomly select 40% of the training utterances and apply the train RIRs to them (in our previous experiments we had observed that 40% augmentation results in the best validation performance). For the enhancer models, $\\lambda $ in Equation 2 was tuned over the dev set by doing a logarithmic sweep in [0.01, 10]. $\\lambda = 1$ gave the best performance. We use Algorithm \"EXPERIMENTAL SETUP\" to train the WGAN enhancer. The clipping parameter was 0.05 and $\\varepsilon $ was random normal with 0.001 standard deviation. We found that having a schedule for $n_\\text{critic}$ was crucial. Namely, we do not update the encoder parameters with WGAN gradients for the first 3000 steps. Then, we use the normal $n_\\text{critic}=5$ . We hypothesize that the initial encoder embedding is of poor quality and encouraging invariance at this stage through the critic gradients significantly hinders seq-to-seq training.\n\n## RESULTS\n\nWe present results in Table 3 . All of the evaluations were performed using greedy decoding and no language models. To provide context, our near-field result is comparable to the 18.6% WER of BIBREF5 obtained with language model beam decoding with 200 beam size. We can see that a seq-to-seq model trained only on near-field audio data performs extremely poorly on far-field audio.",
+      "metadata": {
+        "char_start": 12118,
+        "extension": ".md",
+        "token_count": 382,
+        "char_end": 13749,
+        "start_sentence": 71,
+        "end_sentence": 84,
+        "chunk_index": 47,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Robust Speech Recognition Using Generative Adversarial Networks.md",
+        "filename": "Robust Speech Recognition Using Generative Adversarial Networks.md"
+      },
+      "distance": 0.44851863384246826
+    },
+    {
+      "content": "SQG BIBREF4 firstly generates candidate queries by finding valid walks containing all of entities and properties mentioned in questions, and then ranks them based on Tree-LSTM similarity. CompQA BIBREF2 is a KBQA system which achieved state-of-the-art performance on WebQuesions and ComplexQuestions over Freebase. We re-implemented its query generation component for DBpedia, which generates candidate queries by staged query generation, and ranks them using an encode-and-compare network. The average F1-scores for the end-to-end query generation task are reported in Table TABREF35 . All these results are based on the gold standard entity/relation linking result as input. Our approach SubQG outperformed all the comparative approaches on both datasets. Furthermore, as the results shown in Table TABREF36 , it gained a more significant improvement on complex questions compared with CompQA.\n\nhttps://github.com/dice-group/NLIWOD\n\nBoth SINA and NLIWOD did not employ a query ranking mechanism, i.e., their accuracy and coverage are limited by the rules and templates. Although both CompQA and SQG have a strong ability of generating candidate queries, they perform not quite well in query ranking. According to our observation, the main reason is that these approaches tried to learn entire representations for questions with different query structures (from simple to complex) using a single network, thus, they may suffer from the lack of training data, especially for the questions with rarely appeared structures. As a contrast, our approach leveraged multiple networks to learn predictors for different query substructures, and ranked query structures using combinational function, which gained a better performance. The results on QALD-5 dataset is not as high as the result on LC-QuAD. This is because QALD-5 contains 11% of very difficult questions, requiring complex filtering conditions such as Regex and numerical comparison. These questions are currently beyond our approach's ability.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "chunk_index": 58,
+        "extension": ".md",
+        "token_count": 398,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 106,
+        "char_start": 17358,
+        "char_end": 19360,
+        "end_sentence": 118
+      },
+      "distance": 0.44863802194595337
+    },
+    {
+      "content": "To pre-process the data, we use the the models' original tokenisation methods. For BERT, we use the smaller pre-trained model with 110M parameters (BERT-Base).\n\n## Experiments ::: Fine-Tuning with Auxiliary Penalty\n\nWe first pre-train QANet and decaNLP on squad, tuning their hyper-parameters based on its development partition. For BERT, we fine-tune the released pre-trained model on squad by adding 2 additional output layers to predict the start/end indices (we made no changes to the hyper-parameters). We initialise word vectors of QANet and decaNLP with pre-trained GloVe embeddings BIBREF27 and keep them fixed during training. We also freeze the input embeddings for BERT. To measure performance, we use the standard macro-averaged F1 as the evaluation metric, which measures the average overlap of word tokens between prediction and ground truth answer. Our pre-trained QANet, decaNLP and BERT achieve an F1 score of 80.47, 75.50 and 87.62 respectively on the development partition of squad. Note that the test partition of squad is not released publicly, and so all reported squad performance in the paper is on the development set. Given the pre-trained squad models, we fine-tune them on the msmarco and bioasq domains. We test vanilla fine-tuning (finetune) and 5 variants of fine-tuning with auxiliary penalty terms: (1) EWC (+ewc); normalised EWC (+ewcn); cosine distance (+cd); L2 (+l2); and combined normalised EWC, cosine distance and L2 (+all). As a benchmark, we also perform fine-tuning with gradient episodic memory (gem), noting that this approach uses the first $m$ examples from squad ($m = 256$ in our experiments).",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "chunk_index": 58,
+        "char_end": 16398,
+        "char_start": 14755,
+        "end_sentence": 104,
+        "token_count": 400,
+        "extension": ".md",
+        "start_sentence": 94
+      },
+      "distance": 0.4500826597213745
+    },
+    {
+      "content": "These results imply that most of the questions already solved do not necessarily require grammatical and syntactic reasoning, in which function words are used.\n\n$s_4$: recognizing vocabulary beyond POS tags. Surprisingly, for SQuAD v1.1, the baseline model achieved 61.2% F1. It only uses 248 tokens as the vocabulary with the anonymization tags and no other actual tokens. For the other answer extraction datasets, the largest drop (73.6% relative) is by HotpotQA; it has longer context documents than the other datasets, which seemingly makes its questions more difficult. To verify the effect of its longer documents, we also evaluated the baseline model on HotpotQA without distracting paragraphs. We found that the model's performance was 56.4% F1 (the original performance was 76.3% F1 and its relative drop was 26.1%) which is much higher than that on the context with distracting paragraphs (16.8% F1). This indicates that adding longer distracting documents contributes to encouraging machines to understand a given context beyond matching word patterns. On the other hand, the performance on the multiple choice datasets was significantly worse; if multiple choices do not have sufficient word overlap with the given context, there is no way to infer the correct answer option. Therefore, this result shows that multiple choice datasets might have a capacity for requiring more complex understanding beyond matching patterns between the question and the context than the answer extraction datasets.\n\n$s_6$: recognizing the context word order (context words shuffle). We found that for the answer extraction datasets, the relative performance decreased by 55.6% on average. A moderate number of questions are solvable even with the context words shuffled. We also found that, surprisingly, the average decrease was 21.3% for the multiple choice datasets. The drop on MCTest is more prominent than that on the others.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "token_count": 395,
+        "extension": ".md",
+        "chunk_index": 45,
+        "char_start": 15555,
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "end_sentence": 124,
+        "start_sentence": 112,
+        "char_end": 17481
+      },
+      "distance": 0.45016419887542725
+    },
+    {
+      "content": "Fine tuning the whole networks on SciGraph further improves accuracies. In this case, \"Ours $FCC_6$\", which uses FCC features without additional pre-trained embeddings, slightly outperforms \"Ours $FCC_7$\", suggesting a larger margin to learn from the task-specific corpus. Note that both $FCC_6$ and $FCC_7$ were trained on SemScholar.\n\n## Results and Discussion ::: Textbook Question Answering (TQA) for Multi-Modal Machine Comprehension\n\nWe leverage the TQA dataset and the baselines in BIBREF23 to evaluate the features learnt by the FCC task in a multi-modal machine comprehension scenario. We study how our model, which was not originally trained for this task, performs against state of the art models specifically trained for diagram question answering and textual reading comprehension in a very challenging dataset. We also study how pre-trained semantic embeddings impact in the TQA task: first, by enriching the visual features learnt in the FCC task as shown in section SECREF6 and then by using pre-trained semantic embeddings to enrich word representations in the TQA corpus. We focus on multiple-choice questions, 73% of the dataset. Table TABREF24 shows the performance of our model against the results reported in BIBREF23 for five TQA baselines: random, BiDAF (focused on text machine comprehension), text only ($TQA_1$, based on MemoryNet), text+image ($TQA_2$, VQA), and text+diagrams ($TQA_3$, DSDP-NET). We successfully reproduced the $TQA_1$ and $TQA_2$ architectures and adapted the latter.",
+      "metadata": {
+        "char_end": 26548,
+        "chunk_index": 114,
+        "filename": "Look, Read and Enrich - Learning from Scientific Figures and their Captions.md",
+        "end_sentence": 149,
+        "start_sentence": 142,
+        "char_start": 25033,
+        "extension": ".md",
+        "token_count": 351,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Look, Read and Enrich - Learning from Scientific Figures and their Captions.md"
+      },
+      "distance": 0.45018142461776733
+    },
+    {
+      "content": "These results support our observations in Section SECREF11, that is, the questions allow solutions that do not necessarily require these skills, and thus fall short of testing precise NLU. Even without tuning on the ablation training set, however, our methods can make an optimistic estimation of questions that are possibly dubious for evaluating intended skills. Data leakage in BERT for SWAG. BERT's performance on SWAG is close to the performance by humans (88.0%). However, the questions and corresponding options for SWAG are generated by a language model trained on the BookCorpus BIBREF31, on which BERT's language model is also pretrained. We therefore suspect that there is severe data leakage in BERT's language model as reported in BIBREF32. To confirm this issue, we trained a model without the context (i.e., the first given sentence). The accuracy on the development set, which was also without the context, was 74.9% (a relative decrease of 12.2%). This result suggests that we need to pay more attention to the relations of corpora on which a model is trained and evaluated, but leave further analysis for future work.\n\n## Qualitative Evaluation\n\nIn this section, we qualitatively investigate our ablation methods in terms of the human solvability of questions and the reconstructability of ablated features. We analyze questions of SQuAD v1.1 and RACE which cover both answering styles and are influential in the community. We randomly sampled 20 questions from each dataset that are correctly solved (100% F1 and accuracy) by the baseline model on the original datasets.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 23289,
+        "chunk_index": 67,
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "char_start": 21699,
+        "start_sentence": 154,
+        "end_sentence": 164,
+        "token_count": 340
+      },
+      "distance": 0.4509395956993103
+    },
+    {
+      "content": "A question that was raised during the main analysis is what would happen if the model was trained on the modified input. For example, given that the performance with the content words only is high, we would like to know the upper bound performance when the model is forced to ignore function words also during training. Hence we trained the model with the ablations for the following skills: $s_3$ content words only; $s_6$ context word shuffle; and $s_7$ sentence word shuffle. The results are reported in the bottom rows of Table TABREF17. On almost all datasets, the baseline model trained on the ablation training set ($s_3^{\\prime }$, $s_6^{\\prime }$, and $s_7^{\\prime }$) displayed higher scores than that on the original training set ($s_3$, $s_6$, and $s_7$). On CoQA, for instance, the relative change from the original score was only $-$8.3% when the model was trained on $s_3$ content words only. Although $s_3^{\\prime }$ and $s_7^{\\prime }$ with RACE were exceptions, their learning did not converge within the specified number of epochs. We observed that for all datasets the relative upper bounds of performance were on average 92.5%, 80.1%, and 91.8% for $s_3$, $s_6$, and $s_7$, respectively. These results support our observations in Section SECREF11, that is, the questions allow solutions that do not necessarily require these skills, and thus fall short of testing precise NLU. Even without tuning on the ablation training set, however, our methods can make an optimistic estimation of questions that are possibly dubious for evaluating intended skills. Data leakage in BERT for SWAG.",
+      "metadata": {
+        "token_count": 393,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "end_sentence": 156,
+        "start_sentence": 146,
+        "char_start": 20490,
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "chunk_index": 61,
+        "char_end": 22095,
+        "extension": ".md"
+      },
+      "distance": 0.4510756731033325
+    },
+    {
+      "content": "For BERT, we fine-tune the released pre-trained model on squad by adding 2 additional output layers to predict the start/end indices (we made no changes to the hyper-parameters). We initialise word vectors of QANet and decaNLP with pre-trained GloVe embeddings BIBREF27 and keep them fixed during training. We also freeze the input embeddings for BERT. To measure performance, we use the standard macro-averaged F1 as the evaluation metric, which measures the average overlap of word tokens between prediction and ground truth answer. Our pre-trained QANet, decaNLP and BERT achieve an F1 score of 80.47, 75.50 and 87.62 respectively on the development partition of squad. Note that the test partition of squad is not released publicly, and so all reported squad performance in the paper is on the development set. Given the pre-trained squad models, we fine-tune them on the msmarco and bioasq domains. We test vanilla fine-tuning (finetune) and 5 variants of fine-tuning with auxiliary penalty terms: (1) EWC (+ewc); normalised EWC (+ewcn); cosine distance (+cd); L2 (+l2); and combined normalised EWC, cosine distance and L2 (+all). As a benchmark, we also perform fine-tuning with gradient episodic memory (gem), noting that this approach uses the first $m$ examples from squad ($m = 256$ in our experiments). To find the best hyper-parameter configuration, we tune it based on the development partition for each target domain. For a given domain, finetune and its variants (+ewc, +ewcn, +cd, +l2 and +all) all share the same hyper-parameter configuration. Detailed hyper-parameter settings are given in the supplementary material.",
+      "metadata": {
+        "char_end": 16720,
+        "extension": ".md",
+        "end_sentence": 107,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "chunk_index": 60,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_start": 15084,
+        "start_sentence": 96,
+        "token_count": 391
+      },
+      "distance": 0.4516359567642212
+    },
+    {
+      "content": "This work was supported by JSPS KAKENHI Grant Numbers 18H03297 and 18J12960 and JST ACT-X Grant Number JPMJAX190G.\n\n## Our Defined Requisite Skills\n\nReading skills. As $s_2$ and $s_3$, we propose limiting the information available in the context by dropping content and function words respectively, which is intended to ascertain the extent to which a question depends on the given word type (e.g., a preposition in before a time-related expression for a when question). Skill $s_5$ provides a heuristic of the relative levels of attention between a question and the context. Skill $s_6$ is used to ensure that a model can extract the information conditioned on the word order. Reasoning skills. Skill $s_8$ is for the understanding of discourse relations between adjacent sentences, which relies on information given by the sentence order in the context. When we shuffle the sentence order, various relations, such as causality and temporality, are expected to be broken. Skills $s_9$ to $s_{12}$ are defined more specifically; we drop tokens that explicitly emphasize important roles in specific skills such as if and not in logical reasoning.\n\n## Experimental Details\n\nIn this section, we provide details of the specifications used in our experiments. Datasets. For CoQA, since this dataset allows for yes/no/unknown questions, we appended these words to the end of the context. These special words were not allowed to be dropped. Additionally, we appended the previous question-answer pair prior to the current question so that the model can consider the history of the QA conversation. To compute the performance on SQuAD v2.0, we used the best F1 value that was derived from the predictions with a no-answer threshold of $0.0$.",
+      "metadata": {
+        "char_end": 33657,
+        "token_count": 386,
+        "filename": "Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "extension": ".md",
+        "char_start": 31923,
+        "chunk_index": 94,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Assessing the Benchmarking Capacity of Machine Reading Comprehension Datasets.md",
+        "end_sentence": 243,
+        "start_sentence": 231
+      },
+      "distance": 0.45165395736694336
+    }
+  ],
+  "question_id": "0f9678e11079ee9ea1a1ce693f017177dd495ee5",
+  "paper_id": "1706.08568",
+  "paper_title": "Neural Question Answering at BioASQ 5B",
+  "qa": {
+    "question": "How much is the gap between pretraining on SQuAD and not pretraining on SQuAD?",
+    "question_id": "0f9678e11079ee9ea1a1ce693f017177dd495ee5",
+    "nlp_background": "five",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "question",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": true,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [],
+          "highlighted_evidence": []
+        },
+        "annotation_id": "15d8a1ed704096cbb23f49af0d5e0c1f7062ed48",
+        "worker_id": "5d0eb97e8e840e171f73b7642c2c89dd3984157b"
+      },
+      {
+        "answer": {
+          "unanswerable": true,
+          "evidence": [],
+          "highlighted_evidence": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "extractive_spans": []
+        },
+        "annotation_id": "377d74c4903327c940e873224651716c78b98d67",
+        "worker_id": "c7d4a630661cd719ea504dba56393f78278b296b"
+      },
+      {
+        "answer": {
+          "unanswerable": true,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [],
+          "highlighted_evidence": []
+        },
+        "annotation_id": "8c308f2c74b528317f6dd614cb5514c3cc04ac20",
+        "worker_id": "ca2a4695129d0180768a955fb5910d639f79aa34"
+      }
+    ],
+    "question_writer": "50d8b4a941c26b89482c94ab324b5a274f9ced66",
+    "augmented_result": {
+      "augmented_question": "How much is the performance gap between FastQA models pre-trained on SQuAD and those without SQuAD pre-training for BioASQ biomedical question answering?",
+      "key_terms_used": [
+        "FastQA",
+        "SQuAD",
+        "BioASQ biomedical question answering"
+      ],
+      "rationale": "The paper's core system is FastQA, which is pre-trained on SQuAD and then fine-tuned on BioASQ. These three terms uniquely identify the technical approach: FastQA as the neural QA architecture, SQuAD as the pre-training dataset, and BioASQ as the target biomedical QA task. This combination distinguishes this work from other QA systems.",
+      "confidence": "high"
+    }
+  }
+}

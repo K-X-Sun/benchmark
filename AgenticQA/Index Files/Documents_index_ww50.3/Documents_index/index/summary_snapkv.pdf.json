@@ -1,0 +1,375 @@
+{
+  "document_metadata": {
+    "title": "snapkv.pdf",
+    "path": "/mnt/exdisk3/maxim/DeepResearch/assets/Documents/Paper/Short_term_memory/snapkv.pdf"
+  },
+  "overview": "## Executive Summary: snapkv.pdf  \n\n**Core Contribution:**  \nIntroduces **SnapKV**, a fine-tuning-free method to optimize KV cache compression during LLM inference with long prompts. It addresses the critical bottleneck of prompt-stage KV cache growth by exploiting **attention pattern consistency**: Identifying key prompt tokens *before generation* via an end-prompt \"observation window\" (`Lobs`) and applying head-wise top-k selection + pooling for compression.  \n\n**Key Topics & Domains:**  \n- Long-context LLM inference optimization  \n- KV cache compression & memory management  \n- Attention mechanism analysis (pattern consistency)  \n- Efficient generation for agents/chat models  \n- PyTorch-based algorithm implementation  \n\n**Unique Value:**  \n- **Focuses on prompt KV compression**, unlike prior work (StreamLLM [5], H2O [6], FastGen [8]) that only optimizes generation-stage KVs.  \n- **No fine-tuning required**, leveraging pre-existing attention patterns.  \n- **Context-aware voting**: Dynamically selects crucial prompt tokens using `Lobs` to identify high-impact positions via summed attention weights.  \n- **Pooling robustness**: 1D max pooling (`kernel=5`) prevents hallucinations (e.g., \"country code\" errors).  \n\n**Question Coverage:**  \n- *How* does SnapKV compress KV caches? (Voting/top-k on `Lprefix` positions via `Lobs`).  \n- What enables efficient compression? (Attention pattern consistency pre-detection).  \n- *What* are key metrics vs. baselines? (3.6× speedup, 8.2× memory gain @16K tokens).  \n- *How* does it generalize across models/tasks? (Validated on Mistral, Command-R, RAG/Needle tasks).  \n- *What* hyperparameters control trade-offs? (`Lobs`, `max_capacity`, `kernel_size`).  \n\n**Target Audience:**  \nML Engineers, LLM Researchers, Cloud/AI Platform Developers optimizing inference latency/memory for long-context applications (chat, agents, RAG).  \n\n**Notable Findings:**  \n- **Efficiency Gains**: 3.6× faster decoding, 8.2× better memory efficiency at 16K tokens vs. baseline.  \n- **Extreme Context Handling**: Supports up to **380K tokens** on A100-80GB GPU (Needle-in-a-Haystack test).  \n- **Performance Retention**:  \n  - <1% accuracy drop on 16 LongBench datasets (92% compression).  \n  - Command-R retains **98.8% F1** on RAG tasks (5–10× compression).  \n  - No \"lost-in-the-middle\" pathology with 200 documents (generation quality ↑5.4%).  \n- **Outperforms Prior Work**: Surpasses H2O significantly on Mistral-7B-Instruct-v0.2.  \n- **Parallel Decoding Synergy**: Enables 1.3× speedup with Medusa framework.  \n\n**Definitive Differentiators:**  \n1. First method to compress *prompt KV caches* via attention pattern consistency.  \n2. Achieves linear decoding latency scaling (constant `Lprompt` size).  \n3. Balances prompting/generation latency below 100K tokens.",
+  "summary_type": "hierarchical",
+  "total_chunks": 5,
+  "chunks": [
+    {
+      "chunk_id": 0,
+      "location": {
+        "start_sentence": 0,
+        "end_sentence": 84,
+        "char_start": 0,
+        "char_end": 17924,
+        "token_count": 3973
+      },
+      "summary": "**SnapKV Section Summary**\n\n**Core Problem:** Addresses memory/time inefficiency of growing KV caches during LLM inference with long prompts (e.g., ChatGPT, agents). Prior KV eviction methods (StreamLLM [5], H2O [6], FastGen [8], ScissorHands [7]) primarily compress *generation-stage* KVs, neglecting the larger prompt KV bottleneck in real-world applications.\n\n**Key Insight & Unique Contribution:**  \n1.  **Attention Consistency:** Through experiments on Ultrachat [11], found two critical observations:  \n    *   Attention allocation patterns for *input sequence tokens* are **identifiable BEFORE generation** using the last prompt window (`Lobs`), matching actual generation patterns (Fig. 2).  \n    *   These patterns remain **consistent DURING generation** (Fig. 3).  \n2.  **SnapKV Algorithm:** A fine-tuning-free approach using an `Observation Window` (`Lobs`, e.g., 128 tokens) at the prompt end:  \n    *   **Voting:** Computes attention weights (`W_obs`) between queries in `Lobs` and prefix keys (`Lprefix`). Summing weights per head (`C = ΣW_obs`) highlights crucial `Lprefix` positions.  \n    *   **Selection:** Selects top `k = ⌊p × Lprefix⌋` indices per head (top-k on summed weights). Applies 1D pooling/clustering (`kernel_size`) for robustness.  \n    *   **Compression:** Concatenates selected `Lprefix` KVs with `Lobs` KVs to form the compressed KV cache. Pseudocode (Listing 1) details the PyTorch implementation.\n\n**Main Claims & Results:**  \n*   Achieves **comparable performance** to full KV caching across 16 long-sequence datasets.  \n*   Reduces decoding latency linear scaling by maintaining constant `Lprompt` KVs.  \n*   **Significant Efficiency Gains** at 16K tokens: **3.6x faster decoding**, **8.2x better memory efficiency** vs. baseline.  \n*   Handles up to **380K context tokens** on a single A100-80GB GPU with negligible accuracy drop in Needle-in-a-Haystack tests.  \n\n**Definitive Answers Provided:**  \n*   How does SnapKV compress KV caches? (Using `Lobs` for voting/top-k selection on `Lprefix` positions).  \n*   What enables efficient compression? (Consistent attention patterns pre-detection in `Lobs`).  \n*   What are the key efficiency metrics? (3.6x speedup, 8.2x memory gain @16K tokens).  \n*   How does it differ from prior work? (Focuses on prompt KV compression, not just generation-stage eviction).  \n\n**Relationships:** Connects long-context LLM challenges (GPT-4 [1], Claude-3 [3]) to its novel solution leveraging attention pattern consistency, contrasting with limitations of existing methods [5-8].",
+      "metadata": {
+        "topics": [
+          "KV cache compression in large language models",
+          "Attention allocation patterns during generation",
+          "Memory and computational efficiency optimization",
+          "SnapKV methodology for long-context processing",
+          "Empirical analysis of prompt token importance"
+        ],
+        "terminology": {
+          "Observation Window": "The last segment of the prompt used to identify crucial attention features.",
+          "Prefix Length": "Length of the input preceding the observation window.",
+          "Voting Process": "Calculating attention weights across heads to select significant prefix positions.",
+          "Hit Rate": "Metric quantifying alignment between selected and actual important attention features during generation.",
+          "KV Cache": "Stored key-value pairs used in attention mechanisms to avoid recomputation."
+        },
+        "entities": [
+          "SnapKV",
+          "University of Illinois Urbana-Champaign",
+          "Cohere",
+          "Princeton University",
+          "Ultrachat",
+          "QMSum",
+          "Openreview",
+          "SPACE",
+          "Mistral-7B-Instruct-v0.2",
+          "HuggingFace",
+          "A100-80GB GPU",
+          "GPT-4",
+          "Command-R",
+          "Claude-3",
+          "Gemini-Pro-1.5",
+          "StreamLLM",
+          "Heavy-Hitter Oracle (H2O)",
+          "Adaptive KV Compression (FastGen)",
+          "ScissorHands"
+        ],
+        "quantitative": [
+          "3.6x increase in generation speed",
+          "8.2x enhancement in memory efficiency",
+          "16K tokens input processing",
+          "380K context tokens on single A100-80GB GPU",
+          "Negligible accuracy drop in Needle-in-a-Haystack test",
+          "128-token windows for attention feature analysis",
+          "Topk selection with compression rate ⌊p×Lprefix⌋"
+        ],
+        "questions": [
+          "What is the KV cache and why does it pose challenges for LLMs?",
+          "How does SnapKV identify crucial attention features without fine-tuning?",
+          "What evidence supports consistent attention allocation patterns before generation?",
+          "How does SnapKV compare to existing KV compression methods like StreamLLM or H2O?",
+          "What performance metrics demonstrate SnapKV's effectiveness on long sequences?"
+        ],
+        "references": [
+          "Fig 1: Simplified workflow of SnapKV",
+          "Fig 2: Overlap rates between attention features in input sequence",
+          "Fig 3: Layer-wise overlap rates during generation",
+          "Equation 1: Prompt length decomposition (Lprompt = Lprefix + Lobs)",
+          "Equation 2-8: Voting process and hit rate calculation",
+          "Listing 1: PyTorch-style pseudo code for SnapKV implementation"
+        ]
+      }
+    },
+    {
+      "chunk_id": 1,
+      "location": {
+        "start_sentence": 75,
+        "end_sentence": 131,
+        "char_start": 14625,
+        "char_end": 28304,
+        "token_count": 3809
+      },
+      "summary": "[**SnapKV Section Summary:**]\n**Core Methodology:** Implements context-aware KV cache compression via a dynamic voting process (Listing 1). Key steps:\n1.  Computes attention weights (`compute_attn`) between recent queries (within `window_size`) and past keys.\n2.  Sums weights along query dim (`vote`) to identify important past positions.\n3.  Applies 1D max pooling (`pool1d`, kernel=5) to cluster votes and mitigate sparsity.\n4.  Selects top-k indices (`max_capacity_prompt - window_size`) using pooled scores.\n5.  Gathers compressed past KVs (`k_past_compress`, `v_past_compress`) via indexing.\n6.  Concatenates compressed past KVs with current observation window KVs (`k_obs`, `v_obs`).\n\n**Unique Contributions & Claims:**\n*   **Dynamic Compression:** Prioritizes *important attention features* based on *current context* (instructions/responses), unlike static/fixed-priority methods ([6,7,8]).\n*   **Robustness:** Hit rates remain high (Fig 4) across diverse datasets (QMSum, Openreview, SPACE) and varying instructions, confirming context-dependent feature importance.\n*   **Position Invariance:** Hit rates consistent regardless of instruction positioning (beginning vs. end; Fig 5), proving effective pattern recognition.\n\n**Key Findings & Experiments:**\n*   **Pooling Necessity:** Max pooling (kernel=5) is critical for accuracy (Fig 8). Naive top-k selection loses contextual integrity (\"country code\" hallucination risk).\n*   **Needle-in-a-Haystack:** Enables retrieval at 380K tokens with 380x compression (config: prompt size=1024, window=16, kernel=5).\n*   **Speed/Scaling:** Achieves 3.6x speedup (16K seq, batch=2) and extends max input length 8.2x (131K tokens @ batch=2 vs baseline OOM @16K).\n\n**Methodological Details:** Uses PyTorch-like ops (`gather`, `unsqueeze`, `expand`, `cat`), hyperparameters: `window_size` (16), `kernel_size` (5), `max_capacity_prompt`. Supports integration with parallel decoding.\n\n**Relationships:** Challenges static compression ([6,7,8]). Builds on concept of induction heads ([15]). Outperforms H2O (Table 1). Tested on LWM-Text-Chat-1M, Mistral-7B-Instruct-v0.2, Command-R.",
+      "metadata": {
+        "topics": [
+          "KV cache compression",
+          "Attention feature selection",
+          "Robustness analysis",
+          "Memory optimization in LLMs",
+          "Pooling-based clustering"
+        ],
+        "terminology": {
+          "SnapKV": "Compression algorithm that selects important attention features using observation windows and pooling",
+          "Observation window": "Fixed-size context segment used to identify critical attention features",
+          "Hit rate": "Percentage of overlapping important positions identified under different conditions",
+          "Pooling layer": "1D convolutional operation for clustering and selecting features"
+        },
+        "entities": [
+          "SnapKV",
+          "Mistral-7B-Instruct-v0.2",
+          "LWM-Text-Chat-1M",
+          "Command-R",
+          "QMSum",
+          "Openreview",
+          "SPACE",
+          "LongBench",
+          "Needle-in-a-Haystack",
+          "HuggingFace"
+        ],
+        "quantitative": [
+          "380k tokens processed",
+          "3.6x decoding speedup",
+          "8.2x longer sequence support",
+          "1024 compressed features retained",
+          "16 observation window size",
+          "5 kernel size"
+        ],
+        "questions": [
+          "How does instruction nature affect feature selection hit rates?",
+          "Does instruction positioning impact model performance?",
+          "How effective is pooling compared to sparse selection?",
+          "What are the memory and speed improvements of SnapKV?",
+          "How does SnapKV perform on long-context tasks?"
+        ],
+        "references": [
+          "Figure 4: Layer-wise overlap of important positions",
+          "Figure 5: Hit rates with questions at beginning/end",
+          "Listing 1: SnapKV pseudo code",
+          "Section 4.2: Robustness Analysis",
+          "Section 5.1: Benchmarking results"
+        ]
+      }
+    },
+    {
+      "chunk_id": 2,
+      "location": {
+        "start_sentence": 122,
+        "end_sentence": 174,
+        "char_start": 26461,
+        "char_end": 36954,
+        "token_count": 3989
+      },
+      "summary": "**Retrieval-Optimized Summary: SnapKV Chunk 3 (Sections 5.2-5.4.1)**\n\n*   **Definitive Answers:** Pooling enhances retrieval accuracy; SnapKV achieves significant KV cache compression with negligible performance loss on LongBench; SnapKV maintains Command-R performance under extreme compression for Needle-in-a-Haystack and RAG tasks.\n*   **Unique Contributions:** Demonstrates practical long-context handling via KV cache pooling/compression; Achieves up to 32x KV cache compression with minimal accuracy drop.\n*   **Key Claims:**\n    *   Max pooling significantly boosts retrieval accuracy vs. no pooling (Fig. 8).\n    *   SnapKV extends max input length to 131k tokens (8.2x improvement) vs. OOM at 16k for batch size 2.\n    *   Negligible performance drop on 16 LongBench datasets even with 1024-token prompt-KV (92% compression).\n    *   Outperforms H2O significantly on LongBench (e.g., Mistral-7B-Instruct-v0.2).\n    *   Command-R +SnapKV maintains 98.8% F1 score on RAG Citation task (5-10x compression).\n    *   Command-R +SnapKV shows only -0.5% score difference on modified Needle-in-a-Haystack (32x compression).\n*   **Methodological Details:**\n    *   **Ablation:** Max pooling (kernel=5), observation window=16; Evaluated on modified LongEval-Lines.\n    *   **LongBench:** Models tested: LWM-Text-Chat-1M, LongChat, Mistral, Mixtral; SnapKV settings: 1024/2048/4096 prompt-KV; Kernel=7, window=32.\n    *   **Command-R:** Snapshot: Cohere Command-R (35B, 128k context); RAG Eval: bioasq, HotpotQA, internal tool-use; Needles Eval: Modified permutation test; Hyperparams: kernel=13, window=64 (2x-32x compression).\n*   **Relationships:** Directly compares effectiveness of pooling; Benchmarks against H2O; Tests generalization across diverse models (Mistral, Mixtral, LongChat, Command-R) and tasks (QA, Summ, RAG, Code); Validates robustness on modified benchmarks (LongEval-Lines, shuffled Needles).",
+      "metadata": {
+        "topics": [
+          "KV cache compression",
+          "Pooling techniques for sequence processing",
+          "Long context understanding evaluation",
+          "Memory optimization in LLMs"
+        ],
+        "terminology": {
+          "SnapKV": "Method for compressing KV caches in transformers to handle longer sequences",
+          "Pooling": "Technique for consolidating information through clustering (e.g., max pooling)",
+          "KV cache compression ratio": "Degree of reduction in memory usage for stored key-value pairs",
+          "LongBench": "Multi-task benchmark for evaluating long context understanding across QA, summarization, and code tasks",
+          "RAG": "Retrieval-Augmented Generation - task requiring models to select relevant documents from corpora"
+        },
+        "entities": [
+          "SnapKV",
+          "Mistral-7B-Instruct-v0.2",
+          "LongEval-Lines",
+          "Needle-in-a-Haystack",
+          "LongBench",
+          "Command-R",
+          "Jin et al. [20]",
+          "bioasq",
+          "HotpotQA",
+          "Cohere"
+        ],
+        "quantitative": [
+          "8.2x improvement in sequence length handling",
+          "68-92% compression rates with KV cache sizes of 4096-1024 tokens",
+          "SnapKV maintained 98.8% performance on RAG tasks (-1.2% F1 score difference)",
+          "Table 1: SnapKV outperformed H2O on 11/16 benchmarks",
+          "32x KV cache compression with Command-R at 128k tokens"
+        ],
+        "questions": [
+          "How does SnapKV's pooling technique improve KV cache efficiency?",
+          "What performance improvements does SnapKV achieve over baseline models?",
+          "How does KV cache compression affect long-context understanding tasks?",
+          "What are the compression ratios achievable with different KV cache sizes?",
+          "How does SnapKV perform on Retrieval-Augmented Generation tasks?"
+        ],
+        "references": [
+          "Figure 8",
+          "Table 1",
+          "Table 2",
+          "Table 3",
+          "[17]",
+          "[18]",
+          "[19]",
+          "[20]",
+          "[21]",
+          "[22]",
+          "[23]",
+          "[24]"
+        ]
+      }
+    },
+    {
+      "chunk_id": 3,
+      "location": {
+        "start_sentence": 165,
+        "end_sentence": 252,
+        "char_start": 35580,
+        "char_end": 49465,
+        "token_count": 3990
+      },
+      "summary": "[Chunk 4 Summary: Evaluation & Case Study]\n\n**Definitive Answers:**  \n*What performance did SnapKV achieve?*  \n- Retained 98.8% of Command-R's RAG F1-score (-1.2% absolute) on internal Cohere benchmarks (100 docs/prompt, 20k-40k tokens).  \n- Maintained 4x KV cache compression on average 16k-token contexts in end-to-end RAG (HotpotQA+Wikipedia).  \n\n*How was robustness tested?*  \n- Generated responses using up to 200 sampled bioasq documents (contexts: 8k-24k tokens), varying ground-truth positions.  \n- Compared generation quality (exact phrase match) against baseline across 3 experiments × 3 runs.  \n\n*Key Findings:*  \n- **No lost-in-the-middle pathology**: Generation quality remained stable vs. baseline at short contexts (e.g., +0.9% at middle position for 100 docs).  \n- **Improvement at scale**: Surpassed baseline by +5.4% avg generation quality at 200 docs due to noise reduction from compression.  \n- **Parallel decoding synergy**: Enabled 1.3x speedup (vs. Medusa) at 10k tokens via constant KV cache size, mitigating tree-attention bottlenecks.  \n\n**Unique Contributions:**  \n- First empirical demonstration of KV compression preserving generation quality under extreme context lengths (200 docs).  \n- Novel integration with Medusa framework proving latency reduction in speculative decoding.  \n\n**Methodology:**  \n- Cohere embedding/re-ranking pipeline for RAG (200→100 docs).  \n- QASPER-based prompts truncated per LongBench standards.  \n\n**Relationships:**  \n- Validates claims in Sec 5.4 (performance retention) with external datasets (bioasq, HotpotQA).  \n- Builds on [24] (lost-in-middle) and [28–32] (parallel decoding) to extend their limitations.",
+      "metadata": {
+        "topics": [
+          "KV Cache Compression Evaluation",
+          "RAG Performance Metrics",
+          "Model Generation Robustness",
+          "Parallel Decoding Integration"
+        ],
+        "terminology": {
+          "KV cache compression": "Technique reducing memory usage of key-value caches in transformer models",
+          "Lost-in-the-middle pathology": "Degradation in model performance when target information appears centrally in long contexts",
+          "Parallel decoding": "Method using lightweight models to draft tokens verified by larger LLMs",
+          "F1-score": "Metric combining precision and recall for retrieval accuracy measurement"
+        },
+        "entities": [
+          "SnapKV",
+          "Command-R",
+          "bioasq dataset",
+          "HotpotQA",
+          "Medusa framework",
+          "Cohere embedding service",
+          "Mistral-7B-Instruct-v0.2",
+          "LongBench",
+          "QASPER"
+        ],
+        "quantitative": [
+          "98.8% performance retention",
+          "5-10x compression ratio",
+          "16,000 token context length",
+          "2.2x speedup for 10k sequences",
+          "-2.1% end-to-end F1 difference",
+          "+6.4% generation quality improvement"
+        ],
+        "questions": [
+          "How does SnapKV perform compared to baseline models in RAG tasks?",
+          "What impact does KV cache compression have on generation quality across different context lengths?",
+          "How effective is SnapKV at mitigating the lost-in-the-middle problem?",
+          "What speed improvements does SnapKV provide when combined with parallel decoding?",
+          "How does document position affect generation accuracy in long-context scenarios?"
+        ],
+        "references": [
+          "Table 3: RAG Test Results",
+          "Table 4: RAG Generation Test Results",
+          "Figure 9: Latency vs Prompt Length",
+          "[24] Lost-in-the-middle pathology analysis",
+          "[21] bioasq dataset",
+          "[22] HotpotQA dataset",
+          "[35] Medusa framework"
+        ]
+      }
+    },
+    {
+      "chunk_id": 4,
+      "location": {
+        "start_sentence": 243,
+        "end_sentence": 313,
+        "char_start": 48370,
+        "char_end": 56666,
+        "token_count": 2383
+      },
+      "summary": "**Retrieval-Optimized Summary:**\n\nThis section (Chunk 5) presents critical experimental results evaluating SnapKV's effectiveness in reducing Large Language Model (LLM) generation latency. Key elements include:\n\n1.  **Speedup Validation:** Provides explicit latency measurements for Mistral-7B-Instruct-v0.2 under SnapKV versus baseline. Configured for 512-token generation over varying input lengths (up to 95k tokens).\n2.  **Core Finding:** Demonstrates that LLM generation time dominates processing time for long inputs. While baseline generation latency increases linearly with input length, SnapKV maintains consistent decoding speed irrespective of input length.\n3.  **Balanced Performance:** SnapKV achieves near-balanced prompting and generation latency when input sequences are shorter than 100k tokens, significantly reducing overall overhead.\n4.  **Visualization & Comparison:** Includes Figure 11 comparing generated contexts (from Samsum, Qasper, HotpotQA datasets) against ground truth and baseline models using different SnapKV prompt token settings (1024, 2048, 4096 tokens). Shows sample outputs and model behavior under varying cache constraints.\n5.  **Methodological Context:** Employs standard LLM benchmarks (QMSum, Qasper, HotpotQA) and utilizes Mistral-7B-Instruct-v0.2 as the test model.\n\n**What definitive questions can this answer?**\n*   How does SnapKV affect LLM generation latency compared to baseline?\n*   Does generation latency increase with input length under SnapKV?\n*   What input length allows SnapKV to balance prompting and generation time?\n*   How do different prompt token lengths configured in SnapKV (1024, 2048, 4096) impact generated output quality relative to ground truth?\n\n**Key Distinctiveness:** Provides concrete empirical evidence of SnapKV's primary claimed benefit – eliminating input-length-dependent generation latency – supported by detailed latency plots and multi-dataset output visualizations.",
+      "metadata": {
+        "topics": [
+          "LLM inference acceleration techniques",
+          "KV cache optimization",
+          "generation time profiling",
+          "speculative decoding methods",
+          "prompting vs generation time analysis"
+        ],
+        "terminology": {
+          "KV cache": "Storage of key-value pairs in transformer attention layers during autoregressive decoding",
+          "SnapKV": "Proposed method for optimizing KV cache management in large language models",
+          "speculative decoding": "Method using smaller draft models to predict multiple tokens simultaneously",
+          "flashattention": "Memory-efficient attention mechanism with IO-aware optimizations"
+        },
+        "entities": [
+          "Cohere rerank",
+          "Mistral-7B-Instruct-v0.2",
+          "Tri Dao",
+          "FlashAttention",
+          "QMSum dataset",
+          "Qasper dataset",
+          "HotpotQA dataset",
+          "Unbreakable Kimmy Schmidt"
+        ],
+        "quantitative": [
+          "input sequence length up to 100k tokens",
+          "512 tokens generated per inference",
+          "latency measured in milliseconds",
+          "SnapKV maintains consistent decoding speed regardless of input length",
+          "prompting time balanced with generation time at input < 100k tokens"
+        ],
+        "questions": [
+          "How does SnapKV affect generation time compared to baseline models?",
+          "What input sequence lengths show balanced prompting and generation times with SnapKV?",
+          "Which datasets were used to visualize generation examples in Figure 11?",
+          "How many episodes were produced in Unbreakable Kimmy Schmidt series?",
+          "What limitation exists regarding ground truth establishment in political fake news characterization?"
+        ],
+        "references": [
+          "Figure 10: Prompting vs generation time comparison",
+          "Figure 11: Generation visualization examples",
+          "QMSum dataset (length 31444)",
+          "Qasper dataset (length 20581)",
+          "HotpotQA dataset (length 69412)"
+        ]
+      }
+    }
+  ],
+  "document_terminology": {
+    "Observation Window": "The last segment of the prompt used to identify crucial attention features.",
+    "Prefix Length": "Length of the input preceding the observation window.",
+    "Voting Process": "Calculating attention weights across heads to select significant prefix positions.",
+    "Hit Rate": "Metric quantifying alignment between selected and actual important attention features during generation.",
+    "KV Cache": "Stored key-value pairs used in attention mechanisms to avoid recomputation.",
+    "SnapKV": "Proposed method for optimizing KV cache management in large language models",
+    "Observation window": "Fixed-size context segment used to identify critical attention features",
+    "Hit rate": "Percentage of overlapping important positions identified under different conditions",
+    "Pooling layer": "1D convolutional operation for clustering and selecting features",
+    "Pooling": "Technique for consolidating information through clustering (e.g., max pooling)",
+    "KV cache compression ratio": "Degree of reduction in memory usage for stored key-value pairs",
+    "LongBench": "Multi-task benchmark for evaluating long context understanding across QA, summarization, and code tasks",
+    "RAG": "Retrieval-Augmented Generation - task requiring models to select relevant documents from corpora",
+    "KV cache compression": "Technique reducing memory usage of key-value caches in transformer models",
+    "Lost-in-the-middle pathology": "Degradation in model performance when target information appears centrally in long contexts",
+    "Parallel decoding": "Method using lightweight models to draft tokens verified by larger LLMs",
+    "F1-score": "Metric combining precision and recall for retrieval accuracy measurement",
+    "KV cache": "Storage of key-value pairs in transformer attention layers during autoregressive decoding",
+    "speculative decoding": "Method using smaller draft models to predict multiple tokens simultaneously",
+    "flashattention": "Memory-efficient attention mechanism with IO-aware optimizations"
+  },
+  "document_questions": [
+    "How many episodes were produced in Unbreakable Kimmy Schmidt series?",
+    "How does instruction nature affect feature selection hit rates?",
+    "What limitation exists regarding ground truth establishment in political fake news characterization?",
+    "How does SnapKV perform compared to baseline models in RAG tasks?",
+    "How does SnapKV perform on long-context tasks?",
+    "How does SnapKV perform on Retrieval-Augmented Generation tasks?",
+    "What performance improvements does SnapKV achieve over baseline models?",
+    "How does SnapKV identify crucial attention features without fine-tuning?",
+    "What evidence supports consistent attention allocation patterns before generation?",
+    "What is the KV cache and why does it pose challenges for LLMs?",
+    "How effective is pooling compared to sparse selection?",
+    "What speed improvements does SnapKV provide when combined with parallel decoding?",
+    "What input sequence lengths show balanced prompting and generation times with SnapKV?",
+    "Which datasets were used to visualize generation examples in Figure 11?",
+    "How effective is SnapKV at mitigating the lost-in-the-middle problem?",
+    "What are the compression ratios achievable with different KV cache sizes?",
+    "What impact does KV cache compression have on generation quality across different context lengths?",
+    "How does SnapKV compare to existing KV compression methods like StreamLLM or H2O?",
+    "How does SnapKV's pooling technique improve KV cache efficiency?",
+    "What performance metrics demonstrate SnapKV's effectiveness on long sequences?",
+    "How does document position affect generation accuracy in long-context scenarios?",
+    "What are the memory and speed improvements of SnapKV?",
+    "How does KV cache compression affect long-context understanding tasks?",
+    "Does instruction positioning impact model performance?",
+    "How does SnapKV affect generation time compared to baseline models?"
+  ]
+}

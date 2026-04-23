@@ -1,0 +1,803 @@
+{
+  "question": "What is mean field theory as applied to analyze Transformer architectures at initialization?",
+  "answer": "\n\nBased on the provided context, the document mentions using \"mean field theory\" as a theoretical framework to analyze Transformer architectures at initialization, but it does not provide a detailed explanation of what mean field theory is or its specific implementation in this context.\n\nThe context references mean field theory as follows:\n\n- In Source 3 (Abstract): \"we prove with mean field theory that at initialization, for the original-designed Post-LN Transformer... the expected gradients of the parameters near the output layer are large.\"\n  \n- In Sources 7, 10, 12, 14, 15, 25, 31, and others: \"we investigate the optimization behavior at initialization using mean field theory\" (citing BIBREF12-BIBREF17).\n\nFrom the context, we can determine that mean field theory was used for the following purpose in this paper:\n- To theoretically analyze the gradient behavior of Transformer architectures at model initialization\n- Specifically to show that for Post-LN Transformers, \"the expected gradients of the parameters near the output layer are large\" at initialization\n- To demonstrate that for Pre-LN Transformers (with layer normalization inside residual blocks), \"the gradients are well-behaved at initialization\"\n\nThe document does not explain what mean field theory is, how it's mathematically formulated for this application, or provide details about its implementation in the Transformer architecture analysis. It simply states that this theoretical approach was used to derive insights about gradient behavior at initialization, which explains why the learning rate warm-up stage is necessary for Post-LN Transformers but not for Pre-LN Transformers.\n\nThe context also states that \"our theory also shows that the layer normalization plays a crucial role in controlling the gradient scales\" when analyzed through this mean field theory framework.",
+  "sources": [
+    {
+      "content": "BIBREF11 suggests that the warm-up stage plays a role in reducing the undesirably significant variance in Adam in the early stage of model training. However, according to our results, the warm-up stage also helps the training of SGD. This suggests that the benefit of the warm-up stage may be not for a particular optimizer.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization\n\nWe can see that the Post-LN Transformer cannot be trained with a large learning rate from scratch. This motivates us to investigate what happens at the model initialization. We first introduce the parameter initialization setting for our theoretical analysis and then present our theoretical findings.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Notations\n\nWe denote $\\mathcal {L}(\\cdot )$ as the loss function of one position, $\\tilde{\\mathcal {L}}(\\cdot )$ as the loss function of the whole sequence, $\\Vert \\cdot \\Vert _2$ and $\\Vert \\cdot \\Vert _F$ as the $l_2$ norm (spectral norm) and the Frobenius norm, $\\text{LN}(x)$ as the standard layer normalization with scale $\\gamma =1$ and bias $\\beta =0$, and $\\mathbf {J}_{LN}(x)=\\frac{\\partial \\text{LN}(x)}{\\partial x}$ as the Jacobian matrix of $\\text{LN}(x)$. Let $\\mathcal {O}(\\cdot )$ denote standard Big-O notation that suppress multiplicative constants.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Parameter Initialization\n\nThe parameter matrices in each Transformer layer are usually initialized by the Xavier initialization BIBREF37.",
+      "metadata": {
+        "end_sentence": 99,
+        "start_sentence": 94,
+        "char_end": 18369,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 67,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "char_start": 16761,
+        "token_count": 350
+      },
+      "distance": 0.44154584407806396
+    },
+    {
+      "content": "This motivates us to investigate what happens at the model initialization. We first introduce the parameter initialization setting for our theoretical analysis and then present our theoretical findings.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Notations\n\nWe denote $\\mathcal {L}(\\cdot )$ as the loss function of one position, $\\tilde{\\mathcal {L}}(\\cdot )$ as the loss function of the whole sequence, $\\Vert \\cdot \\Vert _2$ and $\\Vert \\cdot \\Vert _F$ as the $l_2$ norm (spectral norm) and the Frobenius norm, $\\text{LN}(x)$ as the standard layer normalization with scale $\\gamma =1$ and bias $\\beta =0$, and $\\mathbf {J}_{LN}(x)=\\frac{\\partial \\text{LN}(x)}{\\partial x}$ as the Jacobian matrix of $\\text{LN}(x)$. Let $\\mathcal {O}(\\cdot )$ denote standard Big-O notation that suppress multiplicative constants.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Parameter Initialization\n\nThe parameter matrices in each Transformer layer are usually initialized by the Xavier initialization BIBREF37. Given a matrix of size $n_{in}\\times n_{out}$, the Xavier initialization sets the value of each element by independently sampling from Gaussian distribution $N(0, \\frac{2}{n_{in}+n_{out}})$. The bias vectors are usually initialized as zero vectors. The scale $\\gamma $ in the layer normalization is set to one. For theoretical analysis, we study a simpler setting.",
+      "metadata": {
+        "char_end": 18734,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 70,
+        "start_sentence": 97,
+        "token_count": 336,
+        "extension": ".md",
+        "char_start": 17275,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "end_sentence": 103
+      },
+      "distance": 0.4424316883087158
+    },
+    {
+      "content": "# On Layer Normalization in the Transformer Architecture\n\n## Abstract\n\nThe Transformer is widely used in natural language processing tasks. To train a Transformer however, one usually needs a carefully designed learning rate warm-up stage, which is shown to be crucial to the final performance but will slow down the optimization and bring more hyper-parameter tunings. In this paper, we first study theoretically why the learning rate warm-up stage is essential and show that the location of layer normalization matters. Specifically, we prove with mean field theory that at initialization, for the original-designed Post-LN Transformer, which places the layer normalization between the residual blocks, the expected gradients of the parameters near the output layer are large. Therefore, using a large learning rate on those gradients makes the training unstable. The warm-up stage is practically helpful for avoiding this problem. On the other hand, our theory also shows that if the layer normalization is put inside the residual blocks (recently proposed as Pre-LN Transformer), the gradients are well-behaved at initialization. This motivates us to remove the warm-up stage for the training of Pre-LN Transformers. We show in our experiments that Pre-LN Transformers without the warm-up stage can reach comparable results with baselines while requiring significantly less training time and hyper-parameter tuning on a wide range of applications.\n\n## Introduction\n\nThe Transformer BIBREF0 is one of the most commonly used neural network architectures in natural language processing. Layer normalization BIBREF1 plays a key role in Transformer's success. The originally designed Transformer places the layer normalization between the residual blocks, which is usually referred to as the Transformer with Post-Layer Normalization (Post-LN) BIBREF2. This architecture has achieved state-of-the-art performance in many tasks including language modeling BIBREF3, BIBREF4 and machine translation BIBREF5, BIBREF6.",
+      "metadata": {
+        "char_start": 0,
+        "chunk_index": 0,
+        "end_sentence": 11,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "char_end": 2013,
+        "start_sentence": 0,
+        "token_count": 376
+      },
+      "distance": 0.4437161684036255
+    },
+    {
+      "content": "However, when using the warm-up stage, the learning rate has to gradually increase from zero, which may make the training inefficient. BIBREF11 suggests that the warm-up stage plays a role in reducing the undesirably significant variance in Adam in the early stage of model training. However, according to our results, the warm-up stage also helps the training of SGD. This suggests that the benefit of the warm-up stage may be not for a particular optimizer.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization\n\nWe can see that the Post-LN Transformer cannot be trained with a large learning rate from scratch. This motivates us to investigate what happens at the model initialization. We first introduce the parameter initialization setting for our theoretical analysis and then present our theoretical findings.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Notations\n\nWe denote $\\mathcal {L}(\\cdot )$ as the loss function of one position, $\\tilde{\\mathcal {L}}(\\cdot )$ as the loss function of the whole sequence, $\\Vert \\cdot \\Vert _2$ and $\\Vert \\cdot \\Vert _F$ as the $l_2$ norm (spectral norm) and the Frobenius norm, $\\text{LN}(x)$ as the standard layer normalization with scale $\\gamma =1$ and bias $\\beta =0$, and $\\mathbf {J}_{LN}(x)=\\frac{\\partial \\text{LN}(x)}{\\partial x}$ as the Jacobian matrix of $\\text{LN}(x)$. Let $\\mathcal {O}(\\cdot )$ denote standard Big-O notation that suppress multiplicative constants.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Parameter Initialization\n\nThe parameter matrices in each Transformer layer are usually initialized by the Xavier initialization BIBREF37.",
+      "metadata": {
+        "token_count": 376,
+        "chunk_index": 66,
+        "extension": ".md",
+        "end_sentence": 99,
+        "char_start": 16626,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_end": 18369,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "start_sentence": 93
+      },
+      "distance": 0.4514983296394348
+    },
+    {
+      "content": "Standard optimization algorithms usually start with a large learning rate for fast convergence. However, when using the warm-up stage, the learning rate has to gradually increase from zero, which may make the training inefficient. BIBREF11 suggests that the warm-up stage plays a role in reducing the undesirably significant variance in Adam in the early stage of model training. However, according to our results, the warm-up stage also helps the training of SGD. This suggests that the benefit of the warm-up stage may be not for a particular optimizer.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization\n\nWe can see that the Post-LN Transformer cannot be trained with a large learning rate from scratch. This motivates us to investigate what happens at the model initialization. We first introduce the parameter initialization setting for our theoretical analysis and then present our theoretical findings.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Notations\n\nWe denote $\\mathcal {L}(\\cdot )$ as the loss function of one position, $\\tilde{\\mathcal {L}}(\\cdot )$ as the loss function of the whole sequence, $\\Vert \\cdot \\Vert _2$ and $\\Vert \\cdot \\Vert _F$ as the $l_2$ norm (spectral norm) and the Frobenius norm, $\\text{LN}(x)$ as the standard layer normalization with scale $\\gamma =1$ and bias $\\beta =0$, and $\\mathbf {J}_{LN}(x)=\\frac{\\partial \\text{LN}(x)}{\\partial x}$ as the Jacobian matrix of $\\text{LN}(x)$. Let $\\mathcal {O}(\\cdot )$ denote standard Big-O notation that suppress multiplicative constants.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Parameter Initialization\n\nThe parameter matrices in each Transformer layer are usually initialized by the Xavier initialization BIBREF37.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 18369,
+        "start_sentence": 92,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "end_sentence": 99,
+        "chunk_index": 65,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 16530,
+        "token_count": 390
+      },
+      "distance": 0.45217323303222656
+    },
+    {
+      "content": "This suggests that the benefit of the warm-up stage may be not for a particular optimizer.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization\n\nWe can see that the Post-LN Transformer cannot be trained with a large learning rate from scratch. This motivates us to investigate what happens at the model initialization. We first introduce the parameter initialization setting for our theoretical analysis and then present our theoretical findings.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Notations\n\nWe denote $\\mathcal {L}(\\cdot )$ as the loss function of one position, $\\tilde{\\mathcal {L}}(\\cdot )$ as the loss function of the whole sequence, $\\Vert \\cdot \\Vert _2$ and $\\Vert \\cdot \\Vert _F$ as the $l_2$ norm (spectral norm) and the Frobenius norm, $\\text{LN}(x)$ as the standard layer normalization with scale $\\gamma =1$ and bias $\\beta =0$, and $\\mathbf {J}_{LN}(x)=\\frac{\\partial \\text{LN}(x)}{\\partial x}$ as the Jacobian matrix of $\\text{LN}(x)$. Let $\\mathcal {O}(\\cdot )$ denote standard Big-O notation that suppress multiplicative constants.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Parameter Initialization\n\nThe parameter matrices in each Transformer layer are usually initialized by the Xavier initialization BIBREF37. Given a matrix of size $n_{in}\\times n_{out}$, the Xavier initialization sets the value of each element by independently sampling from Gaussian distribution $N(0, \\frac{2}{n_{in}+n_{out}})$. The bias vectors are usually initialized as zero vectors. The scale $\\gamma $ in the layer normalization is set to one. For theoretical analysis, we study a simpler setting.",
+      "metadata": {
+        "chunk_index": 69,
+        "char_end": 18734,
+        "extension": ".md",
+        "end_sentence": 103,
+        "start_sentence": 96,
+        "token_count": 386,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 16995,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md"
+      },
+      "distance": 0.45420676469802856
+    },
+    {
+      "content": "The originally designed Transformer places the layer normalization between the residual blocks, which is usually referred to as the Transformer with Post-Layer Normalization (Post-LN) BIBREF2. This architecture has achieved state-of-the-art performance in many tasks including language modeling BIBREF3, BIBREF4 and machine translation BIBREF5, BIBREF6. Unsupervised pre-trained models based on the Post-LN Transformer architecture also show impressive performance in many downstream tasks BIBREF7, BIBREF8, BIBREF9. Despite its great success, people usually need to deal with the optimization of the Post-LN Transformer more carefully than convolutional networks or other sequence-to-sequence models BIBREF10. In particular, to train the model from scratch, any gradient-based optimization approach requires a learning rate warm-up stage BIBREF0, BIBREF11: the optimization starts with an extremely small learning rate, and then gradually increases it to a pre-defined maximum value in a pre-defined number of iterations. Such a warm-up stage not only slows down the optimization process but also brings more hyperparameter tunings. BIBREF10 has shown that the final model performance is quite sensitive to the value of the maximum learning rate and the number of warm-up iterations. Tuning such sensitive hyper-parameters is costly in training large-scale models, e.g., BERT BIBREF8 or XLNet BIBREF9. In this paper, we try to alleviate this problem by finding ways to safely remove the learning rate warm-up stage. As the warm-up stage happens in the first several iterations, we investigate the optimization behavior at initialization using mean field theory BIBREF12, BIBREF13, BIBREF14, BIBREF15, BIBREF16, BIBREF17.",
+      "metadata": {
+        "chunk_index": 7,
+        "end_sentence": 19,
+        "token_count": 377,
+        "char_end": 3381,
+        "start_sentence": 10,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 1659,
+        "extension": ".md",
+        "filename": "On Layer Normalization in the Transformer Architecture.md"
+      },
+      "distance": 0.46177661418914795
+    },
+    {
+      "content": "The practitioners need a careful hyper-parameter tuning, which is computationally expensive for large-scale NLP tasks. Second, the warm-up stage could slow down the optimization. Standard optimization algorithms usually start with a large learning rate for fast convergence. However, when using the warm-up stage, the learning rate has to gradually increase from zero, which may make the training inefficient. BIBREF11 suggests that the warm-up stage plays a role in reducing the undesirably significant variance in Adam in the early stage of model training. However, according to our results, the warm-up stage also helps the training of SGD. This suggests that the benefit of the warm-up stage may be not for a particular optimizer.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization\n\nWe can see that the Post-LN Transformer cannot be trained with a large learning rate from scratch. This motivates us to investigate what happens at the model initialization. We first introduce the parameter initialization setting for our theoretical analysis and then present our theoretical findings.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Notations\n\nWe denote $\\mathcal {L}(\\cdot )$ as the loss function of one position, $\\tilde{\\mathcal {L}}(\\cdot )$ as the loss function of the whole sequence, $\\Vert \\cdot \\Vert _2$ and $\\Vert \\cdot \\Vert _F$ as the $l_2$ norm (spectral norm) and the Frobenius norm, $\\text{LN}(x)$ as the standard layer normalization with scale $\\gamma =1$ and bias $\\beta =0$, and $\\mathbf {J}_{LN}(x)=\\frac{\\partial \\text{LN}(x)}{\\partial x}$ as the Jacobian matrix of $\\text{LN}(x)$.",
+      "metadata": {
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 63,
+        "token_count": 366,
+        "start_sentence": 90,
+        "char_start": 16351,
+        "extension": ".md",
+        "end_sentence": 98,
+        "char_end": 18040
+      },
+      "distance": 0.4671732187271118
+    },
+    {
+      "content": "First, its configuration significantly affects the final performance. The practitioners need a careful hyper-parameter tuning, which is computationally expensive for large-scale NLP tasks. Second, the warm-up stage could slow down the optimization. Standard optimization algorithms usually start with a large learning rate for fast convergence. However, when using the warm-up stage, the learning rate has to gradually increase from zero, which may make the training inefficient. BIBREF11 suggests that the warm-up stage plays a role in reducing the undesirably significant variance in Adam in the early stage of model training. However, according to our results, the warm-up stage also helps the training of SGD. This suggests that the benefit of the warm-up stage may be not for a particular optimizer.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization\n\nWe can see that the Post-LN Transformer cannot be trained with a large learning rate from scratch. This motivates us to investigate what happens at the model initialization. We first introduce the parameter initialization setting for our theoretical analysis and then present our theoretical findings.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Notations\n\nWe denote $\\mathcal {L}(\\cdot )$ as the loss function of one position, $\\tilde{\\mathcal {L}}(\\cdot )$ as the loss function of the whole sequence, $\\Vert \\cdot \\Vert _2$ and $\\Vert \\cdot \\Vert _F$ as the $l_2$ norm (spectral norm) and the Frobenius norm, $\\text{LN}(x)$ as the standard layer normalization with scale $\\gamma =1$ and bias $\\beta =0$, and $\\mathbf {J}_{LN}(x)=\\frac{\\partial \\text{LN}(x)}{\\partial x}$ as the Jacobian matrix of $\\text{LN}(x)$.",
+      "metadata": {
+        "char_end": 18040,
+        "char_start": 16281,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "end_sentence": 98,
+        "token_count": 376,
+        "chunk_index": 62,
+        "extension": ".md",
+        "start_sentence": 89
+      },
+      "distance": 0.471500039100647
+    },
+    {
+      "content": "Tuning such sensitive hyper-parameters is costly in training large-scale models, e.g., BERT BIBREF8 or XLNet BIBREF9. In this paper, we try to alleviate this problem by finding ways to safely remove the learning rate warm-up stage. As the warm-up stage happens in the first several iterations, we investigate the optimization behavior at initialization using mean field theory BIBREF12, BIBREF13, BIBREF14, BIBREF15, BIBREF16, BIBREF17. According to our theoretical analysis, when putting the layer normalization between the residual blocks, the expected gradients of the parameters near the output layer are large. Therefore, without the warm-up stage, directly using a large learning rate to those parameters can make the optimization process unstable. Using a warm-up stage and training the model with small learning rates practically avoid this problem. Extensive experiments are provided to support our theoretical findings. Our theory also shows that the layer normalization plays a crucial role in controlling the gradient scales. This motivates us to investigate whether there are some other ways of positioning the layer normalization that lead to well-behaved gradients. In particular, we study another variant, the Transformer with Pre-Layer Normalization (Pre-LN) BIBREF18, BIBREF19, BIBREF2. The Pre-LN Transformer puts the layer normalization inside the residual connection and equips with an additional final-layer normalization before prediction (Please see Figure SECREF1 for the differences between the two variants of the Transformer architectures). We show that at initialization, the gradients are well-behaved without any exploding or vanishing for the Pre-LN Transformer both theoretically and empirically. Given the gradients are well-behaved in the Pre-LN Transformer, it is natural to consider removing the learning rate warm-up stage during training.",
+      "metadata": {
+        "start_sentence": 17,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 2944,
+        "token_count": 382,
+        "chunk_index": 11,
+        "extension": ".md",
+        "end_sentence": 29,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_end": 4822
+      },
+      "distance": 0.4737083315849304
+    },
+    {
+      "content": "Second, the warm-up stage could slow down the optimization. Standard optimization algorithms usually start with a large learning rate for fast convergence. However, when using the warm-up stage, the learning rate has to gradually increase from zero, which may make the training inefficient. BIBREF11 suggests that the warm-up stage plays a role in reducing the undesirably significant variance in Adam in the early stage of model training. However, according to our results, the warm-up stage also helps the training of SGD. This suggests that the benefit of the warm-up stage may be not for a particular optimizer.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization\n\nWe can see that the Post-LN Transformer cannot be trained with a large learning rate from scratch. This motivates us to investigate what happens at the model initialization. We first introduce the parameter initialization setting for our theoretical analysis and then present our theoretical findings.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Notations\n\nWe denote $\\mathcal {L}(\\cdot )$ as the loss function of one position, $\\tilde{\\mathcal {L}}(\\cdot )$ as the loss function of the whole sequence, $\\Vert \\cdot \\Vert _2$ and $\\Vert \\cdot \\Vert _F$ as the $l_2$ norm (spectral norm) and the Frobenius norm, $\\text{LN}(x)$ as the standard layer normalization with scale $\\gamma =1$ and bias $\\beta =0$, and $\\mathbf {J}_{LN}(x)=\\frac{\\partial \\text{LN}(x)}{\\partial x}$ as the Jacobian matrix of $\\text{LN}(x)$.",
+      "metadata": {
+        "char_end": 18040,
+        "char_start": 16470,
+        "token_count": 345,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "end_sentence": 98,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "chunk_index": 64,
+        "start_sentence": 91
+      },
+      "distance": 0.47451287508010864
+    },
+    {
+      "content": "It can achieve comparable final performances but use much less training time. This is particularly important for training large-scale models on large-scale datasets. Our contributions are summarized as follows:\n\n$\\bullet $ We investigate two Transformer variants, the Post-LN Transformer and the Pre-LN Transformer, using mean field theory. By studying the gradients at initialization, we provide evidence to show why the learning rate warm-up stage is essential in training the Post-LN Transformer.\n\n$\\bullet $ We are the first to show that the learning-rate warm-up stage can be removed for the Pre-LN Transformer, which eases the hyperparameter tuning. We further show that by using proper learning rate schedulers, the training time can be largely reduced on a wide range of applications.\n\n## Related work\n\nGradient descent-based methods BIBREF20, BIBREF21, BIBREF22, BIBREF23 are popularly used in optimizing deep neural networks. For convolutional neural networks and recurrent neural networks, a relatively large learning rate is usually set in the beginning, and then decreased along with the optimization process BIBREF24, BIBREF25, BIBREF26, BIBREF27, BIBREF28. The learning rate warm-up stage has only been shown essential in dealing with some very specific problems, e.g., the large-batch training. BIBREF29, BIBREF28, BIBREF30 showed that a learning rate warm-up stage is preferred when training neural networks with extremely large batch sizes. However, the learning rate warm-up stage is essential and critical when optimizing the Transformer models in a majority of scenarios BIBREF0, BIBREF8, BIBREF3, BIBREF7, BIBREF31.",
+      "metadata": {
+        "char_start": 5189,
+        "token_count": 363,
+        "char_end": 6827,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "start_sentence": 33,
+        "chunk_index": 20,
+        "extension": ".md",
+        "end_sentence": 41,
+        "filename": "On Layer Normalization in the Transformer Architecture.md"
+      },
+      "distance": 0.4802253842353821
+    },
+    {
+      "content": "In this paper, we first study theoretically why the learning rate warm-up stage is essential and show that the location of layer normalization matters. Specifically, we prove with mean field theory that at initialization, for the original-designed Post-LN Transformer, which places the layer normalization between the residual blocks, the expected gradients of the parameters near the output layer are large. Therefore, using a large learning rate on those gradients makes the training unstable. The warm-up stage is practically helpful for avoiding this problem. On the other hand, our theory also shows that if the layer normalization is put inside the residual blocks (recently proposed as Pre-LN Transformer), the gradients are well-behaved at initialization. This motivates us to remove the warm-up stage for the training of Pre-LN Transformers. We show in our experiments that Pre-LN Transformers without the warm-up stage can reach comparable results with baselines while requiring significantly less training time and hyper-parameter tuning on a wide range of applications.\n\n## Introduction\n\nThe Transformer BIBREF0 is one of the most commonly used neural network architectures in natural language processing. Layer normalization BIBREF1 plays a key role in Transformer's success. The originally designed Transformer places the layer normalization between the residual blocks, which is usually referred to as the Transformer with Post-Layer Normalization (Post-LN) BIBREF2. This architecture has achieved state-of-the-art performance in many tasks including language modeling BIBREF3, BIBREF4 and machine translation BIBREF5, BIBREF6. Unsupervised pre-trained models based on the Post-LN Transformer architecture also show impressive performance in many downstream tasks BIBREF7, BIBREF8, BIBREF9. Despite its great success, people usually need to deal with the optimization of the Post-LN Transformer more carefully than convolutional networks or other sequence-to-sequence models BIBREF10.",
+      "metadata": {
+        "end_sentence": 13,
+        "chunk_index": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "token_count": 385,
+        "char_start": 370,
+        "char_end": 2370,
+        "start_sentence": 2
+      },
+      "distance": 0.48085081577301025
+    },
+    {
+      "content": "Our contributions are summarized as follows:\n\n$\\bullet $ We investigate two Transformer variants, the Post-LN Transformer and the Pre-LN Transformer, using mean field theory. By studying the gradients at initialization, we provide evidence to show why the learning rate warm-up stage is essential in training the Post-LN Transformer.\n\n$\\bullet $ We are the first to show that the learning-rate warm-up stage can be removed for the Pre-LN Transformer, which eases the hyperparameter tuning. We further show that by using proper learning rate schedulers, the training time can be largely reduced on a wide range of applications.\n\n## Related work\n\nGradient descent-based methods BIBREF20, BIBREF21, BIBREF22, BIBREF23 are popularly used in optimizing deep neural networks. For convolutional neural networks and recurrent neural networks, a relatively large learning rate is usually set in the beginning, and then decreased along with the optimization process BIBREF24, BIBREF25, BIBREF26, BIBREF27, BIBREF28. The learning rate warm-up stage has only been shown essential in dealing with some very specific problems, e.g., the large-batch training. BIBREF29, BIBREF28, BIBREF30 showed that a learning rate warm-up stage is preferred when training neural networks with extremely large batch sizes. However, the learning rate warm-up stage is essential and critical when optimizing the Transformer models in a majority of scenarios BIBREF0, BIBREF8, BIBREF3, BIBREF7, BIBREF31. BIBREF10 investigated the influence of different warm-up strategies for the optimization of the Post-LN Transformer model and found that without or with relatively less warm-up iterations, the optimization diverges.",
+      "metadata": {
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "token_count": 376,
+        "chunk_index": 22,
+        "end_sentence": 42,
+        "char_start": 5355,
+        "char_end": 7043,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "start_sentence": 35
+      },
+      "distance": 0.480907678604126
+    },
+    {
+      "content": "This is particularly important for training large-scale models on large-scale datasets. Our contributions are summarized as follows:\n\n$\\bullet $ We investigate two Transformer variants, the Post-LN Transformer and the Pre-LN Transformer, using mean field theory. By studying the gradients at initialization, we provide evidence to show why the learning rate warm-up stage is essential in training the Post-LN Transformer.\n\n$\\bullet $ We are the first to show that the learning-rate warm-up stage can be removed for the Pre-LN Transformer, which eases the hyperparameter tuning. We further show that by using proper learning rate schedulers, the training time can be largely reduced on a wide range of applications.\n\n## Related work\n\nGradient descent-based methods BIBREF20, BIBREF21, BIBREF22, BIBREF23 are popularly used in optimizing deep neural networks. For convolutional neural networks and recurrent neural networks, a relatively large learning rate is usually set in the beginning, and then decreased along with the optimization process BIBREF24, BIBREF25, BIBREF26, BIBREF27, BIBREF28. The learning rate warm-up stage has only been shown essential in dealing with some very specific problems, e.g., the large-batch training. BIBREF29, BIBREF28, BIBREF30 showed that a learning rate warm-up stage is preferred when training neural networks with extremely large batch sizes. However, the learning rate warm-up stage is essential and critical when optimizing the Transformer models in a majority of scenarios BIBREF0, BIBREF8, BIBREF3, BIBREF7, BIBREF31. BIBREF10 investigated the influence of different warm-up strategies for the optimization of the Post-LN Transformer model and found that without or with relatively less warm-up iterations, the optimization diverges.",
+      "metadata": {
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "token_count": 390,
+        "char_end": 7043,
+        "end_sentence": 42,
+        "char_start": 5267,
+        "start_sentence": 34,
+        "chunk_index": 21,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md"
+      },
+      "distance": 0.4817948341369629
+    },
+    {
+      "content": "Such a warm-up stage has several disadvantages. First, its configuration significantly affects the final performance. The practitioners need a careful hyper-parameter tuning, which is computationally expensive for large-scale NLP tasks. Second, the warm-up stage could slow down the optimization. Standard optimization algorithms usually start with a large learning rate for fast convergence. However, when using the warm-up stage, the learning rate has to gradually increase from zero, which may make the training inefficient. BIBREF11 suggests that the warm-up stage plays a role in reducing the undesirably significant variance in Adam in the early stage of model training. However, according to our results, the warm-up stage also helps the training of SGD. This suggests that the benefit of the warm-up stage may be not for a particular optimizer.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization\n\nWe can see that the Post-LN Transformer cannot be trained with a large learning rate from scratch. This motivates us to investigate what happens at the model initialization. We first introduce the parameter initialization setting for our theoretical analysis and then present our theoretical findings.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Notations\n\nWe denote $\\mathcal {L}(\\cdot )$ as the loss function of one position, $\\tilde{\\mathcal {L}}(\\cdot )$ as the loss function of the whole sequence, $\\Vert \\cdot \\Vert _2$ and $\\Vert \\cdot \\Vert _F$ as the $l_2$ norm (spectral norm) and the Frobenius norm, $\\text{LN}(x)$ as the standard layer normalization with scale $\\gamma =1$ and bias $\\beta =0$, and $\\mathbf {J}_{LN}(x)=\\frac{\\partial \\text{LN}(x)}{\\partial x}$ as the Jacobian matrix of $\\text{LN}(x)$.",
+      "metadata": {
+        "end_sentence": 98,
+        "char_end": 18040,
+        "char_start": 16233,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "chunk_index": 61,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "start_sentence": 88,
+        "token_count": 385
+      },
+      "distance": 0.48215699195861816
+    },
+    {
+      "content": "Given a matrix of size $n_{in}\\times n_{out}$, the Xavier initialization sets the value of each element by independently sampling from Gaussian distribution $N(0, \\frac{2}{n_{in}+n_{out}})$. The bias vectors are usually initialized as zero vectors. The scale $\\gamma $ in the layer normalization is set to one. For theoretical analysis, we study a simpler setting. First, we focus on single-head attention instead of the multi-head variant and for all layers, we set the shape of $W^{Q,l}$, $W^{K,l}$, $W^{V,l}$, $W^{1,l}$,$W^{2,l}$ to be $d\\times d$. Second, we initialize the parameter matrices in the self-attention sub-layer $W^{Q,l}$ and $W^{K,l}$ to be zero matrices. In this setting, the attention is a uniform distribution at initialization and $\\text{MultiHeadAtt}(x_{l, i}^1,[ x_{l, 1}^1, x_{l, 2}^1,\\cdots , x_{l, n}^1])$ can be simplified as $\\frac{1}{n}\\sum _{j=1}^{n}x_{l, j} W^{V, l}$. Third, we assume the input vectors are also sampled from the same Gaussian distribution. This is reasonable since the inputs are linear combinations of word embeddings and learnable positional embeddings, both of which are initialized by Gaussian distributions.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Post-LN Transformer v.s. Pre-LN Transformer\n\nWe compare the Post-LN Transformer with another variant of the Transformer architecture, the Transformer with Pre-Layer Normalization (Pre-LN).",
+      "metadata": {
+        "start_sentence": 100,
+        "chunk_index": 73,
+        "extension": ".md",
+        "token_count": 374,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "end_sentence": 109,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 18369,
+        "char_end": 19814
+      },
+      "distance": 0.48226284980773926
+    },
+    {
+      "content": "The bias vectors are usually initialized as zero vectors. The scale $\\gamma $ in the layer normalization is set to one. For theoretical analysis, we study a simpler setting. First, we focus on single-head attention instead of the multi-head variant and for all layers, we set the shape of $W^{Q,l}$, $W^{K,l}$, $W^{V,l}$, $W^{1,l}$,$W^{2,l}$ to be $d\\times d$. Second, we initialize the parameter matrices in the self-attention sub-layer $W^{Q,l}$ and $W^{K,l}$ to be zero matrices. In this setting, the attention is a uniform distribution at initialization and $\\text{MultiHeadAtt}(x_{l, i}^1,[ x_{l, 1}^1, x_{l, 2}^1,\\cdots , x_{l, n}^1])$ can be simplified as $\\frac{1}{n}\\sum _{j=1}^{n}x_{l, j} W^{V, l}$. Third, we assume the input vectors are also sampled from the same Gaussian distribution. This is reasonable since the inputs are linear combinations of word embeddings and learnable positional embeddings, both of which are initialized by Gaussian distributions.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Post-LN Transformer v.s. Pre-LN Transformer\n\nWe compare the Post-LN Transformer with another variant of the Transformer architecture, the Transformer with Pre-Layer Normalization (Pre-LN). The Pre-LN Transformer was implemented in several systems BIBREF34, BIBREF38, BIBREF39. BIBREF2 suggested that the Pre-LN Transformer outperforms the Post-LN Transformer when the number of layers increases.",
+      "metadata": {
+        "char_end": 20021,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 18560,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "start_sentence": 101,
+        "end_sentence": 111,
+        "token_count": 376,
+        "chunk_index": 74,
+        "extension": ".md"
+      },
+      "distance": 0.4841441512107849
+    },
+    {
+      "content": "Scale $\\gamma $ and bias vector $\\beta $ are parameters. Different orders of the sub-layers, residual connection and layer normalization in a Transformer layer lead to variants of Transformer architectures. One of the original and most popularly used architecture for the Transformer and BERT BIBREF0, BIBREF8 follows “self-attention (FFN) sub-layer $\\rightarrow $ residual connection $\\rightarrow $ layer normalization”, which we call the Transformer with Post-Layer normalization (Post-LN Transformer), as illustrated in Figure SECREF1.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Post-LN Transformer\n\nDenote $x_{l, i}$ as the input of the $l$-th Transformer layer at position $i$, where $x_{l,i}$ is a real-valued vector of dimension $d$, $i=1,2,...,n$, $l=1,2,...,L$. $n$ is the length of the sequence and $L$ is the number of layers. For completeness, we define $x_{0,i}$ as the input embedding at position $i$ which is usually a combination of word embedding and positional embedding. The computations inside the $l$-th layer are composed of several steps, and we use super-scripts on $x$ to present the input(output) of different steps as in Table 1 (left), where $W^{1,l}$, $W^{2,l}$, $b^{1,l}$ and $b^{2,l}$ are parameters of the FFN sub-layer in the $l$-th layer.\n\n## Optimization for the Transformer ::: The learning rate warm-up stage\n\nWe are interested in the learning rate warm-up stage in the optimization of the Post-LN Transformer.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 45,
+        "token_count": 362,
+        "extension": ".md",
+        "end_sentence": 62,
+        "start_sentence": 58,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 11077,
+        "char_end": 12569
+      },
+      "distance": 0.4923490881919861
+    },
+    {
+      "content": "In this paper, we propose TENER, a NER architecture adopting adapted Transformer Encoder to model the character-level features and word-level features. By incorporating the direction and relative distance aware attention and the un-scaled attention, we prove the Transformer-like encoder is just as effective for NER as other NLP tasks.\n\n## Introduction\n\nThe named entity recognition (NER) is the task of finding the start and end of an entity in a sentence and assigning a class for this entity. NER has been widely studied in the field of natural language processing (NLP) because of its potential assistance in question generation BIBREF0, relation extraction BIBREF1, and coreference resolution BIBREF2. Since BIBREF3, various neural models have been introduced to avoid hand-crafted features BIBREF4, BIBREF5, BIBREF6. NER is usually viewed as a sequence labeling task, the neural models usually contain three components: word embedding layer, context encoder layer, and decoder layer BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9, BIBREF10. The difference between various NER models mainly lies in the variance in these components. Recurrent Neural Networks (RNNs) are widely employed in NLP tasks due to its sequential characteristic, which is aligned well with language. Specifically, bidirectional long short-term memory networks (BiLSTM) BIBREF11 is one of the most widely used RNN structures. BIBREF4 was the first one to apply the BiLSTM and Conditional Random Fields (CRF) BIBREF12 to sequence labeling tasks. Owing to BiLSTM's high power to learn the contextual representation of words, it has been adopted by the majority of NER models as the encoder BIBREF5, BIBREF6, BIBREF9, BIBREF10.",
+      "metadata": {
+        "start_sentence": 3,
+        "token_count": 399,
+        "char_end": 2196,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "extension": ".md",
+        "end_sentence": 12,
+        "chunk_index": 3,
+        "char_start": 486,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.49402517080307007
+    },
+    {
+      "content": "We show that in the original Transformer, which locates the layer normalization outside the residual blocks, the expected gradients of the parameters near the output layer are large at initialization. This leads to an unstable training when using a large learning rate. We further show that the Transformer which locates the layer normalization inside the residual blocks, can be trained without the warm-up stage and converges much faster. In the future, we will investigate other strategies of positioning the layer normalization and understand the optimization of Transformer from a theoretical perspective.\n\n## Experimental Settings ::: Machine Translation ::: Experiment on Section 3\n\nThe training/validation/test sets of the IWSLT14 German-to-English (De-En) task contain about 153K/7K/7K sentence pairs, respectively. We use a vocabulary of 10K tokens based on a joint source and target byte pair encoding (BPE) BIBREF44. All of our experiments use a Transformer architecture with a 6-layer encoder and 6-layer decoder. The size of embedding is set to 512, the size of hidden nodes in attention sub-layer and position-wise feed-forward network sub-layer are set to 512 and 1024, and the number of heads is set to 4. Label smoothed cross entropy is used as the objective function by setting $\\epsilon = 0.1$ BIBREF46, and we apply dropout with a ratio 0.1. The batch size is set to be 4096 tokens. When we decode translation results from the model during inference, we set beam size as 5 and the length penalty as 1.2.\n\n## Experimental Settings ::: Machine Translation ::: Experiment on Section 4\n\nThe configuration of IWLST14 De-En task is the same as in Section 3.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "end_sentence": 220,
+        "start_sentence": 211,
+        "chunk_index": 158,
+        "char_start": 35501,
+        "token_count": 374,
+        "char_end": 37174,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md"
+      },
+      "distance": 0.49477434158325195
+    },
+    {
+      "content": "Layer normalization BIBREF1 plays a key role in Transformer's success. The originally designed Transformer places the layer normalization between the residual blocks, which is usually referred to as the Transformer with Post-Layer Normalization (Post-LN) BIBREF2. This architecture has achieved state-of-the-art performance in many tasks including language modeling BIBREF3, BIBREF4 and machine translation BIBREF5, BIBREF6. Unsupervised pre-trained models based on the Post-LN Transformer architecture also show impressive performance in many downstream tasks BIBREF7, BIBREF8, BIBREF9. Despite its great success, people usually need to deal with the optimization of the Post-LN Transformer more carefully than convolutional networks or other sequence-to-sequence models BIBREF10. In particular, to train the model from scratch, any gradient-based optimization approach requires a learning rate warm-up stage BIBREF0, BIBREF11: the optimization starts with an extremely small learning rate, and then gradually increases it to a pre-defined maximum value in a pre-defined number of iterations. Such a warm-up stage not only slows down the optimization process but also brings more hyperparameter tunings. BIBREF10 has shown that the final model performance is quite sensitive to the value of the maximum learning rate and the number of warm-up iterations. Tuning such sensitive hyper-parameters is costly in training large-scale models, e.g., BERT BIBREF8 or XLNet BIBREF9. In this paper, we try to alleviate this problem by finding ways to safely remove the learning rate warm-up stage. As the warm-up stage happens in the first several iterations, we investigate the optimization behavior at initialization using mean field theory BIBREF12, BIBREF13, BIBREF14, BIBREF15, BIBREF16, BIBREF17.",
+      "metadata": {
+        "chunk_index": 6,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "token_count": 392,
+        "end_sentence": 19,
+        "start_sentence": 9,
+        "char_end": 3381,
+        "char_start": 1588,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md"
+      },
+      "distance": 0.4948410391807556
+    },
+    {
+      "content": "Recently, the Transformer is broadly adopted in various Natural Language Processing (NLP) tasks owing to its parallelism and advantageous performance. Nevertheless, the performance of the Transformer in NER is not as good as it is in other NLP tasks. In this paper, we propose TENER, a NER architecture adopting adapted Transformer Encoder to model the character-level features and word-level features. By incorporating the direction and relative distance aware attention and the un-scaled attention, we prove the Transformer-like encoder is just as effective for NER as other NLP tasks.\n\n## Introduction\n\nThe named entity recognition (NER) is the task of finding the start and end of an entity in a sentence and assigning a class for this entity. NER has been widely studied in the field of natural language processing (NLP) because of its potential assistance in question generation BIBREF0, relation extraction BIBREF1, and coreference resolution BIBREF2. Since BIBREF3, various neural models have been introduced to avoid hand-crafted features BIBREF4, BIBREF5, BIBREF6. NER is usually viewed as a sequence labeling task, the neural models usually contain three components: word embedding layer, context encoder layer, and decoder layer BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9, BIBREF10. The difference between various NER models mainly lies in the variance in these components. Recurrent Neural Networks (RNNs) are widely employed in NLP tasks due to its sequential characteristic, which is aligned well with language. Specifically, bidirectional long short-term memory networks (BiLSTM) BIBREF11 is one of the most widely used RNN structures. BIBREF4 was the first one to apply the BiLSTM and Conditional Random Fields (CRF) BIBREF12 to sequence labeling tasks.",
+      "metadata": {
+        "char_end": 2016,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "token_count": 396,
+        "end_sentence": 11,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "chunk_index": 1,
+        "start_sentence": 1,
+        "extension": ".md",
+        "char_start": 235
+      },
+      "distance": 0.4970836639404297
+    },
+    {
+      "content": "Given a sequence of vectors $h_1, ..., h_n$, the computation of a position-wise FFN sub-layer on any $h_i$ is defined as:\n\nwhere $W^1$, $W^2$, $b^1$ and $b^2$ are parameters.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Residual connection and layer normalization\n\nBesides the two sub-layers described above, the residual connection and layer normalization are also key components to the Transformer. For any vector $v$, the layer normalization is computed as $\\text{LayerNorm}(v) = \\gamma \\frac{v - \\mu }{\\sigma } + \\beta $, in which $\\mu , \\sigma $ are the mean and standard deviation of the elements in $v$, i.e., $\\mu = \\frac{1}{d} \\sum _{k=1}^d v_{k}$ and $\\sigma ^2 = \\frac{1}{d}\\sum _{k=1}^d(v_{k} -\\mu )^2$. Scale $\\gamma $ and bias vector $\\beta $ are parameters. Different orders of the sub-layers, residual connection and layer normalization in a Transformer layer lead to variants of Transformer architectures.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 10319,
+        "extension": ".md",
+        "chunk_index": 43,
+        "char_end": 11284,
+        "end_sentence": 59,
+        "token_count": 260,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "start_sentence": 56
+      },
+      "distance": 0.49721580743789673
+    },
+    {
+      "content": "Furthermore, we observe that the loss decays faster for the Pre-LN Transformer model. It can achieve comparable final performances but use much less training time. This is particularly important for training large-scale models on large-scale datasets. Our contributions are summarized as follows:\n\n$\\bullet $ We investigate two Transformer variants, the Post-LN Transformer and the Pre-LN Transformer, using mean field theory. By studying the gradients at initialization, we provide evidence to show why the learning rate warm-up stage is essential in training the Post-LN Transformer.\n\n$\\bullet $ We are the first to show that the learning-rate warm-up stage can be removed for the Pre-LN Transformer, which eases the hyperparameter tuning. We further show that by using proper learning rate schedulers, the training time can be largely reduced on a wide range of applications.\n\n## Related work\n\nGradient descent-based methods BIBREF20, BIBREF21, BIBREF22, BIBREF23 are popularly used in optimizing deep neural networks. For convolutional neural networks and recurrent neural networks, a relatively large learning rate is usually set in the beginning, and then decreased along with the optimization process BIBREF24, BIBREF25, BIBREF26, BIBREF27, BIBREF28. The learning rate warm-up stage has only been shown essential in dealing with some very specific problems, e.g., the large-batch training. BIBREF29, BIBREF28, BIBREF30 showed that a learning rate warm-up stage is preferred when training neural networks with extremely large batch sizes. However, the learning rate warm-up stage is essential and critical when optimizing the Transformer models in a majority of scenarios BIBREF0, BIBREF8, BIBREF3, BIBREF7, BIBREF31.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "token_count": 381,
+        "char_start": 5103,
+        "chunk_index": 19,
+        "end_sentence": 41,
+        "char_end": 6827,
+        "start_sentence": 32
+      },
+      "distance": 0.49826472997665405
+    },
+    {
+      "content": "However, we find that not only for Adam, the learning rate warm-up stage also helps quite a lot for other optimizers. This may indicate that Adam is not the prerequisite for the necessity of the warm-up stage. Therefore, we re-identify the problem and find that it highly relates to the architecture, in particular, the position of layer normalization.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization\n\nThe Transformer architecture usually consists of stacked Transformer layers BIBREF0, BIBREF8, each of which takes a sequence of vectors as input and outputs a new sequence of vectors with the same shape. A Transformer layer has two sub-layers: the (multi-head) self-attention sub-layer and the position-wise feed-forward network sub-layer. Residual connection BIBREF24 and layer normalization BIBREF1 are applied for both sub-layers individually. We first introduce each component of the Transformer layer and then present the entire architecture.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Self-attention sub-layer\n\nAn attention function can be formulated as querying an entry with key-value pairs BIBREF0. The self-attention sub-layer uses scaled dot-product attention, which is defined as: $\\text{Attention}(Q,K,V)=\\text{softmax}(\\frac{QK^T}{\\sqrt{d}})V$, where $d$ is the dimensionality of the hidden representations, and $Q$ (Query), $K$ (Key), $V$ (Value) are specified as the hidden representations of the previous layer.",
+      "metadata": {
+        "end_sentence": 52,
+        "char_end": 9094,
+        "token_count": 324,
+        "extension": ".md",
+        "start_sentence": 46,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 33,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 7584
+      },
+      "distance": 0.5001648664474487
+    },
+    {
+      "content": "The Pre-LN Transformer puts the layer normalization inside the residual connection and equips with an additional final-layer normalization before prediction (Please see Figure SECREF1 for the differences between the two variants of the Transformer architectures). We show that at initialization, the gradients are well-behaved without any exploding or vanishing for the Pre-LN Transformer both theoretically and empirically. Given the gradients are well-behaved in the Pre-LN Transformer, it is natural to consider removing the learning rate warm-up stage during training. We conduct a variety of experiments, including IWSLT14 German-English translation, WMT14 English-German translation, and BERT pre-training tasks. We show that, in all tasks, the learning rate warm-up stage can be safely removed, and thus, the number of hyper-parameter is reduced. Furthermore, we observe that the loss decays faster for the Pre-LN Transformer model. It can achieve comparable final performances but use much less training time. This is particularly important for training large-scale models on large-scale datasets. Our contributions are summarized as follows:\n\n$\\bullet $ We investigate two Transformer variants, the Post-LN Transformer and the Pre-LN Transformer, using mean field theory. By studying the gradients at initialization, we provide evidence to show why the learning rate warm-up stage is essential in training the Post-LN Transformer.\n\n$\\bullet $ We are the first to show that the learning-rate warm-up stage can be removed for the Pre-LN Transformer, which eases the hyperparameter tuning. We further show that by using proper learning rate schedulers, the training time can be largely reduced on a wide range of applications.\n\n## Related work\n\nGradient descent-based methods BIBREF20, BIBREF21, BIBREF22, BIBREF23 are popularly used in optimizing deep neural networks.",
+      "metadata": {
+        "start_sentence": 27,
+        "chunk_index": 14,
+        "end_sentence": 37,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "token_count": 376,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 4249,
+        "char_end": 6125,
+        "extension": ".md"
+      },
+      "distance": 0.5009581446647644
+    },
+    {
+      "content": "On the other hand, our theory also shows that if the layer normalization is put inside the residual blocks (recently proposed as Pre-LN Transformer), the gradients are well-behaved at initialization. This motivates us to remove the warm-up stage for the training of Pre-LN Transformers. We show in our experiments that Pre-LN Transformers without the warm-up stage can reach comparable results with baselines while requiring significantly less training time and hyper-parameter tuning on a wide range of applications.\n\n## Introduction\n\nThe Transformer BIBREF0 is one of the most commonly used neural network architectures in natural language processing. Layer normalization BIBREF1 plays a key role in Transformer's success. The originally designed Transformer places the layer normalization between the residual blocks, which is usually referred to as the Transformer with Post-Layer Normalization (Post-LN) BIBREF2. This architecture has achieved state-of-the-art performance in many tasks including language modeling BIBREF3, BIBREF4 and machine translation BIBREF5, BIBREF6. Unsupervised pre-trained models based on the Post-LN Transformer architecture also show impressive performance in many downstream tasks BIBREF7, BIBREF8, BIBREF9. Despite its great success, people usually need to deal with the optimization of the Post-LN Transformer more carefully than convolutional networks or other sequence-to-sequence models BIBREF10. In particular, to train the model from scratch, any gradient-based optimization approach requires a learning rate warm-up stage BIBREF0, BIBREF11: the optimization starts with an extremely small learning rate, and then gradually increases it to a pre-defined maximum value in a pre-defined number of iterations. Such a warm-up stage not only slows down the optimization process but also brings more hyperparameter tunings. BIBREF10 has shown that the final model performance is quite sensitive to the value of the maximum learning rate and the number of warm-up iterations.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 16,
+        "token_count": 400,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 3,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "start_sentence": 6,
+        "char_end": 2944,
+        "char_start": 934
+      },
+      "distance": 0.5014140605926514
+    },
+    {
+      "content": "This architecture has achieved state-of-the-art performance in many tasks including language modeling BIBREF3, BIBREF4 and machine translation BIBREF5, BIBREF6. Unsupervised pre-trained models based on the Post-LN Transformer architecture also show impressive performance in many downstream tasks BIBREF7, BIBREF8, BIBREF9. Despite its great success, people usually need to deal with the optimization of the Post-LN Transformer more carefully than convolutional networks or other sequence-to-sequence models BIBREF10. In particular, to train the model from scratch, any gradient-based optimization approach requires a learning rate warm-up stage BIBREF0, BIBREF11: the optimization starts with an extremely small learning rate, and then gradually increases it to a pre-defined maximum value in a pre-defined number of iterations. Such a warm-up stage not only slows down the optimization process but also brings more hyperparameter tunings. BIBREF10 has shown that the final model performance is quite sensitive to the value of the maximum learning rate and the number of warm-up iterations. Tuning such sensitive hyper-parameters is costly in training large-scale models, e.g., BERT BIBREF8 or XLNet BIBREF9. In this paper, we try to alleviate this problem by finding ways to safely remove the learning rate warm-up stage. As the warm-up stage happens in the first several iterations, we investigate the optimization behavior at initialization using mean field theory BIBREF12, BIBREF13, BIBREF14, BIBREF15, BIBREF16, BIBREF17. According to our theoretical analysis, when putting the layer normalization between the residual blocks, the expected gradients of the parameters near the output layer are large. Therefore, without the warm-up stage, directly using a large learning rate to those parameters can make the optimization process unstable.",
+      "metadata": {
+        "token_count": 393,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "end_sentence": 21,
+        "chunk_index": 8,
+        "start_sentence": 11,
+        "char_start": 1852,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "char_end": 3699
+      },
+      "distance": 0.5032221078872681
+    },
+    {
+      "content": "They proposed to rectify the variance of adaptive learning rate by a new variant of Adam called RAdam. However, we find that not only for Adam, the learning rate warm-up stage also helps quite a lot for other optimizers. This may indicate that Adam is not the prerequisite for the necessity of the warm-up stage. Therefore, we re-identify the problem and find that it highly relates to the architecture, in particular, the position of layer normalization.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization\n\nThe Transformer architecture usually consists of stacked Transformer layers BIBREF0, BIBREF8, each of which takes a sequence of vectors as input and outputs a new sequence of vectors with the same shape. A Transformer layer has two sub-layers: the (multi-head) self-attention sub-layer and the position-wise feed-forward network sub-layer. Residual connection BIBREF24 and layer normalization BIBREF1 are applied for both sub-layers individually. We first introduce each component of the Transformer layer and then present the entire architecture.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Self-attention sub-layer\n\nAn attention function can be formulated as querying an entry with key-value pairs BIBREF0. The self-attention sub-layer uses scaled dot-product attention, which is defined as: $\\text{Attention}(Q,K,V)=\\text{softmax}(\\frac{QK^T}{\\sqrt{d}})V$, where $d$ is the dimensionality of the hidden representations, and $Q$ (Query), $K$ (Key), $V$ (Value) are specified as the hidden representations of the previous layer.",
+      "metadata": {
+        "char_start": 7481,
+        "end_sentence": 52,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "token_count": 345,
+        "chunk_index": 32,
+        "start_sentence": 45,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "char_end": 9094
+      },
+      "distance": 0.5032774209976196
+    },
+    {
+      "content": "This motivates us to investigate whether there are some other ways of positioning the layer normalization that lead to well-behaved gradients. In particular, we study another variant, the Transformer with Pre-Layer Normalization (Pre-LN) BIBREF18, BIBREF19, BIBREF2. The Pre-LN Transformer puts the layer normalization inside the residual connection and equips with an additional final-layer normalization before prediction (Please see Figure SECREF1 for the differences between the two variants of the Transformer architectures). We show that at initialization, the gradients are well-behaved without any exploding or vanishing for the Pre-LN Transformer both theoretically and empirically. Given the gradients are well-behaved in the Pre-LN Transformer, it is natural to consider removing the learning rate warm-up stage during training. We conduct a variety of experiments, including IWSLT14 German-English translation, WMT14 English-German translation, and BERT pre-training tasks. We show that, in all tasks, the learning rate warm-up stage can be safely removed, and thus, the number of hyper-parameter is reduced. Furthermore, we observe that the loss decays faster for the Pre-LN Transformer model. It can achieve comparable final performances but use much less training time. This is particularly important for training large-scale models on large-scale datasets. Our contributions are summarized as follows:\n\n$\\bullet $ We investigate two Transformer variants, the Post-LN Transformer and the Pre-LN Transformer, using mean field theory. By studying the gradients at initialization, we provide evidence to show why the learning rate warm-up stage is essential in training the Post-LN Transformer.\n\n$\\bullet $ We are the first to show that the learning-rate warm-up stage can be removed for the Pre-LN Transformer, which eases the hyperparameter tuning.",
+      "metadata": {
+        "char_end": 5845,
+        "char_start": 3982,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "end_sentence": 36,
+        "start_sentence": 25,
+        "token_count": 373,
+        "extension": ".md",
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 13
+      },
+      "distance": 0.5042901635169983
+    },
+    {
+      "content": "Different orders of the sub-layers, residual connection and layer normalization in a Transformer layer lead to variants of Transformer architectures. One of the original and most popularly used architecture for the Transformer and BERT BIBREF0, BIBREF8 follows “self-attention (FFN) sub-layer $\\rightarrow $ residual connection $\\rightarrow $ layer normalization”, which we call the Transformer with Post-Layer normalization (Post-LN Transformer), as illustrated in Figure SECREF1.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Post-LN Transformer\n\nDenote $x_{l, i}$ as the input of the $l$-th Transformer layer at position $i$, where $x_{l,i}$ is a real-valued vector of dimension $d$, $i=1,2,...,n$, $l=1,2,...,L$. $n$ is the length of the sequence and $L$ is the number of layers. For completeness, we define $x_{0,i}$ as the input embedding at position $i$ which is usually a combination of word embedding and positional embedding. The computations inside the $l$-th layer are composed of several steps, and we use super-scripts on $x$ to present the input(output) of different steps as in Table 1 (left), where $W^{1,l}$, $W^{2,l}$, $b^{1,l}$ and $b^{2,l}$ are parameters of the FFN sub-layer in the $l$-th layer.\n\n## Optimization for the Transformer ::: The learning rate warm-up stage\n\nWe are interested in the learning rate warm-up stage in the optimization of the Post-LN Transformer.",
+      "metadata": {
+        "token_count": 349,
+        "chunk_index": 46,
+        "char_end": 12569,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 11134,
+        "start_sentence": 59,
+        "end_sentence": 62,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md"
+      },
+      "distance": 0.5057414770126343
+    },
+    {
+      "content": "Second, we can see that the optimization process is sensitive to the value of $T_{\\text{warmup}}$, which means $T_{\\text{warmup}}$ is an important hyper-parameter in training the Post-LN Transformer. For example, when setting $T_{\\text{warmup}}=500$, the learned models with Adam achieve only 31.16 and 2.77 in term of BLEU score for $lr_{max}=5e^{-4}$ and $1e^{-3}$ respectively. Such a warm-up stage has several disadvantages. First, its configuration significantly affects the final performance. The practitioners need a careful hyper-parameter tuning, which is computationally expensive for large-scale NLP tasks. Second, the warm-up stage could slow down the optimization. Standard optimization algorithms usually start with a large learning rate for fast convergence. However, when using the warm-up stage, the learning rate has to gradually increase from zero, which may make the training inefficient. BIBREF11 suggests that the warm-up stage plays a role in reducing the undesirably significant variance in Adam in the early stage of model training. However, according to our results, the warm-up stage also helps the training of SGD. This suggests that the benefit of the warm-up stage may be not for a particular optimizer.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization\n\nWe can see that the Post-LN Transformer cannot be trained with a large learning rate from scratch. This motivates us to investigate what happens at the model initialization.",
+      "metadata": {
+        "start_sentence": 86,
+        "end_sentence": 97,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 60,
+        "char_end": 17350,
+        "char_start": 15852,
+        "token_count": 319,
+        "filename": "On Layer Normalization in the Transformer Architecture.md"
+      },
+      "distance": 0.5058534741401672
+    },
+    {
+      "content": "BIBREF19 derived a new form of relative positional encodings, so that the relative relation could be better considered.\n\n## Related Work ::: Transformer ::: Transformer Encoder Architecture\n\nWe first introduce the Transformer encoder proposed in BIBREF13. The Transformer encoder takes in an matrix $H \\in \\mathbb {R}^{l \\times d}$, where $l$ is the sequence length, $d$ is the input dimension. Then three learnable matrix $W_q$, $W_k$, $W_v$ are used to project $H$ into different spaces. Usually, the matrix size of the three matrix are all $\\mathbb {R}^{d \\times d_k}$, where $d_k$ is a hyper-parameter. After that, the scaled dot-product attention can be calculated by the following equations,\n\n\n\nwhere $Q_t$ is the query vector of the $t$th token, $j$ is the token the $t$th token attends. $K_j$ is the key vector representation of the $j$th token. The softmax is along the last dimension. Instead of using one group of $W_q$, $W_k$, $W_v$, using several groups will enhance the ability of self-attention. When several groups are used, it is called multi-head self-attention, the calculation can be formulated as follows,\n\n\n\nwhere $n$ is the number of heads, the superscript $h$ represents the head index. $[head^{(1)}; ...; head^{(n)}]$ means concatenation in the last dimension. Usually $d_k \\times n = d$, which means the output of $[head^{(1)}; ...; head^{(n)}]$ will be of size $\\mathbb {R}^{l \\times d}$. $W_o$ is a learnable parameter, which is of size $\\mathbb {R}^{d \\times d}$.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 66,
+        "char_start": 8238,
+        "chunk_index": 36,
+        "start_sentence": 58,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_end": 9731,
+        "token_count": 398,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.5066200494766235
+    },
+    {
+      "content": "While in the Pre-LN Transformer, the scale of the input to the final layer normalization is linear in $L$, and thus the gradients of all parameters will be normalized by $\\sqrt{L}$.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Extended theory to other layers/parameters\n\nWe have provided a formal proof on the gradients of the last FFN sub-layer as above. In order to fully understand the optimization, we also make some preliminary analysis for other layers and other parameters. Our main result is that the gradient norm in the Post-LN Transformer is large for the parameters near the output and will be likely to decay as the layer index $l$ decreases. On the contrary, the gradient norm in the Pre- Transformer will be likely to stay the same for any layer $l$. All the preliminary theoretical results are provided in the supplementary material.\n\n## Optimization for the Transformer ::: Empirical verification of the theory and discussion\n\nAs our theory is derived based on several simplifications of the problem, we conduct experiments to study whether our theoretical insights are consistent with what we observe in real scenarios. The general model and training configuration exactly follow Section 3.2. The experiments are repeated ten times using different random seeds.\n\n## Optimization for the Transformer ::: Empirical verification of the theory and discussion ::: On the concentration property\n\nGiven an initialized model, we record the hidden states in the Post-LN/Pre-LN Transformer across batches and find that the norm of the hidden states satisfies the property ((0.1,0.125)-bounded).\n\n## Optimization for the Transformer ::: Empirical verification of the theory and discussion ::: On Theorem 1\n\nTheorem 1 suggests that for any sizes of the Post-LN Transformer, the scale of the gradient norm in the last FFN sub-layer remains the same. On the contrary, that of the Pre-LN Transformer decreases as the size of the model grows.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "token_count": 389,
+        "end_sentence": 150,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 115,
+        "char_end": 27064,
+        "start_sentence": 143,
+        "char_start": 25071
+      },
+      "distance": 0.5066545009613037
+    },
+    {
+      "content": "In a concurrent and independent work BIBREF11, the authors claimed that the benefit of the warm-up stage comes from reducing the variance for the adaptive learning rate in the Adam optimizer BIBREF20. They proposed to rectify the variance of adaptive learning rate by a new variant of Adam called RAdam. However, we find that not only for Adam, the learning rate warm-up stage also helps quite a lot for other optimizers. This may indicate that Adam is not the prerequisite for the necessity of the warm-up stage. Therefore, we re-identify the problem and find that it highly relates to the architecture, in particular, the position of layer normalization.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization\n\nThe Transformer architecture usually consists of stacked Transformer layers BIBREF0, BIBREF8, each of which takes a sequence of vectors as input and outputs a new sequence of vectors with the same shape. A Transformer layer has two sub-layers: the (multi-head) self-attention sub-layer and the position-wise feed-forward network sub-layer. Residual connection BIBREF24 and layer normalization BIBREF1 are applied for both sub-layers individually. We first introduce each component of the Transformer layer and then present the entire architecture.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Self-attention sub-layer\n\nAn attention function can be formulated as querying an entry with key-value pairs BIBREF0. The self-attention sub-layer uses scaled dot-product attention, which is defined as: $\\text{Attention}(Q,K,V)=\\text{softmax}(\\frac{QK^T}{\\sqrt{d}})V$, where $d$ is the dimensionality of the hidden representations, and $Q$ (Query), $K$ (Key), $V$ (Value) are specified as the hidden representations of the previous layer.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 52,
+        "char_end": 9094,
+        "start_sentence": 44,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 31,
+        "token_count": 388,
+        "char_start": 7280
+      },
+      "distance": 0.5082441568374634
+    },
+    {
+      "content": "However, the learning rate warm-up stage is essential and critical when optimizing the Transformer models in a majority of scenarios BIBREF0, BIBREF8, BIBREF3, BIBREF7, BIBREF31. BIBREF10 investigated the influence of different warm-up strategies for the optimization of the Post-LN Transformer model and found that without or with relatively less warm-up iterations, the optimization diverges. The Pre-LN Transformer has been proposed in several recent works BIBREF18, BIBREF19, BIBREF2 to alleviate some optimization issues when training deeper models, but the troublesome warm-up stage still remains in their training pipelines. In a concurrent and independent work BIBREF11, the authors claimed that the benefit of the warm-up stage comes from reducing the variance for the adaptive learning rate in the Adam optimizer BIBREF20. They proposed to rectify the variance of adaptive learning rate by a new variant of Adam called RAdam. However, we find that not only for Adam, the learning rate warm-up stage also helps quite a lot for other optimizers. This may indicate that Adam is not the prerequisite for the necessity of the warm-up stage. Therefore, we re-identify the problem and find that it highly relates to the architecture, in particular, the position of layer normalization.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization\n\nThe Transformer architecture usually consists of stacked Transformer layers BIBREF0, BIBREF8, each of which takes a sequence of vectors as input and outputs a new sequence of vectors with the same shape. A Transformer layer has two sub-layers: the (multi-head) self-attention sub-layer and the position-wise feed-forward network sub-layer. Residual connection BIBREF24 and layer normalization BIBREF1 are applied for both sub-layers individually.",
+      "metadata": {
+        "start_sentence": 41,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "token_count": 382,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "char_end": 8468,
+        "end_sentence": 50,
+        "chunk_index": 28,
+        "char_start": 6648
+      },
+      "distance": 0.5086268782615662
+    },
+    {
+      "content": "In the following, we will describe the CNN layers and Transformer block respectively.\n\n## Model ::: CNN Layer\n\nWe represent input signals as a sequence of log-Mel filter bank features, denoted as $\\mathbf {X}=(x_0 \\ldots , x_n)$, where $x_i$ is a 83-dim vector. Since the length of spectrum is much longer than text, we use VGG-like convolution block BIBREF9 with layer normalization and max-pooling function. The specific architecture is shown in Figure FIGREF6 . We hope the convolution block is able to learn local relationships within a small context and relative positional information. According to our experiments, the specific architecture outperforms Convolutional 2D subsampling method BIBREF6. We also use 1D-CNN in the decoder to extract local features replacing the position embedding .\n\n## Model ::: Transformer Block\n\nOur Transformer architecture is implemented as BIBREF6, depicting in Figure FIGREF15. The transformer module consumes the outputs of CNN and extracts features with a self-attention mechanism. Suppose that $Q$, $K$ and $V$ are inputs of a transformer block, its outputs are calculated by the following equation\n\nwhere $d_k$ is the dimension of the feature vector. To enable dealing with multiple attentions, multi-head attention is proposed, which is formulated as\n\nwhere $d_{head}$ is the number of attention heads. Moreover, residual connection BIBREF10, feed-forward layer and layer normalization BIBREF11 are indispensable parts in Transformer, and their combinations are shown in Figure FIGREF15.\n\n## Model ::: ASR Training and Decoding\n\nFollowing previous work BIBREF6, we employ a multi-task learning strategy to train the E2E model.",
+      "metadata": {
+        "filename": "Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "extension": ".md",
+        "token_count": 368,
+        "end_sentence": 51,
+        "char_end": 9745,
+        "char_start": 8072,
+        "chunk_index": 35,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "start_sentence": 42
+      },
+      "distance": 0.508647084236145
+    },
+    {
+      "content": "We can see that the Pre-LN model also converges faster on the downstream tasks. As a summary, all the experiments on different tasks show that training the Pre-LN Transformer does not rely on the learning rate warm-up stage and can be trained much faster than the Post-LN Transformer.\n\n## Conclusion and Future Work\n\nIn this paper, we study why the learning rate warm-up stage is important in training the Transformer and show that the location of layer normalization matters. We show that in the original Transformer, which locates the layer normalization outside the residual blocks, the expected gradients of the parameters near the output layer are large at initialization. This leads to an unstable training when using a large learning rate. We further show that the Transformer which locates the layer normalization inside the residual blocks, can be trained without the warm-up stage and converges much faster. In the future, we will investigate other strategies of positioning the layer normalization and understand the optimization of Transformer from a theoretical perspective.\n\n## Experimental Settings ::: Machine Translation ::: Experiment on Section 3\n\nThe training/validation/test sets of the IWSLT14 German-to-English (De-En) task contain about 153K/7K/7K sentence pairs, respectively. We use a vocabulary of 10K tokens based on a joint source and target byte pair encoding (BPE) BIBREF44. All of our experiments use a Transformer architecture with a 6-layer encoder and 6-layer decoder. The size of embedding is set to 512, the size of hidden nodes in attention sub-layer and position-wise feed-forward network sub-layer are set to 512 and 1024, and the number of heads is set to 4. Label smoothed cross entropy is used as the objective function by setting $\\epsilon = 0.1$ BIBREF46, and we apply dropout with a ratio 0.1.",
+      "metadata": {
+        "end_sentence": 218,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 35024,
+        "token_count": 392,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "start_sentence": 209,
+        "char_end": 36864,
+        "chunk_index": 156
+      },
+      "distance": 0.5087147951126099
+    },
+    {
+      "content": "Nevertheless, the performance of the Transformer in NER is not as good as it is in other NLP tasks. In this paper, we propose TENER, a NER architecture adopting adapted Transformer Encoder to model the character-level features and word-level features. By incorporating the direction and relative distance aware attention and the un-scaled attention, we prove the Transformer-like encoder is just as effective for NER as other NLP tasks.\n\n## Introduction\n\nThe named entity recognition (NER) is the task of finding the start and end of an entity in a sentence and assigning a class for this entity. NER has been widely studied in the field of natural language processing (NLP) because of its potential assistance in question generation BIBREF0, relation extraction BIBREF1, and coreference resolution BIBREF2. Since BIBREF3, various neural models have been introduced to avoid hand-crafted features BIBREF4, BIBREF5, BIBREF6. NER is usually viewed as a sequence labeling task, the neural models usually contain three components: word embedding layer, context encoder layer, and decoder layer BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9, BIBREF10. The difference between various NER models mainly lies in the variance in these components. Recurrent Neural Networks (RNNs) are widely employed in NLP tasks due to its sequential characteristic, which is aligned well with language. Specifically, bidirectional long short-term memory networks (BiLSTM) BIBREF11 is one of the most widely used RNN structures. BIBREF4 was the first one to apply the BiLSTM and Conditional Random Fields (CRF) BIBREF12 to sequence labeling tasks.",
+      "metadata": {
+        "char_start": 386,
+        "chunk_index": 2,
+        "token_count": 370,
+        "extension": ".md",
+        "start_sentence": 2,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "end_sentence": 11,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_end": 2016
+      },
+      "distance": 0.5087931156158447
+    },
+    {
+      "content": "We also evaluate different model checkpoints on the downstream task MRPC and RTE (more details can be found in the supplementary material). The experiments results are plotted in Figure FIGREF48 and FIGREF49. We can see that the Pre-LN model also converges faster on the downstream tasks. As a summary, all the experiments on different tasks show that training the Pre-LN Transformer does not rely on the learning rate warm-up stage and can be trained much faster than the Post-LN Transformer.\n\n## Conclusion and Future Work\n\nIn this paper, we study why the learning rate warm-up stage is important in training the Transformer and show that the location of layer normalization matters. We show that in the original Transformer, which locates the layer normalization outside the residual blocks, the expected gradients of the parameters near the output layer are large at initialization. This leads to an unstable training when using a large learning rate. We further show that the Transformer which locates the layer normalization inside the residual blocks, can be trained without the warm-up stage and converges much faster. In the future, we will investigate other strategies of positioning the layer normalization and understand the optimization of Transformer from a theoretical perspective.\n\n## Experimental Settings ::: Machine Translation ::: Experiment on Section 3\n\nThe training/validation/test sets of the IWSLT14 German-to-English (De-En) task contain about 153K/7K/7K sentence pairs, respectively. We use a vocabulary of 10K tokens based on a joint source and target byte pair encoding (BPE) BIBREF44. All of our experiments use a Transformer architecture with a 6-layer encoder and 6-layer decoder. The size of embedding is set to 512, the size of hidden nodes in attention sub-layer and position-wise feed-forward network sub-layer are set to 512 and 1024, and the number of heads is set to 4.",
+      "metadata": {
+        "chunk_index": 154,
+        "token_count": 396,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 34815,
+        "end_sentence": 217,
+        "start_sentence": 207,
+        "extension": ".md",
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "char_end": 36724
+      },
+      "distance": 0.5088648200035095
+    },
+    {
+      "content": "# TENER: Adapting Transformer Encoder for Named Entity Recognition\n\n## Abstract\n\nThe Bidirectional long short-term memory networks (BiLSTM) have been widely used as an encoder in models solving the named entity recognition (NER) task. Recently, the Transformer is broadly adopted in various Natural Language Processing (NLP) tasks owing to its parallelism and advantageous performance. Nevertheless, the performance of the Transformer in NER is not as good as it is in other NLP tasks. In this paper, we propose TENER, a NER architecture adopting adapted Transformer Encoder to model the character-level features and word-level features. By incorporating the direction and relative distance aware attention and the un-scaled attention, we prove the Transformer-like encoder is just as effective for NER as other NLP tasks.\n\n## Introduction\n\nThe named entity recognition (NER) is the task of finding the start and end of an entity in a sentence and assigning a class for this entity. NER has been widely studied in the field of natural language processing (NLP) because of its potential assistance in question generation BIBREF0, relation extraction BIBREF1, and coreference resolution BIBREF2. Since BIBREF3, various neural models have been introduced to avoid hand-crafted features BIBREF4, BIBREF5, BIBREF6. NER is usually viewed as a sequence labeling task, the neural models usually contain three components: word embedding layer, context encoder layer, and decoder layer BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9, BIBREF10. The difference between various NER models mainly lies in the variance in these components. Recurrent Neural Networks (RNNs) are widely employed in NLP tasks due to its sequential characteristic, which is aligned well with language.",
+      "metadata": {
+        "char_end": 1772,
+        "extension": ".md",
+        "token_count": 382,
+        "start_sentence": 0,
+        "char_start": 0,
+        "chunk_index": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "end_sentence": 9
+      },
+      "distance": 0.509448766708374
+    },
+    {
+      "content": "Third, we assume the input vectors are also sampled from the same Gaussian distribution. This is reasonable since the inputs are linear combinations of word embeddings and learnable positional embeddings, both of which are initialized by Gaussian distributions.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Post-LN Transformer v.s. Pre-LN Transformer\n\nWe compare the Post-LN Transformer with another variant of the Transformer architecture, the Transformer with Pre-Layer Normalization (Pre-LN). The Pre-LN Transformer was implemented in several systems BIBREF34, BIBREF38, BIBREF39. BIBREF2 suggested that the Pre-LN Transformer outperforms the Post-LN Transformer when the number of layers increases. Different from the Post-LN Transformer that puts the layer normalization between the residual blocks, the Pre-LN Transformer puts the layer normalization inside the residual connection and places it before all other non-linear transformations. Additionally, the Pre-LN Transformer uses a final layer normalization right before the prediction. We provide the mathematical formulations and visualizations of the Post-LN/Pre-LN Transformer in Table TABREF9 and Figure SECREF1. For both architectures, each $x_{L,i}$ passes through a softmax layer to produce a distribution over the dictionary $V$. The loss function is defined on the softmax distribution.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 20674,
+        "token_count": 271,
+        "end_sentence": 116,
+        "start_sentence": 107,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 19270,
+        "chunk_index": 79,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md"
+      },
+      "distance": 0.5097904205322266
+    },
+    {
+      "content": "This may indicate that Adam is not the prerequisite for the necessity of the warm-up stage. Therefore, we re-identify the problem and find that it highly relates to the architecture, in particular, the position of layer normalization.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization\n\nThe Transformer architecture usually consists of stacked Transformer layers BIBREF0, BIBREF8, each of which takes a sequence of vectors as input and outputs a new sequence of vectors with the same shape. A Transformer layer has two sub-layers: the (multi-head) self-attention sub-layer and the position-wise feed-forward network sub-layer. Residual connection BIBREF24 and layer normalization BIBREF1 are applied for both sub-layers individually. We first introduce each component of the Transformer layer and then present the entire architecture.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Self-attention sub-layer\n\nAn attention function can be formulated as querying an entry with key-value pairs BIBREF0. The self-attention sub-layer uses scaled dot-product attention, which is defined as: $\\text{Attention}(Q,K,V)=\\text{softmax}(\\frac{QK^T}{\\sqrt{d}})V$, where $d$ is the dimensionality of the hidden representations, and $Q$ (Query), $K$ (Key), $V$ (Value) are specified as the hidden representations of the previous layer.",
+      "metadata": {
+        "start_sentence": 47,
+        "char_end": 9094,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "token_count": 298,
+        "end_sentence": 52,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 34,
+        "char_start": 7702,
+        "extension": ".md"
+      },
+      "distance": 0.5100084543228149
+    },
+    {
+      "content": "The scale $\\gamma $ in the layer normalization is set to one. For theoretical analysis, we study a simpler setting. First, we focus on single-head attention instead of the multi-head variant and for all layers, we set the shape of $W^{Q,l}$, $W^{K,l}$, $W^{V,l}$, $W^{1,l}$,$W^{2,l}$ to be $d\\times d$. Second, we initialize the parameter matrices in the self-attention sub-layer $W^{Q,l}$ and $W^{K,l}$ to be zero matrices. In this setting, the attention is a uniform distribution at initialization and $\\text{MultiHeadAtt}(x_{l, i}^1,[ x_{l, 1}^1, x_{l, 2}^1,\\cdots , x_{l, n}^1])$ can be simplified as $\\frac{1}{n}\\sum _{j=1}^{n}x_{l, j} W^{V, l}$. Third, we assume the input vectors are also sampled from the same Gaussian distribution. This is reasonable since the inputs are linear combinations of word embeddings and learnable positional embeddings, both of which are initialized by Gaussian distributions.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Post-LN Transformer v.s. Pre-LN Transformer\n\nWe compare the Post-LN Transformer with another variant of the Transformer architecture, the Transformer with Pre-Layer Normalization (Pre-LN). The Pre-LN Transformer was implemented in several systems BIBREF34, BIBREF38, BIBREF39. BIBREF2 suggested that the Pre-LN Transformer outperforms the Post-LN Transformer when the number of layers increases.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 366,
+        "start_sentence": 102,
+        "end_sentence": 111,
+        "char_start": 18618,
+        "char_end": 20021,
+        "chunk_index": 75,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md"
+      },
+      "distance": 0.5111507177352905
+    },
+    {
+      "content": "The experiments results are plotted in Figure FIGREF48 and FIGREF49. We can see that the Pre-LN model also converges faster on the downstream tasks. As a summary, all the experiments on different tasks show that training the Pre-LN Transformer does not rely on the learning rate warm-up stage and can be trained much faster than the Post-LN Transformer.\n\n## Conclusion and Future Work\n\nIn this paper, we study why the learning rate warm-up stage is important in training the Transformer and show that the location of layer normalization matters. We show that in the original Transformer, which locates the layer normalization outside the residual blocks, the expected gradients of the parameters near the output layer are large at initialization. This leads to an unstable training when using a large learning rate. We further show that the Transformer which locates the layer normalization inside the residual blocks, can be trained without the warm-up stage and converges much faster. In the future, we will investigate other strategies of positioning the layer normalization and understand the optimization of Transformer from a theoretical perspective.\n\n## Experimental Settings ::: Machine Translation ::: Experiment on Section 3\n\nThe training/validation/test sets of the IWSLT14 German-to-English (De-En) task contain about 153K/7K/7K sentence pairs, respectively. We use a vocabulary of 10K tokens based on a joint source and target byte pair encoding (BPE) BIBREF44. All of our experiments use a Transformer architecture with a 6-layer encoder and 6-layer decoder. The size of embedding is set to 512, the size of hidden nodes in attention sub-layer and position-wise feed-forward network sub-layer are set to 512 and 1024, and the number of heads is set to 4.",
+      "metadata": {
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "char_end": 36724,
+        "end_sentence": 217,
+        "chunk_index": 155,
+        "token_count": 371,
+        "char_start": 34955,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "start_sentence": 208
+      },
+      "distance": 0.5118798017501831
+    },
+    {
+      "content": "The Pre-LN Transformer has been proposed in several recent works BIBREF18, BIBREF19, BIBREF2 to alleviate some optimization issues when training deeper models, but the troublesome warm-up stage still remains in their training pipelines. In a concurrent and independent work BIBREF11, the authors claimed that the benefit of the warm-up stage comes from reducing the variance for the adaptive learning rate in the Adam optimizer BIBREF20. They proposed to rectify the variance of adaptive learning rate by a new variant of Adam called RAdam. However, we find that not only for Adam, the learning rate warm-up stage also helps quite a lot for other optimizers. This may indicate that Adam is not the prerequisite for the necessity of the warm-up stage. Therefore, we re-identify the problem and find that it highly relates to the architecture, in particular, the position of layer normalization.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization\n\nThe Transformer architecture usually consists of stacked Transformer layers BIBREF0, BIBREF8, each of which takes a sequence of vectors as input and outputs a new sequence of vectors with the same shape. A Transformer layer has two sub-layers: the (multi-head) self-attention sub-layer and the position-wise feed-forward network sub-layer. Residual connection BIBREF24 and layer normalization BIBREF1 are applied for both sub-layers individually. We first introduce each component of the Transformer layer and then present the entire architecture.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Self-attention sub-layer\n\nAn attention function can be formulated as querying an entry with key-value pairs BIBREF0.",
+      "metadata": {
+        "start_sentence": 43,
+        "char_end": 8773,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "end_sentence": 51,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "token_count": 349,
+        "chunk_index": 30,
+        "char_start": 7043
+      },
+      "distance": 0.5120125412940979
+    },
+    {
+      "content": "BIBREF29, BIBREF28, BIBREF30 showed that a learning rate warm-up stage is preferred when training neural networks with extremely large batch sizes. However, the learning rate warm-up stage is essential and critical when optimizing the Transformer models in a majority of scenarios BIBREF0, BIBREF8, BIBREF3, BIBREF7, BIBREF31. BIBREF10 investigated the influence of different warm-up strategies for the optimization of the Post-LN Transformer model and found that without or with relatively less warm-up iterations, the optimization diverges. The Pre-LN Transformer has been proposed in several recent works BIBREF18, BIBREF19, BIBREF2 to alleviate some optimization issues when training deeper models, but the troublesome warm-up stage still remains in their training pipelines. In a concurrent and independent work BIBREF11, the authors claimed that the benefit of the warm-up stage comes from reducing the variance for the adaptive learning rate in the Adam optimizer BIBREF20. They proposed to rectify the variance of adaptive learning rate by a new variant of Adam called RAdam. However, we find that not only for Adam, the learning rate warm-up stage also helps quite a lot for other optimizers. This may indicate that Adam is not the prerequisite for the necessity of the warm-up stage. Therefore, we re-identify the problem and find that it highly relates to the architecture, in particular, the position of layer normalization.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization\n\nThe Transformer architecture usually consists of stacked Transformer layers BIBREF0, BIBREF8, each of which takes a sequence of vectors as input and outputs a new sequence of vectors with the same shape. A Transformer layer has two sub-layers: the (multi-head) self-attention sub-layer and the position-wise feed-forward network sub-layer.",
+      "metadata": {
+        "chunk_index": 27,
+        "start_sentence": 40,
+        "token_count": 395,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 6500,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "char_end": 8361,
+        "end_sentence": 49
+      },
+      "distance": 0.5125676989555359
+    },
+    {
+      "content": "One of the original and most popularly used architecture for the Transformer and BERT BIBREF0, BIBREF8 follows “self-attention (FFN) sub-layer $\\rightarrow $ residual connection $\\rightarrow $ layer normalization”, which we call the Transformer with Post-Layer normalization (Post-LN Transformer), as illustrated in Figure SECREF1.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Post-LN Transformer\n\nDenote $x_{l, i}$ as the input of the $l$-th Transformer layer at position $i$, where $x_{l,i}$ is a real-valued vector of dimension $d$, $i=1,2,...,n$, $l=1,2,...,L$. $n$ is the length of the sequence and $L$ is the number of layers. For completeness, we define $x_{0,i}$ as the input embedding at position $i$ which is usually a combination of word embedding and positional embedding. The computations inside the $l$-th layer are composed of several steps, and we use super-scripts on $x$ to present the input(output) of different steps as in Table 1 (left), where $W^{1,l}$, $W^{2,l}$, $b^{1,l}$ and $b^{2,l}$ are parameters of the FFN sub-layer in the $l$-th layer.\n\n## Optimization for the Transformer ::: The learning rate warm-up stage\n\nWe are interested in the learning rate warm-up stage in the optimization of the Post-LN Transformer. Different from the optimization of many other architectures in which the learning rate starts from a relatively large value and then decays BIBREF32, BIBREF33, a learning rate warm-up stage for the Post-LN Transformer seems critical BIBREF10.",
+      "metadata": {
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "end_sentence": 63,
+        "chunk_index": 47,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "token_count": 380,
+        "start_sentence": 60,
+        "char_start": 11284,
+        "char_end": 12812,
+        "extension": ".md"
+      },
+      "distance": 0.5125930309295654
+    },
+    {
+      "content": "Since the self-attention mechanism used in the Transformer is unaware of positions, to avoid this shortage, position embeddings were used BIBREF13, BIBREF15. Instead of using the sinusoidal position embedding BIBREF13 and learned absolute position embedding, BIBREF17 argued that the distance between two tokens should be considered when calculating their attention score. BIBREF18 reduced the computation complexity of relative positional encoding from $O(l^2d)$ to $O(ld)$, where $l$ is the length of sequences and $d$ is the hidden size. BIBREF19 derived a new form of relative positional encodings, so that the relative relation could be better considered.\n\n## Related Work ::: Transformer ::: Transformer Encoder Architecture\n\nWe first introduce the Transformer encoder proposed in BIBREF13. The Transformer encoder takes in an matrix $H \\in \\mathbb {R}^{l \\times d}$, where $l$ is the sequence length, $d$ is the input dimension. Then three learnable matrix $W_q$, $W_k$, $W_v$ are used to project $H$ into different spaces. Usually, the matrix size of the three matrix are all $\\mathbb {R}^{d \\times d_k}$, where $d_k$ is a hyper-parameter. After that, the scaled dot-product attention can be calculated by the following equations,\n\n\n\nwhere $Q_t$ is the query vector of the $t$th token, $j$ is the token the $t$th token attends. $K_j$ is the key vector representation of the $j$th token. The softmax is along the last dimension. Instead of using one group of $W_q$, $W_k$, $W_v$, using several groups will enhance the ability of self-attention.",
+      "metadata": {
+        "end_sentence": 64,
+        "extension": ".md",
+        "char_end": 9249,
+        "chunk_index": 33,
+        "char_start": 7697,
+        "start_sentence": 55,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "token_count": 376
+      },
+      "distance": 0.5132741928100586
+    }
+  ],
+  "question_id": "6073be8b88f0378cd0c4ffcad87e1327bc98b991",
+  "paper_id": "2002.04745",
+  "paper_title": "On Layer Normalization in the Transformer Architecture",
+  "qa": {
+    "question": "What is mean field theory?",
+    "question_id": "6073be8b88f0378cd0c4ffcad87e1327bc98b991",
+    "nlp_background": "five",
+    "topic_background": "unfamiliar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "5053f146237e8fc8859ed3984b5d3f02f39266b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": true,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [],
+          "highlighted_evidence": []
+        },
+        "annotation_id": "23557323a3d64de20d95d335209c42e8a5334ffa",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": true,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [],
+          "highlighted_evidence": []
+        },
+        "annotation_id": "9251cd4162d80da2d7be96ac0c237549d3133868",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What is mean field theory as applied to analyze Transformer architectures at initialization?",
+      "key_terms_used": [
+        "Transformer architectures",
+        "initialization"
+      ],
+      "rationale": "The paper uses mean field theory as a mathematical tool to analyze gradient behavior in Post-LN and Pre-LN Transformers at initialization. Adding 'Transformer architectures' and 'initialization' specifies the context of how mean field theory is applied in this work, distinguishing it from other applications of mean field theory in physics or statistics.",
+      "confidence": "high"
+    }
+  }
+}

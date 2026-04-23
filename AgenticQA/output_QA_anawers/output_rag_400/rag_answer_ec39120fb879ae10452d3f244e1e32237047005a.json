@@ -1,0 +1,840 @@
+{
+  "question": "How does GazSelfAttn build gazetteer resources from the Wikidata knowledge base?",
+  "answer": "\n\n# How GazSelfAttn Builds Gazetteer Resources from Wikidata\n\nAccording to the context, GazSelfAttn builds gazetteer resources from Wikidata through the following process:\n\n1. **Source Selection**: They use Wikidata (rather than DBpedia) as the knowledge base because Wikidata provides approximately 45 million entities as of 2019, compared to around 5 million in DBpedia [Source 9].\n\n2. **Data Processing**: They process Wikidata's official dumps into entity-type pairs using only the left and right parts of the \"instance_of\" triplets. For example:\n   - Boston → City\n   - Massachusetts → State [Source 9]\n\n3. **Alias Filtering**: Each entity has a set of aliases, and they keep only aliases that are less than seven tokens long. Example aliases for Boston include \"Beantown\" and \"The Cradle of Liberty\" [Source 9].\n\n4. **Popularity Filtering**: When multiple types exist for a single alias, they use the sitelink count (which tracks mentions of the entity on Wikimedia websites) to keep the six most popular types. This sitelink filtering reduces infrequent meanings of entities in the gazetteer data [Source 9].\n\n5. **Type Granularity Adjustment**: The Wikidata types obtained are fine-grained, but many NER tasks require coarse-grained types (e.g., CoNLL-03 uses a single \"Location\" label for cities, states, countries, etc.). To address this, they use Wikidata's hierarchical structure induced by the \"subclass_of\" property to adjust type granularity:\n   - Example hierarchy: City → Human Settlement → Geographic Location\n   - Example: They merge \"Artist\" and \"Painter\" types to \"Person\"\n   - Another example: Merge \"River\" and \"Mountain\" types to \"Location\" [Source 9, 27]\n\nThis process results in a high-quality gazetteer dictionary that maps entities to types, which is then used in the GazSelfAttn model architecture where gazetteer embeddings are concatenated with the input to a LSTM or CNN sequence layer and trained end-to-end with the model [Source 9].",
+  "sources": [
+    {
+      "content": "On the popular benchmark datasets CoNLL-03 BIBREF5 and Ontonotes 5 BIBREF6, neural models with LMs achieved state-of-the-art results without gazetteers features, unlike earlier approaches that heavily relied on them BIBREF7. Gazetteers are lists that contain entities such as cities, countries, and person names. The gazetteers are matched against unstructured text to provide additional features to the model. Data for building gazetteers is available for multiple language from structured data resources such as Wikipedia, DBpedia BIBREF8 and Wikidata BIBREF9. In this paper, we propose GazSelfAttn, a novel gazetteer embedding approach that uses self-attention and match span encoding to build enhanced gazetteer representation. GazSelfAttn embeddings are concatenated with the input to a LSTM BIBREF10 or CNN BIBREF11 sequence layer and are trained end-to-end with the model. In addition, we show how to extract general gazetteers from the Wikidata, a structured knowledge-base which is part of the Wikipedia project. Our contributions are the following:\n\n[topsep=1pt, leftmargin=15pt, itemsep=-1pt]\n\nWe propose novel gazetteer embeddings that use self-attention combined with match span encoding. We enhance gazetteer matching with multi-token and single-token matches in the same representation. We demonstrate how to use Wikidata with entity popularity filtering as a resource for building gazetteers. GazSelfAttn evaluations on CoNLL-03 and Ontonotes 5 datasets show F$_1$ score improvement over baseline model from 92.34 to 92.86 and from 89.11 to 89.32 respectively.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "char_start": 1163,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "chunk_index": 5,
+        "extension": ".md",
+        "char_end": 2740,
+        "end_sentence": 16,
+        "start_sentence": 6,
+        "token_count": 370
+      },
+      "distance": 0.29969727993011475
+    },
+    {
+      "content": "Gazetteers are lists that contain entities such as cities, countries, and person names. The gazetteers are matched against unstructured text to provide additional features to the model. Data for building gazetteers is available for multiple language from structured data resources such as Wikipedia, DBpedia BIBREF8 and Wikidata BIBREF9. In this paper, we propose GazSelfAttn, a novel gazetteer embedding approach that uses self-attention and match span encoding to build enhanced gazetteer representation. GazSelfAttn embeddings are concatenated with the input to a LSTM BIBREF10 or CNN BIBREF11 sequence layer and are trained end-to-end with the model. In addition, we show how to extract general gazetteers from the Wikidata, a structured knowledge-base which is part of the Wikipedia project. Our contributions are the following:\n\n[topsep=1pt, leftmargin=15pt, itemsep=-1pt]\n\nWe propose novel gazetteer embeddings that use self-attention combined with match span encoding. We enhance gazetteer matching with multi-token and single-token matches in the same representation. We demonstrate how to use Wikidata with entity popularity filtering as a resource for building gazetteers. GazSelfAttn evaluations on CoNLL-03 and Ontonotes 5 datasets show F$_1$ score improvement over baseline model from 92.34 to 92.86 and from 89.11 to 89.32 respectively. Moreover, we perform ablation experiments to study the contribution of the different model components.\n\n## Related Work\n\nRecently, researchers added gazetteers to neural sequence models. BIBREF12 demonstrated small improvements on large datasets and bigger improvements on small datasets. BIBREF13 proposed to train a gazetteer attentive network to learn name regularities and spans of NER entities.",
+      "metadata": {
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "start_sentence": 7,
+        "char_start": 1388,
+        "char_end": 3140,
+        "end_sentence": 19,
+        "chunk_index": 6,
+        "extension": ".md",
+        "token_count": 391
+      },
+      "distance": 0.32168078422546387
+    },
+    {
+      "content": "In addition, we demonstrate how to build gazetteer resources from the open source Wikidata knowledge base. Evaluations on CoNLL-03 and Ontonotes 5 datasets, show F1 improvements over baseline model from 92.34 to 92.86 and 89.11 to 89.32 respectively, achieving performance comparable to large state-of-the-art models.\n\n## Introduction\n\nNamed-entity recognition (NER) is the task of tagging relevant entities such as person, location and organization in unstructured text. Modern NER has been dominated by neural models BIBREF0, BIBREF1 combined with contextual embeddings from language models (LMs) BIBREF2, BIBREF3, BIBREF4. The LMs are pre-trained on large amounts of unlabeled text which allows the NER model to use the syntactic and semantic information captured by the LM embeddings. On the popular benchmark datasets CoNLL-03 BIBREF5 and Ontonotes 5 BIBREF6, neural models with LMs achieved state-of-the-art results without gazetteers features, unlike earlier approaches that heavily relied on them BIBREF7. Gazetteers are lists that contain entities such as cities, countries, and person names. The gazetteers are matched against unstructured text to provide additional features to the model. Data for building gazetteers is available for multiple language from structured data resources such as Wikipedia, DBpedia BIBREF8 and Wikidata BIBREF9. In this paper, we propose GazSelfAttn, a novel gazetteer embedding approach that uses self-attention and match span encoding to build enhanced gazetteer representation. GazSelfAttn embeddings are concatenated with the input to a LSTM BIBREF10 or CNN BIBREF11 sequence layer and are trained end-to-end with the model.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "char_start": 374,
+        "token_count": 391,
+        "extension": ".md",
+        "chunk_index": 2,
+        "start_sentence": 2,
+        "char_end": 2043,
+        "end_sentence": 11,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md"
+      },
+      "distance": 0.3235466480255127
+    },
+    {
+      "content": "In this work, we present GazSelfAttn, a novel gazetteer embedding approach that uses self-attention and match span encoding to build enhanced gazetteer embeddings. In addition, we demonstrate how to build gazetteer resources from the open source Wikidata knowledge base. Evaluations on CoNLL-03 and Ontonotes 5 datasets, show F1 improvements over baseline model from 92.34 to 92.86 and 89.11 to 89.32 respectively, achieving performance comparable to large state-of-the-art models.\n\n## Introduction\n\nNamed-entity recognition (NER) is the task of tagging relevant entities such as person, location and organization in unstructured text. Modern NER has been dominated by neural models BIBREF0, BIBREF1 combined with contextual embeddings from language models (LMs) BIBREF2, BIBREF3, BIBREF4. The LMs are pre-trained on large amounts of unlabeled text which allows the NER model to use the syntactic and semantic information captured by the LM embeddings. On the popular benchmark datasets CoNLL-03 BIBREF5 and Ontonotes 5 BIBREF6, neural models with LMs achieved state-of-the-art results without gazetteers features, unlike earlier approaches that heavily relied on them BIBREF7. Gazetteers are lists that contain entities such as cities, countries, and person names. The gazetteers are matched against unstructured text to provide additional features to the model. Data for building gazetteers is available for multiple language from structured data resources such as Wikipedia, DBpedia BIBREF8 and Wikidata BIBREF9. In this paper, we propose GazSelfAttn, a novel gazetteer embedding approach that uses self-attention and match span encoding to build enhanced gazetteer representation.",
+      "metadata": {
+        "token_count": 388,
+        "char_end": 1895,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "end_sentence": 10,
+        "char_start": 210,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "start_sentence": 1,
+        "extension": ".md",
+        "chunk_index": 1
+      },
+      "distance": 0.32485097646713257
+    },
+    {
+      "content": "Unlike the work of BIBREF14, our GazSelfAttn does not require training a separate gazetteer classifier and the HSCRF layer, thus our approach works with any standard output layer such as conditional random field (CRF) BIBREF15. BIBREF16 proposed an auto-encoding loss with hand-crafted features, including gazetteers, to improve accuracy. However, they did not find that gazetteer features significantly improve accuracy. Extracting gazetteers from structure knowledge sources was investigated by BIBREF17 and BIBREF18. They used Wikipedia's instance of relationship as a resource for building gazetteers with classical machine learning models. Compared to Wikidata, the data extracted from Wikipedia is smaller and noisier. Similar to this paper, BIBREF19 used Wikidata as a gazetteer resource. However, they did not use entity popularity to filter ambiguous entities and their gazetteer model features use simple one-hot encoding.\n\n## Approach ::: Model Architecture\n\nWe add GazSelfAttn embeddings to the popular Neural CRF model architecture with ELMo LM embeddings from BIBREF2. Figure FIGREF5 depicts the model, which consists of Glove word embeddings BIBREF20, Char-CNN BIBREF21, BIBREF1, ELMo embeddings, Bi-LSTM, and output CRF layer with BILOU (Beginning Inside Last Outside Unit) labels encoding BIBREF22. Note that, we concatenate the gazetteer embeddings to the Bi-LSTM input.\n\n## Approach ::: Gazetteers\n\nIn this section, we address the issue of building a high-quality gazetteer dictionary $M$ that maps entities to types, e.g., $M$[Andy Murray] $\\rightarrow $ Person. In this work, we use Wikidata, an open source structured knowledge-base, as the source of gazetteers.",
+      "metadata": {
+        "char_start": 3512,
+        "token_count": 394,
+        "chunk_index": 12,
+        "start_sentence": 23,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "end_sentence": 33,
+        "extension": ".md",
+        "char_end": 5197
+      },
+      "distance": 0.3291013836860657
+    },
+    {
+      "content": "In this paper, we propose GazSelfAttn, a novel gazetteer embedding approach that uses self-attention and match span encoding to build enhanced gazetteer representation. GazSelfAttn embeddings are concatenated with the input to a LSTM BIBREF10 or CNN BIBREF11 sequence layer and are trained end-to-end with the model. In addition, we show how to extract general gazetteers from the Wikidata, a structured knowledge-base which is part of the Wikipedia project. Our contributions are the following:\n\n[topsep=1pt, leftmargin=15pt, itemsep=-1pt]\n\nWe propose novel gazetteer embeddings that use self-attention combined with match span encoding. We enhance gazetteer matching with multi-token and single-token matches in the same representation. We demonstrate how to use Wikidata with entity popularity filtering as a resource for building gazetteers. GazSelfAttn evaluations on CoNLL-03 and Ontonotes 5 datasets show F$_1$ score improvement over baseline model from 92.34 to 92.86 and from 89.11 to 89.32 respectively. Moreover, we perform ablation experiments to study the contribution of the different model components.\n\n## Related Work\n\nRecently, researchers added gazetteers to neural sequence models. BIBREF12 demonstrated small improvements on large datasets and bigger improvements on small datasets. BIBREF13 proposed to train a gazetteer attentive network to learn name regularities and spans of NER entities. BIBREF14 demonstrated that trained gazetteers scoring models combined with hybrid semi-Markov conditional random field (HSCRF) layer improve overall performance. The HSCRF layer predicts a set of candidate spans that are rescored using a gazetteer classifier model. The HSCRF approach differs from the common approach of including gazetteers as an embedding in the model.",
+      "metadata": {
+        "chunk_index": 7,
+        "token_count": 400,
+        "char_start": 1726,
+        "start_sentence": 10,
+        "end_sentence": 22,
+        "char_end": 3512,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md"
+      },
+      "distance": 0.33226799964904785
+    },
+    {
+      "content": "Modern NER has been dominated by neural models BIBREF0, BIBREF1 combined with contextual embeddings from language models (LMs) BIBREF2, BIBREF3, BIBREF4. The LMs are pre-trained on large amounts of unlabeled text which allows the NER model to use the syntactic and semantic information captured by the LM embeddings. On the popular benchmark datasets CoNLL-03 BIBREF5 and Ontonotes 5 BIBREF6, neural models with LMs achieved state-of-the-art results without gazetteers features, unlike earlier approaches that heavily relied on them BIBREF7. Gazetteers are lists that contain entities such as cities, countries, and person names. The gazetteers are matched against unstructured text to provide additional features to the model. Data for building gazetteers is available for multiple language from structured data resources such as Wikipedia, DBpedia BIBREF8 and Wikidata BIBREF9. In this paper, we propose GazSelfAttn, a novel gazetteer embedding approach that uses self-attention and match span encoding to build enhanced gazetteer representation. GazSelfAttn embeddings are concatenated with the input to a LSTM BIBREF10 or CNN BIBREF11 sequence layer and are trained end-to-end with the model. In addition, we show how to extract general gazetteers from the Wikidata, a structured knowledge-base which is part of the Wikipedia project. Our contributions are the following:\n\n[topsep=1pt, leftmargin=15pt, itemsep=-1pt]\n\nWe propose novel gazetteer embeddings that use self-attention combined with match span encoding. We enhance gazetteer matching with multi-token and single-token matches in the same representation. We demonstrate how to use Wikidata with entity popularity filtering as a resource for building gazetteers.",
+      "metadata": {
+        "chunk_index": 4,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "start_sentence": 4,
+        "extension": ".md",
+        "end_sentence": 15,
+        "token_count": 386,
+        "char_start": 846,
+        "char_end": 2572,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md"
+      },
+      "distance": 0.33554232120513916
+    },
+    {
+      "content": "Extracting gazetteers from structure knowledge sources was investigated by BIBREF17 and BIBREF18. They used Wikipedia's instance of relationship as a resource for building gazetteers with classical machine learning models. Compared to Wikidata, the data extracted from Wikipedia is smaller and noisier. Similar to this paper, BIBREF19 used Wikidata as a gazetteer resource. However, they did not use entity popularity to filter ambiguous entities and their gazetteer model features use simple one-hot encoding.\n\n## Approach ::: Model Architecture\n\nWe add GazSelfAttn embeddings to the popular Neural CRF model architecture with ELMo LM embeddings from BIBREF2. Figure FIGREF5 depicts the model, which consists of Glove word embeddings BIBREF20, Char-CNN BIBREF21, BIBREF1, ELMo embeddings, Bi-LSTM, and output CRF layer with BILOU (Beginning Inside Last Outside Unit) labels encoding BIBREF22. Note that, we concatenate the gazetteer embeddings to the Bi-LSTM input.\n\n## Approach ::: Gazetteers\n\nIn this section, we address the issue of building a high-quality gazetteer dictionary $M$ that maps entities to types, e.g., $M$[Andy Murray] $\\rightarrow $ Person. In this work, we use Wikidata, an open source structured knowledge-base, as the source of gazetteers. Although, Wikidata and DBpedia are similar knowledge bases, we choose Wikidata because, as of 2019, it provides data on around 45 million entities compared to around 5 million in DBpedia. Wikidata is organized as entities and properties. Entities can be concrete (Boston, NATO, Michael Jordan) and abstract (City, Organization, Person). Properties describe an entity relations.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "start_sentence": 26,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "char_end": 5575,
+        "chunk_index": 14,
+        "token_count": 379,
+        "end_sentence": 37,
+        "char_start": 3934
+      },
+      "distance": 0.35387110710144043
+    },
+    {
+      "content": "In this work, we use Wikidata, an open source structured knowledge-base, as the source of gazetteers. Although, Wikidata and DBpedia are similar knowledge bases, we choose Wikidata because, as of 2019, it provides data on around 45 million entities compared to around 5 million in DBpedia. Wikidata is organized as entities and properties. Entities can be concrete (Boston, NATO, Michael Jordan) and abstract (City, Organization, Person). Properties describe an entity relations. For example, Boston instance_of City and Boston part_of Massachusetts; both instance_of and part_of are properties. Also, each entity is associated with sitelink count which tacks mentions of the entity on Wikimedia website and can be used as proxy for popularity. To extract gazetteers from Wikidata, we process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet, example resulting tuples are Boston $\\rightarrow $ City and Massachusetts $\\rightarrow $ State. Each entity is associated with a set of aliases, we keep only the aliases that are less than seven tokens long. Example aliases for Boston are “Beantown” and “The Cradle of Liberty”. If there are multiple types per alias, we use the sitelink count to keep the six most popular types. The sitelink filtering is important to reduce the infrequent meanings of an entity in the gazetteer data. The Wikidata types that we obtain after processing the Wikidata dumps are fine-grained. However, certain NER tasks require coarse-grained types. For instance, CoNLL-03 task has a single Location label that consists of cities, states, countries, and other geographic location. To move from fine-grained to coarse-grained types, we use the Wikidata hierarchical structure induced by the subclass_of property.",
+      "metadata": {
+        "char_start": 5095,
+        "start_sentence": 33,
+        "char_end": 6897,
+        "end_sentence": 48,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "chunk_index": 18,
+        "extension": ".md",
+        "token_count": 380,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md"
+      },
+      "distance": 0.3577311038970947
+    },
+    {
+      "content": "BIBREF16 proposed an auto-encoding loss with hand-crafted features, including gazetteers, to improve accuracy. However, they did not find that gazetteer features significantly improve accuracy. Extracting gazetteers from structure knowledge sources was investigated by BIBREF17 and BIBREF18. They used Wikipedia's instance of relationship as a resource for building gazetteers with classical machine learning models. Compared to Wikidata, the data extracted from Wikipedia is smaller and noisier. Similar to this paper, BIBREF19 used Wikidata as a gazetteer resource. However, they did not use entity popularity to filter ambiguous entities and their gazetteer model features use simple one-hot encoding.\n\n## Approach ::: Model Architecture\n\nWe add GazSelfAttn embeddings to the popular Neural CRF model architecture with ELMo LM embeddings from BIBREF2. Figure FIGREF5 depicts the model, which consists of Glove word embeddings BIBREF20, Char-CNN BIBREF21, BIBREF1, ELMo embeddings, Bi-LSTM, and output CRF layer with BILOU (Beginning Inside Last Outside Unit) labels encoding BIBREF22. Note that, we concatenate the gazetteer embeddings to the Bi-LSTM input.\n\n## Approach ::: Gazetteers\n\nIn this section, we address the issue of building a high-quality gazetteer dictionary $M$ that maps entities to types, e.g., $M$[Andy Murray] $\\rightarrow $ Person. In this work, we use Wikidata, an open source structured knowledge-base, as the source of gazetteers. Although, Wikidata and DBpedia are similar knowledge bases, we choose Wikidata because, as of 2019, it provides data on around 45 million entities compared to around 5 million in DBpedia. Wikidata is organized as entities and properties.",
+      "metadata": {
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "token_count": 393,
+        "char_end": 5435,
+        "extension": ".md",
+        "chunk_index": 13,
+        "start_sentence": 24,
+        "end_sentence": 35,
+        "char_start": 3740
+      },
+      "distance": 0.36695390939712524
+    },
+    {
+      "content": "Evaluations on CoNLL-03 and Ontonotes 5 datasets, show F1 improvements over baseline model from 92.34 to 92.86 and 89.11 to 89.32 respectively, achieving performance comparable to large state-of-the-art models.\n\n## Introduction\n\nNamed-entity recognition (NER) is the task of tagging relevant entities such as person, location and organization in unstructured text. Modern NER has been dominated by neural models BIBREF0, BIBREF1 combined with contextual embeddings from language models (LMs) BIBREF2, BIBREF3, BIBREF4. The LMs are pre-trained on large amounts of unlabeled text which allows the NER model to use the syntactic and semantic information captured by the LM embeddings. On the popular benchmark datasets CoNLL-03 BIBREF5 and Ontonotes 5 BIBREF6, neural models with LMs achieved state-of-the-art results without gazetteers features, unlike earlier approaches that heavily relied on them BIBREF7. Gazetteers are lists that contain entities such as cities, countries, and person names. The gazetteers are matched against unstructured text to provide additional features to the model. Data for building gazetteers is available for multiple language from structured data resources such as Wikipedia, DBpedia BIBREF8 and Wikidata BIBREF9. In this paper, we propose GazSelfAttn, a novel gazetteer embedding approach that uses self-attention and match span encoding to build enhanced gazetteer representation. GazSelfAttn embeddings are concatenated with the input to a LSTM BIBREF10 or CNN BIBREF11 sequence layer and are trained end-to-end with the model. In addition, we show how to extract general gazetteers from the Wikidata, a structured knowledge-base which is part of the Wikipedia project.",
+      "metadata": {
+        "end_sentence": 12,
+        "char_end": 2185,
+        "char_start": 481,
+        "token_count": 399,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "chunk_index": 3,
+        "start_sentence": 3,
+        "extension": ".md",
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md"
+      },
+      "distance": 0.3743897080421448
+    },
+    {
+      "content": "# Self-Attention Gazetteer Embeddings for Named-Entity Recognition\n\n## Abstract\n\nRecent attempts to ingest external knowledge into neural models for named-entity recognition (NER) have exhibited mixed results. In this work, we present GazSelfAttn, a novel gazetteer embedding approach that uses self-attention and match span encoding to build enhanced gazetteer embeddings. In addition, we demonstrate how to build gazetteer resources from the open source Wikidata knowledge base. Evaluations on CoNLL-03 and Ontonotes 5 datasets, show F1 improvements over baseline model from 92.34 to 92.86 and 89.11 to 89.32 respectively, achieving performance comparable to large state-of-the-art models.\n\n## Introduction\n\nNamed-entity recognition (NER) is the task of tagging relevant entities such as person, location and organization in unstructured text. Modern NER has been dominated by neural models BIBREF0, BIBREF1 combined with contextual embeddings from language models (LMs) BIBREF2, BIBREF3, BIBREF4. The LMs are pre-trained on large amounts of unlabeled text which allows the NER model to use the syntactic and semantic information captured by the LM embeddings. On the popular benchmark datasets CoNLL-03 BIBREF5 and Ontonotes 5 BIBREF6, neural models with LMs achieved state-of-the-art results without gazetteers features, unlike earlier approaches that heavily relied on them BIBREF7. Gazetteers are lists that contain entities such as cities, countries, and person names. The gazetteers are matched against unstructured text to provide additional features to the model. Data for building gazetteers is available for multiple language from structured data resources such as Wikipedia, DBpedia BIBREF8 and Wikidata BIBREF9.",
+      "metadata": {
+        "chunk_index": 0,
+        "start_sentence": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "extension": ".md",
+        "token_count": 391,
+        "end_sentence": 9,
+        "char_start": 0,
+        "char_end": 1726,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md"
+      },
+      "distance": 0.3801780343055725
+    },
+    {
+      "content": "Compared to Wikidata, the data extracted from Wikipedia is smaller and noisier. Similar to this paper, BIBREF19 used Wikidata as a gazetteer resource. However, they did not use entity popularity to filter ambiguous entities and their gazetteer model features use simple one-hot encoding.\n\n## Approach ::: Model Architecture\n\nWe add GazSelfAttn embeddings to the popular Neural CRF model architecture with ELMo LM embeddings from BIBREF2. Figure FIGREF5 depicts the model, which consists of Glove word embeddings BIBREF20, Char-CNN BIBREF21, BIBREF1, ELMo embeddings, Bi-LSTM, and output CRF layer with BILOU (Beginning Inside Last Outside Unit) labels encoding BIBREF22. Note that, we concatenate the gazetteer embeddings to the Bi-LSTM input.\n\n## Approach ::: Gazetteers\n\nIn this section, we address the issue of building a high-quality gazetteer dictionary $M$ that maps entities to types, e.g., $M$[Andy Murray] $\\rightarrow $ Person. In this work, we use Wikidata, an open source structured knowledge-base, as the source of gazetteers. Although, Wikidata and DBpedia are similar knowledge bases, we choose Wikidata because, as of 2019, it provides data on around 45 million entities compared to around 5 million in DBpedia. Wikidata is organized as entities and properties. Entities can be concrete (Boston, NATO, Michael Jordan) and abstract (City, Organization, Person). Properties describe an entity relations. For example, Boston instance_of City and Boston part_of Massachusetts; both instance_of and part_of are properties. Also, each entity is associated with sitelink count which tacks mentions of the entity on Wikimedia website and can be used as proxy for popularity.",
+      "metadata": {
+        "end_sentence": 39,
+        "char_start": 4157,
+        "chunk_index": 15,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "extension": ".md",
+        "start_sentence": 28,
+        "char_end": 5840,
+        "token_count": 386
+      },
+      "distance": 0.3805840015411377
+    },
+    {
+      "content": "The HSCRF approach differs from the common approach of including gazetteers as an embedding in the model. Unlike the work of BIBREF14, our GazSelfAttn does not require training a separate gazetteer classifier and the HSCRF layer, thus our approach works with any standard output layer such as conditional random field (CRF) BIBREF15. BIBREF16 proposed an auto-encoding loss with hand-crafted features, including gazetteers, to improve accuracy. However, they did not find that gazetteer features significantly improve accuracy. Extracting gazetteers from structure knowledge sources was investigated by BIBREF17 and BIBREF18. They used Wikipedia's instance of relationship as a resource for building gazetteers with classical machine learning models. Compared to Wikidata, the data extracted from Wikipedia is smaller and noisier. Similar to this paper, BIBREF19 used Wikidata as a gazetteer resource. However, they did not use entity popularity to filter ambiguous entities and their gazetteer model features use simple one-hot encoding.\n\n## Approach ::: Model Architecture\n\nWe add GazSelfAttn embeddings to the popular Neural CRF model architecture with ELMo LM embeddings from BIBREF2. Figure FIGREF5 depicts the model, which consists of Glove word embeddings BIBREF20, Char-CNN BIBREF21, BIBREF1, ELMo embeddings, Bi-LSTM, and output CRF layer with BILOU (Beginning Inside Last Outside Unit) labels encoding BIBREF22. Note that, we concatenate the gazetteer embeddings to the Bi-LSTM input.\n\n## Approach ::: Gazetteers\n\nIn this section, we address the issue of building a high-quality gazetteer dictionary $M$ that maps entities to types, e.g., $M$[Andy Murray] $\\rightarrow $ Person.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 11,
+        "char_start": 3406,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "end_sentence": 32,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "char_end": 5095,
+        "token_count": 392,
+        "start_sentence": 22
+      },
+      "distance": 0.396515429019928
+    },
+    {
+      "content": "GazSelfAttn evaluations on CoNLL-03 and Ontonotes 5 datasets show F$_1$ score improvement over baseline model from 92.34 to 92.86 and from 89.11 to 89.32 respectively. Moreover, we perform ablation experiments to study the contribution of the different model components.\n\n## Related Work\n\nRecently, researchers added gazetteers to neural sequence models. BIBREF12 demonstrated small improvements on large datasets and bigger improvements on small datasets. BIBREF13 proposed to train a gazetteer attentive network to learn name regularities and spans of NER entities. BIBREF14 demonstrated that trained gazetteers scoring models combined with hybrid semi-Markov conditional random field (HSCRF) layer improve overall performance. The HSCRF layer predicts a set of candidate spans that are rescored using a gazetteer classifier model. The HSCRF approach differs from the common approach of including gazetteers as an embedding in the model. Unlike the work of BIBREF14, our GazSelfAttn does not require training a separate gazetteer classifier and the HSCRF layer, thus our approach works with any standard output layer such as conditional random field (CRF) BIBREF15. BIBREF16 proposed an auto-encoding loss with hand-crafted features, including gazetteers, to improve accuracy. However, they did not find that gazetteer features significantly improve accuracy. Extracting gazetteers from structure knowledge sources was investigated by BIBREF17 and BIBREF18. They used Wikipedia's instance of relationship as a resource for building gazetteers with classical machine learning models. Compared to Wikidata, the data extracted from Wikipedia is smaller and noisier. Similar to this paper, BIBREF19 used Wikidata as a gazetteer resource.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "char_start": 2572,
+        "end_sentence": 29,
+        "start_sentence": 16,
+        "extension": ".md",
+        "char_end": 4308,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "chunk_index": 9,
+        "token_count": 397
+      },
+      "distance": 0.3998492360115051
+    },
+    {
+      "content": "Our contributions are the following:\n\n[topsep=1pt, leftmargin=15pt, itemsep=-1pt]\n\nWe propose novel gazetteer embeddings that use self-attention combined with match span encoding. We enhance gazetteer matching with multi-token and single-token matches in the same representation. We demonstrate how to use Wikidata with entity popularity filtering as a resource for building gazetteers. GazSelfAttn evaluations on CoNLL-03 and Ontonotes 5 datasets show F$_1$ score improvement over baseline model from 92.34 to 92.86 and from 89.11 to 89.32 respectively. Moreover, we perform ablation experiments to study the contribution of the different model components.\n\n## Related Work\n\nRecently, researchers added gazetteers to neural sequence models. BIBREF12 demonstrated small improvements on large datasets and bigger improvements on small datasets. BIBREF13 proposed to train a gazetteer attentive network to learn name regularities and spans of NER entities. BIBREF14 demonstrated that trained gazetteers scoring models combined with hybrid semi-Markov conditional random field (HSCRF) layer improve overall performance. The HSCRF layer predicts a set of candidate spans that are rescored using a gazetteer classifier model. The HSCRF approach differs from the common approach of including gazetteers as an embedding in the model. Unlike the work of BIBREF14, our GazSelfAttn does not require training a separate gazetteer classifier and the HSCRF layer, thus our approach works with any standard output layer such as conditional random field (CRF) BIBREF15. BIBREF16 proposed an auto-encoding loss with hand-crafted features, including gazetteers, to improve accuracy. However, they did not find that gazetteer features significantly improve accuracy.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "char_start": 2185,
+        "start_sentence": 13,
+        "end_sentence": 25,
+        "chunk_index": 8,
+        "token_count": 395,
+        "char_end": 3934,
+        "extension": ".md",
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md"
+      },
+      "distance": 0.4030994772911072
+    },
+    {
+      "content": "However, they did not use entity popularity to filter ambiguous entities and their gazetteer model features use simple one-hot encoding.\n\n## Approach ::: Model Architecture\n\nWe add GazSelfAttn embeddings to the popular Neural CRF model architecture with ELMo LM embeddings from BIBREF2. Figure FIGREF5 depicts the model, which consists of Glove word embeddings BIBREF20, Char-CNN BIBREF21, BIBREF1, ELMo embeddings, Bi-LSTM, and output CRF layer with BILOU (Beginning Inside Last Outside Unit) labels encoding BIBREF22. Note that, we concatenate the gazetteer embeddings to the Bi-LSTM input.\n\n## Approach ::: Gazetteers\n\nIn this section, we address the issue of building a high-quality gazetteer dictionary $M$ that maps entities to types, e.g., $M$[Andy Murray] $\\rightarrow $ Person. In this work, we use Wikidata, an open source structured knowledge-base, as the source of gazetteers. Although, Wikidata and DBpedia are similar knowledge bases, we choose Wikidata because, as of 2019, it provides data on around 45 million entities compared to around 5 million in DBpedia. Wikidata is organized as entities and properties. Entities can be concrete (Boston, NATO, Michael Jordan) and abstract (City, Organization, Person). Properties describe an entity relations. For example, Boston instance_of City and Boston part_of Massachusetts; both instance_of and part_of are properties. Also, each entity is associated with sitelink count which tacks mentions of the entity on Wikimedia website and can be used as proxy for popularity. To extract gazetteers from Wikidata, we process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet, example resulting tuples are Boston $\\rightarrow $ City and Massachusetts $\\rightarrow $ State.",
+      "metadata": {
+        "end_sentence": 40,
+        "char_start": 4308,
+        "extension": ".md",
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "char_end": 6100,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "chunk_index": 16,
+        "start_sentence": 30,
+        "token_count": 398
+      },
+      "distance": 0.4135477542877197
+    },
+    {
+      "content": "These bases are curated automatically by harvesting information from the info-boxes and categories on each Wikipedia page and are therefore not editable directly. Wikidata BIBREF2 is an editable, multilingual knowledge base which has recently gained popularity as a target database for entity linking BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 . As these new approaches to entity linking also introduce novel learning methods, it is hard to tell apart the benefits that come from the new models and those which come from the choice of knowledge graph and the quality of its data. We review the main differences between Wikidata and static knowledge bases extracted from Wikipedia, and analyze their implactions for entity linking. We illustrate these differences by building a simple entity linker, OpenTapioca, which only uses data from Wikidata, and show that it is competitive with other systems with access to larger data sources for some tasks. OpenTapioca can be trained easily from a Wikidata dump only, and can be efficiently kept up to date in real time as Wikidata evolves. We also propose tools to adapt existing entity linking datasets to Wikidata, and offer a new entity linking dataset, consisting of affiliation strings extracted from research articles.\n\n## Particularities of Wikidata\n\nWikidata is a wiki itself, meaning that it can be edited by anyone, but differs from usual wikis by its data model: information about an entity can only be input as structured data, in a format that is similar to RDF. Wikidata stores information about the world in a collection of items, which are structured wiki pages. Items are identified by ther Q-id, such as Q40469, and they are made of several data fields. The label stores the preferred name for the entity. It is supported by a description, a short phrase describing the item to disambiguate it from namesakes, and aliases are alternate names for the entity.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 4,
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "end_sentence": 14,
+        "start_sentence": 4,
+        "char_start": 709,
+        "token_count": 389,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "char_end": 2624
+      },
+      "distance": 0.41585612297058105
+    },
+    {
+      "content": "Also, each entity is associated with sitelink count which tacks mentions of the entity on Wikimedia website and can be used as proxy for popularity. To extract gazetteers from Wikidata, we process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet, example resulting tuples are Boston $\\rightarrow $ City and Massachusetts $\\rightarrow $ State. Each entity is associated with a set of aliases, we keep only the aliases that are less than seven tokens long. Example aliases for Boston are “Beantown” and “The Cradle of Liberty”. If there are multiple types per alias, we use the sitelink count to keep the six most popular types. The sitelink filtering is important to reduce the infrequent meanings of an entity in the gazetteer data. The Wikidata types that we obtain after processing the Wikidata dumps are fine-grained. However, certain NER tasks require coarse-grained types. For instance, CoNLL-03 task has a single Location label that consists of cities, states, countries, and other geographic location. To move from fine-grained to coarse-grained types, we use the Wikidata hierarchical structure induced by the subclass_of property. Examples of subclass_of hierarchies in Wikidata are: City $\\rightarrow $ Human Settlement $\\rightarrow $ Geographic Location, and Artist $\\rightarrow $ Creator $\\rightarrow $ Person. We change the types granularity depending on the NER task by traversing up, from fine-grained types to the target coarse-grained types. For instance, we merge the Artist and Painter types to Person, and the River and Mountain types to Location.\n\n## Approach ::: Gazetteer Matching\n\nGazetteer matching is the process of assigning gazetteer features to sentence tokens.",
+      "metadata": {
+        "char_start": 5691,
+        "extension": ".md",
+        "start_sentence": 39,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "end_sentence": 51,
+        "char_end": 7448,
+        "token_count": 363,
+        "chunk_index": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md"
+      },
+      "distance": 0.41624772548675537
+    },
+    {
+      "content": "Figure FIGREF5 depicts the model, which consists of Glove word embeddings BIBREF20, Char-CNN BIBREF21, BIBREF1, ELMo embeddings, Bi-LSTM, and output CRF layer with BILOU (Beginning Inside Last Outside Unit) labels encoding BIBREF22. Note that, we concatenate the gazetteer embeddings to the Bi-LSTM input.\n\n## Approach ::: Gazetteers\n\nIn this section, we address the issue of building a high-quality gazetteer dictionary $M$ that maps entities to types, e.g., $M$[Andy Murray] $\\rightarrow $ Person. In this work, we use Wikidata, an open source structured knowledge-base, as the source of gazetteers. Although, Wikidata and DBpedia are similar knowledge bases, we choose Wikidata because, as of 2019, it provides data on around 45 million entities compared to around 5 million in DBpedia. Wikidata is organized as entities and properties. Entities can be concrete (Boston, NATO, Michael Jordan) and abstract (City, Organization, Person). Properties describe an entity relations. For example, Boston instance_of City and Boston part_of Massachusetts; both instance_of and part_of are properties. Also, each entity is associated with sitelink count which tacks mentions of the entity on Wikimedia website and can be used as proxy for popularity. To extract gazetteers from Wikidata, we process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet, example resulting tuples are Boston $\\rightarrow $ City and Massachusetts $\\rightarrow $ State. Each entity is associated with a set of aliases, we keep only the aliases that are less than seven tokens long. Example aliases for Boston are “Beantown” and “The Cradle of Liberty”.",
+      "metadata": {
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "start_sentence": 31,
+        "token_count": 381,
+        "end_sentence": 42,
+        "char_end": 6283,
+        "extension": ".md",
+        "chunk_index": 17,
+        "char_start": 4595
+      },
+      "distance": 0.4217599630355835
+    },
+    {
+      "content": "It is powered by Wikidata and enriched by Wikipedia, especially to calculate a Page-Rank BIBREF10 on each entity. This QA system first determines the potential named entities in the question (i.e. subjects, predicates, and types of subjects). Second, it constructs a correlation matrix by looking for the triplets in Wikidata that link these entities. This matrix is filtered according the coverage of the question and the relevance of each entity in order to find the best answer.\n\n## Architectural Description ::: QA Systems ::: Documentary\n\nThe documentary component is able to extract pertinent excerpts of Wikipedia. It uses an internal documentary base, which indexes Wikipedia's paragraphs by incorporating the Wikidata entity's IDs into elasticsearch indexes. Thus, it is possible to find paragraphs (ranked by elasticsearch) illustrating the answer to the given question by taking into account the entities detected in the question and in the answer.\n\n## Architectural Description ::: QA Systems ::: Entity Sheet\n\nThe entity sheet component summarises an entity in Wikidata returning the description, the picture and the type of the entity.\n\n## Architectural Description ::: Speech Synthesis\n\nFinally, the generated response is passed to the GUI, which in turn passes it to the Voxygen synthesis solution.\n\n## Evaluation\n\nThe evaluation of the individual components of the proposed system was performed outside the scope of this work. We evaluated out-of-context questions, as well as the coreference resolution module. Performance on out-of-context questions was evaluated on Bench'It, a dataset containing 150 open ended questions about general knowledge in French (Figure FIGREF20). The system reached a macro precision, recall and F-1 of $64.14\\%$, $64.33\\%$ and $63.46\\%$ respectively.",
+      "metadata": {
+        "end_sentence": 42,
+        "chunk_index": 31,
+        "char_start": 6973,
+        "filename": "Spoken Conversational Search for General Knowledge.md",
+        "token_count": 363,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Spoken Conversational Search for General Knowledge.md",
+        "start_sentence": 34,
+        "char_end": 8773
+      },
+      "distance": 0.4227336645126343
+    },
+    {
+      "content": "Example aliases for Boston are “Beantown” and “The Cradle of Liberty”. If there are multiple types per alias, we use the sitelink count to keep the six most popular types. The sitelink filtering is important to reduce the infrequent meanings of an entity in the gazetteer data. The Wikidata types that we obtain after processing the Wikidata dumps are fine-grained. However, certain NER tasks require coarse-grained types. For instance, CoNLL-03 task has a single Location label that consists of cities, states, countries, and other geographic location. To move from fine-grained to coarse-grained types, we use the Wikidata hierarchical structure induced by the subclass_of property. Examples of subclass_of hierarchies in Wikidata are: City $\\rightarrow $ Human Settlement $\\rightarrow $ Geographic Location, and Artist $\\rightarrow $ Creator $\\rightarrow $ Person. We change the types granularity depending on the NER task by traversing up, from fine-grained types to the target coarse-grained types. For instance, we merge the Artist and Painter types to Person, and the River and Mountain types to Location.\n\n## Approach ::: Gazetteer Matching\n\nGazetteer matching is the process of assigning gazetteer features to sentence tokens. Formally, given a gazetteer dictionary $M$ that maps entities to types, and a sentence $S = (t_1, t_2, ..., t_n)$ with tokens $t_i$, we have to find the $m$ gazetteer types $\\lbrace g^1_i, g^2_i,..,g^m_i\\rbrace $ and spans $\\lbrace s^1_i, s^2_i,..,s^m_i\\rbrace $ for every token $t_i$. The set notation $\\lbrace $} indicates that multiple $m$ matches are allowed per token.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "char_start": 6212,
+        "start_sentence": 42,
+        "char_end": 7822,
+        "token_count": 385,
+        "end_sentence": 53,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "chunk_index": 20
+      },
+      "distance": 0.4234864115715027
+    },
+    {
+      "content": "The Wikidata types that we obtain after processing the Wikidata dumps are fine-grained. However, certain NER tasks require coarse-grained types. For instance, CoNLL-03 task has a single Location label that consists of cities, states, countries, and other geographic location. To move from fine-grained to coarse-grained types, we use the Wikidata hierarchical structure induced by the subclass_of property. Examples of subclass_of hierarchies in Wikidata are: City $\\rightarrow $ Human Settlement $\\rightarrow $ Geographic Location, and Artist $\\rightarrow $ Creator $\\rightarrow $ Person. We change the types granularity depending on the NER task by traversing up, from fine-grained types to the target coarse-grained types. For instance, we merge the Artist and Painter types to Person, and the River and Mountain types to Location.\n\n## Approach ::: Gazetteer Matching\n\nGazetteer matching is the process of assigning gazetteer features to sentence tokens. Formally, given a gazetteer dictionary $M$ that maps entities to types, and a sentence $S = (t_1, t_2, ..., t_n)$ with tokens $t_i$, we have to find the $m$ gazetteer types $\\lbrace g^1_i, g^2_i,..,g^m_i\\rbrace $ and spans $\\lbrace s^1_i, s^2_i,..,s^m_i\\rbrace $ for every token $t_i$. The set notation $\\lbrace $} indicates that multiple $m$ matches are allowed per token. The match span $\\lbrace s^j_i\\rbrace $ represents positional information which encodes multi-token matches. The match spans are encoded using a BILU (Beginning Inside Last Unit) tags, similar to the BILOU tags that we use to encode the NER labels. In general, there are two methods for gazetteer matching: multi-token and single-token.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 8158,
+        "char_start": 6490,
+        "chunk_index": 22,
+        "token_count": 397,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "start_sentence": 45,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "end_sentence": 56
+      },
+      "distance": 0.42356789112091064
+    },
+    {
+      "content": "We review the main differences between Wikidata and static knowledge bases extracted from Wikipedia, and analyze their implactions for entity linking. We illustrate these differences by building a simple entity linker, OpenTapioca, which only uses data from Wikidata, and show that it is competitive with other systems with access to larger data sources for some tasks. OpenTapioca can be trained easily from a Wikidata dump only, and can be efficiently kept up to date in real time as Wikidata evolves. We also propose tools to adapt existing entity linking datasets to Wikidata, and offer a new entity linking dataset, consisting of affiliation strings extracted from research articles.\n\n## Particularities of Wikidata\n\nWikidata is a wiki itself, meaning that it can be edited by anyone, but differs from usual wikis by its data model: information about an entity can only be input as structured data, in a format that is similar to RDF. Wikidata stores information about the world in a collection of items, which are structured wiki pages. Items are identified by ther Q-id, such as Q40469, and they are made of several data fields. The label stores the preferred name for the entity. It is supported by a description, a short phrase describing the item to disambiguate it from namesakes, and aliases are alternate names for the entity. These three fields are stored separately for each language supported by Wikidata. Items also hold a collection of statements: these are RDF-style claims which have the item as subject. They can be backed by references and be made more precise with qualifiers, which all rely on a controlled vocabulary of properties (similar to RDF predicates). Finally, items can have site links, connecting them to the corresponding page for the entity in other Wikimedia projects (such as Wikipedia).",
+      "metadata": {
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "start_sentence": 7,
+        "extension": ".md",
+        "char_end": 3111,
+        "chunk_index": 6,
+        "end_sentence": 18,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "char_start": 1284,
+        "token_count": 362
+      },
+      "distance": 0.4246012568473816
+    },
+    {
+      "content": "OpenTapioca can be trained easily from a Wikidata dump only, and can be efficiently kept up to date in real time as Wikidata evolves. We also propose tools to adapt existing entity linking datasets to Wikidata, and offer a new entity linking dataset, consisting of affiliation strings extracted from research articles.\n\n## Particularities of Wikidata\n\nWikidata is a wiki itself, meaning that it can be edited by anyone, but differs from usual wikis by its data model: information about an entity can only be input as structured data, in a format that is similar to RDF. Wikidata stores information about the world in a collection of items, which are structured wiki pages. Items are identified by ther Q-id, such as Q40469, and they are made of several data fields. The label stores the preferred name for the entity. It is supported by a description, a short phrase describing the item to disambiguate it from namesakes, and aliases are alternate names for the entity. These three fields are stored separately for each language supported by Wikidata. Items also hold a collection of statements: these are RDF-style claims which have the item as subject. They can be backed by references and be made more precise with qualifiers, which all rely on a controlled vocabulary of properties (similar to RDF predicates). Finally, items can have site links, connecting them to the corresponding page for the entity in other Wikimedia projects (such as Wikipedia). Note that Wikidata items to not need to be associated with any Wikipedia page: in fact, Wikidata's policy on the notability of the subjects it covers is much more permissive than in Wikipedia. For a more detailed introduction to Wikidata's data model we refer the reader to BIBREF2 , BIBREF7 . Our goal is to evaluate the usefulness of this crowdsourced structured data for entity linking.",
+      "metadata": {
+        "end_sentence": 21,
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "start_sentence": 9,
+        "extension": ".md",
+        "char_end": 3501,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "char_start": 1654,
+        "token_count": 378,
+        "chunk_index": 7
+      },
+      "distance": 0.42511290311813354
+    },
+    {
+      "content": "Wikidata BIBREF2 is an editable, multilingual knowledge base which has recently gained popularity as a target database for entity linking BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 . As these new approaches to entity linking also introduce novel learning methods, it is hard to tell apart the benefits that come from the new models and those which come from the choice of knowledge graph and the quality of its data. We review the main differences between Wikidata and static knowledge bases extracted from Wikipedia, and analyze their implactions for entity linking. We illustrate these differences by building a simple entity linker, OpenTapioca, which only uses data from Wikidata, and show that it is competitive with other systems with access to larger data sources for some tasks. OpenTapioca can be trained easily from a Wikidata dump only, and can be efficiently kept up to date in real time as Wikidata evolves. We also propose tools to adapt existing entity linking datasets to Wikidata, and offer a new entity linking dataset, consisting of affiliation strings extracted from research articles.\n\n## Particularities of Wikidata\n\nWikidata is a wiki itself, meaning that it can be edited by anyone, but differs from usual wikis by its data model: information about an entity can only be input as structured data, in a format that is similar to RDF. Wikidata stores information about the world in a collection of items, which are structured wiki pages. Items are identified by ther Q-id, such as Q40469, and they are made of several data fields. The label stores the preferred name for the entity. It is supported by a description, a short phrase describing the item to disambiguate it from namesakes, and aliases are alternate names for the entity. These three fields are stored separately for each language supported by Wikidata. Items also hold a collection of statements: these are RDF-style claims which have the item as subject.",
+      "metadata": {
+        "char_end": 2809,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "extension": ".md",
+        "token_count": 397,
+        "end_sentence": 16,
+        "start_sentence": 5,
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "chunk_index": 5,
+        "char_start": 872
+      },
+      "distance": 0.42660337686538696
+    },
+    {
+      "content": "The sitelink filtering is important to reduce the infrequent meanings of an entity in the gazetteer data. The Wikidata types that we obtain after processing the Wikidata dumps are fine-grained. However, certain NER tasks require coarse-grained types. For instance, CoNLL-03 task has a single Location label that consists of cities, states, countries, and other geographic location. To move from fine-grained to coarse-grained types, we use the Wikidata hierarchical structure induced by the subclass_of property. Examples of subclass_of hierarchies in Wikidata are: City $\\rightarrow $ Human Settlement $\\rightarrow $ Geographic Location, and Artist $\\rightarrow $ Creator $\\rightarrow $ Person. We change the types granularity depending on the NER task by traversing up, from fine-grained types to the target coarse-grained types. For instance, we merge the Artist and Painter types to Person, and the River and Mountain types to Location.\n\n## Approach ::: Gazetteer Matching\n\nGazetteer matching is the process of assigning gazetteer features to sentence tokens. Formally, given a gazetteer dictionary $M$ that maps entities to types, and a sentence $S = (t_1, t_2, ..., t_n)$ with tokens $t_i$, we have to find the $m$ gazetteer types $\\lbrace g^1_i, g^2_i,..,g^m_i\\rbrace $ and spans $\\lbrace s^1_i, s^2_i,..,s^m_i\\rbrace $ for every token $t_i$. The set notation $\\lbrace $} indicates that multiple $m$ matches are allowed per token. The match span $\\lbrace s^j_i\\rbrace $ represents positional information which encodes multi-token matches.",
+      "metadata": {
+        "chunk_index": 21,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "extension": ".md",
+        "char_end": 7930,
+        "end_sentence": 54,
+        "start_sentence": 44,
+        "token_count": 366,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "char_start": 6384
+      },
+      "distance": 0.43036168813705444
+    },
+    {
+      "content": "Most of the entity linking literature focuses on target knowledge bases which are derived from Wikipedia, such as DBpedia BIBREF0 or YAGO BIBREF1 . These bases are curated automatically by harvesting information from the info-boxes and categories on each Wikipedia page and are therefore not editable directly. Wikidata BIBREF2 is an editable, multilingual knowledge base which has recently gained popularity as a target database for entity linking BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 . As these new approaches to entity linking also introduce novel learning methods, it is hard to tell apart the benefits that come from the new models and those which come from the choice of knowledge graph and the quality of its data. We review the main differences between Wikidata and static knowledge bases extracted from Wikipedia, and analyze their implactions for entity linking. We illustrate these differences by building a simple entity linker, OpenTapioca, which only uses data from Wikidata, and show that it is competitive with other systems with access to larger data sources for some tasks. OpenTapioca can be trained easily from a Wikidata dump only, and can be efficiently kept up to date in real time as Wikidata evolves. We also propose tools to adapt existing entity linking datasets to Wikidata, and offer a new entity linking dataset, consisting of affiliation strings extracted from research articles.\n\n## Particularities of Wikidata\n\nWikidata is a wiki itself, meaning that it can be edited by anyone, but differs from usual wikis by its data model: information about an entity can only be input as structured data, in a format that is similar to RDF. Wikidata stores information about the world in a collection of items, which are structured wiki pages. Items are identified by ther Q-id, such as Q40469, and they are made of several data fields. The label stores the preferred name for the entity.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "start_sentence": 3,
+        "char_end": 2472,
+        "token_count": 390,
+        "chunk_index": 3,
+        "extension": ".md",
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "char_start": 561,
+        "end_sentence": 13
+      },
+      "distance": 0.4334094524383545
+    },
+    {
+      "content": "It uses an internal documentary base, which indexes Wikipedia's paragraphs by incorporating the Wikidata entity's IDs into elasticsearch indexes. Thus, it is possible to find paragraphs (ranked by elasticsearch) illustrating the answer to the given question by taking into account the entities detected in the question and in the answer.\n\n## Architectural Description ::: QA Systems ::: Entity Sheet\n\nThe entity sheet component summarises an entity in Wikidata returning the description, the picture and the type of the entity.\n\n## Architectural Description ::: Speech Synthesis\n\nFinally, the generated response is passed to the GUI, which in turn passes it to the Voxygen synthesis solution.\n\n## Evaluation\n\nThe evaluation of the individual components of the proposed system was performed outside the scope of this work. We evaluated out-of-context questions, as well as the coreference resolution module. Performance on out-of-context questions was evaluated on Bench'It, a dataset containing 150 open ended questions about general knowledge in French (Figure FIGREF20). The system reached a macro precision, recall and F-1 of $64.14\\%$, $64.33\\%$ and $63.46\\%$ respectively. We also evaluated the coreference resolution model on the test-set of CALOR (Table TABREF11), obtaining an average precision, recall and F-1 of 65.59%, 48.86% and 55.77% respectively. The same model reached a average F-1 of 68.8% for English BIBREF6. Comparable measurements are not available for French.",
+      "metadata": {
+        "start_sentence": 38,
+        "end_sentence": 45,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Spoken Conversational Search for General Knowledge.md",
+        "char_end": 9078,
+        "extension": ".md",
+        "chunk_index": 35,
+        "filename": "Spoken Conversational Search for General Knowledge.md",
+        "token_count": 332,
+        "char_start": 7595
+      },
+      "distance": 0.44128644466400146
+    },
+    {
+      "content": "This means that users are able to fix or improve the knowledge graph, for instance by adding a missing alias on an item, and immediately see the benefits on their entity linking task. This constrasts with all other systems we are aware of, where the user either cannot directly intervene on the underlying data, or there is a significant delay in propagating these updates to the entity linking system.\n\n## Related work\n\nWe review the dominant architecture of entity linking heuristics following BIBREF8 , and assess its applicability to Wikidata. Entities in the knowledge base are associated with a set (or probability distribution) of possible surface forms. Given a text to annotate, candidate entities are generated by looking for occurrences of their surface forms in the text. Because of homonymy, many of these candidate occurrences turn out to be false matches, so a classifier is used to predict their correctness. We can group the features they tend to use in the following categories:\n\n## Local compatibility\n\nThese features compare the phrase to annotate with the known surface forms for the entity. Collecting such forms is often done by extracting mentions from Wikipedia BIBREF9 . Link labels, redirects, disambiguation pages and bold text in abstracts can all be useful to discover alternate names for an entity. It is also possible to crawl the web for Wikipedia links to improve the coverage, often at the expense of data quality BIBREF10 . Beyond collecting a set of possible surface forms, these approaches count the number of times an entity $e$ was mentioned by a phrase $w$ . This makes it possible to use a Bayesian methodology: the compatibility of a candidate entity $e$ with a given mention $w$ is $P(e | w) = \\frac{P(e,w)}{P(w)}$ , which can be estimated from the statistics collected. In Wikidata, items have labels and aliases in multiple languages.",
+      "metadata": {
+        "token_count": 384,
+        "char_end": 5855,
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "char_start": 3974,
+        "start_sentence": 25,
+        "end_sentence": 36,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "chunk_index": 13,
+        "extension": ".md"
+      },
+      "distance": 0.44452333450317383
+    },
+    {
+      "content": "Then it explores a graph containing logical patterns that are used to produce requests in SPARQL that agree with the question.\n\n## Architectural Description ::: QA Systems ::: Search QA\n\nThe Search QA system uses an internal knowledge base, which finely indexes data using Elasticsearch. It is powered by Wikidata and enriched by Wikipedia, especially to calculate a Page-Rank BIBREF10 on each entity. This QA system first determines the potential named entities in the question (i.e. subjects, predicates, and types of subjects). Second, it constructs a correlation matrix by looking for the triplets in Wikidata that link these entities. This matrix is filtered according the coverage of the question and the relevance of each entity in order to find the best answer.\n\n## Architectural Description ::: QA Systems ::: Documentary\n\nThe documentary component is able to extract pertinent excerpts of Wikipedia. It uses an internal documentary base, which indexes Wikipedia's paragraphs by incorporating the Wikidata entity's IDs into elasticsearch indexes. Thus, it is possible to find paragraphs (ranked by elasticsearch) illustrating the answer to the given question by taking into account the entities detected in the question and in the answer.\n\n## Architectural Description ::: QA Systems ::: Entity Sheet\n\nThe entity sheet component summarises an entity in Wikidata returning the description, the picture and the type of the entity.\n\n## Architectural Description ::: Speech Synthesis\n\nFinally, the generated response is passed to the GUI, which in turn passes it to the Voxygen synthesis solution.\n\n## Evaluation\n\nThe evaluation of the individual components of the proposed system was performed outside the scope of this work. We evaluated out-of-context questions, as well as the coreference resolution module. Performance on out-of-context questions was evaluated on Bench'It, a dataset containing 150 open ended questions about general knowledge in French (Figure FIGREF20).",
+      "metadata": {
+        "start_sentence": 33,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Spoken Conversational Search for General Knowledge.md",
+        "chunk_index": 30,
+        "filename": "Spoken Conversational Search for General Knowledge.md",
+        "char_end": 8668,
+        "token_count": 372,
+        "end_sentence": 41,
+        "extension": ".md",
+        "char_start": 6685
+      },
+      "distance": 0.44519513845443726
+    },
+    {
+      "content": "Second, it constructs a correlation matrix by looking for the triplets in Wikidata that link these entities. This matrix is filtered according the coverage of the question and the relevance of each entity in order to find the best answer.\n\n## Architectural Description ::: QA Systems ::: Documentary\n\nThe documentary component is able to extract pertinent excerpts of Wikipedia. It uses an internal documentary base, which indexes Wikipedia's paragraphs by incorporating the Wikidata entity's IDs into elasticsearch indexes. Thus, it is possible to find paragraphs (ranked by elasticsearch) illustrating the answer to the given question by taking into account the entities detected in the question and in the answer.\n\n## Architectural Description ::: QA Systems ::: Entity Sheet\n\nThe entity sheet component summarises an entity in Wikidata returning the description, the picture and the type of the entity.\n\n## Architectural Description ::: Speech Synthesis\n\nFinally, the generated response is passed to the GUI, which in turn passes it to the Voxygen synthesis solution.\n\n## Evaluation\n\nThe evaluation of the individual components of the proposed system was performed outside the scope of this work. We evaluated out-of-context questions, as well as the coreference resolution module. Performance on out-of-context questions was evaluated on Bench'It, a dataset containing 150 open ended questions about general knowledge in French (Figure FIGREF20). The system reached a macro precision, recall and F-1 of $64.14\\%$, $64.33\\%$ and $63.46\\%$ respectively. We also evaluated the coreference resolution model on the test-set of CALOR (Table TABREF11), obtaining an average precision, recall and F-1 of 65.59%, 48.86% and 55.77% respectively. The same model reached a average F-1 of 68.8% for English BIBREF6. Comparable measurements are not available for French.",
+      "metadata": {
+        "start_sentence": 36,
+        "filename": "Spoken Conversational Search for General Knowledge.md",
+        "char_end": 9078,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Spoken Conversational Search for General Knowledge.md",
+        "extension": ".md",
+        "char_start": 7216,
+        "end_sentence": 45,
+        "chunk_index": 33,
+        "token_count": 399
+      },
+      "distance": 0.44664520025253296
+    },
+    {
+      "content": "# OpenTapioca: Lightweight Entity Linking for Wikidata\n\n## Abstract\n\nWe propose a simple Named Entity Linking system that can be trained from Wikidata only. This demonstrates the strengths and weaknesses of this data source for this task and provides an easily reproducible baseline to compare other systems against. Our model is lightweight to train, to run and to keep synchronous with Wikidata in real time.\n\n## Introduction\n\nNamed Entity Linking is the task of detecting mentions of entities from a knowledge base in free text, as illustrated in Figure 1 . Most of the entity linking literature focuses on target knowledge bases which are derived from Wikipedia, such as DBpedia BIBREF0 or YAGO BIBREF1 . These bases are curated automatically by harvesting information from the info-boxes and categories on each Wikipedia page and are therefore not editable directly. Wikidata BIBREF2 is an editable, multilingual knowledge base which has recently gained popularity as a target database for entity linking BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 . As these new approaches to entity linking also introduce novel learning methods, it is hard to tell apart the benefits that come from the new models and those which come from the choice of knowledge graph and the quality of its data. We review the main differences between Wikidata and static knowledge bases extracted from Wikipedia, and analyze their implactions for entity linking. We illustrate these differences by building a simple entity linker, OpenTapioca, which only uses data from Wikidata, and show that it is competitive with other systems with access to larger data sources for some tasks. OpenTapioca can be trained easily from a Wikidata dump only, and can be efficiently kept up to date in real time as Wikidata evolves.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "start_sentence": 0,
+        "token_count": 359,
+        "char_start": 0,
+        "char_end": 1788,
+        "extension": ".md",
+        "chunk_index": 0,
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "end_sentence": 9
+      },
+      "distance": 0.44755321741104126
+    },
+    {
+      "content": "BIBREF14 demonstrated that trained gazetteers scoring models combined with hybrid semi-Markov conditional random field (HSCRF) layer improve overall performance. The HSCRF layer predicts a set of candidate spans that are rescored using a gazetteer classifier model. The HSCRF approach differs from the common approach of including gazetteers as an embedding in the model. Unlike the work of BIBREF14, our GazSelfAttn does not require training a separate gazetteer classifier and the HSCRF layer, thus our approach works with any standard output layer such as conditional random field (CRF) BIBREF15. BIBREF16 proposed an auto-encoding loss with hand-crafted features, including gazetteers, to improve accuracy. However, they did not find that gazetteer features significantly improve accuracy. Extracting gazetteers from structure knowledge sources was investigated by BIBREF17 and BIBREF18. They used Wikipedia's instance of relationship as a resource for building gazetteers with classical machine learning models. Compared to Wikidata, the data extracted from Wikipedia is smaller and noisier. Similar to this paper, BIBREF19 used Wikidata as a gazetteer resource. However, they did not use entity popularity to filter ambiguous entities and their gazetteer model features use simple one-hot encoding.\n\n## Approach ::: Model Architecture\n\nWe add GazSelfAttn embeddings to the popular Neural CRF model architecture with ELMo LM embeddings from BIBREF2. Figure FIGREF5 depicts the model, which consists of Glove word embeddings BIBREF20, Char-CNN BIBREF21, BIBREF1, ELMo embeddings, Bi-LSTM, and output CRF layer with BILOU (Beginning Inside Last Outside Unit) labels encoding BIBREF22.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 3140,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "char_end": 4828,
+        "end_sentence": 31,
+        "start_sentence": 20,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "token_count": 385,
+        "chunk_index": 10
+      },
+      "distance": 0.4488130807876587
+    },
+    {
+      "content": "Our model is lightweight to train, to run and to keep synchronous with Wikidata in real time.\n\n## Introduction\n\nNamed Entity Linking is the task of detecting mentions of entities from a knowledge base in free text, as illustrated in Figure 1 . Most of the entity linking literature focuses on target knowledge bases which are derived from Wikipedia, such as DBpedia BIBREF0 or YAGO BIBREF1 . These bases are curated automatically by harvesting information from the info-boxes and categories on each Wikipedia page and are therefore not editable directly. Wikidata BIBREF2 is an editable, multilingual knowledge base which has recently gained popularity as a target database for entity linking BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 . As these new approaches to entity linking also introduce novel learning methods, it is hard to tell apart the benefits that come from the new models and those which come from the choice of knowledge graph and the quality of its data. We review the main differences between Wikidata and static knowledge bases extracted from Wikipedia, and analyze their implactions for entity linking. We illustrate these differences by building a simple entity linker, OpenTapioca, which only uses data from Wikidata, and show that it is competitive with other systems with access to larger data sources for some tasks. OpenTapioca can be trained easily from a Wikidata dump only, and can be efficiently kept up to date in real time as Wikidata evolves. We also propose tools to adapt existing entity linking datasets to Wikidata, and offer a new entity linking dataset, consisting of affiliation strings extracted from research articles.\n\n## Particularities of Wikidata\n\nWikidata is a wiki itself, meaning that it can be edited by anyone, but differs from usual wikis by its data model: information about an entity can only be input as structured data, in a format that is similar to RDF.",
+      "metadata": {
+        "token_count": 385,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "end_sentence": 10,
+        "start_sentence": 2,
+        "chunk_index": 2,
+        "char_start": 317,
+        "extension": ".md",
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "char_end": 2224
+      },
+      "distance": 0.4494602084159851
+    },
+    {
+      "content": "For instance, CoNLL-03 task has a single Location label that consists of cities, states, countries, and other geographic location. To move from fine-grained to coarse-grained types, we use the Wikidata hierarchical structure induced by the subclass_of property. Examples of subclass_of hierarchies in Wikidata are: City $\\rightarrow $ Human Settlement $\\rightarrow $ Geographic Location, and Artist $\\rightarrow $ Creator $\\rightarrow $ Person. We change the types granularity depending on the NER task by traversing up, from fine-grained types to the target coarse-grained types. For instance, we merge the Artist and Painter types to Person, and the River and Mountain types to Location.\n\n## Approach ::: Gazetteer Matching\n\nGazetteer matching is the process of assigning gazetteer features to sentence tokens. Formally, given a gazetteer dictionary $M$ that maps entities to types, and a sentence $S = (t_1, t_2, ..., t_n)$ with tokens $t_i$, we have to find the $m$ gazetteer types $\\lbrace g^1_i, g^2_i,..,g^m_i\\rbrace $ and spans $\\lbrace s^1_i, s^2_i,..,s^m_i\\rbrace $ for every token $t_i$. The set notation $\\lbrace $} indicates that multiple $m$ matches are allowed per token. The match span $\\lbrace s^j_i\\rbrace $ represents positional information which encodes multi-token matches. The match spans are encoded using a BILU (Beginning Inside Last Unit) tags, similar to the BILOU tags that we use to encode the NER labels. In general, there are two methods for gazetteer matching: multi-token and single-token. Multi-token matching is searching for the longest segments of the sentence that are in $M$.",
+      "metadata": {
+        "char_end": 8250,
+        "end_sentence": 57,
+        "token_count": 385,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "extension": ".md",
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "chunk_index": 23,
+        "start_sentence": 47,
+        "char_start": 6635
+      },
+      "distance": 0.4511091113090515
+    },
+    {
+      "content": "Items also hold a collection of statements: these are RDF-style claims which have the item as subject. They can be backed by references and be made more precise with qualifiers, which all rely on a controlled vocabulary of properties (similar to RDF predicates). Finally, items can have site links, connecting them to the corresponding page for the entity in other Wikimedia projects (such as Wikipedia). Note that Wikidata items to not need to be associated with any Wikipedia page: in fact, Wikidata's policy on the notability of the subjects it covers is much more permissive than in Wikipedia. For a more detailed introduction to Wikidata's data model we refer the reader to BIBREF2 , BIBREF7 . Our goal is to evaluate the usefulness of this crowdsourced structured data for entity linking. We will therefore refrain from augmenting it with any external data (such as phrases and topical information extracted from Wikipedia pages), as is generally done when working with DBpedia or YAGO. By avoiding a complex mash-up of data coming from disparate sources, our entity linking system is also simpler and easier to reproduce. Finally, it is possible keep OpenTapioca in real-time synchronization with the live version of Wikidata, with a lag of a few seconds only. This means that users are able to fix or improve the knowledge graph, for instance by adding a missing alias on an item, and immediately see the benefits on their entity linking task. This constrasts with all other systems we are aware of, where the user either cannot directly intervene on the underlying data, or there is a significant delay in propagating these updates to the entity linking system.\n\n## Related work\n\nWe review the dominant architecture of entity linking heuristics following BIBREF8 , and assess its applicability to Wikidata. Entities in the knowledge base are associated with a set (or probability distribution) of possible surface forms.",
+      "metadata": {
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "start_sentence": 16,
+        "token_count": 379,
+        "char_start": 2706,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "chunk_index": 9,
+        "char_end": 4636,
+        "extension": ".md",
+        "end_sentence": 27
+      },
+      "distance": 0.4534595012664795
+    },
+    {
+      "content": "For a more detailed introduction to Wikidata's data model we refer the reader to BIBREF2 , BIBREF7 . Our goal is to evaluate the usefulness of this crowdsourced structured data for entity linking. We will therefore refrain from augmenting it with any external data (such as phrases and topical information extracted from Wikipedia pages), as is generally done when working with DBpedia or YAGO. By avoiding a complex mash-up of data coming from disparate sources, our entity linking system is also simpler and easier to reproduce. Finally, it is possible keep OpenTapioca in real-time synchronization with the live version of Wikidata, with a lag of a few seconds only. This means that users are able to fix or improve the knowledge graph, for instance by adding a missing alias on an item, and immediately see the benefits on their entity linking task. This constrasts with all other systems we are aware of, where the user either cannot directly intervene on the underlying data, or there is a significant delay in propagating these updates to the entity linking system.\n\n## Related work\n\nWe review the dominant architecture of entity linking heuristics following BIBREF8 , and assess its applicability to Wikidata. Entities in the knowledge base are associated with a set (or probability distribution) of possible surface forms. Given a text to annotate, candidate entities are generated by looking for occurrences of their surface forms in the text. Because of homonymy, many of these candidate occurrences turn out to be false matches, so a classifier is used to predict their correctness. We can group the features they tend to use in the following categories:\n\n## Local compatibility\n\nThese features compare the phrase to annotate with the known surface forms for the entity. Collecting such forms is often done by extracting mentions from Wikipedia BIBREF9 . Link labels, redirects, disambiguation pages and bold text in abstracts can all be useful to discover alternate names for an entity.",
+      "metadata": {
+        "char_start": 3304,
+        "extension": ".md",
+        "start_sentence": 20,
+        "chunk_index": 11,
+        "char_end": 5304,
+        "end_sentence": 32,
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "token_count": 392
+      },
+      "distance": 0.45613378286361694
+    },
+    {
+      "content": "In our work, we use the DBpedia BIBREF17 repository (version 2016-04). The DBpedia project aims to extract structured knowledge from the knowledge added to the Wikipedia repository. DBpedia allows users to semantically query relationships and properties of Wikipedia resources, including links to other related datasets. For our experiment on training a QA system, we extracted (see Section SECREF4 ) the knowledge stored in Dbpedia Infobox Properties, which with its n-triple structure represents answers to particular questions. From this dataset we extracted more than 21M question-answer entries. Since the extracted information form the DBpedia n-triples does not represent a natural language, we added to the extracted n-triples answers with dialogues from the OpenSubtitles dataset BIBREF18 . Since this dataset is stored in an XML structure with time codes, only sentences were extracted, where the first sentence ends with a question mark and the second sentence does not end with a question mark. Additionally, to ensure a better consistency between an question and the answer, the second sentence has to follow the first sentence by less than 20 seconds. From the 14M sentence corpus of question-answer pairs provided by the OpenNMT project, we used 5M dialogue entries to modify the language generation part. Table TABREF10 shows some examples from the OpenSubtitles dataset.\n\n## Evaluation Dataset\n\nFor the automatic evaluation of the QA system, we used 10,000 entries extracted from the DBpedia Infobox Property repository (Table TABREF5 ).\n\n## Evaluation Metrics\n\nThe automatic evaluation of the proposed QA system is based on the correspondence between the generated answer and gold standard. For the automatic evaluation we used the BLEU BIBREF19 , METEOR BIBREF20 and chrF BIBREF21 metrics.",
+      "metadata": {
+        "char_start": 10451,
+        "start_sentence": 66,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Translating Questions into Answers using DBPedia n-triples.md",
+        "end_sentence": 76,
+        "chunk_index": 27,
+        "char_end": 12260,
+        "token_count": 379,
+        "extension": ".md",
+        "filename": "Translating Questions into Answers using DBPedia n-triples.md"
+      },
+      "distance": 0.4594156742095947
+    },
+    {
+      "content": "As the whole process depends on humans, they could only collect around one thousand samples. Other attempts such as BIBREF11 have been made using Twitter, but the resulting dataset size was even smaller. Only the recent work of wiki2018 addresses the automatic creation of a large-scale multi-document summarization corpus, WikiSum. Summaries are lead sections of Wikipedia pages and input documents a mixture of 1) its citations from the reference section 2) results from search engines using the title of the Wikipedia page as the query. However, references (provided by contributors) are needed for their model to generate lead sections which are not garbaged texts, as shown in the experiments BIBREF3. Consequently, this dataset is unusable for real use-cases. Similarly, zopf-2018-auto propose a multilingual Multi-Document dataset of approximately $7\\,000$ examples based on English and German Wikipedia articles. We, however, are focused on the video game domain and provide twice more samples.\n\n## Conclusion\n\nIn this work, we introduce a new multi-document summarization dataset, GameWikiSum, based on professional video game reviews, which is one hundred times larger than commonly used datasets. We conclude that the size of GameWikiSum and its domain-specificity makes the training of abstractive and extractive models possible. In future work, we could increase the dataset with other languages and use it for multilingual multi-document summarization. We release GameWikiSum for further research: https://github.com/Diego999/GameWikiSum.",
+      "metadata": {
+        "chunk_index": 70,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/GameWikiSum a Novel Large Multi-Document Summarization Dataset.md",
+        "start_sentence": 95,
+        "end_sentence": 105,
+        "token_count": 324,
+        "char_start": 15811,
+        "filename": "GameWikiSum a Novel Large Multi-Document Summarization Dataset.md",
+        "char_end": 17364,
+        "extension": ".md"
+      },
+      "distance": 0.460066020488739
+    },
+    {
+      "content": "Entities in the knowledge base are associated with a set (or probability distribution) of possible surface forms. Given a text to annotate, candidate entities are generated by looking for occurrences of their surface forms in the text. Because of homonymy, many of these candidate occurrences turn out to be false matches, so a classifier is used to predict their correctness. We can group the features they tend to use in the following categories:\n\n## Local compatibility\n\nThese features compare the phrase to annotate with the known surface forms for the entity. Collecting such forms is often done by extracting mentions from Wikipedia BIBREF9 . Link labels, redirects, disambiguation pages and bold text in abstracts can all be useful to discover alternate names for an entity. It is also possible to crawl the web for Wikipedia links to improve the coverage, often at the expense of data quality BIBREF10 . Beyond collecting a set of possible surface forms, these approaches count the number of times an entity $e$ was mentioned by a phrase $w$ . This makes it possible to use a Bayesian methodology: the compatibility of a candidate entity $e$ with a given mention $w$ is $P(e | w) = \\frac{P(e,w)}{P(w)}$ , which can be estimated from the statistics collected. In Wikidata, items have labels and aliases in multiple languages. As this information is directly curated by editors, these phrases tend to be of high quality. However, they do not come with occurence counts. As items link to each other using their Wikidata identifiers only, it is not possible to compare the number of times USA was used to refer United States of America (Q30) or to United States Army (Q9212) inside Wikidata. Unlike Wikipedia's page titles which must be unique in a given language, two Wikidata items can have the same label in the same language.",
+      "metadata": {
+        "chunk_index": 14,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "token_count": 387,
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "start_sentence": 27,
+        "end_sentence": 40,
+        "extension": ".md",
+        "char_start": 4522,
+        "char_end": 6356
+      },
+      "distance": 0.4601154327392578
+    },
+    {
+      "content": "Finally, items can have site links, connecting them to the corresponding page for the entity in other Wikimedia projects (such as Wikipedia). Note that Wikidata items to not need to be associated with any Wikipedia page: in fact, Wikidata's policy on the notability of the subjects it covers is much more permissive than in Wikipedia. For a more detailed introduction to Wikidata's data model we refer the reader to BIBREF2 , BIBREF7 . Our goal is to evaluate the usefulness of this crowdsourced structured data for entity linking. We will therefore refrain from augmenting it with any external data (such as phrases and topical information extracted from Wikipedia pages), as is generally done when working with DBpedia or YAGO. By avoiding a complex mash-up of data coming from disparate sources, our entity linking system is also simpler and easier to reproduce. Finally, it is possible keep OpenTapioca in real-time synchronization with the live version of Wikidata, with a lag of a few seconds only. This means that users are able to fix or improve the knowledge graph, for instance by adding a missing alias on an item, and immediately see the benefits on their entity linking task. This constrasts with all other systems we are aware of, where the user either cannot directly intervene on the underlying data, or there is a significant delay in propagating these updates to the entity linking system.\n\n## Related work\n\nWe review the dominant architecture of entity linking heuristics following BIBREF8 , and assess its applicability to Wikidata. Entities in the knowledge base are associated with a set (or probability distribution) of possible surface forms. Given a text to annotate, candidate entities are generated by looking for occurrences of their surface forms in the text. Because of homonymy, many of these candidate occurrences turn out to be false matches, so a classifier is used to predict their correctness.",
+      "metadata": {
+        "char_start": 2969,
+        "chunk_index": 10,
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "token_count": 380,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "start_sentence": 18,
+        "char_end": 4899,
+        "end_sentence": 29,
+        "extension": ".md"
+      },
+      "distance": 0.4601917266845703
+    },
+    {
+      "content": "Note that because of computation constrains, we did not perform extensive hyperparameter tuning except for the gazetteer dropout rate.\n\n## Experiments ::: Ablation study\n\nTable TABREF22 shows ablation experiments. We remove components of the gazetteer embedding model from the Neural CRF model. In each experiment, we removed only the specified component. Ablations show decreased F$_1$ score on the development and test set if any of the components is removed. The highest degradation is when single matches are removed which underscores the importance of the combining the gazetteer matching techniques for NER. We observe that match span encoding is more important for the CoNLL-02 compared to Ononotes 5 because the former has more entities with multiple tokens. Removing the self-attention shows that self-attention is effective at combining information form multiple gazetteers. In addition, we tried moving the gazetteer embeddings to the CRF layer and using the LSTM token embeddings as attention keys but the F$_1$ degraded significantly. We experimented with adding auto-encoding loss similar to BIBREF16 and multi-head self-attention. However, we did not observe F$_1$ score improvements and sometimes small degradations.\n\n## Conclusion\n\nWe presented GazSelfAttn, a novel approach for gazetteer embeddings that uses self-attention and match span positions. Evaluation results of GazSelfAttn show improvement compared to competitive baselines and state-of-the-art models on multiple datasets. For future work we would like to evaluate GazSelfAttn on non-English language datasets and improve the multi-token gazetteer matching with fuzzy string matching. Also, we would like to explore transfer learning of gazetteer embeddings from high-resource to low-resource setting.",
+      "metadata": {
+        "end_sentence": 121,
+        "char_end": 16303,
+        "filename": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md",
+        "extension": ".md",
+        "token_count": 358,
+        "chunk_index": 59,
+        "start_sentence": 109,
+        "char_start": 14521,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Gazetteer Embeddings for Named-Entity Recognition.md"
+      },
+      "distance": 0.4610334038734436
+    },
+    {
+      "content": "They contain documents about the same event and human-written summaries. Unsurprisingly, this approach does not scale and they could only collect hundreds of samples as shown in Table TABREF12.\n\nzopf2016next applied a similar strategy using Wikipedia, where they asked annotators to first tag and extract information nuggets from the lead section of Wikipedia articles. In a further step, the same annotators searched for source documents using web search engines. As the whole process depends on humans, they could only collect around one thousand samples. Other attempts such as BIBREF11 have been made using Twitter, but the resulting dataset size was even smaller. Only the recent work of wiki2018 addresses the automatic creation of a large-scale multi-document summarization corpus, WikiSum. Summaries are lead sections of Wikipedia pages and input documents a mixture of 1) its citations from the reference section 2) results from search engines using the title of the Wikipedia page as the query. However, references (provided by contributors) are needed for their model to generate lead sections which are not garbaged texts, as shown in the experiments BIBREF3. Consequently, this dataset is unusable for real use-cases. Similarly, zopf-2018-auto propose a multilingual Multi-Document dataset of approximately $7\\,000$ examples based on English and German Wikipedia articles. We, however, are focused on the video game domain and provide twice more samples.\n\n## Conclusion\n\nIn this work, we introduce a new multi-document summarization dataset, GameWikiSum, based on professional video game reviews, which is one hundred times larger than commonly used datasets. We conclude that the size of GameWikiSum and its domain-specificity makes the training of abstractive and extractive models possible. In future work, we could increase the dataset with other languages and use it for multilingual multi-document summarization.",
+      "metadata": {
+        "token_count": 394,
+        "end_sentence": 104,
+        "filename": "GameWikiSum a Novel Large Multi-Document Summarization Dataset.md",
+        "char_end": 17278,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/GameWikiSum a Novel Large Multi-Document Summarization Dataset.md",
+        "extension": ".md",
+        "start_sentence": 92,
+        "char_start": 15346,
+        "chunk_index": 69
+      },
+      "distance": 0.4623934030532837
+    },
+    {
+      "content": "Items are identified by ther Q-id, such as Q40469, and they are made of several data fields. The label stores the preferred name for the entity. It is supported by a description, a short phrase describing the item to disambiguate it from namesakes, and aliases are alternate names for the entity. These three fields are stored separately for each language supported by Wikidata. Items also hold a collection of statements: these are RDF-style claims which have the item as subject. They can be backed by references and be made more precise with qualifiers, which all rely on a controlled vocabulary of properties (similar to RDF predicates). Finally, items can have site links, connecting them to the corresponding page for the entity in other Wikimedia projects (such as Wikipedia). Note that Wikidata items to not need to be associated with any Wikipedia page: in fact, Wikidata's policy on the notability of the subjects it covers is much more permissive than in Wikipedia. For a more detailed introduction to Wikidata's data model we refer the reader to BIBREF2 , BIBREF7 . Our goal is to evaluate the usefulness of this crowdsourced structured data for entity linking. We will therefore refrain from augmenting it with any external data (such as phrases and topical information extracted from Wikipedia pages), as is generally done when working with DBpedia or YAGO. By avoiding a complex mash-up of data coming from disparate sources, our entity linking system is also simpler and easier to reproduce. Finally, it is possible keep OpenTapioca in real-time synchronization with the live version of Wikidata, with a lag of a few seconds only. This means that users are able to fix or improve the knowledge graph, for instance by adding a missing alias on an item, and immediately see the benefits on their entity linking task.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 370,
+        "start_sentence": 12,
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "char_start": 2327,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "end_sentence": 25,
+        "chunk_index": 8,
+        "char_end": 4158
+      },
+      "distance": 0.4627688527107239
+    },
+    {
+      "content": "This demonstrates the strengths and weaknesses of this data source for this task and provides an easily reproducible baseline to compare other systems against. Our model is lightweight to train, to run and to keep synchronous with Wikidata in real time.\n\n## Introduction\n\nNamed Entity Linking is the task of detecting mentions of entities from a knowledge base in free text, as illustrated in Figure 1 . Most of the entity linking literature focuses on target knowledge bases which are derived from Wikipedia, such as DBpedia BIBREF0 or YAGO BIBREF1 . These bases are curated automatically by harvesting information from the info-boxes and categories on each Wikipedia page and are therefore not editable directly. Wikidata BIBREF2 is an editable, multilingual knowledge base which has recently gained popularity as a target database for entity linking BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 . As these new approaches to entity linking also introduce novel learning methods, it is hard to tell apart the benefits that come from the new models and those which come from the choice of knowledge graph and the quality of its data. We review the main differences between Wikidata and static knowledge bases extracted from Wikipedia, and analyze their implactions for entity linking. We illustrate these differences by building a simple entity linker, OpenTapioca, which only uses data from Wikidata, and show that it is competitive with other systems with access to larger data sources for some tasks. OpenTapioca can be trained easily from a Wikidata dump only, and can be efficiently kept up to date in real time as Wikidata evolves.",
+      "metadata": {
+        "char_start": 157,
+        "filename": "OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "token_count": 324,
+        "chunk_index": 1,
+        "end_sentence": 9,
+        "char_end": 1788,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/OpenTapioca Lightweight Entity Linking for Wikidata.md",
+        "extension": ".md",
+        "start_sentence": 1
+      },
+      "distance": 0.4641098976135254
+    },
+    {
+      "content": "Due to the nature of training a sequence-to-sequence neural model, questions and answers need to be aligned. The statistics on the used data are shown in Table TABREF5 . In our work, we use the DBpedia BIBREF17 repository (version 2016-04). The DBpedia project aims to extract structured knowledge from the knowledge added to the Wikipedia repository. DBpedia allows users to semantically query relationships and properties of Wikipedia resources, including links to other related datasets. For our experiment on training a QA system, we extracted (see Section SECREF4 ) the knowledge stored in Dbpedia Infobox Properties, which with its n-triple structure represents answers to particular questions. From this dataset we extracted more than 21M question-answer entries. Since the extracted information form the DBpedia n-triples does not represent a natural language, we added to the extracted n-triples answers with dialogues from the OpenSubtitles dataset BIBREF18 . Since this dataset is stored in an XML structure with time codes, only sentences were extracted, where the first sentence ends with a question mark and the second sentence does not end with a question mark. Additionally, to ensure a better consistency between an question and the answer, the second sentence has to follow the first sentence by less than 20 seconds. From the 14M sentence corpus of question-answer pairs provided by the OpenNMT project, we used 5M dialogue entries to modify the language generation part. Table TABREF10 shows some examples from the OpenSubtitles dataset.\n\n## Evaluation Dataset\n\nFor the automatic evaluation of the QA system, we used 10,000 entries extracted from the DBpedia Infobox Property repository (Table TABREF5 ).\n\n## Evaluation Metrics\n\nThe automatic evaluation of the proposed QA system is based on the correspondence between the generated answer and gold standard.",
+      "metadata": {
+        "token_count": 382,
+        "extension": ".md",
+        "char_end": 12160,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Translating Questions into Answers using DBPedia n-triples.md",
+        "char_start": 10281,
+        "filename": "Translating Questions into Answers using DBPedia n-triples.md",
+        "end_sentence": 75,
+        "start_sentence": 64,
+        "chunk_index": 26
+      },
+      "distance": 0.46834826469421387
+    },
+    {
+      "content": "The DBpedia project aims to extract structured knowledge from the knowledge added to the Wikipedia repository. DBpedia allows users to semantically query relationships and properties of Wikipedia resources, including links to other related datasets. For our experiment on training a QA system, we extracted (see Section SECREF4 ) the knowledge stored in Dbpedia Infobox Properties, which with its n-triple structure represents answers to particular questions. From this dataset we extracted more than 21M question-answer entries. Since the extracted information form the DBpedia n-triples does not represent a natural language, we added to the extracted n-triples answers with dialogues from the OpenSubtitles dataset BIBREF18 . Since this dataset is stored in an XML structure with time codes, only sentences were extracted, where the first sentence ends with a question mark and the second sentence does not end with a question mark. Additionally, to ensure a better consistency between an question and the answer, the second sentence has to follow the first sentence by less than 20 seconds. From the 14M sentence corpus of question-answer pairs provided by the OpenNMT project, we used 5M dialogue entries to modify the language generation part. Table TABREF10 shows some examples from the OpenSubtitles dataset.\n\n## Evaluation Dataset\n\nFor the automatic evaluation of the QA system, we used 10,000 entries extracted from the DBpedia Infobox Property repository (Table TABREF5 ).\n\n## Evaluation Metrics\n\nThe automatic evaluation of the proposed QA system is based on the correspondence between the generated answer and gold standard. For the automatic evaluation we used the BLEU BIBREF19 , METEOR BIBREF20 and chrF BIBREF21 metrics. BLEU (Bilingual Evaluation Understudy) is calculated for individual generated segments (n-grams) by comparing them with a dataset of of the gold standard.",
+      "metadata": {
+        "token_count": 385,
+        "char_end": 12415,
+        "end_sentence": 77,
+        "filename": "Translating Questions into Answers using DBPedia n-triples.md",
+        "chunk_index": 28,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Translating Questions into Answers using DBPedia n-triples.md",
+        "char_start": 10522,
+        "start_sentence": 67,
+        "extension": ".md"
+      },
+      "distance": 0.46975386142730713
+    },
+    {
+      "content": "Each of these QA systems computes a confidence score for every answer by using icsiboost BIBREF9, an Adaboost-based classifier trained on a corpus of around 21 000 questions. The Context Manager takes into account these scores to pick the higher-confidence of the two answers. Besides the QA components, there are two other components that are able to provide complementary information about the Wikidata's entities under discussion: Documentary and Entity Sheet.\n\n## Architectural Description ::: QA Systems ::: Reasoning QA\n\nThe Reasoning QA system first parses the question by using a Prolog definite clause grammar (DCG), extended with word-embeddings to support variability in the vocabulary. Then it explores a graph containing logical patterns that are used to produce requests in SPARQL that agree with the question.\n\n## Architectural Description ::: QA Systems ::: Search QA\n\nThe Search QA system uses an internal knowledge base, which finely indexes data using Elasticsearch. It is powered by Wikidata and enriched by Wikipedia, especially to calculate a Page-Rank BIBREF10 on each entity. This QA system first determines the potential named entities in the question (i.e. subjects, predicates, and types of subjects). Second, it constructs a correlation matrix by looking for the triplets in Wikidata that link these entities. This matrix is filtered according the coverage of the question and the relevance of each entity in order to find the best answer.\n\n## Architectural Description ::: QA Systems ::: Documentary\n\nThe documentary component is able to extract pertinent excerpts of Wikipedia. It uses an internal documentary base, which indexes Wikipedia's paragraphs by incorporating the Wikidata entity's IDs into elasticsearch indexes.",
+      "metadata": {
+        "end_sentence": 38,
+        "filename": "Spoken Conversational Search for General Knowledge.md",
+        "extension": ".md",
+        "token_count": 335,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Spoken Conversational Search for General Knowledge.md",
+        "char_start": 5987,
+        "chunk_index": 27,
+        "char_end": 7741,
+        "start_sentence": 30
+      },
+      "distance": 0.4757729768753052
+    },
+    {
+      "content": "DBpedia allows users to semantically query relationships and properties of Wikipedia resources, including links to other related datasets. For our experiment on training a QA system, we extracted (see Section SECREF4 ) the knowledge stored in Dbpedia Infobox Properties, which with its n-triple structure represents answers to particular questions. From this dataset we extracted more than 21M question-answer entries. Since the extracted information form the DBpedia n-triples does not represent a natural language, we added to the extracted n-triples answers with dialogues from the OpenSubtitles dataset BIBREF18 . Since this dataset is stored in an XML structure with time codes, only sentences were extracted, where the first sentence ends with a question mark and the second sentence does not end with a question mark. Additionally, to ensure a better consistency between an question and the answer, the second sentence has to follow the first sentence by less than 20 seconds. From the 14M sentence corpus of question-answer pairs provided by the OpenNMT project, we used 5M dialogue entries to modify the language generation part. Table TABREF10 shows some examples from the OpenSubtitles dataset.\n\n## Evaluation Dataset\n\nFor the automatic evaluation of the QA system, we used 10,000 entries extracted from the DBpedia Infobox Property repository (Table TABREF5 ).\n\n## Evaluation Metrics\n\nThe automatic evaluation of the proposed QA system is based on the correspondence between the generated answer and gold standard. For the automatic evaluation we used the BLEU BIBREF19 , METEOR BIBREF20 and chrF BIBREF21 metrics. BLEU (Bilingual Evaluation Understudy) is calculated for individual generated segments (n-grams) by comparing them with a dataset of of the gold standard.",
+      "metadata": {
+        "chunk_index": 29,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Translating Questions into Answers using DBPedia n-triples.md",
+        "char_end": 12415,
+        "token_count": 367,
+        "filename": "Translating Questions into Answers using DBPedia n-triples.md",
+        "char_start": 10633,
+        "extension": ".md",
+        "start_sentence": 68,
+        "end_sentence": 77
+      },
+      "distance": 0.4781950116157532
+    }
+  ],
+  "question_id": "ec39120fb879ae10452d3f244e1e32237047005a",
+  "paper_id": "2004.04060",
+  "paper_title": "Self-Attention Gazetteer Embeddings for Named-Entity Recognition",
+  "qa": {
+    "question": "How do they build gazetter resources from Wikipedia knowlege base?",
+    "question_id": "ec39120fb879ae10452d3f244e1e32237047005a",
+    "nlp_background": "zero",
+    "topic_background": "unfamiliar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "258ee4069f740c400c0049a2580945a1cc7f044c",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet",
+            "Each entity is associated with a set of aliases, we keep only the aliases that are less than seven tokens long",
+            "we use the sitelink count to keep the six most popular types",
+            "To move from fine-grained to coarse-grained types, we use the Wikidata hierarchical structure"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "To extract gazetteers from Wikidata, we process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet, example resulting tuples are Boston $\\rightarrow $ City and Massachusetts $\\rightarrow $ State. Each entity is associated with a set of aliases, we keep only the aliases that are less than seven tokens long. Example aliases for Boston are “Beantown” and “The Cradle of Liberty”. If there are multiple types per alias, we use the sitelink count to keep the six most popular types. The sitelink filtering is important to reduce the infrequent meanings of an entity in the gazetteer data.",
+            "The Wikidata types that we obtain after processing the Wikidata dumps are fine-grained. However, certain NER tasks require coarse-grained types. For instance, CoNLL-03 task has a single Location label that consists of cities, states, countries, and other geographic location. To move from fine-grained to coarse-grained types, we use the Wikidata hierarchical structure induced by the subclass_of property. Examples of subclass_of hierarchies in Wikidata are: City $\\rightarrow $ Human Settlement $\\rightarrow $ Geographic Location, and Artist $\\rightarrow $ Creator $\\rightarrow $ Person. We change the types granularity depending on the NER task by traversing up, from fine-grained types to the target coarse-grained types. For instance, we merge the Artist and Painter types to Person, and the River and Mountain types to Location."
+          ],
+          "highlighted_evidence": [
+            "To extract gazetteers from Wikidata, we process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet, example resulting tuples are Boston $\\rightarrow $ City and Massachusetts $\\rightarrow $ State. Each entity is associated with a set of aliases, we keep only the aliases that are less than seven tokens long.",
+            " If there are multiple types per alias, we use the sitelink count to keep the six most popular types. The sitelink filtering is important to reduce the infrequent meanings of an entity in the gazetteer data.",
+            "To move from fine-grained to coarse-grained types, we use the Wikidata hierarchical structure induced by the subclass_of property."
+          ]
+        },
+        "annotation_id": "3d35c72cf37eeca0abddd993b50a24a800a246b0",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "Extract entity type tuples at appropriate level of granularity depending on the NER task.",
+          "evidence": [
+            "To extract gazetteers from Wikidata, we process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet, example resulting tuples are Boston $\\rightarrow $ City and Massachusetts $\\rightarrow $ State. Each entity is associated with a set of aliases, we keep only the aliases that are less than seven tokens long. Example aliases for Boston are “Beantown” and “The Cradle of Liberty”. If there are multiple types per alias, we use the sitelink count to keep the six most popular types. The sitelink filtering is important to reduce the infrequent meanings of an entity in the gazetteer data.",
+            "The Wikidata types that we obtain after processing the Wikidata dumps are fine-grained. However, certain NER tasks require coarse-grained types. For instance, CoNLL-03 task has a single Location label that consists of cities, states, countries, and other geographic location. To move from fine-grained to coarse-grained types, we use the Wikidata hierarchical structure induced by the subclass_of property. Examples of subclass_of hierarchies in Wikidata are: City $\\rightarrow $ Human Settlement $\\rightarrow $ Geographic Location, and Artist $\\rightarrow $ Creator $\\rightarrow $ Person. We change the types granularity depending on the NER task by traversing up, from fine-grained types to the target coarse-grained types. For instance, we merge the Artist and Painter types to Person, and the River and Mountain types to Location."
+          ],
+          "highlighted_evidence": [
+            "To extract gazetteers from Wikidata, we process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet, example resulting tuples are Boston $\\rightarrow $ City and Massachusetts $\\rightarrow $ State. Each entity is associated with a set of aliases, we keep only the aliases that are less than seven tokens long. Example aliases for Boston are “Beantown” and “The Cradle of Liberty”. If there are multiple types per alias, we use the sitelink count to keep the six most popular types. The sitelink filtering is important to reduce the infrequent meanings of an entity in the gazetteer data.\n\nThe Wikidata types that we obtain after processing the Wikidata dumps are fine-grained. However, certain NER tasks require coarse-grained types. For instance, CoNLL-03 task has a single Location label that consists of cities, states, countries, and other geographic location. To move from fine-grained to coarse-grained types, we use the Wikidata hierarchical structure induced by the subclass_of property. Examples of subclass_of hierarchies in Wikidata are: City $\\rightarrow $ Human Settlement $\\rightarrow $ Geographic Location, and Artist $\\rightarrow $ Creator $\\rightarrow $ Person. We change the types granularity depending on the NER task by traversing up, from fine-grained types to the target coarse-grained types. For instance, we merge the Artist and Painter types to Person, and the River and Mountain types to Location."
+          ]
+        },
+        "annotation_id": "87781635c52f98c73167bfc7564a2e61de029018",
+        "worker_id": "9cf96ca8b584b5de948019dc75e305c9e7707b92"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "To extract gazetteers from Wikidata, we process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet, example resulting tuples are Boston $\\rightarrow $ City and Massachusetts $\\rightarrow $ State."
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "In this section, we address the issue of building a high-quality gazetteer dictionary $M$ that maps entities to types, e.g., $M$[Andy Murray] $\\rightarrow $ Person. In this work, we use Wikidata, an open source structured knowledge-base, as the source of gazetteers. Although, Wikidata and DBpedia are similar knowledge bases, we choose Wikidata because, as of 2019, it provides data on around 45 million entities compared to around 5 million in DBpedia.",
+            "To extract gazetteers from Wikidata, we process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet, example resulting tuples are Boston $\\rightarrow $ City and Massachusetts $\\rightarrow $ State. Each entity is associated with a set of aliases, we keep only the aliases that are less than seven tokens long. Example aliases for Boston are “Beantown” and “The Cradle of Liberty”. If there are multiple types per alias, we use the sitelink count to keep the six most popular types. The sitelink filtering is important to reduce the infrequent meanings of an entity in the gazetteer data."
+          ],
+          "highlighted_evidence": [
+            "In this work, we use Wikidata, an open source structured knowledge-base, as the source of gazetteers. Although, Wikidata and DBpedia are similar knowledge bases, we choose Wikidata because, as of 2019, it provides data on around 45 million entities compared to around 5 million in DBpedia.",
+            "To extract gazetteers from Wikidata, we process the official dumps into tuples of entity and type based only on the left and right part of the instance_of triplet, example resulting tuples are Boston $\\rightarrow $ City and Massachusetts $\\rightarrow $ State. Each entity is associated with a set of aliases, we keep only the aliases that are less than seven tokens long. Example aliases for Boston are “Beantown” and “The Cradle of Liberty”. If there are multiple types per alias, we use the sitelink count to keep the six most popular types. The sitelink filtering is important to reduce the infrequent meanings of an entity in the gazetteer data."
+          ]
+        },
+        "annotation_id": "926bb1186dbb80795a693315df800ec1de863499",
+        "worker_id": "a0b403873302db7cada39008f04d01155ef68f4f"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "How does GazSelfAttn build gazetteer resources from the Wikidata knowledge base?",
+      "key_terms_used": [
+        "GazSelfAttn",
+        "Wikidata"
+      ],
+      "rationale": "The method name 'GazSelfAttn' is the specific gazetteer embedding approach presented in the paper. 'Wikidata' is the actual knowledge base used (not Wikipedia as stated in the question). These terms uniquely identify the work while maintaining the question's intent about gazetteer construction methodology.",
+      "confidence": "high"
+    }
+  }
+}

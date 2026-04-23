@@ -1,0 +1,828 @@
+{
+  "question": "Which downstream tasks are used for evaluation of different ELMo layer weighting schemes in this paper?",
+  "answer": "\n\nBased on the provided context, the paper \"Alternative Weighting Schemes for ELMo Embeddings\" evaluates different ELMo layer weighting schemes across two sets of downstream tasks:\n\nFor the first experiment (where a neural network solely uses ELMo embeddings as input representation):\n1. Arguments: Argument component detection (major claim, claim, premise) in 402 persuasive essays\n2. ACE Entities/Events: ACE 2005 dataset for entity and event detection across six domains\n3. POS: Part-of-speech tagging using Universal Dependencies v.1.3 for English\n4. Chunking: CoNLL 2000 shared task dataset on chunking\n\nFor the second experiment (where models include AllenNLP architectures that concatenate ELMo with other input representations like GloVe word embeddings):\n1. NER (Named Entity Recognition)\n2. SST (Stanford Sentiment Treebank)\n3. Parsing\n4. SNLI (Stanford Natural Language Inference)\n5. Another dataset (the context mentions \"4 out of 5 datasets\" for the second experiment)\n\nAs noted in Source 14 and Source 20, \"computing a weighted average of the first two layers yields the highest performance in 4 out of 5 datasets\" for the second experiment. The paper specifically reports training speed-ups for these tasks: \"38% for the NER model, 44% for the SST model, 19% for the parsing model, and 27% for the SNLI model.\"",
+  "sources": [
+    {
+      "content": "It is unclear what the impact of these different weighting schemes is for downstream tasks. Is the (rather complicated) learned weighted average proposed by Peters et al. needed to achieve optimal performance? Will a simpler method, like computing a fixed average, decrease the performance? In this paper, we evaluate different schemes to combine the three ELMo vectors. We analyze the impact of these schemes for downstream NLP tasks. First, we study this for a BiLSTM-CRF architecture which only uses ELMo embeddings as input representation. Next, we study the different weighting schemes for the more complex models included in AllenNLP, which concatenate ELMo embeddings with other input representations like GloVe word embeddings. In this paper we show that 1) the weighting scheme can have a significant impact on downstream NLP tasks, 2) that the learned weighted average proposed by Peters et al. does not yield the optimal performance for all datasets, and 3) that the second layer of the biLM yields in many cases a better performance than the third (last) layer. Surprisingly, using the output of the second layer of the biLM model yields a better performance than using the third (last) layer in many downstream NLP tasks. Using this insight, we present a weighting scheme that learns a weighted average of the first two layers of the biLM. This scheme outperforms the originally proposed weighting scheme by Peters et al. for several datasets. Further, it is computationally faster than the original method. For downstream tasks, we saw a training speed-up of 19-44%.\n\n## Related Work\n\nTo our knowledge, only Peters2018 evaluated different weighting schemes. They evaluated to use either the output of the last layer or to learn a task-specific weighted average of all three layer outputs. They compare these two options in their paper and show a slight advantage for learning a weighted average. However, the evaluation is in our opinion insufficient.",
+      "metadata": {
+        "start_sentence": 20,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_start": 3467,
+        "end_sentence": 35,
+        "chunk_index": 14,
+        "char_end": 5433,
+        "token_count": 395,
+        "extension": ".md",
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md"
+      },
+      "distance": 0.2913975715637207
+    },
+    {
+      "content": "The output of the three layers is integrated into task-specific neural architectures. However, the integration of ELMo into neural architectures is not straightforward. For example, Peters et al. describe two methods for the integration: Either the output of the last layer is used for downstream tasks, or a task-specific weighting of the three layer outputs is learned: $\\text{ELMo}_{\\text{weighted\\_average}} = \\gamma \\sum _{j=0}^{2}s_j h_j$ \n\nwith $s \\in \\mathbb {R}^3$ softmax-normalized weights, $h_j$ the output of the $j$ -th layer of the biLM and $\\gamma $ a scalar that is used to scale the entire ELMo vector. Learning this weighted average is not always easy, as it can require substantial changes in existent network architectures and some deep learning frameworks (for example Keras) lack the possibility to easily implement such a learned weighted average. Further, for unsupervised tasks, such a weighted average cannot be learned. Hence, several authors used simplified ways to integrate ELMo embeddings in their architectures. Some use the output of the last ELMo layer, some concatenate all three vectors BIBREF1 , BIBREF2 , and others compute a (fixed) average of the three layers. It is unclear what the impact of these different weighting schemes is for downstream tasks. Is the (rather complicated) learned weighted average proposed by Peters et al. needed to achieve optimal performance? Will a simpler method, like computing a fixed average, decrease the performance? In this paper, we evaluate different schemes to combine the three ELMo vectors. We analyze the impact of these schemes for downstream NLP tasks. First, we study this for a BiLSTM-CRF architecture which only uses ELMo embeddings as input representation.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "token_count": 379,
+        "char_end": 4011,
+        "end_sentence": 25,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_start": 2265,
+        "start_sentence": 13,
+        "chunk_index": 12,
+        "extension": ".md"
+      },
+      "distance": 0.29681581258773804
+    },
+    {
+      "content": "# Alternative Weighting Schemes for ELMo Embeddings\n\n## Abstract\n\nELMo embeddings (Peters et. al, 2018) had a huge impact on the NLP community and may recent publications use these embeddings to boost the performance for downstream NLP tasks. However, integration of ELMo embeddings in existent NLP architectures is not straightforward. In contrast to traditional word embeddings, like GloVe or word2vec embeddings, the bi-directional language model of ELMo produces three 1024 dimensional vectors per token in a sentence. Peters et al. proposed to learn a task-specific weighting of these three vectors for downstream tasks. However, this proposed weighting scheme is not feasible for certain tasks, and, as we will show, it does not necessarily yield optimal performance. We evaluate different methods that combine the three vectors from the language model in order to achieve the best possible performance in downstream NLP tasks. We notice that the third layer of the published language model often decreases the performance. By learning a weighted average of only the first two layers, we are able to improve the performance for many datasets. Due to the reduced complexity of the language model, we have a training speed-up of 19-44% for the downstream task.\n\n## Introduction\n\nPeters2018 presented in their work Deep Contextualized Word Representations (often referred to as ELMo embeddings) a method that uses a bidirectional language model (biLM) to derive word representations which are based on the complete context of a sentence. They demonstrated that these ELMo embeddings can substantially increase the performance for various NLP tasks. This new type of word representations had a big impact on the NLP community and many new architectures, for example, many from EMNLP 2018, report a better performance when using ELMo embeddings.",
+      "metadata": {
+        "start_sentence": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_end": 1847,
+        "extension": ".md",
+        "chunk_index": 0,
+        "end_sentence": 10,
+        "token_count": 382,
+        "char_start": 0,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md"
+      },
+      "distance": 0.30372869968414307
+    },
+    {
+      "content": "Learning this weighted average is not always easy, as it can require substantial changes in existent network architectures and some deep learning frameworks (for example Keras) lack the possibility to easily implement such a learned weighted average. Further, for unsupervised tasks, such a weighted average cannot be learned. Hence, several authors used simplified ways to integrate ELMo embeddings in their architectures. Some use the output of the last ELMo layer, some concatenate all three vectors BIBREF1 , BIBREF2 , and others compute a (fixed) average of the three layers. It is unclear what the impact of these different weighting schemes is for downstream tasks. Is the (rather complicated) learned weighted average proposed by Peters et al. needed to achieve optimal performance? Will a simpler method, like computing a fixed average, decrease the performance? In this paper, we evaluate different schemes to combine the three ELMo vectors. We analyze the impact of these schemes for downstream NLP tasks. First, we study this for a BiLSTM-CRF architecture which only uses ELMo embeddings as input representation. Next, we study the different weighting schemes for the more complex models included in AllenNLP, which concatenate ELMo embeddings with other input representations like GloVe word embeddings. In this paper we show that 1) the weighting scheme can have a significant impact on downstream NLP tasks, 2) that the learned weighted average proposed by Peters et al. does not yield the optimal performance for all datasets, and 3) that the second layer of the biLM yields in many cases a better performance than the third (last) layer. Surprisingly, using the output of the second layer of the biLM model yields a better performance than using the third (last) layer in many downstream NLP tasks. Using this insight, we present a weighting scheme that learns a weighted average of the first two layers of the biLM.",
+      "metadata": {
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_start": 2886,
+        "token_count": 390,
+        "chunk_index": 13,
+        "start_sentence": 16,
+        "extension": ".md",
+        "end_sentence": 29,
+        "char_end": 4820,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md"
+      },
+      "distance": 0.309712290763855
+    },
+    {
+      "content": "Peters et al. proposed to learn a task-specific weighting of these three vectors for downstream tasks. However, this proposed weighting scheme is not feasible for certain tasks, and, as we will show, it does not necessarily yield optimal performance. We evaluate different methods that combine the three vectors from the language model in order to achieve the best possible performance in downstream NLP tasks. We notice that the third layer of the published language model often decreases the performance. By learning a weighted average of only the first two layers, we are able to improve the performance for many datasets. Due to the reduced complexity of the language model, we have a training speed-up of 19-44% for the downstream task.\n\n## Introduction\n\nPeters2018 presented in their work Deep Contextualized Word Representations (often referred to as ELMo embeddings) a method that uses a bidirectional language model (biLM) to derive word representations which are based on the complete context of a sentence. They demonstrated that these ELMo embeddings can substantially increase the performance for various NLP tasks. This new type of word representations had a big impact on the NLP community and many new architectures, for example, many from EMNLP 2018, report a better performance when using ELMo embeddings. Traditional word embeddings, like word2vec or GloVe, mapped each token in a sentence to a single dense vector. In contrast to that, the published ELMo implementation computes three layers of a language model: The first layer is a CNN that computes a non-contextualized word representation based on the characters of a word, followed by two bidirectional LSTM layers that take the context of the sentence into account. The output of the three layers is integrated into task-specific neural architectures. However, the integration of ELMo into neural architectures is not straightforward.",
+      "metadata": {
+        "end_sentence": 14,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "start_sentence": 3,
+        "char_start": 523,
+        "extension": ".md",
+        "chunk_index": 3,
+        "char_end": 2434,
+        "token_count": 377,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md"
+      },
+      "distance": 0.3141903281211853
+    },
+    {
+      "content": "In contrast to that, the published ELMo implementation computes three layers of a language model: The first layer is a CNN that computes a non-contextualized word representation based on the characters of a word, followed by two bidirectional LSTM layers that take the context of the sentence into account. The output of the three layers is integrated into task-specific neural architectures. However, the integration of ELMo into neural architectures is not straightforward. For example, Peters et al. describe two methods for the integration: Either the output of the last layer is used for downstream tasks, or a task-specific weighting of the three layer outputs is learned: $\\text{ELMo}_{\\text{weighted\\_average}} = \\gamma \\sum _{j=0}^{2}s_j h_j$ \n\nwith $s \\in \\mathbb {R}^3$ softmax-normalized weights, $h_j$ the output of the $j$ -th layer of the biLM and $\\gamma $ a scalar that is used to scale the entire ELMo vector. Learning this weighted average is not always easy, as it can require substantial changes in existent network architectures and some deep learning frameworks (for example Keras) lack the possibility to easily implement such a learned weighted average. Further, for unsupervised tasks, such a weighted average cannot be learned. Hence, several authors used simplified ways to integrate ELMo embeddings in their architectures. Some use the output of the last ELMo layer, some concatenate all three vectors BIBREF1 , BIBREF2 , and others compute a (fixed) average of the three layers. It is unclear what the impact of these different weighting schemes is for downstream tasks. Is the (rather complicated) learned weighted average proposed by Peters et al. needed to achieve optimal performance? Will a simpler method, like computing a fixed average, decrease the performance?",
+      "metadata": {
+        "start_sentence": 12,
+        "end_sentence": 22,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_start": 1958,
+        "token_count": 384,
+        "char_end": 3758,
+        "extension": ".md",
+        "chunk_index": 11,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md"
+      },
+      "distance": 0.320054829120636
+    },
+    {
+      "content": "The results for the second experiment, that uses AllenNLP and ELMo embeddings in combination with other input representations, are presented in the lower part of Table 1 . In contrast to our first experiment, we notice much smaller differences between different weighting schemes. In most cases, the differences are not statistically significant. When a network solely depends on ELMo embeddings as input, all relevant information to solve the task must be included. However, if ELMo is combined with other input representations, like GloVe embeddings, the dependency on the ELMo embeddings decreases. If ELMo does not capture critical word properties, the network can still fall back on one of the other input representations. We notice that computing a weighted average of the first two layers yields the highest performance in 4 out of 5 datasets. It appears that computing the third layer of the biLM does not necessarily add value for downstream tasks. Removing it increases training as well as inference speed, as computing the bidirectional LSTM of the third layer is rather slow. By not computing the third layer of the biLM, we observe a training speed-up of 38% for the NER model, 44% for the SST model, 19% for the parsing model, and 27% for the SNLI model. The training of the SNLI model requires on a Tesla P100 GPU about one day.\n\n## Conclusion\n\nAs noted by Peter2018b, the lower layers of the biLM specialize in local syntactic relationships, allowing the higher layers to model longer range relationships. Knowing beforehand which of these properties are relevant for an NLP task is difficult. In our experiments, we observed significant performance differences in downstream tasks for the three biLM layers. The last, most abstract layer, often yielded mediocre results when it was used as the only input representation. For most datasets, the output of the second layer appears to be the most relevant representation.",
+      "metadata": {
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "chunk_index": 28,
+        "token_count": 397,
+        "extension": ".md",
+        "end_sentence": 106,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_start": 11944,
+        "start_sentence": 92,
+        "char_end": 13880
+      },
+      "distance": 0.3284813165664673
+    },
+    {
+      "content": "In contrast to traditional word embeddings, like GloVe or word2vec embeddings, the bi-directional language model of ELMo produces three 1024 dimensional vectors per token in a sentence. Peters et al. proposed to learn a task-specific weighting of these three vectors for downstream tasks. However, this proposed weighting scheme is not feasible for certain tasks, and, as we will show, it does not necessarily yield optimal performance. We evaluate different methods that combine the three vectors from the language model in order to achieve the best possible performance in downstream NLP tasks. We notice that the third layer of the published language model often decreases the performance. By learning a weighted average of only the first two layers, we are able to improve the performance for many datasets. Due to the reduced complexity of the language model, we have a training speed-up of 19-44% for the downstream task.\n\n## Introduction\n\nPeters2018 presented in their work Deep Contextualized Word Representations (often referred to as ELMo embeddings) a method that uses a bidirectional language model (biLM) to derive word representations which are based on the complete context of a sentence. They demonstrated that these ELMo embeddings can substantially increase the performance for various NLP tasks. This new type of word representations had a big impact on the NLP community and many new architectures, for example, many from EMNLP 2018, report a better performance when using ELMo embeddings. Traditional word embeddings, like word2vec or GloVe, mapped each token in a sentence to a single dense vector. In contrast to that, the published ELMo implementation computes three layers of a language model: The first layer is a CNN that computes a non-contextualized word representation based on the characters of a word, followed by two bidirectional LSTM layers that take the context of the sentence into account.",
+      "metadata": {
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "chunk_index": 2,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "end_sentence": 12,
+        "start_sentence": 2,
+        "char_end": 2265,
+        "token_count": 389,
+        "extension": ".md",
+        "char_start": 337
+      },
+      "distance": 0.3311709761619568
+    },
+    {
+      "content": "Traditional word embeddings, like word2vec or GloVe, mapped each token in a sentence to a single dense vector. In contrast to that, the published ELMo implementation computes three layers of a language model: The first layer is a CNN that computes a non-contextualized word representation based on the characters of a word, followed by two bidirectional LSTM layers that take the context of the sentence into account. The output of the three layers is integrated into task-specific neural architectures. However, the integration of ELMo into neural architectures is not straightforward. For example, Peters et al. describe two methods for the integration: Either the output of the last layer is used for downstream tasks, or a task-specific weighting of the three layer outputs is learned: $\\text{ELMo}_{\\text{weighted\\_average}} = \\gamma \\sum _{j=0}^{2}s_j h_j$ \n\nwith $s \\in \\mathbb {R}^3$ softmax-normalized weights, $h_j$ the output of the $j$ -th layer of the biLM and $\\gamma $ a scalar that is used to scale the entire ELMo vector. Learning this weighted average is not always easy, as it can require substantial changes in existent network architectures and some deep learning frameworks (for example Keras) lack the possibility to easily implement such a learned weighted average. Further, for unsupervised tasks, such a weighted average cannot be learned. Hence, several authors used simplified ways to integrate ELMo embeddings in their architectures. Some use the output of the last ELMo layer, some concatenate all three vectors BIBREF1 , BIBREF2 , and others compute a (fixed) average of the three layers. It is unclear what the impact of these different weighting schemes is for downstream tasks. Is the (rather complicated) learned weighted average proposed by Peters et al. needed to achieve optimal performance?",
+      "metadata": {
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "chunk_index": 10,
+        "char_end": 3677,
+        "token_count": 393,
+        "end_sentence": 21,
+        "extension": ".md",
+        "char_start": 1847,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "start_sentence": 11
+      },
+      "distance": 0.33395010232925415
+    },
+    {
+      "content": "However, integration of ELMo embeddings in existent NLP architectures is not straightforward. In contrast to traditional word embeddings, like GloVe or word2vec embeddings, the bi-directional language model of ELMo produces three 1024 dimensional vectors per token in a sentence. Peters et al. proposed to learn a task-specific weighting of these three vectors for downstream tasks. However, this proposed weighting scheme is not feasible for certain tasks, and, as we will show, it does not necessarily yield optimal performance. We evaluate different methods that combine the three vectors from the language model in order to achieve the best possible performance in downstream NLP tasks. We notice that the third layer of the published language model often decreases the performance. By learning a weighted average of only the first two layers, we are able to improve the performance for many datasets. Due to the reduced complexity of the language model, we have a training speed-up of 19-44% for the downstream task.\n\n## Introduction\n\nPeters2018 presented in their work Deep Contextualized Word Representations (often referred to as ELMo embeddings) a method that uses a bidirectional language model (biLM) to derive word representations which are based on the complete context of a sentence. They demonstrated that these ELMo embeddings can substantially increase the performance for various NLP tasks. This new type of word representations had a big impact on the NLP community and many new architectures, for example, many from EMNLP 2018, report a better performance when using ELMo embeddings. Traditional word embeddings, like word2vec or GloVe, mapped each token in a sentence to a single dense vector.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 243,
+        "char_end": 1958,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "chunk_index": 1,
+        "start_sentence": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "end_sentence": 11,
+        "token_count": 348
+      },
+      "distance": 0.3352643847465515
+    },
+    {
+      "content": "The differences Peters et al. report between using the last layer and learning a task-specific weighting are rather small (0.4 - 0.7 percentage points). It is not clear if these differences are due to the effect of different random seeds or due to the weighting scheme.\n\n## Alternative Weighting Schemes\n\nThe published bidirectional language model (biLM) produces three 1024 dimensional vectors for each token in a sentence. In this paper we systematically study the following methods to combine the three vectors returned by the biLM:\n\nIndividual Layers: Only a single layer is used for the downstream task. Concatenation: All three vectors are concatenated. Fixed Average: We compute an average of all three vectors. Learned Weighted Average: We learn a task-specific weighted average (ELMo $_\\text{weighted\\_average}$ ). Learned Weighted Average of the 1st and 2nd Layer: We learn a task-specific weighted average of the first two layers.\n\n## Evaluation of Weighting Schemes\n\nWe test the different weighting schemes with two experiments. For the first experiment, we evaluate a neural network that solely uses ELMo embeddings as a representation of the input. This experiment shows how suitable the schemes are when no other features are used. In the second experiment, we evaluate the schemes with the more advanced, state-of-the-art architectures from AllenNLP. These models often concatenate the ELMo embeddings with other input representations. For example, the NER model from AllenNLP concatenates the ELMo embedding with GloVe embeddings and with a task-specific character-based word representation (similar to Ma2016). We expect that the results in the second experiment vary from the first experiment. If a particular weighting scheme lacks specific information, the network might still retrieve it from the other input representations. For the first experiment, we use a BiLSTM-CRF architecture for sequence tagging BIBREF4 .",
+      "metadata": {
+        "end_sentence": 54,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "token_count": 392,
+        "extension": ".md",
+        "chunk_index": 18,
+        "char_end": 7878,
+        "char_start": 5940,
+        "start_sentence": 40
+      },
+      "distance": 0.3392575979232788
+    },
+    {
+      "content": "They demonstrated that these ELMo embeddings can substantially increase the performance for various NLP tasks. This new type of word representations had a big impact on the NLP community and many new architectures, for example, many from EMNLP 2018, report a better performance when using ELMo embeddings. Traditional word embeddings, like word2vec or GloVe, mapped each token in a sentence to a single dense vector. In contrast to that, the published ELMo implementation computes three layers of a language model: The first layer is a CNN that computes a non-contextualized word representation based on the characters of a word, followed by two bidirectional LSTM layers that take the context of the sentence into account. The output of the three layers is integrated into task-specific neural architectures. However, the integration of ELMo into neural architectures is not straightforward. For example, Peters et al. describe two methods for the integration: Either the output of the last layer is used for downstream tasks, or a task-specific weighting of the three layer outputs is learned: $\\text{ELMo}_{\\text{weighted\\_average}} = \\gamma \\sum _{j=0}^{2}s_j h_j$ \n\nwith $s \\in \\mathbb {R}^3$ softmax-normalized weights, $h_j$ the output of the $j$ -th layer of the biLM and $\\gamma $ a scalar that is used to scale the entire ELMo vector. Learning this weighted average is not always easy, as it can require substantial changes in existent network architectures and some deep learning frameworks (for example Keras) lack the possibility to easily implement such a learned weighted average. Further, for unsupervised tasks, such a weighted average cannot be learned. Hence, several authors used simplified ways to integrate ELMo embeddings in their architectures.",
+      "metadata": {
+        "chunk_index": 8,
+        "end_sentence": 18,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "extension": ".md",
+        "char_start": 1541,
+        "char_end": 3310,
+        "start_sentence": 9,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "token_count": 380
+      },
+      "distance": 0.34683454036712646
+    },
+    {
+      "content": "In our experiments, we observed significant performance differences in downstream tasks for the three biLM layers. The last, most abstract layer, often yielded mediocre results when it was used as the only input representation. For most datasets, the output of the second layer appears to be the most relevant representation. It offers the best trade-off between local syntactic features and more abstract, long-range relationships. As it is not known in advance which layer produces the best input representation, learning a task-specific weighted average of the three layers appears advisable. However, for several datasets, it appears that the output of the third layer does not add value as it is a too abstract representation for the NLP tasks. The learned weighted average method presented by Peters et al. regularizes the three (softmax-normalized) weights $s_j$ . As a consequence, a zero or small $s_j$ value is not possible, and all three vectors are used even if one vector (e.g. the third layer output) decreases the performance. This explains why removing the (sometimes harmful) third layer can improve the model performance. Further, by removing the last layer, we observe a significant training speed-up. For the models included in AllenNLP, we observed a training speed-up of 19-44%, while improving the test performance in 3 out of 5 datasets. This speed-up can be crucial for cases that require fast training of inference speeds. The weighting scheme appears especially important when these vectors are used as the only input representation for the task. In that case, we advise testing different weighting schemes. If ELMo is used in conjunction with other input representations, the weighting scheme was less critical.\n\n## Acknowledgements\n\nThis work was supported by the German Research Foundation through the German-Israeli Project Cooperation (DIP, grant DA 1600/1-1 and grant GU 798/17-1).",
+      "metadata": {
+        "char_end": 15469,
+        "end_sentence": 118,
+        "start_sentence": 104,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "token_count": 389,
+        "extension": ".md",
+        "char_start": 13554,
+        "chunk_index": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md"
+      },
+      "distance": 0.3468961715698242
+    },
+    {
+      "content": "If ELMo does not capture critical word properties, the network can still fall back on one of the other input representations. We notice that computing a weighted average of the first two layers yields the highest performance in 4 out of 5 datasets. It appears that computing the third layer of the biLM does not necessarily add value for downstream tasks. Removing it increases training as well as inference speed, as computing the bidirectional LSTM of the third layer is rather slow. By not computing the third layer of the biLM, we observe a training speed-up of 38% for the NER model, 44% for the SST model, 19% for the parsing model, and 27% for the SNLI model. The training of the SNLI model requires on a Tesla P100 GPU about one day.\n\n## Conclusion\n\nAs noted by Peter2018b, the lower layers of the biLM specialize in local syntactic relationships, allowing the higher layers to model longer range relationships. Knowing beforehand which of these properties are relevant for an NLP task is difficult. In our experiments, we observed significant performance differences in downstream tasks for the three biLM layers. The last, most abstract layer, often yielded mediocre results when it was used as the only input representation. For most datasets, the output of the second layer appears to be the most relevant representation. It offers the best trade-off between local syntactic features and more abstract, long-range relationships. As it is not known in advance which layer produces the best input representation, learning a task-specific weighted average of the three layers appears advisable. However, for several datasets, it appears that the output of the third layer does not add value as it is a too abstract representation for the NLP tasks. The learned weighted average method presented by Peters et al. regularizes the three (softmax-normalized) weights $s_j$ .",
+      "metadata": {
+        "char_end": 14426,
+        "chunk_index": 29,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "extension": ".md",
+        "char_start": 12546,
+        "end_sentence": 110,
+        "token_count": 387,
+        "start_sentence": 97
+      },
+      "distance": 0.35090065002441406
+    },
+    {
+      "content": "Next, we study the different weighting schemes for the more complex models included in AllenNLP, which concatenate ELMo embeddings with other input representations like GloVe word embeddings. In this paper we show that 1) the weighting scheme can have a significant impact on downstream NLP tasks, 2) that the learned weighted average proposed by Peters et al. does not yield the optimal performance for all datasets, and 3) that the second layer of the biLM yields in many cases a better performance than the third (last) layer. Surprisingly, using the output of the second layer of the biLM model yields a better performance than using the third (last) layer in many downstream NLP tasks. Using this insight, we present a weighting scheme that learns a weighted average of the first two layers of the biLM. This scheme outperforms the originally proposed weighting scheme by Peters et al. for several datasets. Further, it is computationally faster than the original method. For downstream tasks, we saw a training speed-up of 19-44%.\n\n## Related Work\n\nTo our knowledge, only Peters2018 evaluated different weighting schemes. They evaluated to use either the output of the last layer or to learn a task-specific weighted average of all three layer outputs. They compare these two options in their paper and show a slight advantage for learning a weighted average. However, the evaluation is in our opinion insufficient. First, they evaluate both options on the development set, so it remains unclear if there are changes for unseen data (test set). Further, they evaluate it only with a single random seed. As shown in BIBREF3 , the performance of a neural network can change significantly with a different random seed. For example, we observe test score differences of up to 1.5 percentage points when the same model is trained with a different random seed with the AllenNLP model for the Stanford Sentiment Treebank (SST-5).",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "extension": ".md",
+        "start_sentence": 26,
+        "end_sentence": 39,
+        "char_end": 5940,
+        "token_count": 397,
+        "chunk_index": 15,
+        "char_start": 4011
+      },
+      "distance": 0.3541826009750366
+    },
+    {
+      "content": "Learned Weighted Average: We learn a task-specific weighted average (ELMo $_\\text{weighted\\_average}$ ). Learned Weighted Average of the 1st and 2nd Layer: We learn a task-specific weighted average of the first two layers.\n\n## Evaluation of Weighting Schemes\n\nWe test the different weighting schemes with two experiments. For the first experiment, we evaluate a neural network that solely uses ELMo embeddings as a representation of the input. This experiment shows how suitable the schemes are when no other features are used. In the second experiment, we evaluate the schemes with the more advanced, state-of-the-art architectures from AllenNLP. These models often concatenate the ELMo embeddings with other input representations. For example, the NER model from AllenNLP concatenates the ELMo embedding with GloVe embeddings and with a task-specific character-based word representation (similar to Ma2016). We expect that the results in the second experiment vary from the first experiment. If a particular weighting scheme lacks specific information, the network might still retrieve it from the other input representations. For the first experiment, we use a BiLSTM-CRF architecture for sequence tagging BIBREF4 . We use ELMo embeddings instead of word embeddings. Two bidirectional LSTM layers (with 100 recurrent units each) are followed by a conditional random field (CRF) to produce the most likely tag sequence. The network was trained using Adam optimizer BIBREF5 and a variational dropout BIBREF6 of 0.5 was added to recurrent and output units. We trained this architecture for the following datasets: Arguments: Argument component detection (major claim, claim, premise) in 402 persuasive essays BIBREF7 . Development and test set were 80 randomly selected essays each.",
+      "metadata": {
+        "char_start": 6659,
+        "start_sentence": 45,
+        "extension": ".md",
+        "end_sentence": 59,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "chunk_index": 19,
+        "token_count": 372,
+        "char_end": 8442
+      },
+      "distance": 0.3549727201461792
+    },
+    {
+      "content": "This new type of word representations had a big impact on the NLP community and many new architectures, for example, many from EMNLP 2018, report a better performance when using ELMo embeddings. Traditional word embeddings, like word2vec or GloVe, mapped each token in a sentence to a single dense vector. In contrast to that, the published ELMo implementation computes three layers of a language model: The first layer is a CNN that computes a non-contextualized word representation based on the characters of a word, followed by two bidirectional LSTM layers that take the context of the sentence into account. The output of the three layers is integrated into task-specific neural architectures. However, the integration of ELMo into neural architectures is not straightforward. For example, Peters et al. describe two methods for the integration: Either the output of the last layer is used for downstream tasks, or a task-specific weighting of the three layer outputs is learned: $\\text{ELMo}_{\\text{weighted\\_average}} = \\gamma \\sum _{j=0}^{2}s_j h_j$ \n\nwith $s \\in \\mathbb {R}^3$ softmax-normalized weights, $h_j$ the output of the $j$ -th layer of the biLM and $\\gamma $ a scalar that is used to scale the entire ELMo vector. Learning this weighted average is not always easy, as it can require substantial changes in existent network architectures and some deep learning frameworks (for example Keras) lack the possibility to easily implement such a learned weighted average. Further, for unsupervised tasks, such a weighted average cannot be learned. Hence, several authors used simplified ways to integrate ELMo embeddings in their architectures.",
+      "metadata": {
+        "start_sentence": 10,
+        "char_start": 1652,
+        "end_sentence": 18,
+        "token_count": 361,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_end": 3310,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "extension": ".md",
+        "chunk_index": 9
+      },
+      "distance": 0.36056971549987793
+    },
+    {
+      "content": "Due to the reduced complexity of the language model, we have a training speed-up of 19-44% for the downstream task.\n\n## Introduction\n\nPeters2018 presented in their work Deep Contextualized Word Representations (often referred to as ELMo embeddings) a method that uses a bidirectional language model (biLM) to derive word representations which are based on the complete context of a sentence. They demonstrated that these ELMo embeddings can substantially increase the performance for various NLP tasks. This new type of word representations had a big impact on the NLP community and many new architectures, for example, many from EMNLP 2018, report a better performance when using ELMo embeddings. Traditional word embeddings, like word2vec or GloVe, mapped each token in a sentence to a single dense vector. In contrast to that, the published ELMo implementation computes three layers of a language model: The first layer is a CNN that computes a non-contextualized word representation based on the characters of a word, followed by two bidirectional LSTM layers that take the context of the sentence into account. The output of the three layers is integrated into task-specific neural architectures. However, the integration of ELMo into neural architectures is not straightforward. For example, Peters et al. describe two methods for the integration: Either the output of the last layer is used for downstream tasks, or a task-specific weighting of the three layer outputs is learned: $\\text{ELMo}_{\\text{weighted\\_average}} = \\gamma \\sum _{j=0}^{2}s_j h_j$ \n\nwith $s \\in \\mathbb {R}^3$ softmax-normalized weights, $h_j$ the output of the $j$ -th layer of the biLM and $\\gamma $ a scalar that is used to scale the entire ELMo vector.",
+      "metadata": {
+        "start_sentence": 8,
+        "char_start": 1149,
+        "end_sentence": 15,
+        "token_count": 390,
+        "extension": ".md",
+        "char_end": 2886,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "chunk_index": 7
+      },
+      "distance": 0.36777210235595703
+    },
+    {
+      "content": "We evaluate different methods that combine the three vectors from the language model in order to achieve the best possible performance in downstream NLP tasks. We notice that the third layer of the published language model often decreases the performance. By learning a weighted average of only the first two layers, we are able to improve the performance for many datasets. Due to the reduced complexity of the language model, we have a training speed-up of 19-44% for the downstream task.\n\n## Introduction\n\nPeters2018 presented in their work Deep Contextualized Word Representations (often referred to as ELMo embeddings) a method that uses a bidirectional language model (biLM) to derive word representations which are based on the complete context of a sentence. They demonstrated that these ELMo embeddings can substantially increase the performance for various NLP tasks. This new type of word representations had a big impact on the NLP community and many new architectures, for example, many from EMNLP 2018, report a better performance when using ELMo embeddings. Traditional word embeddings, like word2vec or GloVe, mapped each token in a sentence to a single dense vector. In contrast to that, the published ELMo implementation computes three layers of a language model: The first layer is a CNN that computes a non-contextualized word representation based on the characters of a word, followed by two bidirectional LSTM layers that take the context of the sentence into account. The output of the three layers is integrated into task-specific neural architectures. However, the integration of ELMo into neural architectures is not straightforward.",
+      "metadata": {
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_end": 2434,
+        "extension": ".md",
+        "chunk_index": 4,
+        "char_start": 774,
+        "start_sentence": 5,
+        "end_sentence": 14,
+        "token_count": 329,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md"
+      },
+      "distance": 0.37034934759140015
+    },
+    {
+      "content": "To our surprise, using the second layer of the biLM yields in most cases a better performance than using the third (last) layer of the biLM. For 7 out of 8 datasets it outperforms even the learned weighted average method proposed by Peters et al. Only for the GENIA dataset achieved the learned weighted average a significantly better performance than using the output of the second layer. However, for this dataset, it appears that context information is less critical, as the system achieves a high performance by using only the characters of a word (1. Layer). The results for the second experiment, that uses AllenNLP and ELMo embeddings in combination with other input representations, are presented in the lower part of Table 1 . In contrast to our first experiment, we notice much smaller differences between different weighting schemes. In most cases, the differences are not statistically significant. When a network solely depends on ELMo embeddings as input, all relevant information to solve the task must be included. However, if ELMo is combined with other input representations, like GloVe embeddings, the dependency on the ELMo embeddings decreases. If ELMo does not capture critical word properties, the network can still fall back on one of the other input representations. We notice that computing a weighted average of the first two layers yields the highest performance in 4 out of 5 datasets. It appears that computing the third layer of the biLM does not necessarily add value for downstream tasks. Removing it increases training as well as inference speed, as computing the bidirectional LSTM of the third layer is rather slow. By not computing the third layer of the biLM, we observe a training speed-up of 38% for the NER model, 44% for the SST model, 19% for the parsing model, and 27% for the SNLI model.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "token_count": 381,
+        "chunk_index": 27,
+        "end_sentence": 101,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_end": 13213,
+        "start_sentence": 87,
+        "char_start": 11380
+      },
+      "distance": 0.37153083086013794
+    },
+    {
+      "content": "This scheme outperforms the originally proposed weighting scheme by Peters et al. for several datasets. Further, it is computationally faster than the original method. For downstream tasks, we saw a training speed-up of 19-44%.\n\n## Related Work\n\nTo our knowledge, only Peters2018 evaluated different weighting schemes. They evaluated to use either the output of the last layer or to learn a task-specific weighted average of all three layer outputs. They compare these two options in their paper and show a slight advantage for learning a weighted average. However, the evaluation is in our opinion insufficient. First, they evaluate both options on the development set, so it remains unclear if there are changes for unseen data (test set). Further, they evaluate it only with a single random seed. As shown in BIBREF3 , the performance of a neural network can change significantly with a different random seed. For example, we observe test score differences of up to 1.5 percentage points when the same model is trained with a different random seed with the AllenNLP model for the Stanford Sentiment Treebank (SST-5). The differences Peters et al. report between using the last layer and learning a task-specific weighting are rather small (0.4 - 0.7 percentage points). It is not clear if these differences are due to the effect of different random seeds or due to the weighting scheme.\n\n## Alternative Weighting Schemes\n\nThe published bidirectional language model (biLM) produces three 1024 dimensional vectors for each token in a sentence. In this paper we systematically study the following methods to combine the three vectors returned by the biLM:\n\nIndividual Layers: Only a single layer is used for the downstream task. Concatenation: All three vectors are concatenated. Fixed Average: We compute an average of all three vectors. Learned Weighted Average: We learn a task-specific weighted average (ELMo $_\\text{weighted\\_average}$ ).",
+      "metadata": {
+        "char_start": 4820,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "chunk_index": 16,
+        "start_sentence": 30,
+        "token_count": 400,
+        "end_sentence": 45,
+        "char_end": 6764,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "extension": ".md"
+      },
+      "distance": 0.3819388747215271
+    },
+    {
+      "content": "We notice that the third layer of the published language model often decreases the performance. By learning a weighted average of only the first two layers, we are able to improve the performance for many datasets. Due to the reduced complexity of the language model, we have a training speed-up of 19-44% for the downstream task.\n\n## Introduction\n\nPeters2018 presented in their work Deep Contextualized Word Representations (often referred to as ELMo embeddings) a method that uses a bidirectional language model (biLM) to derive word representations which are based on the complete context of a sentence. They demonstrated that these ELMo embeddings can substantially increase the performance for various NLP tasks. This new type of word representations had a big impact on the NLP community and many new architectures, for example, many from EMNLP 2018, report a better performance when using ELMo embeddings. Traditional word embeddings, like word2vec or GloVe, mapped each token in a sentence to a single dense vector. In contrast to that, the published ELMo implementation computes three layers of a language model: The first layer is a CNN that computes a non-contextualized word representation based on the characters of a word, followed by two bidirectional LSTM layers that take the context of the sentence into account. The output of the three layers is integrated into task-specific neural architectures. However, the integration of ELMo into neural architectures is not straightforward.",
+      "metadata": {
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "token_count": 302,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "chunk_index": 5,
+        "char_end": 2434,
+        "start_sentence": 6,
+        "end_sentence": 14,
+        "extension": ".md",
+        "char_start": 934
+      },
+      "distance": 0.38824939727783203
+    },
+    {
+      "content": "By learning a weighted average of only the first two layers, we are able to improve the performance for many datasets. Due to the reduced complexity of the language model, we have a training speed-up of 19-44% for the downstream task.\n\n## Introduction\n\nPeters2018 presented in their work Deep Contextualized Word Representations (often referred to as ELMo embeddings) a method that uses a bidirectional language model (biLM) to derive word representations which are based on the complete context of a sentence. They demonstrated that these ELMo embeddings can substantially increase the performance for various NLP tasks. This new type of word representations had a big impact on the NLP community and many new architectures, for example, many from EMNLP 2018, report a better performance when using ELMo embeddings. Traditional word embeddings, like word2vec or GloVe, mapped each token in a sentence to a single dense vector. In contrast to that, the published ELMo implementation computes three layers of a language model: The first layer is a CNN that computes a non-contextualized word representation based on the characters of a word, followed by two bidirectional LSTM layers that take the context of the sentence into account. The output of the three layers is integrated into task-specific neural architectures. However, the integration of ELMo into neural architectures is not straightforward.",
+      "metadata": {
+        "char_start": 1030,
+        "char_end": 2434,
+        "chunk_index": 6,
+        "token_count": 286,
+        "start_sentence": 7,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "extension": ".md",
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "end_sentence": 14
+      },
+      "distance": 0.39504992961883545
+    },
+    {
+      "content": "First, they evaluate both options on the development set, so it remains unclear if there are changes for unseen data (test set). Further, they evaluate it only with a single random seed. As shown in BIBREF3 , the performance of a neural network can change significantly with a different random seed. For example, we observe test score differences of up to 1.5 percentage points when the same model is trained with a different random seed with the AllenNLP model for the Stanford Sentiment Treebank (SST-5). The differences Peters et al. report between using the last layer and learning a task-specific weighting are rather small (0.4 - 0.7 percentage points). It is not clear if these differences are due to the effect of different random seeds or due to the weighting scheme.\n\n## Alternative Weighting Schemes\n\nThe published bidirectional language model (biLM) produces three 1024 dimensional vectors for each token in a sentence. In this paper we systematically study the following methods to combine the three vectors returned by the biLM:\n\nIndividual Layers: Only a single layer is used for the downstream task. Concatenation: All three vectors are concatenated. Fixed Average: We compute an average of all three vectors. Learned Weighted Average: We learn a task-specific weighted average (ELMo $_\\text{weighted\\_average}$ ). Learned Weighted Average of the 1st and 2nd Layer: We learn a task-specific weighted average of the first two layers.\n\n## Evaluation of Weighting Schemes\n\nWe test the different weighting schemes with two experiments. For the first experiment, we evaluate a neural network that solely uses ELMo embeddings as a representation of the input. This experiment shows how suitable the schemes are when no other features are used. In the second experiment, we evaluate the schemes with the more advanced, state-of-the-art architectures from AllenNLP.",
+      "metadata": {
+        "token_count": 388,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "end_sentence": 49,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_end": 7307,
+        "extension": ".md",
+        "start_sentence": 36,
+        "chunk_index": 17,
+        "char_start": 5433
+      },
+      "distance": 0.39540064334869385
+    },
+    {
+      "content": "However, for several datasets, it appears that the output of the third layer does not add value as it is a too abstract representation for the NLP tasks. The learned weighted average method presented by Peters et al. regularizes the three (softmax-normalized) weights $s_j$ . As a consequence, a zero or small $s_j$ value is not possible, and all three vectors are used even if one vector (e.g. the third layer output) decreases the performance. This explains why removing the (sometimes harmful) third layer can improve the model performance. Further, by removing the last layer, we observe a significant training speed-up. For the models included in AllenNLP, we observed a training speed-up of 19-44%, while improving the test performance in 3 out of 5 datasets. This speed-up can be crucial for cases that require fast training of inference speeds. The weighting scheme appears especially important when these vectors are used as the only input representation for the task. In that case, we advise testing different weighting schemes. If ELMo is used in conjunction with other input representations, the weighting scheme was less critical.\n\n## Acknowledgements\n\nThis work was supported by the German Research Foundation through the German-Israeli Project Cooperation (DIP, grant DA 1600/1-1 and grant GU 798/17-1). We gratefully acknowledge the support of NVIDIA Corporation with the donation of the Titan X(p) Pascal GPU used for this research.",
+      "metadata": {
+        "chunk_index": 32,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "start_sentence": 109,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_start": 14150,
+        "token_count": 309,
+        "end_sentence": 119,
+        "extension": ".md",
+        "char_end": 15600
+      },
+      "distance": 0.3980100154876709
+    },
+    {
+      "content": "We trained each setup with ten different random seed and report average test scores.\n\n## Results\n\nThe results of the BiLSTM-CRF model, that uses only the ELMo embeddings as input representations, are shown in the upper part of Table 1 . We observe that the output of the first layer yields in most cases the worst performance. This was expected, as the first layer is a CNN that computes a character-based word representation. It does not take the context of a word into account. In our experiment, we don't observe a difference between the computation of an unweighted average and of learning a task-specific weighted average. For four datasets, the unweighted average yielded better performance, while for the other four other datasets, the learned weighted average yielded better performance. However, the differences are insignificant. To our surprise, using the second layer of the biLM yields in most cases a better performance than using the third (last) layer of the biLM. For 7 out of 8 datasets it outperforms even the learned weighted average method proposed by Peters et al. Only for the GENIA dataset achieved the learned weighted average a significantly better performance than using the output of the second layer. However, for this dataset, it appears that context information is less critical, as the system achieves a high performance by using only the characters of a word (1. Layer). The results for the second experiment, that uses AllenNLP and ELMo embeddings in combination with other input representations, are presented in the lower part of Table 1 . In contrast to our first experiment, we notice much smaller differences between different weighting schemes. In most cases, the differences are not statistically significant. When a network solely depends on ELMo embeddings as input, all relevant information to solve the task must be included. However, if ELMo is combined with other input representations, like GloVe embeddings, the dependency on the ELMo embeddings decreases.",
+      "metadata": {
+        "token_count": 392,
+        "extension": ".md",
+        "chunk_index": 26,
+        "start_sentence": 80,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_start": 10540,
+        "char_end": 12546,
+        "end_sentence": 96
+      },
+      "distance": 0.4007660150527954
+    },
+    {
+      "content": "The $F_1$ -score is computed for the NER tasks and parsing; accuracy is computed for the SST-task and the SNLI-task. Not all experiments from the paper of Peters et al. are reproducible with AllenNLP. AllenNLP currently has no model for the SQuAD task. For the Coref-task, the AllenNLP configuration is missing some features and does not use ELMo embeddings. For the SRL-task, AllenNLP uses a different metric that is not comparable to the official metric. For both experiments, we use the pre-trained ELMo 5.5B model, which was trained on a dataset of 5.5 billion tokens. We trained each setup with ten different random seed and report average test scores.\n\n## Results\n\nThe results of the BiLSTM-CRF model, that uses only the ELMo embeddings as input representations, are shown in the upper part of Table 1 . We observe that the output of the first layer yields in most cases the worst performance. This was expected, as the first layer is a CNN that computes a character-based word representation. It does not take the context of a word into account. In our experiment, we don't observe a difference between the computation of an unweighted average and of learning a task-specific weighted average. For four datasets, the unweighted average yielded better performance, while for the other four other datasets, the learned weighted average yielded better performance. However, the differences are insignificant. To our surprise, using the second layer of the biLM yields in most cases a better performance than using the third (last) layer of the biLM. For 7 out of 8 datasets it outperforms even the learned weighted average method proposed by Peters et al. Only for the GENIA dataset achieved the learned weighted average a significantly better performance than using the output of the second layer.",
+      "metadata": {
+        "token_count": 385,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "char_end": 11770,
+        "chunk_index": 25,
+        "extension": ".md",
+        "start_sentence": 74,
+        "end_sentence": 89,
+        "char_start": 9967
+      },
+      "distance": 0.40302222967147827
+    },
+    {
+      "content": "The ELMo model was exhaustingly trained on 30 million sentences corpus BIBREF78, with a two layered bidirectional LSTM architecture, aiming to predict both next and previous words, introducing the concept of contextual embeddings. The final embeddings vector is produced by a task specific weighted sum of the two directional hidden layers of LSTM models. Another contextual approach for creating embedding vector representations is proposed in BIBREF79 where, complete sentences, instead of words, are mapped to a latent vector space. The approach provides two variations of Universal Sentence Encoder (USE) with some trade-offs in computation and accuracy. The first approach consists of a computationally intensive transformer that resembles a transformer network BIBREF80, proved to achieve higher performance figures. In contrast, the second approach provides a light-weight model that averages input embedding weights for words and bi-grams by utilizing of a Deep Average Network (DAN) BIBREF81. The output of the DAN is passed through a feedforward neural network in order to produce the sentence embeddings. Both approaches take as input lowercased PTB tokenized strings, and output a 512-dimensional sentence embedding vectors.\n\n## Methodology: A hybrid Recurrent Convolution Transformer Approach ::: The background: Transfer Learning ::: Transformer Methods\n\nSequence-to-sequence (seq2seq) methods using encoder-decoder schemes are a popular choice for several tasks such as Machine Translation, Text Summarization, Question Answering etc. BIBREF82. However, encoder’s contextual representations are uncertain when dealing with long-range dependencies. To address these drawbacks, Vaswani et al. in BIBREF80 introduced a novel network architecture, called Transformer, relying entirely on self-attention units to map input sequences to output sequences without the use of RNNs.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 18986,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md",
+        "end_sentence": 116,
+        "chunk_index": 80,
+        "char_end": 20874,
+        "token_count": 364,
+        "start_sentence": 107,
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md"
+      },
+      "distance": 0.4082850217819214
+    },
+    {
+      "content": "Following the recent success of ELMo BIBREF0 in sentiment analysis, we utilize the TensorFlow Hub implementation of ELMo and feed these contextualized embeddings into our CNN model. We fine-tune the ELMo LSTM weights along with the CNN weights on the downstream CNN task. As in [sec:hu]Section sec:hu, we check performance with and without the final projection into the rule-regularized space. We present our results in [tab:elmo]Table tab:elmo. Switching to ELMo word embeddings improves performance by 2.9 percentage points on an average, corresponding to about 53 test sentences. Of these, about 32 sentences (60% of the improvement) correspond to A-but-B and negation style sentences, which is substantial when considering that only 24.5% of test sentences include these discourse relations ([tab:sst2]Table tab:sst2). As further evidence that ELMo helps on these specific constructions, the non-ELMo baseline model (no-project, no-distill) gets 255 sentences wrong in the test corpus on average, only 89 (34.8%) of which are A-but-B style or negations.\n\n## Crowdsourced Experiments\n\nWe conduct a crowdsourced analysis that reveals that SST2 data has significant levels of ambiguity even for human labelers. We discover that ELMo's performance improvements over the baseline are robust across varying levels of ambiguity, whereas the advantage of hu2016harnessing is reversed in sentences of low ambiguity (restricting to A-but-B style sentences). Our crowdsourced experiment was conducted on Figure Eight.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 31,
+        "char_end": 9388,
+        "start_sentence": 40,
+        "token_count": 345,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Revisiting the Importance of Encoding Logic Rules in Sentiment Classification.md",
+        "filename": "Revisiting the Importance of Encoding Logic Rules in Sentiment Classification.md",
+        "end_sentence": 48,
+        "char_start": 7877
+      },
+      "distance": 0.41406315565109253
+    },
+    {
+      "content": "Moreover, RCNN-RoBERTa model outperforms all other state-of-the-art approaches tested including BERT, XLnet, ELMo, and USE under all metric, some by a large factor.\n\n## Appendix\n\nIn our experiments we compared our model with several seven different classifiers under different settings. For the ELMo system we used the mean-pooling of all contextualized word representations, i.e. character-based embedding representations and the output of the two layer LSTM resulting with a 1024 dimensional vector, and passed it through two deep dense ReLu activated layers with 256 and 64 units. Similarly, USE embeddings are trained with a Transformer encoder and output 512 dimensional vector for each sample, which is also passed through through two deep dense ReLu activated layers with 256 and 64 units. Both ELMo and USE embeddings retrieved from TensorFlow Hub. NBSVM system was modified according to BIBREF93 and trained with a ${10^{-3}}$ leaning rate for 5 epochs with Adam optimizer BIBREF100. FastText system was implemented by utilizing pre-trained embeddings BIBREF94 passed through a global max-pooling and a 64 unit fully connected layer. System was trained with Adam optimizer with learning rate ${0.1}$ for 3 epochs. XLnet model implemented using the base-cased model with 12 layers, 768 hidden units and 12 attention heads. Model trained with learning rate ${4 \\times 10^{-5}}$ using ${10^{-5}}$ weight decay for 3 epochs. We exploited both cased and uncased BERT-base models containing 12 layers, 768 hidden units and 12 attention heads.",
+      "metadata": {
+        "token_count": 371,
+        "end_sentence": 180,
+        "char_start": 32170,
+        "start_sentence": 171,
+        "extension": ".md",
+        "chunk_index": 144,
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md",
+        "char_end": 33716,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md"
+      },
+      "distance": 0.41497719287872314
+    },
+    {
+      "content": "For the ELMo system we used the mean-pooling of all contextualized word representations, i.e. character-based embedding representations and the output of the two layer LSTM resulting with a 1024 dimensional vector, and passed it through two deep dense ReLu activated layers with 256 and 64 units. Similarly, USE embeddings are trained with a Transformer encoder and output 512 dimensional vector for each sample, which is also passed through through two deep dense ReLu activated layers with 256 and 64 units. Both ELMo and USE embeddings retrieved from TensorFlow Hub. NBSVM system was modified according to BIBREF93 and trained with a ${10^{-3}}$ leaning rate for 5 epochs with Adam optimizer BIBREF100. FastText system was implemented by utilizing pre-trained embeddings BIBREF94 passed through a global max-pooling and a 64 unit fully connected layer. System was trained with Adam optimizer with learning rate ${0.1}$ for 3 epochs. XLnet model implemented using the base-cased model with 12 layers, 768 hidden units and 12 attention heads. Model trained with learning rate ${4 \\times 10^{-5}}$ using ${10^{-5}}$ weight decay for 3 epochs. We exploited both cased and uncased BERT-base models containing 12 layers, 768 hidden units and 12 attention heads. We trained models for 3 epochs with learning rate ${2 \\times 10^{-5}}$ using ${10^{-5}}$ weight decay. We trained RoBERTa model following the setting of BERT model. RoBERTa, XLnet and BERT models implemented using pytorch-transformers library .",
+      "metadata": {
+        "char_end": 33961,
+        "start_sentence": 172,
+        "extension": ".md",
+        "token_count": 373,
+        "end_sentence": 183,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md",
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md",
+        "char_start": 32457,
+        "chunk_index": 145
+      },
+      "distance": 0.41621649265289307
+    },
+    {
+      "content": "We fine-tune the ELMo LSTM weights along with the CNN weights on the downstream CNN task. As in [sec:hu]Section sec:hu, we check performance with and without the final projection into the rule-regularized space. We present our results in [tab:elmo]Table tab:elmo. Switching to ELMo word embeddings improves performance by 2.9 percentage points on an average, corresponding to about 53 test sentences. Of these, about 32 sentences (60% of the improvement) correspond to A-but-B and negation style sentences, which is substantial when considering that only 24.5% of test sentences include these discourse relations ([tab:sst2]Table tab:sst2). As further evidence that ELMo helps on these specific constructions, the non-ELMo baseline model (no-project, no-distill) gets 255 sentences wrong in the test corpus on average, only 89 (34.8%) of which are A-but-B style or negations.\n\n## Crowdsourced Experiments\n\nWe conduct a crowdsourced analysis that reveals that SST2 data has significant levels of ambiguity even for human labelers. We discover that ELMo's performance improvements over the baseline are robust across varying levels of ambiguity, whereas the advantage of hu2016harnessing is reversed in sentences of low ambiguity (restricting to A-but-B style sentences). Our crowdsourced experiment was conducted on Figure Eight. Nine workers scored the sentiment of each A-but-B and negation sentence in the test SST2 split as 0 (negative), 0.5 (neutral) or 1 (positive). (SST originally had three crowdworkers choose a sentiment rating from 1 to 25 for every phrase.) More details regarding the crowd experiment's parameters have been provided in [appendix:appcrowd]Appendix appendix:appcrowd.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Revisiting the Importance of Encoding Logic Rules in Sentiment Classification.md",
+        "extension": ".md",
+        "start_sentence": 41,
+        "filename": "Revisiting the Importance of Encoding Logic Rules in Sentiment Classification.md",
+        "end_sentence": 49,
+        "chunk_index": 32,
+        "char_start": 8059,
+        "char_end": 9754,
+        "token_count": 398
+      },
+      "distance": 0.4183312654495239
+    },
+    {
+      "content": "Table TABREF20 shows the results obtained for this baseline. Feature-based Classifier. For our second set of baselines, we run a classifier on subsets of all of our features. We use an SVM BIBREF50 , and perform five-fold cross-validation across the train and validation sets, fine tuning the hyper-parameters (kernel type, C, gamma) using a grid search. We run experiments with various combinations of features: action GloVe embeddings; POS embeddings; embeddings of sentence-level context (Context INLINEFORM0 ) and action-level context (Context INLINEFORM1 ); concreteness score. The combinations that perform best during cross-validation on the combined train and validation sets are shown in Table TABREF20 . LSTM and ELMo. We also consider an LSTM model BIBREF36 that takes as input the tokenized action sequences padded to the length of the longest action. These are passed through a trainable embedding layer, initialized with GloVe embeddings, before the LSTM. The LSTM output is then passed through a feed forward network of fully connected layers, each followed by a dropout layer BIBREF51 at a rate of 50%. We use a sigmoid activation function after the last hidden layer to get an output probability distribution. We fine tune the model on the validation set for the number of training epochs, batch size, size of LSTM, and number of fully-connected layers. We build a similar model that embeds actions using ELMo (composed of 2 bi-LSTMs). We pass these embeddings through the same feed forward network and sigmoid activation function. The results for both the LSTM and ELMo models are shown in Table TABREF20 . Yolo Object Detection. Our final baseline leverages video information from the YOLO9000 object detector. This baseline builds on the intuition that many visible actions involve visible objects.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 21905,
+        "end_sentence": 168,
+        "start_sentence": 151,
+        "char_start": 20086,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Identifying Visible Actions in Lifestyle Vlogs.md",
+        "filename": "Identifying Visible Actions in Lifestyle Vlogs.md",
+        "chunk_index": 55,
+        "token_count": 380
+      },
+      "distance": 0.42001497745513916
+    },
+    {
+      "content": "The results are presented in Table TABREF32. The architecture of LSTM and MCD LSTM neural networks contains an embedding layer, LSTM layer, and fully-connected layer (i.e. dense layer) for word2vec and ELMo word embeddings. In LSTM, the recurrent dropout is applied to the units for linear transformation of the recurrent state and the classical dropout is used for the units with the linear transformation of the inputs. The number of units, recurrent dropout, and dropout probabilities for LSTM layer were obtained by fine-tuning (i.e. we used 512, $0.2$ and $0.5$ for word2vec and TF-IDF, 1024, $0.5$, and $0.2$ for ELMo in the experiments with MCD LSTM architecture). The search ranges for hyper parameter tuning are described in Table TABREF33. The classification accuracy for HatEval data set is reported in the Table TABREF32 (left). The difference between logistic regression and the two LSTM models indicates accuracy improvement once the recurrent layers are introduced. On the other hand, as the ELMo embedding already uses the LSTM layer to take into account semantic relationship among the words, no notable difference between logistic regression and LSTM models can be observed using this embedding. Results for YouToxic and OffensiveTweets data sets are presented in Table TABREF32 (middle) and (right), respectively. Similarly to the HatEval data set, there is a difference between the logistic regression and the two LSTM models using the word2vec embeddings. For all data sets, the results with ELMo embeddings are similar across the four classifiers.\n\n## Evaluation and Results ::: Sentence Embedding\n\nIn the second set of experiments, we compared different classifiers using sentence embeddings BIBREF35 as the representation. Table TABREF36 (left) displays results for HatEval.",
+      "metadata": {
+        "char_start": 17974,
+        "extension": ".md",
+        "filename": "Prediction Uncertainty Estimation for Hate Speech Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Prediction Uncertainty Estimation for Hate Speech Classification.md",
+        "token_count": 386,
+        "char_end": 19773,
+        "start_sentence": 115,
+        "chunk_index": 53,
+        "end_sentence": 126
+      },
+      "distance": 0.42126959562301636
+    },
+    {
+      "content": "An emerging line of work questions the need for such a parameter-loaded model, especially on a single downstream task. BIBREF3, for example, note that only a few attention heads need to be retained in each layer for acceptable effectiveness. BIBREF4 find that, on many tasks, just the last few layers change the most after the fine-tuning process. We take these observations as evidence that only the last few layers necessarily need to be fine-tuned. The central objective of our paper is, then, to determine how many of the last layers actually need fine-tuning. Why is this an important subject of study? Pragmatically, a reasonable cutoff point saves computational memory across fine-tuning multiple tasks, which bolsters the effectiveness of existing parameter-saving methods BIBREF5. Pedagogically, understanding the relationship between the number of fine-tuned layers and the resulting model quality may guide future works in modeling. Our research contribution is a comprehensive evaluation, across multiple pretrained transformers and datasets, of the number of final layers needed for fine-tuning. We show that, on most tasks, we need to fine-tune only one fourth of the final layers to achieve within 10% parity with the full model. Surprisingly, on SST-2, a sentiment classification dataset, we find that not fine-tuning all of the layers leads to improved quality.\n\n## Background and Related Work ::: Pretrained Language Models\n\nIn the pretrained language modeling paradigm, a language model (LM) is trained on vast amounts of text, then fine-tuned on a specific downstream task. BIBREF6 are one of the first to successfully apply this idea, outperforming state of the art in question answering, textual entailment, and sentiment classification. Their model, dubbed ELMo, comprises a two-layer BiLSTM pretrained on the Billion Word Corpus BIBREF7.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/What Would Elsa Do Freezing Layers During Transformer Fine-Tuning.md",
+        "start_sentence": 12,
+        "char_start": 1726,
+        "token_count": 380,
+        "filename": "What Would Elsa Do Freezing Layers During Transformer Fine-Tuning.md",
+        "chunk_index": 3,
+        "char_end": 3588,
+        "extension": ".md",
+        "end_sentence": 24
+      },
+      "distance": 0.42364221811294556
+    },
+    {
+      "content": "We hypothesize that contextualized word embeddings might inherently capture these logic rules due to increasing the effective context size for the CNN layer in kim2014convolutional. Following the recent success of ELMo BIBREF0 in sentiment analysis, we utilize the TensorFlow Hub implementation of ELMo and feed these contextualized embeddings into our CNN model. We fine-tune the ELMo LSTM weights along with the CNN weights on the downstream CNN task. As in [sec:hu]Section sec:hu, we check performance with and without the final projection into the rule-regularized space. We present our results in [tab:elmo]Table tab:elmo. Switching to ELMo word embeddings improves performance by 2.9 percentage points on an average, corresponding to about 53 test sentences. Of these, about 32 sentences (60% of the improvement) correspond to A-but-B and negation style sentences, which is substantial when considering that only 24.5% of test sentences include these discourse relations ([tab:sst2]Table tab:sst2). As further evidence that ELMo helps on these specific constructions, the non-ELMo baseline model (no-project, no-distill) gets 255 sentences wrong in the test corpus on average, only 89 (34.8%) of which are A-but-B style or negations.\n\n## Crowdsourced Experiments\n\nWe conduct a crowdsourced analysis that reveals that SST2 data has significant levels of ambiguity even for human labelers. We discover that ELMo's performance improvements over the baseline are robust across varying levels of ambiguity, whereas the advantage of hu2016harnessing is reversed in sentences of low ambiguity (restricting to A-but-B style sentences). Our crowdsourced experiment was conducted on Figure Eight.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Revisiting the Importance of Encoding Logic Rules in Sentiment Classification.md",
+        "char_end": 9388,
+        "char_start": 7695,
+        "token_count": 380,
+        "end_sentence": 48,
+        "chunk_index": 30,
+        "start_sentence": 39,
+        "extension": ".md",
+        "filename": "Revisiting the Importance of Encoding Logic Rules in Sentiment Classification.md"
+      },
+      "distance": 0.42424434423446655
+    },
+    {
+      "content": "Processing ELMo and attention is computationally very expensive, among our models GRU-att-ELMo+F has the longest training time and GRU-att-fasttext has the fastest training time. Results are shown in table TABREF21 and table refemoresultss\n\n## Related Works\n\nIn semEval 2018 task-1, Affect in Tweets BIBREF13 , 6 team reported results on sub-task E-c (emotion classification), mainly using neural net architectures, features and resources, and emotion lexicons. Among these works BIBREF16 proposed a Bi-LSTM architecture equipped with a multi-layer self attention mechanism, BIBREF17 their model learned the representation of each tweet using mixture of different embedding. in WASSA 2017 Shared Task on Emotion Intensity BIBREF18 , among the proposed approaches, we can recognize teams who used different word embeddings: GloVe or word2vec BIBREF19 , BIBREF20 and exploit a neural net architecture such as LSTM BIBREF21 , BIBREF22 , LSTM-CNN combinations BIBREF23 , BIBREF24 and bi-directional versions BIBREF19 to predict emotion intensity. Similar approach is developed by BIBREF25 using sentiment and LSTM architecture. Proper word embedding for emotion task is key, choosing the most efficient distance between vectors is crucial, the following studies explore solution sparsity related properties possibly including uniqueness BIBREF26 , BIBREF27 .\n\n## Conclusion and Future Direction\n\nWe combined several data sets with different annotation scheme and different genres and train an emotional deep model to classify emotion. Our results indicate that semantic and syntactic contextual features are beneficial to complex and state-of-the-art deep models for emotion detection and classification. We show that our model is able to classify non-emotion (others) with high accuracy.",
+      "metadata": {
+        "start_sentence": 71,
+        "char_end": 11441,
+        "chunk_index": 35,
+        "char_start": 9656,
+        "end_sentence": 77,
+        "extension": ".md",
+        "token_count": 393,
+        "filename": "GWU NLP Lab at SemEval-2019 Task 3 EmoContext Effective Contextual Information in Models for Emotion Detection in Sentence-level in a Multigenre Corpus.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/GWU NLP Lab at SemEval-2019 Task 3 EmoContext Effective Contextual Information in Models for Emotion Detection in Sentence-level in a Multigenre Corpus.md"
+      },
+      "distance": 0.42531734704971313
+    },
+    {
+      "content": "The output of LSTM is concatenated with the embedded weights, and passed through a feedforward network and a max-pooling layer. Finally, softmax function is used for the output layer. Table TABREF12 shows the parameters used in training and Figure FIGREF13 demonstrates our method.\n\n## Experimental Results\n\nTo assess the performance of the proposed method we performed an exhaustive comparison with several advanced state-of-the-art methodologies along with published results. The used methodologies were appropriately implemented using the available codes and guidelines, and include: ELMo BIBREF64, USE BIBREF79, NBSVM BIBREF93, FastText BIBREF94, XLnet base cased model (XLnet) BIBREF88, BERT BIBREF18 in two setups: BERT base cased (BERT-Cased) and BERT base uncased (BERT-Uncased) models, and RoBERTa base model. The published results were acquired from the respective original publication (the reference publication is indicated in the respective tables). For the comparison we utilized benchmark datasets that include ironic, sarcastic and metaphoric expressions. Namely, we used the dataset provided in “Semantic Evaluation Workshop Task 3” (SemEval-2018) that contains ironic tweets BIBREF95; Riloff’s high quality sarcastic unbalanced dataset BIBREF96; a large dataset containing political comments from Reddit BIBREF97; and a SA dataset that contains tweets with various FL forms from “SemEval-2015 Task 11” BIBREF66.",
+      "metadata": {
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md",
+        "char_end": 29093,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md",
+        "char_start": 27663,
+        "chunk_index": 123,
+        "token_count": 332,
+        "end_sentence": 156,
+        "extension": ".md",
+        "start_sentence": 150
+      },
+      "distance": 0.42711782455444336
+    },
+    {
+      "content": "Thus, we appropriately modified the RCNN model presented in BIBREF92 in order to capture unbiased recurrent informative relationships within text, and we implemented a Bidirectional LSTM (BiLSTM) layer, which is fed with RoBERTa’s final hidden layer weights. The output of LSTM is concatenated with the embedded weights, and passed through a feedforward network and a max-pooling layer. Finally, softmax function is used for the output layer. Table TABREF12 shows the parameters used in training and Figure FIGREF13 demonstrates our method.\n\n## Experimental Results\n\nTo assess the performance of the proposed method we performed an exhaustive comparison with several advanced state-of-the-art methodologies along with published results. The used methodologies were appropriately implemented using the available codes and guidelines, and include: ELMo BIBREF64, USE BIBREF79, NBSVM BIBREF93, FastText BIBREF94, XLnet base cased model (XLnet) BIBREF88, BERT BIBREF18 in two setups: BERT base cased (BERT-Cased) and BERT base uncased (BERT-Uncased) models, and RoBERTa base model. The published results were acquired from the respective original publication (the reference publication is indicated in the respective tables). For the comparison we utilized benchmark datasets that include ironic, sarcastic and metaphoric expressions. Namely, we used the dataset provided in “Semantic Evaluation Workshop Task 3” (SemEval-2018) that contains ironic tweets BIBREF95; Riloff’s high quality sarcastic unbalanced dataset BIBREF96; a large dataset containing political comments from Reddit BIBREF97; and a SA dataset that contains tweets with various FL forms from “SemEval-2015 Task 11” BIBREF66.",
+      "metadata": {
+        "start_sentence": 149,
+        "chunk_index": 122,
+        "token_count": 386,
+        "char_end": 29093,
+        "extension": ".md",
+        "char_start": 27404,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md",
+        "end_sentence": 156,
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md"
+      },
+      "distance": 0.430214524269104
+    },
+    {
+      "content": "Downstream tasks include text classification, natural language inference, paraphrase detection, and semantic similarity. Probing tasks use single sentence embedding as input, are designed to probe sentence-level linguistic phenomena, from superficial properties of sentences to syntactic information to semantic acceptability. For details about the tasks, please refer to BIBREF8 and BIBREF9. We compare the BERT embeddings against two state-of-the-art sentence embeddings, Universal Sentence Encoder BIBREF5, InferSent BIBREF2, and a baseline of averaging GloVe word embeddings. Effect of Encoder Layer: We compare the performance of embeddings extracted from different encoder layers of a pre-trained BERT using bert-as-service BIBREF10. Since we are interested in the linguistic information encoded in the embeddings, we only add a logistic regression layer on top of the embeddings for each classification task. The results of using [CLS] token activations as embeddings are presented in Figure FIGREF1. The raw values are provided in the Appendix. In the heatmap, the raw values of metrics are normalized by the best performance of a particular task from all the models we evaluated including BERT. The tasks in the figure are grouped by task category. For example, all semantic similarity related tasks are placed at the top of the figure. As can be seen from the figure, embeddings from top layers generally perform better than lower layers. However, for certain semantic probing tasks such as tense classification, subject, and object number classifications, middle layer embeddings perform the best. Intuitively, embeddings from top layer should be more biased towards the target of BERT pre-training tasks, while bottom layer embeddings should be close to the word embeddings. We observed a higher correlation in performance between bottom layer embeddings and GloVe embeddings than embeddings from other layers. Overall, pre-trained BERT embeddings perform well in text classification and syntactic probing tasks.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Universal Text Representation from BERT An Empirical Study.md",
+        "filename": "Universal Text Representation from BERT An Empirical Study.md",
+        "start_sentence": 24,
+        "char_start": 4448,
+        "extension": ".md",
+        "chunk_index": 14,
+        "token_count": 376,
+        "char_end": 6473,
+        "end_sentence": 39
+      },
+      "distance": 0.4305572509765625
+    },
+    {
+      "content": "Our model outperforms ELMo significantly and reaches a new state-of-the-art result. Textual Entailment (TE) is a task to determine the relationship between a hypothesis and a premise. The Stanford Natural Language Inference (SNLI) corpus BIBREF26 provides approximately 550K hypothesis/premise pairs. Our baseline adopts ESIM BIBREF27 which uses a Bi-LSTM encoder layer and a Bi-LSTM inference composition layer which are connected by an attention layer to model the relation between hypothesis and premise. Our ESuLMo outperforms ELMo by 0.8% in terms of accuracy. Though our performance does not reach the state-of-the-art, it is second-best in all single models according to the SNLI leaderboard .\n\n## Discussion\n\nSubword Vocabulary Size Tables TABREF5 and TABREF10 show the performance of ESuLMo drops with the vocabulary size increases . We explain the trend that neural network pipeline especially CNN would fail to capture necessary details of building word embeddings as more subwords are introduced. Subword Segmentation Algorithms Tables TABREF5 and TABREF10 show that ESuLMo based on both ULM and BPE segmentation with 500 subwords outperform the original ELMo, and BPE is consistently better than ULM on all evaluations under the same settings. We notice that BPE can give static subword segmentation for the same word in different sentences, while ULM cannot. It suggests that ESuLMo is sensitive to segmentation consistency. We also analyze the subword vocabularies from two algorithms and find that the overlapping rates for 500, 1K and 2K sizes are 60.2%, 55.1% and 51.9% respectively. This indicates subword mechanism can stably work in different vocabularies.",
+      "metadata": {
+        "start_sentence": 58,
+        "extension": ".md",
+        "char_start": 10237,
+        "filename": "Subword ELMo.md",
+        "char_end": 11915,
+        "end_sentence": 69,
+        "chunk_index": 41,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Subword ELMo.md",
+        "token_count": 385
+      },
+      "distance": 0.434029221534729
+    },
+    {
+      "content": "We utilise the gensim library BIBREF34 for word2vec model, the scikit-learn for TFIDF, and the ELMo pretrained model from TensorFlow Hub. We compared different classification models using these word embeddings. The results are presented in Table TABREF32. The architecture of LSTM and MCD LSTM neural networks contains an embedding layer, LSTM layer, and fully-connected layer (i.e. dense layer) for word2vec and ELMo word embeddings. In LSTM, the recurrent dropout is applied to the units for linear transformation of the recurrent state and the classical dropout is used for the units with the linear transformation of the inputs. The number of units, recurrent dropout, and dropout probabilities for LSTM layer were obtained by fine-tuning (i.e. we used 512, $0.2$ and $0.5$ for word2vec and TF-IDF, 1024, $0.5$, and $0.2$ for ELMo in the experiments with MCD LSTM architecture). The search ranges for hyper parameter tuning are described in Table TABREF33. The classification accuracy for HatEval data set is reported in the Table TABREF32 (left). The difference between logistic regression and the two LSTM models indicates accuracy improvement once the recurrent layers are introduced. On the other hand, as the ELMo embedding already uses the LSTM layer to take into account semantic relationship among the words, no notable difference between logistic regression and LSTM models can be observed using this embedding. Results for YouToxic and OffensiveTweets data sets are presented in Table TABREF32 (middle) and (right), respectively. Similarly to the HatEval data set, there is a difference between the logistic regression and the two LSTM models using the word2vec embeddings.",
+      "metadata": {
+        "char_end": 19451,
+        "filename": "Prediction Uncertainty Estimation for Hate Speech Classification.md",
+        "start_sentence": 113,
+        "extension": ".md",
+        "end_sentence": 124,
+        "chunk_index": 52,
+        "token_count": 369,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Prediction Uncertainty Estimation for Hate Speech Classification.md",
+        "char_start": 17763
+      },
+      "distance": 0.4343199133872986
+    },
+    {
+      "content": "Model specifications used for the state-of-the-art models compared can be found in Appendix SECREF6.\n\n## Methodology: A hybrid Recurrent Convolution Transformer Approach ::: The background: Transfer Learning ::: Contextual Embeddings\n\nPre-trained word embeddings proved to increase classification performances in many NLP tasks. In particular, Global Vectors (GloVe) BIBREF74 and Word2Vec BIBREF75 became popular in various tasks due to their ability to capture representative semantic representations of words, trained on large amount of data. However, in various studies (e.g., BIBREF76, BIBREF64, BIBREF77) it is argued that the actual meaning of words along with their semantics representations varies according to their context. Following this assumption, researchers in BIBREF64 present an approach that is based on the creation of pre-trained word embeddings through building a bidirectional Language model, i.e. predicting next word within a sequence. The ELMo model was exhaustingly trained on 30 million sentences corpus BIBREF78, with a two layered bidirectional LSTM architecture, aiming to predict both next and previous words, introducing the concept of contextual embeddings. The final embeddings vector is produced by a task specific weighted sum of the two directional hidden layers of LSTM models. Another contextual approach for creating embedding vector representations is proposed in BIBREF79 where, complete sentences, instead of words, are mapped to a latent vector space. The approach provides two variations of Universal Sentence Encoder (USE) with some trade-offs in computation and accuracy. The first approach consists of a computationally intensive transformer that resembles a transformer network BIBREF80, proved to achieve higher performance figures. In contrast, the second approach provides a light-weight model that averages input embedding weights for words and bi-grams by utilizing of a Deep Average Network (DAN) BIBREF81.",
+      "metadata": {
+        "chunk_index": 76,
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md",
+        "char_end": 19988,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md",
+        "end_sentence": 112,
+        "extension": ".md",
+        "start_sentence": 103,
+        "token_count": 388,
+        "char_start": 18026
+      },
+      "distance": 0.4354385733604431
+    },
+    {
+      "content": "Our baseline adopts ESIM BIBREF27 which uses a Bi-LSTM encoder layer and a Bi-LSTM inference composition layer which are connected by an attention layer to model the relation between hypothesis and premise. Our ESuLMo outperforms ELMo by 0.8% in terms of accuracy. Though our performance does not reach the state-of-the-art, it is second-best in all single models according to the SNLI leaderboard .\n\n## Discussion\n\nSubword Vocabulary Size Tables TABREF5 and TABREF10 show the performance of ESuLMo drops with the vocabulary size increases . We explain the trend that neural network pipeline especially CNN would fail to capture necessary details of building word embeddings as more subwords are introduced. Subword Segmentation Algorithms Tables TABREF5 and TABREF10 show that ESuLMo based on both ULM and BPE segmentation with 500 subwords outperform the original ELMo, and BPE is consistently better than ULM on all evaluations under the same settings. We notice that BPE can give static subword segmentation for the same word in different sentences, while ULM cannot. It suggests that ESuLMo is sensitive to segmentation consistency. We also analyze the subword vocabularies from two algorithms and find that the overlapping rates for 500, 1K and 2K sizes are 60.2%, 55.1% and 51.9% respectively. This indicates subword mechanism can stably work in different vocabularies. Task Independent vs. Task Specific To discover the necessary training progress, we show the accuracy in SNLI and PPL for language model in Figure FIGREF15. The training curves show that our ESuLMo helps ESIM reach stable accuracy for SNLI while the corresponding PPL of the language model is far away from convergence.",
+      "metadata": {
+        "start_sentence": 61,
+        "char_end": 12234,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Subword ELMo.md",
+        "char_start": 10538,
+        "extension": ".md",
+        "chunk_index": 43,
+        "end_sentence": 71,
+        "token_count": 383,
+        "filename": "Subword ELMo.md"
+      },
+      "distance": 0.43706387281417847
+    },
+    {
+      "content": "These are passed through a trainable embedding layer, initialized with GloVe embeddings, before the LSTM. The LSTM output is then passed through a feed forward network of fully connected layers, each followed by a dropout layer BIBREF51 at a rate of 50%. We use a sigmoid activation function after the last hidden layer to get an output probability distribution. We fine tune the model on the validation set for the number of training epochs, batch size, size of LSTM, and number of fully-connected layers. We build a similar model that embeds actions using ELMo (composed of 2 bi-LSTMs). We pass these embeddings through the same feed forward network and sigmoid activation function. The results for both the LSTM and ELMo models are shown in Table TABREF20 . Yolo Object Detection. Our final baseline leverages video information from the YOLO9000 object detector. This baseline builds on the intuition that many visible actions involve visible objects. We thus label an action as visible if it contains at least one noun similar to objects detected in its corresponding miniclip. To measure similarity, we compute both the Wu-Palmer (WUP) path-length-based semantic similarity BIBREF52 and the cosine similarity on the GloVe word embeddings. For every action in a miniclip, each noun is compared to all detected objects and assigned a similarity score. As in our concreteness baseline, the action is assigned the highest score of its corresponding nouns. We use the validation data to fine tune the similarity threshold that decides if an action is visible or not. The results are reported in Table TABREF20 . Examples of actions that contain one or more words similar to detected objects by Yolo can be seen in Figure FIGREF18 .\n\n## Multimodal Model\n\nEach of our baselines considers only a single modality, either text or video.",
+      "metadata": {
+        "chunk_index": 56,
+        "extension": ".md",
+        "token_count": 384,
+        "char_end": 22782,
+        "filename": "Identifying Visible Actions in Lifestyle Vlogs.md",
+        "char_start": 20950,
+        "start_sentence": 159,
+        "end_sentence": 175,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Identifying Visible Actions in Lifestyle Vlogs.md"
+      },
+      "distance": 0.4371304512023926
+    },
+    {
+      "content": "In this chapter we will summarize those methods and introduce our proposed transfer learning system. Model specifications used for the state-of-the-art models compared can be found in Appendix SECREF6.\n\n## Methodology: A hybrid Recurrent Convolution Transformer Approach ::: The background: Transfer Learning ::: Contextual Embeddings\n\nPre-trained word embeddings proved to increase classification performances in many NLP tasks. In particular, Global Vectors (GloVe) BIBREF74 and Word2Vec BIBREF75 became popular in various tasks due to their ability to capture representative semantic representations of words, trained on large amount of data. However, in various studies (e.g., BIBREF76, BIBREF64, BIBREF77) it is argued that the actual meaning of words along with their semantics representations varies according to their context. Following this assumption, researchers in BIBREF64 present an approach that is based on the creation of pre-trained word embeddings through building a bidirectional Language model, i.e. predicting next word within a sequence. The ELMo model was exhaustingly trained on 30 million sentences corpus BIBREF78, with a two layered bidirectional LSTM architecture, aiming to predict both next and previous words, introducing the concept of contextual embeddings. The final embeddings vector is produced by a task specific weighted sum of the two directional hidden layers of LSTM models. Another contextual approach for creating embedding vector representations is proposed in BIBREF79 where, complete sentences, instead of words, are mapped to a latent vector space. The approach provides two variations of Universal Sentence Encoder (USE) with some trade-offs in computation and accuracy. The first approach consists of a computationally intensive transformer that resembles a transformer network BIBREF80, proved to achieve higher performance figures.",
+      "metadata": {
+        "end_sentence": 111,
+        "token_count": 365,
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md",
+        "start_sentence": 102,
+        "char_start": 17925,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md",
+        "extension": ".md",
+        "chunk_index": 75,
+        "char_end": 19809
+      },
+      "distance": 0.43735945224761963
+    },
+    {
+      "content": "In contrast, contextualized embeddings are dynamic representations, dependent on the current context of the word. We hypothesize that contextualized word embeddings might inherently capture these logic rules due to increasing the effective context size for the CNN layer in kim2014convolutional. Following the recent success of ELMo BIBREF0 in sentiment analysis, we utilize the TensorFlow Hub implementation of ELMo and feed these contextualized embeddings into our CNN model. We fine-tune the ELMo LSTM weights along with the CNN weights on the downstream CNN task. As in [sec:hu]Section sec:hu, we check performance with and without the final projection into the rule-regularized space. We present our results in [tab:elmo]Table tab:elmo. Switching to ELMo word embeddings improves performance by 2.9 percentage points on an average, corresponding to about 53 test sentences. Of these, about 32 sentences (60% of the improvement) correspond to A-but-B and negation style sentences, which is substantial when considering that only 24.5% of test sentences include these discourse relations ([tab:sst2]Table tab:sst2). As further evidence that ELMo helps on these specific constructions, the non-ELMo baseline model (no-project, no-distill) gets 255 sentences wrong in the test corpus on average, only 89 (34.8%) of which are A-but-B style or negations.\n\n## Crowdsourced Experiments\n\nWe conduct a crowdsourced analysis that reveals that SST2 data has significant levels of ambiguity even for human labelers. We discover that ELMo's performance improvements over the baseline are robust across varying levels of ambiguity, whereas the advantage of hu2016harnessing is reversed in sentences of low ambiguity (restricting to A-but-B style sentences). Our crowdsourced experiment was conducted on Figure Eight.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Revisiting the Importance of Encoding Logic Rules in Sentiment Classification.md",
+        "token_count": 399,
+        "end_sentence": 48,
+        "start_sentence": 38,
+        "char_start": 7581,
+        "char_end": 9388,
+        "chunk_index": 29,
+        "filename": "Revisiting the Importance of Encoding Logic Rules in Sentiment Classification.md"
+      },
+      "distance": 0.4375884532928467
+    },
+    {
+      "content": "These models often concatenate the ELMo embeddings with other input representations. For example, the NER model from AllenNLP concatenates the ELMo embedding with GloVe embeddings and with a task-specific character-based word representation (similar to Ma2016). We expect that the results in the second experiment vary from the first experiment. If a particular weighting scheme lacks specific information, the network might still retrieve it from the other input representations. For the first experiment, we use a BiLSTM-CRF architecture for sequence tagging BIBREF4 . We use ELMo embeddings instead of word embeddings. Two bidirectional LSTM layers (with 100 recurrent units each) are followed by a conditional random field (CRF) to produce the most likely tag sequence. The network was trained using Adam optimizer BIBREF5 and a variational dropout BIBREF6 of 0.5 was added to recurrent and output units. We trained this architecture for the following datasets: Arguments: Argument component detection (major claim, claim, premise) in 402 persuasive essays BIBREF7 . Development and test set were 80 randomly selected essays each. ACE Entities/Events: ACE 2005 dataset BIBREF8 consists of 599 annotated documents from six different domains (newswire, broadcast news, broadcast conversations, blogs, forums, and speeches). We train the architecture to either detect events or to detect entities in these documents. We used 90 randomly selected documents each for the development and test set. POS: We use the part-of-speech tags from Universal Dependencies v. 1.3 for English with the provided data splits. We reduced the training set to the first 500 sentences to increase the difficulty for the network. The development and test set were kept unchanged. Chunking: CoNLL 2000 shared task dataset on chunking.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "start_sentence": 50,
+        "token_count": 389,
+        "chunk_index": 20,
+        "char_start": 7307,
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "extension": ".md",
+        "char_end": 9120,
+        "end_sentence": 66
+      },
+      "distance": 0.43783628940582275
+    },
+    {
+      "content": "In LSTM, the recurrent dropout is applied to the units for linear transformation of the recurrent state and the classical dropout is used for the units with the linear transformation of the inputs. The number of units, recurrent dropout, and dropout probabilities for LSTM layer were obtained by fine-tuning (i.e. we used 512, $0.2$ and $0.5$ for word2vec and TF-IDF, 1024, $0.5$, and $0.2$ for ELMo in the experiments with MCD LSTM architecture). The search ranges for hyper parameter tuning are described in Table TABREF33. The classification accuracy for HatEval data set is reported in the Table TABREF32 (left). The difference between logistic regression and the two LSTM models indicates accuracy improvement once the recurrent layers are introduced. On the other hand, as the ELMo embedding already uses the LSTM layer to take into account semantic relationship among the words, no notable difference between logistic regression and LSTM models can be observed using this embedding. Results for YouToxic and OffensiveTweets data sets are presented in Table TABREF32 (middle) and (right), respectively. Similarly to the HatEval data set, there is a difference between the logistic regression and the two LSTM models using the word2vec embeddings. For all data sets, the results with ELMo embeddings are similar across the four classifiers.\n\n## Evaluation and Results ::: Sentence Embedding\n\nIn the second set of experiments, we compared different classifiers using sentence embeddings BIBREF35 as the representation. Table TABREF36 (left) displays results for HatEval. We can notice improvements in classification accuracy for all classifiers compared to the word embedding representation in Table TABREF32. The best model for this small data set is MCD LSTM. For larger YouToxic and OffensiveTweets data sets, all the models perform comparably.",
+      "metadata": {
+        "chunk_index": 54,
+        "char_start": 18198,
+        "end_sentence": 129,
+        "token_count": 390,
+        "char_end": 20050,
+        "start_sentence": 117,
+        "extension": ".md",
+        "filename": "Prediction Uncertainty Estimation for Hate Speech Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Prediction Uncertainty Estimation for Hate Speech Classification.md"
+      },
+      "distance": 0.4388399124145508
+    },
+    {
+      "content": "Both segmentation algorithms have their strengths, BIBREF13 show that BPE can fix the OOV issue well, and BIBREF14 proves that ULM is a subword regularization which is helpful in neural machine translation.\n\n## Experiments\n\nThe ESuLMo is evaluated in two ways, task independent and task dependent. For the former, we examine the perplexity of the pre-trained language models. For the latter, we examine on four benchmark NLP tasks, syntactic dependency parsing, semantic role labeling, implicity discourse relation recognition, and textual entailment.\n\n## Experiments ::: Language Model\n\nIn this section, we examine the pre-trained language models of ESuLMo in terms of PPL. All the models' training and evaluation are done on One Billion Word dataset BIBREF19 . During training, we strictly follow the same hyper-parameter published by ELMo, including the hidden size, embedding size, and the number of LSTM layers. Meanwhile, we train each model on 4 Nvidia P40 GPUs, which takes about three days for each epoch. Table TABREF5 shows that our pre-trained language models can improve the performance of RNN-based language models by a large margin and our subword-aware language models outperform all previous RNN-based language models, including ELMo, in terms of PPL. During the experiment, we find that 500 is the best vocabulary size for both segmentation algorithms, and BPE is better than ULM in our setting.\n\n## Experiments ::: Downstream Tasks\n\nWhile applying our pre-trained ESuLMo to other NLP tasks, we have two different strategies: (1) Fine-tuning our ESuLMo while training other NLP tasks; (2) Fixing our ESuLMo while training other NLP tasks. During the experiment, we find there is no significant difference between these two strategies.",
+      "metadata": {
+        "chunk_index": 31,
+        "filename": "Subword ELMo.md",
+        "end_sentence": 43,
+        "char_end": 8605,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Subword ELMo.md",
+        "char_start": 6852,
+        "start_sentence": 35,
+        "extension": ".md",
+        "token_count": 387
+      },
+      "distance": 0.44042325019836426
+    }
+  ],
+  "question_id": "c79f168503a60d1b08bb2c9aac124199d210b06d",
+  "paper_id": "1904.02954",
+  "paper_title": "Alternative Weighting Schemes for ELMo Embeddings",
+  "qa": {
+    "question": "Which downstream tasks are used for evaluation in this paper?",
+    "question_id": "c79f168503a60d1b08bb2c9aac124199d210b06d",
+    "nlp_background": "two",
+    "topic_background": "unfamiliar",
+    "paper_read": "no",
+    "search_query": "elmo",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "Argument component detection",
+            "ACE Entities/Events",
+            "POS",
+            "Chunking",
+            "WNUT16",
+            "CoNLL 2003 shared task on named entity recognition",
+            "GENIA NER"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We trained this architecture for the following datasets: Arguments: Argument component detection (major claim, claim, premise) in 402 persuasive essays BIBREF7 . Development and test set were 80 randomly selected essays each. ACE Entities/Events: ACE 2005 dataset BIBREF8 consists of 599 annotated documents from six different domains (newswire, broadcast news, broadcast conversations, blogs, forums, and speeches). We train the architecture to either detect events or to detect entities in these documents. We used 90 randomly selected documents each for the development and test set. POS: We use the part-of-speech tags from Universal Dependencies v. 1.3 for English with the provided data splits. We reduced the training set to the first 500 sentences to increase the difficulty for the network. The development and test set were kept unchanged. Chunking: CoNLL 2000 shared task dataset on chunking. NER: CoNLL 2003 shared task on named entity recognition. GENIA NER: The Bio-Entity Recognition Task at JNLPBA BIBREF9 annotated Medline abstracts with information on bio-entities (like protein or DNA-names). The dataset consists of 2000 abstracts for training (we used 400 of those as development set) and the test set contains 404 abstracts. WNUT16: WNUT16 was a shared task on Named Entity Recognition over Twitter BIBREF10 . Training data are 2,394 annotated tweets, development data are 1,000 tweets, and test data are 3,856 tweets."
+          ],
+          "highlighted_evidence": [
+            "We trained this architecture for the following datasets: Arguments: Argument component detection (major claim, claim, premise) in 402 persuasive essays BIBREF7 . Development and test set were 80 randomly selected essays each. ACE Entities/Events: ACE 2005 dataset BIBREF8 consists of 599 annotated documents from six different domains (newswire, broadcast news, broadcast conversations, blogs, forums, and speeches). We train the architecture to either detect events or to detect entities in these documents. We used 90 randomly selected documents each for the development and test set. POS: We use the part-of-speech tags from Universal Dependencies v. 1.3 for English with the provided data splits. We reduced the training set to the first 500 sentences to increase the difficulty for the network. The development and test set were kept unchanged. Chunking: CoNLL 2000 shared task dataset on chunking. NER: CoNLL 2003 shared task on named entity recognition. GENIA NER: The Bio-Entity Recognition Task at JNLPBA BIBREF9 annotated Medline abstracts with information on bio-entities (like protein or DNA-names). The dataset consists of 2000 abstracts for training (we used 400 of those as development set) and the test set contains 404 abstracts. WNUT16: WNUT16 was a shared task on Named Entity Recognition over Twitter BIBREF10 . Training data are 2,394 annotated tweets, development data are 1,000 tweets, and test data are 3,856 tweets."
+          ]
+        },
+        "annotation_id": "1c26b95fe0a8d6c4f9955f0bf5354af72a0413d2",
+        "worker_id": "efdb8f7f2fe9c47e34dfe1fb7c491d0638ec2d86"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "evidence": [
+            "For the first experiment, we use a BiLSTM-CRF architecture for sequence tagging BIBREF4 . We use ELMo embeddings instead of word embeddings. Two bidirectional LSTM layers (with 100 recurrent units each) are followed by a conditional random field (CRF) to produce the most likely tag sequence. The network was trained using Adam optimizer BIBREF5 and a variational dropout BIBREF6 of 0.5 was added to recurrent and output units.",
+            "We trained this architecture for the following datasets: Arguments: Argument component detection (major claim, claim, premise) in 402 persuasive essays BIBREF7 . Development and test set were 80 randomly selected essays each. ACE Entities/Events: ACE 2005 dataset BIBREF8 consists of 599 annotated documents from six different domains (newswire, broadcast news, broadcast conversations, blogs, forums, and speeches). We train the architecture to either detect events or to detect entities in these documents. We used 90 randomly selected documents each for the development and test set. POS: We use the part-of-speech tags from Universal Dependencies v. 1.3 for English with the provided data splits. We reduced the training set to the first 500 sentences to increase the difficulty for the network. The development and test set were kept unchanged. Chunking: CoNLL 2000 shared task dataset on chunking. NER: CoNLL 2003 shared task on named entity recognition. GENIA NER: The Bio-Entity Recognition Task at JNLPBA BIBREF9 annotated Medline abstracts with information on bio-entities (like protein or DNA-names). The dataset consists of 2000 abstracts for training (we used 400 of those as development set) and the test set contains 404 abstracts. WNUT16: WNUT16 was a shared task on Named Entity Recognition over Twitter BIBREF10 . Training data are 2,394 annotated tweets, development data are 1,000 tweets, and test data are 3,856 tweets.",
+            "For the second experiment, we use the existent AllenNLP models that reproduce the experiments of Peters et al. We use the CoNLL 2003 NER model, the Stanford Sentiment Treebank (SST-5) model, the constituency parsing model for the Penn TreeBank, and the Stanford Natural Language Inference Corpus (SNLI) model. The $F_1$ -score is computed for the NER tasks and parsing; accuracy is computed for the SST-task and the SNLI-task."
+          ],
+          "highlighted_evidence": [
+            "For the first experiment, we use a BiLSTM-CRF architecture for sequence tagging BIBREF4 .",
+            "We trained this architecture for the following datasets: Arguments: Argument component detection (major claim, claim, premise) in 402 persuasive essays BIBREF7 .",
+            "ACE Entities/Events: ACE 2005 dataset BIBREF8 consists of 599 annotated documents from six different domains (newswire, broadcast news, broadcast conversations, blogs, forums, and speeches). We train the architecture to either detect events or to detect entities in these documents. ",
+            "POS: We use the part-of-speech tags from Universal Dependencies v. 1.3 for English with the provided data splits.",
+            "Chunking: CoNLL 2000 shared task dataset on chunking.",
+            "NER: CoNLL 2003 shared task on named entity recognition.",
+            "GENIA NER: The Bio-Entity Recognition Task at JNLPBA BIBREF9 annotated Medline abstracts with information on bio-entities (like protein or DNA-names).",
+            "WNUT16: WNUT16 was a shared task on Named Entity Recognition over Twitter BIBREF10 .",
+            "We use the CoNLL 2003 NER model, the Stanford Sentiment Treebank (SST-5) model, the constituency parsing model for the Penn TreeBank, and the Stanford Natural Language Inference Corpus (SNLI) model. "
+          ],
+          "yes_no": null,
+          "free_form_answer": "Various sequence tagging tasks: Argument detection, ACE entity and event detection, part-of-speech tagging, CoNLL chunking, CoNLL named entity recognition, GENIA bio-entity recognition, WNUT named entity recognition. They also evaluate on Stanford Sentiment Treebank, Penn TreeBank constituency parsing, and Stanford Natural Language Inference.",
+          "extractive_spans": []
+        },
+        "annotation_id": "de5fcefebb6f5828f3e8fe143f5d699d60dadf08",
+        "worker_id": "057bf5a20e4406f1f05cf82ecd49cf4f227dd287"
+      }
+    ],
+    "question_writer": "50d8b4a941c26b89482c94ab324b5a274f9ced66",
+    "augmented_result": {
+      "augmented_question": "Which downstream tasks are used for evaluation of different ELMo layer weighting schemes in this paper?",
+      "key_terms_used": [
+        "ELMo layer weighting schemes"
+      ],
+      "rationale": "The paper specifically evaluates different methods to combine the three ELMo layers (individual layers, concatenation, fixed average, learned weighted average). The term 'ELMo layer weighting schemes' captures the core technical contribution being evaluated without referencing the paper title directly, while maintaining the original question's intent about identifying the downstream tasks used.",
+      "confidence": "high"
+    }
+  }
+}

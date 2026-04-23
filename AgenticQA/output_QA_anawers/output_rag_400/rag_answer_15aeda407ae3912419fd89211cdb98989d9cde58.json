@@ -1,0 +1,816 @@
+{
+  "question": "What pretrained language representations are used in the P-MAML few-shot text classification approach?",
+  "answer": "\n\nBased on the provided context, the P-MAML few-shot text classification approach specifically uses BERT-Base as the pretrained language representation.\n\nThis is explicitly stated in multiple sources:\n\n- Source 23: \"We use pretrained BERT-Base for the ARSC dataset.\"\n- Source 24: \"We use pretrained BERT-Base for the ARSC dataset.\"\n- Source 31: \"We use pretrained BERT-Base for the ARSC dataset.\"\n\nThe context also explains that they utilize BERT's capabilities for their approach, as noted in Source 25: \"We utilize BERT BIBREF12 as a recent study BIBREF17 has shown its potential to achieve state-of-the-art performance when fine-tuned in NLP tasks.\"\n\nAdditionally, Source 47 provides more detail about BERT: \"BERT combines both word and sentence representations (via masked language model and next sentence prediction objectives) in a single very large pretrained transformer. It is adapted to both word- and sentence-level tasks with task-specific layers.\"\n\nThe context clarifies that while other pretrained language representations like ELMo and GPT were mentioned as part of the broader field, the specific implementation of the P-MAML approach uses BERT-Base.",
+  "sources": [
+    {
+      "content": "# Improving Few-shot Text Classification via Pretrained Language Representations.\n\n## Abstract\n\nText classification tends to be difficult when the data is deficient or when it is required to adapt to unseen classes. In such challenging scenarios, recent studies have often used meta-learning to simulate the few-shot task, thus negating explicit common linguistic features across tasks. Deep language representations have proven to be very effective forms of unsupervised pretraining, yielding contextualized features that capture linguistic properties and benefit downstream natural language understanding tasks. However, the effect of pretrained language representation for few-shot learning on text classification tasks is still not well understood. In this study, we design a few-shot learning model with pretrained language representations and report the empirical results. We show that our approach is not only simple but also produces state-of-the-art performance on a well-studied sentiment classification dataset. It can thus be further suggested that pretraining could be a promising solution for few shot learning of many other NLP tasks. The code and the dataset to replicate the experiments are made available at this https URL.\n\n## Introduction\n\nDeep learning (DL) has achieved great success in many fields such as computer vision, speech recognition, and machine translation BIBREF0 , BIBREF1 , BIBREF2 thanks to the advancements in optimization techniques, larger datasets, and streamlined designs of deep neural architectures. However, DL is notorious for requiring large labeled datasets, which limits the scalability of a deep model to new classes owing to the cost of annotation. Humans, however, are readily able to learn and distinguish new classes rapidly with only a few examples. This gap between human and machine learning provides opportunities for DL development and applications. Few-shot learning generally resolves the data deficiency problem by recognizing novel classes from very few labeled examples. This limitation in the size of samples (only one or very few examples) challenges the standard fine-tuning method in DL.",
+      "metadata": {
+        "start_sentence": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 2156,
+        "char_start": 0,
+        "end_sentence": 12,
+        "chunk_index": 0,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "extension": ".md",
+        "token_count": 380
+      },
+      "distance": 0.3013315200805664
+    },
+    {
+      "content": "Such non-parametric models only need to learn the representation of the samples and the metric measure. Recently, a variety of techniques were proposed for training general-purpose language representation models using an enormous amount of unannotated text, such as ELMo BIBREF10 and generative pretrained transformer (GPT) BIBREF11 . Pretrained models can be fine-tuned on natural language processing (NLP) tasks and have achieved significant improvements over training on task-specific annotated data. More recently, a pretraining technique named bidirectional encoder representations from transformers (BERT) BIBREF12 was proposed and has enabled the creation of state-of-the-art models for a wide variety of NLP tasks, including question answering (SQuAD v1.1) and natural language inference, among others. However, there have not been many efforts in exploring pretrained language representations for few-shot text classification. The technical contributions of this work are two-fold: 1) we explore the pretrained model to address the poor generalization capability of text classification, and 2) we propose a meta-learning model based on model-agnostic meta-learning (MAML) which explicitly disentangles the task-agnostic feature learning and task-specific feature learning to demonstrate that the proposed model achieves significant improvement on text classification accuracy on public benchmark datasets. To the best of our knowledge, we are the first to bridge the pretraining strategy with meta-learning methods for few-shot text classification.\n\n## Background: Meta-Learning\n\nOur work is built on the recently proposed MAML framework BIBREF4 , which we describe briefly here. MAML aims to learn the learners (for the tasks) and the meta-learner in the few-shot meta-learning setup BIBREF13 , BIBREF14 , BIBREF15 . Formally, it considers a model that is represented by a function INLINEFORM0 with parameters INLINEFORM1 .",
+      "metadata": {
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "chunk_index": 10,
+        "token_count": 386,
+        "start_sentence": 21,
+        "extension": ".md",
+        "char_start": 3424,
+        "end_sentence": 29,
+        "char_end": 5358
+      },
+      "distance": 0.3067607879638672
+    },
+    {
+      "content": "However, there have not been many efforts in exploring pretrained language representations for few-shot text classification. The technical contributions of this work are two-fold: 1) we explore the pretrained model to address the poor generalization capability of text classification, and 2) we propose a meta-learning model based on model-agnostic meta-learning (MAML) which explicitly disentangles the task-agnostic feature learning and task-specific feature learning to demonstrate that the proposed model achieves significant improvement on text classification accuracy on public benchmark datasets. To the best of our knowledge, we are the first to bridge the pretraining strategy with meta-learning methods for few-shot text classification.\n\n## Background: Meta-Learning\n\nOur work is built on the recently proposed MAML framework BIBREF4 , which we describe briefly here. MAML aims to learn the learners (for the tasks) and the meta-learner in the few-shot meta-learning setup BIBREF13 , BIBREF14 , BIBREF15 . Formally, it considers a model that is represented by a function INLINEFORM0 with parameters INLINEFORM1 . When the model adapts to a new task INLINEFORM2 , the model changes the parameters from one INLINEFORM3 to the next, where a task contains INLINEFORM4 training examples and one or more test examples (K-shot learning). MAML updates the parameters INLINEFORM5 via one or a few iterations of gradient descent based on the training examples of task INLINEFORM6 . For example, for one gradient update,\n\n INLINEFORM0 ,\n\nwhere the step size INLINEFORM0 is a hyperparameter; INLINEFORM1 is a loss function that evaluates the error between the prediction INLINEFORM2 and target INLINEFORM3 , where INLINEFORM4 , INLINEFORM5 are input–output pairs sampled from the training examples of task INLINEFORM6 . Model parameters INLINEFORM7 are trained to optimize the performance of INLINEFORM8 on the unseen test examples from INLINEFORM9 across tasks.",
+      "metadata": {
+        "char_start": 4235,
+        "start_sentence": 25,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "end_sentence": 33,
+        "chunk_index": 14,
+        "char_end": 6196,
+        "extension": ".md",
+        "token_count": 396
+      },
+      "distance": 0.30822253227233887
+    },
+    {
+      "content": "Pretrained models can be fine-tuned on natural language processing (NLP) tasks and have achieved significant improvements over training on task-specific annotated data. More recently, a pretraining technique named bidirectional encoder representations from transformers (BERT) BIBREF12 was proposed and has enabled the creation of state-of-the-art models for a wide variety of NLP tasks, including question answering (SQuAD v1.1) and natural language inference, among others. However, there have not been many efforts in exploring pretrained language representations for few-shot text classification. The technical contributions of this work are two-fold: 1) we explore the pretrained model to address the poor generalization capability of text classification, and 2) we propose a meta-learning model based on model-agnostic meta-learning (MAML) which explicitly disentangles the task-agnostic feature learning and task-specific feature learning to demonstrate that the proposed model achieves significant improvement on text classification accuracy on public benchmark datasets. To the best of our knowledge, we are the first to bridge the pretraining strategy with meta-learning methods for few-shot text classification.\n\n## Background: Meta-Learning\n\nOur work is built on the recently proposed MAML framework BIBREF4 , which we describe briefly here. MAML aims to learn the learners (for the tasks) and the meta-learner in the few-shot meta-learning setup BIBREF13 , BIBREF14 , BIBREF15 . Formally, it considers a model that is represented by a function INLINEFORM0 with parameters INLINEFORM1 . When the model adapts to a new task INLINEFORM2 , the model changes the parameters from one INLINEFORM3 to the next, where a task contains INLINEFORM4 training examples and one or more test examples (K-shot learning). MAML updates the parameters INLINEFORM5 via one or a few iterations of gradient descent based on the training examples of task INLINEFORM6 .",
+      "metadata": {
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_start": 3759,
+        "token_count": 392,
+        "start_sentence": 23,
+        "end_sentence": 31,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 5717,
+        "chunk_index": 12
+      },
+      "distance": 0.3091508746147156
+    },
+    {
+      "content": "Recently, a variety of techniques were proposed for training general-purpose language representation models using an enormous amount of unannotated text, such as ELMo BIBREF10 and generative pretrained transformer (GPT) BIBREF11 . Pretrained models can be fine-tuned on natural language processing (NLP) tasks and have achieved significant improvements over training on task-specific annotated data. More recently, a pretraining technique named bidirectional encoder representations from transformers (BERT) BIBREF12 was proposed and has enabled the creation of state-of-the-art models for a wide variety of NLP tasks, including question answering (SQuAD v1.1) and natural language inference, among others. However, there have not been many efforts in exploring pretrained language representations for few-shot text classification. The technical contributions of this work are two-fold: 1) we explore the pretrained model to address the poor generalization capability of text classification, and 2) we propose a meta-learning model based on model-agnostic meta-learning (MAML) which explicitly disentangles the task-agnostic feature learning and task-specific feature learning to demonstrate that the proposed model achieves significant improvement on text classification accuracy on public benchmark datasets. To the best of our knowledge, we are the first to bridge the pretraining strategy with meta-learning methods for few-shot text classification.\n\n## Background: Meta-Learning\n\nOur work is built on the recently proposed MAML framework BIBREF4 , which we describe briefly here. MAML aims to learn the learners (for the tasks) and the meta-learner in the few-shot meta-learning setup BIBREF13 , BIBREF14 , BIBREF15 . Formally, it considers a model that is represented by a function INLINEFORM0 with parameters INLINEFORM1 .",
+      "metadata": {
+        "chunk_index": 11,
+        "extension": ".md",
+        "end_sentence": 29,
+        "token_count": 367,
+        "char_end": 5358,
+        "start_sentence": 22,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_start": 3528,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md"
+      },
+      "distance": 0.3157408833503723
+    },
+    {
+      "content": "More recently, a pretraining technique named bidirectional encoder representations from transformers (BERT) BIBREF12 was proposed and has enabled the creation of state-of-the-art models for a wide variety of NLP tasks, including question answering (SQuAD v1.1) and natural language inference, among others. However, there have not been many efforts in exploring pretrained language representations for few-shot text classification. The technical contributions of this work are two-fold: 1) we explore the pretrained model to address the poor generalization capability of text classification, and 2) we propose a meta-learning model based on model-agnostic meta-learning (MAML) which explicitly disentangles the task-agnostic feature learning and task-specific feature learning to demonstrate that the proposed model achieves significant improvement on text classification accuracy on public benchmark datasets. To the best of our knowledge, we are the first to bridge the pretraining strategy with meta-learning methods for few-shot text classification.\n\n## Background: Meta-Learning\n\nOur work is built on the recently proposed MAML framework BIBREF4 , which we describe briefly here. MAML aims to learn the learners (for the tasks) and the meta-learner in the few-shot meta-learning setup BIBREF13 , BIBREF14 , BIBREF15 . Formally, it considers a model that is represented by a function INLINEFORM0 with parameters INLINEFORM1 . When the model adapts to a new task INLINEFORM2 , the model changes the parameters from one INLINEFORM3 to the next, where a task contains INLINEFORM4 training examples and one or more test examples (K-shot learning). MAML updates the parameters INLINEFORM5 via one or a few iterations of gradient descent based on the training examples of task INLINEFORM6 .",
+      "metadata": {
+        "char_end": 5717,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "token_count": 362,
+        "char_start": 3928,
+        "start_sentence": 24,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "end_sentence": 31,
+        "extension": ".md",
+        "chunk_index": 13
+      },
+      "distance": 0.3160633444786072
+    },
+    {
+      "content": "However, the effect of pretrained language representation for few-shot learning on text classification tasks is still not well understood. In this study, we design a few-shot learning model with pretrained language representations and report the empirical results. We show that our approach is not only simple but also produces state-of-the-art performance on a well-studied sentiment classification dataset. It can thus be further suggested that pretraining could be a promising solution for few shot learning of many other NLP tasks. The code and the dataset to replicate the experiments are made available at this https URL.\n\n## Introduction\n\nDeep learning (DL) has achieved great success in many fields such as computer vision, speech recognition, and machine translation BIBREF0 , BIBREF1 , BIBREF2 thanks to the advancements in optimization techniques, larger datasets, and streamlined designs of deep neural architectures. However, DL is notorious for requiring large labeled datasets, which limits the scalability of a deep model to new classes owing to the cost of annotation. Humans, however, are readily able to learn and distinguish new classes rapidly with only a few examples. This gap between human and machine learning provides opportunities for DL development and applications. Few-shot learning generally resolves the data deficiency problem by recognizing novel classes from very few labeled examples. This limitation in the size of samples (only one or very few examples) challenges the standard fine-tuning method in DL. Early studies in this field BIBREF3 applied data augmentation and regularization techniques to alleviate the overfitting problem caused by data scarcity but only to a limited extent. Instead, researchers have been inspired by human learning to explore meta-learning BIBREF4 to leverage the distribution over similar tasks. Contemporary approaches to few-shot learning often decompose the training procedure into an auxiliary meta-learning phase, which includes many sub-tasks, following the principle that the testing and training conditions must match. They extract some transferable knowledge by switching the task from one mini-batch to the next.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 1,
+        "char_end": 2806,
+        "char_start": 614,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "start_sentence": 3,
+        "end_sentence": 16,
+        "token_count": 395,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md"
+      },
+      "distance": 0.3210877776145935
+    },
+    {
+      "content": "Moreover, the few-shot model is able to classify data into new classes with just a small labeled support set. Existing approaches for few-shot learning are still plagued by problems, including imposed strong priors BIBREF5 , complex gradient transfer between tasks BIBREF6 , and fine-tuning of the target problem BIBREF7 . The approaches proposed by BIBREF8 and BIBREF9 , which combine non-parametric methods and metric learning, may provide possible solutions to these problems. The non-parametric methods allow novel examples to be rapidly assimilated without suffering from the effects of catastrophic overfitting. Such non-parametric models only need to learn the representation of the samples and the metric measure. Recently, a variety of techniques were proposed for training general-purpose language representation models using an enormous amount of unannotated text, such as ELMo BIBREF10 and generative pretrained transformer (GPT) BIBREF11 . Pretrained models can be fine-tuned on natural language processing (NLP) tasks and have achieved significant improvements over training on task-specific annotated data. More recently, a pretraining technique named bidirectional encoder representations from transformers (BERT) BIBREF12 was proposed and has enabled the creation of state-of-the-art models for a wide variety of NLP tasks, including question answering (SQuAD v1.1) and natural language inference, among others. However, there have not been many efforts in exploring pretrained language representations for few-shot text classification. The technical contributions of this work are two-fold: 1) we explore the pretrained model to address the poor generalization capability of text classification, and 2) we propose a meta-learning model based on model-agnostic meta-learning (MAML) which explicitly disentangles the task-agnostic feature learning and task-specific feature learning to demonstrate that the proposed model achieves significant improvement on text classification accuracy on public benchmark datasets.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 4839,
+        "char_start": 2806,
+        "chunk_index": 6,
+        "start_sentence": 17,
+        "extension": ".md",
+        "token_count": 389,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "end_sentence": 26
+      },
+      "distance": 0.3363296389579773
+    },
+    {
+      "content": "Existing approaches for few-shot learning are still plagued by problems, including imposed strong priors BIBREF5 , complex gradient transfer between tasks BIBREF6 , and fine-tuning of the target problem BIBREF7 . The approaches proposed by BIBREF8 and BIBREF9 , which combine non-parametric methods and metric learning, may provide possible solutions to these problems. The non-parametric methods allow novel examples to be rapidly assimilated without suffering from the effects of catastrophic overfitting. Such non-parametric models only need to learn the representation of the samples and the metric measure. Recently, a variety of techniques were proposed for training general-purpose language representation models using an enormous amount of unannotated text, such as ELMo BIBREF10 and generative pretrained transformer (GPT) BIBREF11 . Pretrained models can be fine-tuned on natural language processing (NLP) tasks and have achieved significant improvements over training on task-specific annotated data. More recently, a pretraining technique named bidirectional encoder representations from transformers (BERT) BIBREF12 was proposed and has enabled the creation of state-of-the-art models for a wide variety of NLP tasks, including question answering (SQuAD v1.1) and natural language inference, among others. However, there have not been many efforts in exploring pretrained language representations for few-shot text classification. The technical contributions of this work are two-fold: 1) we explore the pretrained model to address the poor generalization capability of text classification, and 2) we propose a meta-learning model based on model-agnostic meta-learning (MAML) which explicitly disentangles the task-agnostic feature learning and task-specific feature learning to demonstrate that the proposed model achieves significant improvement on text classification accuracy on public benchmark datasets.",
+      "metadata": {
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "token_count": 367,
+        "chunk_index": 7,
+        "end_sentence": 26,
+        "start_sentence": 18,
+        "char_end": 4839,
+        "char_start": 2916
+      },
+      "distance": 0.33732497692108154
+    },
+    {
+      "content": "The non-parametric methods allow novel examples to be rapidly assimilated without suffering from the effects of catastrophic overfitting. Such non-parametric models only need to learn the representation of the samples and the metric measure. Recently, a variety of techniques were proposed for training general-purpose language representation models using an enormous amount of unannotated text, such as ELMo BIBREF10 and generative pretrained transformer (GPT) BIBREF11 . Pretrained models can be fine-tuned on natural language processing (NLP) tasks and have achieved significant improvements over training on task-specific annotated data. More recently, a pretraining technique named bidirectional encoder representations from transformers (BERT) BIBREF12 was proposed and has enabled the creation of state-of-the-art models for a wide variety of NLP tasks, including question answering (SQuAD v1.1) and natural language inference, among others. However, there have not been many efforts in exploring pretrained language representations for few-shot text classification. The technical contributions of this work are two-fold: 1) we explore the pretrained model to address the poor generalization capability of text classification, and 2) we propose a meta-learning model based on model-agnostic meta-learning (MAML) which explicitly disentangles the task-agnostic feature learning and task-specific feature learning to demonstrate that the proposed model achieves significant improvement on text classification accuracy on public benchmark datasets. To the best of our knowledge, we are the first to bridge the pretraining strategy with meta-learning methods for few-shot text classification.\n\n## Background: Meta-Learning\n\nOur work is built on the recently proposed MAML framework BIBREF4 , which we describe briefly here. MAML aims to learn the learners (for the tasks) and the meta-learner in the few-shot meta-learning setup BIBREF13 , BIBREF14 , BIBREF15 .",
+      "metadata": {
+        "end_sentence": 28,
+        "start_sentence": 20,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "chunk_index": 9,
+        "char_end": 5251,
+        "token_count": 388,
+        "extension": ".md",
+        "char_start": 3286
+      },
+      "distance": 0.35448020696640015
+    },
+    {
+      "content": "GloVe is the method with pretrained GloVe BIBREF22 word embeddings; w/o pretrain is our method without pre-trained embeddings (random initialization). From the evaluation results in Table TABREF11 , we observe the performance drop significantly without pretraining, which proves the effectiveness of explicit common linguistic features learning. We also notice that our model with GloVe does not achieve good performance even compared with the random initialization, which indicates that the poor generalization capability for few-shot text classification.\n\n## Discussions\n\nIt should be noted that human beings are intelligent to leverage learned knowledge about the world in understanding language. BIBREF23 think human beings have a universal grammar, and our daily language system is only a formal expression of this universal grammar. In other words, there are deep structures related to concepts and superficial structures related to speech and symbols in a language. Moreover, neuroscience research has proposed a prominent idea that language processing may offer such a principle that the brain contains partially separate systems for processing syntax and semantics. The part of the prefrontal cortex responsible for language production, called Broca’s area, is thought to be important for parsing syntactic information and applying selective attention to help a separate comprehension system interpret the semantics BIBREF24 . Our idea for few-shot learning in NLP is somewhat similar to this assumption as the pretraining stage may learn common syntax information across tasks, and the meta-learning stage may learn semantic knowledge, which is task specific.\n\n## Conclusion\n\nIn this study, we attempt to analyze language representation pretraining for few-shot text classification empirically. We combine the MAML algorithm with the pretraining strategy to disentangle the task-agnostic and task-specific representation learning. Results show that our model outperforms conventional state-of-the-art few-shot text classification models. In the future, we plan to apply our method to other NLP scenarios.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "chunk_index": 56,
+        "token_count": 378,
+        "char_start": 13746,
+        "extension": ".md",
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "start_sentence": 73,
+        "end_sentence": 83,
+        "char_end": 15861
+      },
+      "distance": 0.36046212911605835
+    },
+    {
+      "content": "The adaptation of meta-learning using the MAML framework with pretrained language representations is summarized in Algorithm SECREF4 , called P-MAML. The use of episodes makes the training procedure more faithful to the test environment, thereby improving generalization. It is worth noting that there are exponentially many possible meta tasks to train the model with, thus making it difficult to overfit.\n\n[th] [1] P-MAML Algorithm Training Datapoints INLINEFORM0 Construct a task INLINEFORM1 with training examples using a support set INLINEFORM2 and a test example INLINEFORM3 Randomly initialize INLINEFORM4 Pre-train INLINEFORM5 with BERT Denote INLINEFORM6 as distribution over tasks not done Sample batch of tasks INLINEFORM7 : all INLINEFORM8 Evaluate INLINEFORM9 using INLINEFORM10 Compute adapted parameters with gradient descent: INLINEFORM11 Update INLINEFORM12 using each INLINEFORM13 from INLINEFORM14 and INLINEFORM15 \n\n## Datasets and Evaluation\n\nWe use the multiple tasks with the multi-domain sentiment classification BIBREF19 dataset ARSC. This dataset comprises English reviews for 23 types of products on Amazon. For each product domain, there are three different binary classification tasks. These buckets then form 23 INLINEFORM0 3 = 69 tasks in total. Following BIBREF20 , we select 12 (4 INLINEFORM1 3) tasks from four domains (i.e., Books, DVDs, Electronics, and Kitchen) as the test set, with only five examples as support set for each label in the test set. We thus create 5-shot learning models on this dataset. We evaluate the performance by few-shot classification accuracy following previous studies in few-shot learning BIBREF8 , BIBREF9 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "token_count": 362,
+        "char_start": 9691,
+        "start_sentence": 54,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "chunk_index": 37,
+        "extension": ".md",
+        "end_sentence": 62,
+        "char_end": 11365
+      },
+      "distance": 0.367496132850647
+    },
+    {
+      "content": "They extract some transferable knowledge by switching the task from one mini-batch to the next. Moreover, the few-shot model is able to classify data into new classes with just a small labeled support set. Existing approaches for few-shot learning are still plagued by problems, including imposed strong priors BIBREF5 , complex gradient transfer between tasks BIBREF6 , and fine-tuning of the target problem BIBREF7 . The approaches proposed by BIBREF8 and BIBREF9 , which combine non-parametric methods and metric learning, may provide possible solutions to these problems. The non-parametric methods allow novel examples to be rapidly assimilated without suffering from the effects of catastrophic overfitting. Such non-parametric models only need to learn the representation of the samples and the metric measure. Recently, a variety of techniques were proposed for training general-purpose language representation models using an enormous amount of unannotated text, such as ELMo BIBREF10 and generative pretrained transformer (GPT) BIBREF11 . Pretrained models can be fine-tuned on natural language processing (NLP) tasks and have achieved significant improvements over training on task-specific annotated data. More recently, a pretraining technique named bidirectional encoder representations from transformers (BERT) BIBREF12 was proposed and has enabled the creation of state-of-the-art models for a wide variety of NLP tasks, including question answering (SQuAD v1.1) and natural language inference, among others. However, there have not been many efforts in exploring pretrained language representations for few-shot text classification.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 25,
+        "char_end": 4360,
+        "start_sentence": 16,
+        "chunk_index": 5,
+        "char_start": 2710,
+        "token_count": 324,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md"
+      },
+      "distance": 0.3710881471633911
+    },
+    {
+      "content": "The technical contributions of this work are two-fold: 1) we explore the pretrained model to address the poor generalization capability of text classification, and 2) we propose a meta-learning model based on model-agnostic meta-learning (MAML) which explicitly disentangles the task-agnostic feature learning and task-specific feature learning to demonstrate that the proposed model achieves significant improvement on text classification accuracy on public benchmark datasets. To the best of our knowledge, we are the first to bridge the pretraining strategy with meta-learning methods for few-shot text classification.\n\n## Background: Meta-Learning\n\nOur work is built on the recently proposed MAML framework BIBREF4 , which we describe briefly here. MAML aims to learn the learners (for the tasks) and the meta-learner in the few-shot meta-learning setup BIBREF13 , BIBREF14 , BIBREF15 . Formally, it considers a model that is represented by a function INLINEFORM0 with parameters INLINEFORM1 . When the model adapts to a new task INLINEFORM2 , the model changes the parameters from one INLINEFORM3 to the next, where a task contains INLINEFORM4 training examples and one or more test examples (K-shot learning). MAML updates the parameters INLINEFORM5 via one or a few iterations of gradient descent based on the training examples of task INLINEFORM6 . For example, for one gradient update,\n\n INLINEFORM0 ,\n\nwhere the step size INLINEFORM0 is a hyperparameter; INLINEFORM1 is a loss function that evaluates the error between the prediction INLINEFORM2 and target INLINEFORM3 , where INLINEFORM4 , INLINEFORM5 are input–output pairs sampled from the training examples of task INLINEFORM6 . Model parameters INLINEFORM7 are trained to optimize the performance of INLINEFORM8 on the unseen test examples from INLINEFORM9 across tasks.",
+      "metadata": {
+        "start_sentence": 26,
+        "char_start": 4360,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "extension": ".md",
+        "char_end": 6196,
+        "end_sentence": 33,
+        "chunk_index": 15,
+        "token_count": 377
+      },
+      "distance": 0.37304890155792236
+    },
+    {
+      "content": "The approaches proposed by BIBREF8 and BIBREF9 , which combine non-parametric methods and metric learning, may provide possible solutions to these problems. The non-parametric methods allow novel examples to be rapidly assimilated without suffering from the effects of catastrophic overfitting. Such non-parametric models only need to learn the representation of the samples and the metric measure. Recently, a variety of techniques were proposed for training general-purpose language representation models using an enormous amount of unannotated text, such as ELMo BIBREF10 and generative pretrained transformer (GPT) BIBREF11 . Pretrained models can be fine-tuned on natural language processing (NLP) tasks and have achieved significant improvements over training on task-specific annotated data. More recently, a pretraining technique named bidirectional encoder representations from transformers (BERT) BIBREF12 was proposed and has enabled the creation of state-of-the-art models for a wide variety of NLP tasks, including question answering (SQuAD v1.1) and natural language inference, among others. However, there have not been many efforts in exploring pretrained language representations for few-shot text classification. The technical contributions of this work are two-fold: 1) we explore the pretrained model to address the poor generalization capability of text classification, and 2) we propose a meta-learning model based on model-agnostic meta-learning (MAML) which explicitly disentangles the task-agnostic feature learning and task-specific feature learning to demonstrate that the proposed model achieves significant improvement on text classification accuracy on public benchmark datasets. To the best of our knowledge, we are the first to bridge the pretraining strategy with meta-learning methods for few-shot text classification.\n\n## Background: Meta-Learning\n\nOur work is built on the recently proposed MAML framework BIBREF4 , which we describe briefly here.",
+      "metadata": {
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 5113,
+        "chunk_index": 8,
+        "token_count": 378,
+        "extension": ".md",
+        "start_sentence": 19,
+        "char_start": 3129,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "end_sentence": 27
+      },
+      "distance": 0.37456297874450684
+    },
+    {
+      "content": "Given all the training samples, we first utilize pretraining strategies to learn task-agnostic contextualized features that capture linguistic properties to benefit downstream few-shot text classification tasks. Episode-based Meta Training. Given the pretrained language representations, we construct episodes to compute gradients and update the model in each training iteration with MAML.\n\n## Language Representation Pretraining\n\nWhile the pretraining tasks have been designed with particular downstream tasks in mind BIBREF16 , we focus on those training tasks that seek to induce universal representations suitable for downstream few-shot learning tasks. We utilize BERT BIBREF12 as a recent study BIBREF17 has shown its potential to achieve state-of-the-art performance when fine-tuned in NLP tasks. BERT combines both word and sentence representations (via masked language model and next sentence prediction objectives) in a single very large pretrained transformer BIBREF18 . It is adapted to both word- and sentence-level tasks with task-specific layers. We feed the sentence representation into a softmax layer for text classification based on BIBREF12 .\n\n## Episode-Based Meta Training\n\nGiven the pretrained language representations, we construct episodes to compute the gradients and update our model in each training iteration. The training episode is formed by randomly selecting a subset of classes from the training set, then choosing a subset of examples within each selected class to act as the support set INLINEFORM0 with a subset of the remaining examples to serve as the query set INLINEFORM1 . Training with such episodes is achieved by feeding the support set INLINEFORM2 to the model and updating its parameters to minimize the loss in the query set INLINEFORM3 . We call this strategy as episode-based meta training. The adaptation of meta-learning using the MAML framework with pretrained language representations is summarized in Algorithm SECREF4 , called P-MAML. The use of episodes makes the training procedure more faithful to the test environment, thereby improving generalization.",
+      "metadata": {
+        "chunk_index": 28,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "end_sentence": 55,
+        "token_count": 384,
+        "char_start": 7850,
+        "start_sentence": 44,
+        "extension": ".md",
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 9963
+      },
+      "distance": 0.3832796812057495
+    },
+    {
+      "content": "Note that, our approach is very simple and independent of the encoder choices, and can, therefore, be easily adapted to fit other encoder architectures for sophisticated NLP tasks.\n\n## Ablation Study\n\nTo analyze the contributions and effects of language representation pretraining in our approach, we perform ablation tests. GloVe is the method with pretrained GloVe BIBREF22 word embeddings; w/o pretrain is our method without pre-trained embeddings (random initialization). From the evaluation results in Table TABREF11 , we observe the performance drop significantly without pretraining, which proves the effectiveness of explicit common linguistic features learning. We also notice that our model with GloVe does not achieve good performance even compared with the random initialization, which indicates that the poor generalization capability for few-shot text classification.\n\n## Discussions\n\nIt should be noted that human beings are intelligent to leverage learned knowledge about the world in understanding language. BIBREF23 think human beings have a universal grammar, and our daily language system is only a formal expression of this universal grammar. In other words, there are deep structures related to concepts and superficial structures related to speech and symbols in a language. Moreover, neuroscience research has proposed a prominent idea that language processing may offer such a principle that the brain contains partially separate systems for processing syntax and semantics. The part of the prefrontal cortex responsible for language production, called Broca’s area, is thought to be important for parsing syntactic information and applying selective attention to help a separate comprehension system interpret the semantics BIBREF24 . Our idea for few-shot learning in NLP is somewhat similar to this assumption as the pretraining stage may learn common syntax information across tasks, and the meta-learning stage may learn semantic knowledge, which is task specific.\n\n## Conclusion\n\nIn this study, we attempt to analyze language representation pretraining for few-shot text classification empirically.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 379,
+        "end_sentence": 80,
+        "start_sentence": 72,
+        "char_start": 13421,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 15551,
+        "chunk_index": 55
+      },
+      "distance": 0.38530778884887695
+    },
+    {
+      "content": "Instead, researchers have been inspired by human learning to explore meta-learning BIBREF4 to leverage the distribution over similar tasks. Contemporary approaches to few-shot learning often decompose the training procedure into an auxiliary meta-learning phase, which includes many sub-tasks, following the principle that the testing and training conditions must match. They extract some transferable knowledge by switching the task from one mini-batch to the next. Moreover, the few-shot model is able to classify data into new classes with just a small labeled support set. Existing approaches for few-shot learning are still plagued by problems, including imposed strong priors BIBREF5 , complex gradient transfer between tasks BIBREF6 , and fine-tuning of the target problem BIBREF7 . The approaches proposed by BIBREF8 and BIBREF9 , which combine non-parametric methods and metric learning, may provide possible solutions to these problems. The non-parametric methods allow novel examples to be rapidly assimilated without suffering from the effects of catastrophic overfitting. Such non-parametric models only need to learn the representation of the samples and the metric measure. Recently, a variety of techniques were proposed for training general-purpose language representation models using an enormous amount of unannotated text, such as ELMo BIBREF10 and generative pretrained transformer (GPT) BIBREF11 . Pretrained models can be fine-tuned on natural language processing (NLP) tasks and have achieved significant improvements over training on task-specific annotated data. More recently, a pretraining technique named bidirectional encoder representations from transformers (BERT) BIBREF12 was proposed and has enabled the creation of state-of-the-art models for a wide variety of NLP tasks, including question answering (SQuAD v1.1) and natural language inference, among others. However, there have not been many efforts in exploring pretrained language representations for few-shot text classification.",
+      "metadata": {
+        "end_sentence": 25,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 4360,
+        "char_start": 2339,
+        "chunk_index": 4,
+        "token_count": 388,
+        "start_sentence": 14,
+        "extension": ".md"
+      },
+      "distance": 0.3941882848739624
+    },
+    {
+      "content": "We call this strategy as episode-based meta training. The adaptation of meta-learning using the MAML framework with pretrained language representations is summarized in Algorithm SECREF4 , called P-MAML. The use of episodes makes the training procedure more faithful to the test environment, thereby improving generalization. It is worth noting that there are exponentially many possible meta tasks to train the model with, thus making it difficult to overfit.\n\n[th] [1] P-MAML Algorithm Training Datapoints INLINEFORM0 Construct a task INLINEFORM1 with training examples using a support set INLINEFORM2 and a test example INLINEFORM3 Randomly initialize INLINEFORM4 Pre-train INLINEFORM5 with BERT Denote INLINEFORM6 as distribution over tasks not done Sample batch of tasks INLINEFORM7 : all INLINEFORM8 Evaluate INLINEFORM9 using INLINEFORM10 Compute adapted parameters with gradient descent: INLINEFORM11 Update INLINEFORM12 using each INLINEFORM13 from INLINEFORM14 and INLINEFORM15 \n\n## Datasets and Evaluation\n\nWe use the multiple tasks with the multi-domain sentiment classification BIBREF19 dataset ARSC. This dataset comprises English reviews for 23 types of products on Amazon. For each product domain, there are three different binary classification tasks. These buckets then form 23 INLINEFORM0 3 = 69 tasks in total. Following BIBREF20 , we select 12 (4 INLINEFORM1 3) tasks from four domains (i.e., Books, DVDs, Electronics, and Kitchen) as the test set, with only five examples as support set for each label in the test set. We thus create 5-shot learning models on this dataset. We evaluate the performance by few-shot classification accuracy following previous studies in few-shot learning BIBREF8 , BIBREF9 .",
+      "metadata": {
+        "start_sentence": 53,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "end_sentence": 62,
+        "extension": ".md",
+        "char_end": 11365,
+        "token_count": 372,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "chunk_index": 36,
+        "char_start": 9637
+      },
+      "distance": 0.3953678607940674
+    },
+    {
+      "content": "As pretrained LMs demonstrate state-of-the-art performance across many NLP tasks after being trained on massive amounts of data, we hypothesize that the robust representations they learn can be useful for mapping sentences to domains in an unsupervised, data-driven approach. We show that these models indeed learn to cluster sentence representations to domains without further supervision (e.g. Figure FIGREF2), and quantify this phenomenon by fitting Gaussian Mixture Models (GMMs) to the learned representations and measuring the purity of the resulting unsupervised clustering. We then propose methods to leverage these emergent domain clusters for domain data selection in two ways:\n\nVia distance-based retrieval in the sentence embedding space induced by the pretrained language model. By fine-tuning the pretrained language model for binary classification, where positive examples are from the domain of interest. Our methods enable to select relevant data for the task while requiring only a small set of monolingual in-domain data. As they are based solely on the representations learned by self-supervised LMs, they do not require additional domain labels which are usually vague and over-simplify the notion of domain in textual data. We evaluate our method on data selection for neural machine translation (NMT) using the multi-domain German-English parallel corpus composed by BIBREF8. Our data selection methods enable to train NMT models that outperform those trained using the well-established cross-entropy difference method of BIBREF4 across five diverse domains, achieving a recall of more than 95% in all cases with respect to an oracle that selects the “true” in-domain data. Our contributions in this work are as follows. First, we show that pre-trained language models are highly capable of clustering textual data to domains with high accuracy in a purely unsupervised manner. Second, we propose methods to select in-domain data based on this property using vector-space retrieval and positive-unlabeled fine-tuning of pretrained language models for binary classification.",
+      "metadata": {
+        "start_sentence": 12,
+        "char_start": 2216,
+        "chunk_index": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "extension": ".md",
+        "end_sentence": 23,
+        "char_end": 4313,
+        "token_count": 392,
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md"
+      },
+      "distance": 0.3982048034667969
+    },
+    {
+      "content": "To the best of our knowledge, we are the first to bridge the pretraining strategy with meta-learning methods for few-shot text classification.\n\n## Background: Meta-Learning\n\nOur work is built on the recently proposed MAML framework BIBREF4 , which we describe briefly here. MAML aims to learn the learners (for the tasks) and the meta-learner in the few-shot meta-learning setup BIBREF13 , BIBREF14 , BIBREF15 . Formally, it considers a model that is represented by a function INLINEFORM0 with parameters INLINEFORM1 . When the model adapts to a new task INLINEFORM2 , the model changes the parameters from one INLINEFORM3 to the next, where a task contains INLINEFORM4 training examples and one or more test examples (K-shot learning). MAML updates the parameters INLINEFORM5 via one or a few iterations of gradient descent based on the training examples of task INLINEFORM6 . For example, for one gradient update,\n\n INLINEFORM0 ,\n\nwhere the step size INLINEFORM0 is a hyperparameter; INLINEFORM1 is a loss function that evaluates the error between the prediction INLINEFORM2 and target INLINEFORM3 , where INLINEFORM4 , INLINEFORM5 are input–output pairs sampled from the training examples of task INLINEFORM6 . Model parameters INLINEFORM7 are trained to optimize the performance of INLINEFORM8 on the unseen test examples from INLINEFORM9 across tasks. The meta-objective is as follows:\n\n INLINEFORM0 \n\nThe goal of MAML is to optimize the model parameters INLINEFORM0 such that the model can learn to adapt to new tasks with parameters via a few gradient steps on the training examples of the new tasks. The model is improved by considering how the test errors on the unseen test data from INLINEFORM1 change with respect to the parameters. The meta-objective across tasks is optimized using stochastic gradient descent (SGD).",
+      "metadata": {
+        "char_start": 4839,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "start_sentence": 27,
+        "char_end": 6670,
+        "chunk_index": 16,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "token_count": 388,
+        "end_sentence": 36,
+        "extension": ".md"
+      },
+      "distance": 0.4004446864128113
+    },
+    {
+      "content": "The evaluation results are shown in Table TABREF9 : P-MAML is our current approach, Match Network BIBREF13 is a few-shot learning model using metric-based attention method, Prototypical Network BIBREF8 is a deep matrix-based method using sample averages as class prototypes, MAML BIBREF4 is an MAML method that is compatible with any model trained with gradient descent and applicable to a variety of learning problems, Relation Network BIBREF9 is a metric-based few-shot learning model that uses a neural network as the distance measurement and calculate class vectors by summing sample vectors in the support set, ROBUSTTC-FSL BIBREF20 is an approach that combines adaptive metric methods by clustering the tasks, Induction-Network-Routing BIBREF21 is a recent state-of-the-art method which learn generalized classwise representations by combining the dynamic routing algorithm with a typical meta-learning framework. From the results shown in Table TABREF9 , we observe that our approach achieves the best results amongst all meta-learning models. Compared with ROBUSTTC-FSL and Induction-Network-Routing, which adopt several metric methods and dynamic routing algorithms, our approach still provides more advantages. We believe the performance of our model can be further improved by adopting additional mechanisms like adaptive metrics, which will be part of our future work. Note that, our approach is very simple and independent of the encoder choices, and can, therefore, be easily adapted to fit other encoder architectures for sophisticated NLP tasks.\n\n## Ablation Study\n\nTo analyze the contributions and effects of language representation pretraining in our approach, we perform ablation tests. GloVe is the method with pretrained GloVe BIBREF22 word embeddings; w/o pretrain is our method without pre-trained embeddings (random initialization). From the evaluation results in Table TABREF11 , we observe the performance drop significantly without pretraining, which proves the effectiveness of explicit common linguistic features learning.",
+      "metadata": {
+        "char_start": 12040,
+        "token_count": 400,
+        "char_end": 14092,
+        "end_sentence": 74,
+        "start_sentence": 68,
+        "chunk_index": 51,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "extension": ".md"
+      },
+      "distance": 0.40162527561187744
+    },
+    {
+      "content": "We evaluate the performance by few-shot classification accuracy following previous studies in few-shot learning BIBREF8 , BIBREF9 . To evaluate the proposed model objectively with the baselines, note that for ARSC, the support set for testing is fixed by BIBREF20 ; therefore, we need to run the test episode once for each of the target tasks. The mean accuracy from the 12 target tasks is compared to those of the baseline models in accordance with BIBREF20 . We use pretrained BERT-Base for the ARSC dataset. All model parameters are updated by backpropagation using Adam with a learning rate of 0.01. We regularize our network using dropout with a rate of 0.3 tuned using the development set.\n\n## Evaluation Results\n\nTo evaluate the performance of our model, we compared it with various baseline models. The evaluation results are shown in Table TABREF9 : P-MAML is our current approach, Match Network BIBREF13 is a few-shot learning model using metric-based attention method, Prototypical Network BIBREF8 is a deep matrix-based method using sample averages as class prototypes, MAML BIBREF4 is an MAML method that is compatible with any model trained with gradient descent and applicable to a variety of learning problems, Relation Network BIBREF9 is a metric-based few-shot learning model that uses a neural network as the distance measurement and calculate class vectors by summing sample vectors in the support set, ROBUSTTC-FSL BIBREF20 is an approach that combines adaptive metric methods by clustering the tasks, Induction-Network-Routing BIBREF21 is a recent state-of-the-art method which learn generalized classwise representations by combining the dynamic routing algorithm with a typical meta-learning framework. From the results shown in Table TABREF9 , we observe that our approach achieves the best results amongst all meta-learning models.",
+      "metadata": {
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "start_sentence": 62,
+        "extension": ".md",
+        "end_sentence": 69,
+        "chunk_index": 45,
+        "char_end": 13091,
+        "char_start": 11233,
+        "token_count": 389,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md"
+      },
+      "distance": 0.40436869859695435
+    },
+    {
+      "content": "We feed the sentence representation into a softmax layer for text classification based on BIBREF12 .\n\n## Episode-Based Meta Training\n\nGiven the pretrained language representations, we construct episodes to compute the gradients and update our model in each training iteration. The training episode is formed by randomly selecting a subset of classes from the training set, then choosing a subset of examples within each selected class to act as the support set INLINEFORM0 with a subset of the remaining examples to serve as the query set INLINEFORM1 . Training with such episodes is achieved by feeding the support set INLINEFORM2 to the model and updating its parameters to minimize the loss in the query set INLINEFORM3 . We call this strategy as episode-based meta training. The adaptation of meta-learning using the MAML framework with pretrained language representations is summarized in Algorithm SECREF4 , called P-MAML. The use of episodes makes the training procedure more faithful to the test environment, thereby improving generalization. It is worth noting that there are exponentially many possible meta tasks to train the model with, thus making it difficult to overfit.\n\n[th] [1] P-MAML Algorithm Training Datapoints INLINEFORM0 Construct a task INLINEFORM1 with training examples using a support set INLINEFORM2 and a test example INLINEFORM3 Randomly initialize INLINEFORM4 Pre-train INLINEFORM5 with BERT Denote INLINEFORM6 as distribution over tasks not done Sample batch of tasks INLINEFORM7 : all INLINEFORM8 Evaluate INLINEFORM9 using INLINEFORM10 Compute adapted parameters with gradient descent: INLINEFORM11 Update INLINEFORM12 using each INLINEFORM13 from INLINEFORM14 and INLINEFORM15 \n\n## Datasets and Evaluation\n\nWe use the multiple tasks with the multi-domain sentiment classification BIBREF19 dataset ARSC. This dataset comprises English reviews for 23 types of products on Amazon. For each product domain, there are three different binary classification tasks.",
+      "metadata": {
+        "char_start": 8912,
+        "end_sentence": 58,
+        "extension": ".md",
+        "token_count": 391,
+        "char_end": 10906,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "start_sentence": 50,
+        "chunk_index": 33
+      },
+      "distance": 0.40717923641204834
+    },
+    {
+      "content": "If the support set contains INLINEFORM2 labeled examples for each of the INLINEFORM3 unique classes, the target few-shot problem is called a INLINEFORM4 -way INLINEFORM5 -shot problem. Usually, INLINEFORM6 is a too small sample set to train a supervised classification model. Therefore, we aim to perform meta-learning on the training set in order to extract transferrable knowledge that will allow us to perform better few-shot learning on the support set to classify the test set more successfully.\n\n## Training Procedure\n\nThe training procedure of our approach consists of two parts. Language Representation Pretraining. Given all the training samples, we first utilize pretraining strategies to learn task-agnostic contextualized features that capture linguistic properties to benefit downstream few-shot text classification tasks. Episode-based Meta Training. Given the pretrained language representations, we construct episodes to compute gradients and update the model in each training iteration with MAML.\n\n## Language Representation Pretraining\n\nWhile the pretraining tasks have been designed with particular downstream tasks in mind BIBREF16 , we focus on those training tasks that seek to induce universal representations suitable for downstream few-shot learning tasks. We utilize BERT BIBREF12 as a recent study BIBREF17 has shown its potential to achieve state-of-the-art performance when fine-tuned in NLP tasks. BERT combines both word and sentence representations (via masked language model and next sentence prediction objectives) in a single very large pretrained transformer BIBREF18 . It is adapted to both word- and sentence-level tasks with task-specific layers. We feed the sentence representation into a softmax layer for text classification based on BIBREF12 .\n\n## Episode-Based Meta Training\n\nGiven the pretrained language representations, we construct episodes to compute the gradients and update our model in each training iteration.",
+      "metadata": {
+        "char_start": 7226,
+        "end_sentence": 50,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "start_sentence": 40,
+        "extension": ".md",
+        "chunk_index": 25,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "token_count": 361,
+        "char_end": 9189
+      },
+      "distance": 0.4074227809906006
+    },
+    {
+      "content": "In this work, we propose to use the recent, highly successful self-supervised pre-trained language models, e.g. devlin-etal-2019-bert,liu2019roberta for domain data selection. As pretrained LMs demonstrate state-of-the-art performance across many NLP tasks after being trained on massive amounts of data, we hypothesize that the robust representations they learn can be useful for mapping sentences to domains in an unsupervised, data-driven approach. We show that these models indeed learn to cluster sentence representations to domains without further supervision (e.g. Figure FIGREF2), and quantify this phenomenon by fitting Gaussian Mixture Models (GMMs) to the learned representations and measuring the purity of the resulting unsupervised clustering. We then propose methods to leverage these emergent domain clusters for domain data selection in two ways:\n\nVia distance-based retrieval in the sentence embedding space induced by the pretrained language model. By fine-tuning the pretrained language model for binary classification, where positive examples are from the domain of interest. Our methods enable to select relevant data for the task while requiring only a small set of monolingual in-domain data. As they are based solely on the representations learned by self-supervised LMs, they do not require additional domain labels which are usually vague and over-simplify the notion of domain in textual data. We evaluate our method on data selection for neural machine translation (NMT) using the multi-domain German-English parallel corpus composed by BIBREF8. Our data selection methods enable to train NMT models that outperform those trained using the well-established cross-entropy difference method of BIBREF4 across five diverse domains, achieving a recall of more than 95% in all cases with respect to an oracle that selects the “true” in-domain data. Our contributions in this work are as follows.",
+      "metadata": {
+        "start_sentence": 11,
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "char_end": 3960,
+        "token_count": 379,
+        "char_start": 2040,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "extension": ".md",
+        "chunk_index": 11,
+        "end_sentence": 21
+      },
+      "distance": 0.4101778268814087
+    },
+    {
+      "content": "This suggests that such preliminary visual analysis can be a useful tool for understanding the relationship between diverse datasets, and motivates the use of pre-trained language model representations for domain data selection in MT.\n\n## Domain Data Selection with Pretrained Language Models\n\nAs shown in the previous section, using the right data is critical for achieving good performance on an in-domain test set, and more data is not necessarily better. However, in real-world scenarios, the availability of data labeled by domain is limited, e.g. when working with large scale, web-crawled data. In this section we focus on a data-selection scenario where only a very small number of in-domain sentences are used to select data from a larger unlabeled parallel corpus. An established method for data selection was proposed by BIBREF4, which was also used in training the winning systems in WMT 2019 BIBREF39, BIBREF40. This method compares the cross-entropy, according to domain-specific and non-domain-specific language models, for each candidate sentence for selection. The sentences are then ranked by the cross-entropy difference, and only the top sentences are selected for training. While the method by BIBREF4 is tried-and-true, it is based on simple n-gram language models which cannot generalize beyond the n-grams that are seen in the in-domain set. In addition, it is restricted to the in-domain and general-domain datasets it is trained on, which are usually small. On the contrary, pre-trained language models are trained on massive amounts of text, and, as we showed through unsupervised clustering, learn representations with domain-relevant information. In the following sections, we investigate whether this property of pretrained language models makes them useful for domain data selection.\n\n## Domain Data Selection with Pretrained Language Models ::: Methods\n\nWe propose two methods for domain data selection with pretrained language models.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "extension": ".md",
+        "chunk_index": 94,
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "end_sentence": 111,
+        "char_end": 22018,
+        "token_count": 383,
+        "char_start": 20050,
+        "start_sentence": 102
+      },
+      "distance": 0.4119125008583069
+    },
+    {
+      "content": "We use pretrained BERT-Base for the ARSC dataset. All model parameters are updated by backpropagation using Adam with a learning rate of 0.01. We regularize our network using dropout with a rate of 0.3 tuned using the development set.\n\n## Evaluation Results\n\nTo evaluate the performance of our model, we compared it with various baseline models. The evaluation results are shown in Table TABREF9 : P-MAML is our current approach, Match Network BIBREF13 is a few-shot learning model using metric-based attention method, Prototypical Network BIBREF8 is a deep matrix-based method using sample averages as class prototypes, MAML BIBREF4 is an MAML method that is compatible with any model trained with gradient descent and applicable to a variety of learning problems, Relation Network BIBREF9 is a metric-based few-shot learning model that uses a neural network as the distance measurement and calculate class vectors by summing sample vectors in the support set, ROBUSTTC-FSL BIBREF20 is an approach that combines adaptive metric methods by clustering the tasks, Induction-Network-Routing BIBREF21 is a recent state-of-the-art method which learn generalized classwise representations by combining the dynamic routing algorithm with a typical meta-learning framework. From the results shown in Table TABREF9 , we observe that our approach achieves the best results amongst all meta-learning models. Compared with ROBUSTTC-FSL and Induction-Network-Routing, which adopt several metric methods and dynamic routing algorithms, our approach still provides more advantages. We believe the performance of our model can be further improved by adopting additional mechanisms like adaptive metrics, which will be part of our future work.",
+      "metadata": {
+        "char_end": 13421,
+        "char_start": 11694,
+        "extension": ".md",
+        "end_sentence": 71,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "token_count": 350,
+        "chunk_index": 48,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "start_sentence": 65
+      },
+      "distance": 0.41204553842544556
+    },
+    {
+      "content": "Given the pretrained language representations, we construct episodes to compute gradients and update the model in each training iteration with MAML.\n\n## Language Representation Pretraining\n\nWhile the pretraining tasks have been designed with particular downstream tasks in mind BIBREF16 , we focus on those training tasks that seek to induce universal representations suitable for downstream few-shot learning tasks. We utilize BERT BIBREF12 as a recent study BIBREF17 has shown its potential to achieve state-of-the-art performance when fine-tuned in NLP tasks. BERT combines both word and sentence representations (via masked language model and next sentence prediction objectives) in a single very large pretrained transformer BIBREF18 . It is adapted to both word- and sentence-level tasks with task-specific layers. We feed the sentence representation into a softmax layer for text classification based on BIBREF12 .\n\n## Episode-Based Meta Training\n\nGiven the pretrained language representations, we construct episodes to compute the gradients and update our model in each training iteration. The training episode is formed by randomly selecting a subset of classes from the training set, then choosing a subset of examples within each selected class to act as the support set INLINEFORM0 with a subset of the remaining examples to serve as the query set INLINEFORM1 . Training with such episodes is achieved by feeding the support set INLINEFORM2 to the model and updating its parameters to minimize the loss in the query set INLINEFORM3 . We call this strategy as episode-based meta training. The adaptation of meta-learning using the MAML framework with pretrained language representations is summarized in Algorithm SECREF4 , called P-MAML. The use of episodes makes the training procedure more faithful to the test environment, thereby improving generalization.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "start_sentence": 46,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_start": 8091,
+        "extension": ".md",
+        "token_count": 346,
+        "chunk_index": 29,
+        "end_sentence": 55,
+        "char_end": 9963
+      },
+      "distance": 0.4169647693634033
+    },
+    {
+      "content": "We test this hypothesis across several large, publicly-available pretrained LMs; we explore both masked-language-models (MLMs) and auto-regressive LMs.\n\n## Emerging Domain Clusters in Pretrained Language Models ::: Method\n\nWe encode multi-domain data at the sentence level into vector representations. We then cluster these vector representations for each model using a Gaussian Mixture Model (GMM) with $k$ pre-defined clusters. We chose GMM as our clustering approach as it allows soft assignments (vs. hard assignments as in e.g. K-means) which we think fits the task better (as a sentence can be seen as drawn from a mixture of several domain). In all cases, to create a sentence representation we perform average pooling of the last hidden state (before the softmax layer) for each token in the sentence. To accelerate the clustering process and enable visualization we also experiment with performing dimensionality reduction with PCA over the sentence vectors before clustering them. We experiment with k in 5, 10 and 15 to test how adding flexibility would improve the domain clustering accuracy.\n\n## Emerging Domain Clusters in Pretrained Language Models ::: Models and Baselines\n\nFor MLM-based models we use BERT BIBREF10, DistilBERT BIBREF18 and RoBERTa BIBREF11 (in both the base and large versions). For autoregressive models we use GPT-2 BIBREF19 and XLNet BIBREF20. In all cases we use the implementations from the HuggingFace Transformers toolkit BIBREF21. We also evaluated three additional, simpler baselines. The first is using representations from word2vec BIBREF22, where we average-pooled the word vectors for the tokens that were present in the model vocabulary. The second is using Latent Dirichlet Allocation (LDA, BIBREF23), which is a classic approach to unsupervised clustering of text.",
+      "metadata": {
+        "char_start": 6593,
+        "end_sentence": 46,
+        "extension": ".md",
+        "start_sentence": 35,
+        "chunk_index": 31,
+        "token_count": 397,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "char_end": 8408,
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md"
+      },
+      "distance": 0.4180019497871399
+    },
+    {
+      "content": "We thus create 5-shot learning models on this dataset. We evaluate the performance by few-shot classification accuracy following previous studies in few-shot learning BIBREF8 , BIBREF9 . To evaluate the proposed model objectively with the baselines, note that for ARSC, the support set for testing is fixed by BIBREF20 ; therefore, we need to run the test episode once for each of the target tasks. The mean accuracy from the 12 target tasks is compared to those of the baseline models in accordance with BIBREF20 . We use pretrained BERT-Base for the ARSC dataset. All model parameters are updated by backpropagation using Adam with a learning rate of 0.01. We regularize our network using dropout with a rate of 0.3 tuned using the development set.\n\n## Evaluation Results\n\nTo evaluate the performance of our model, we compared it with various baseline models. The evaluation results are shown in Table TABREF9 : P-MAML is our current approach, Match Network BIBREF13 is a few-shot learning model using metric-based attention method, Prototypical Network BIBREF8 is a deep matrix-based method using sample averages as class prototypes, MAML BIBREF4 is an MAML method that is compatible with any model trained with gradient descent and applicable to a variety of learning problems, Relation Network BIBREF9 is a metric-based few-shot learning model that uses a neural network as the distance measurement and calculate class vectors by summing sample vectors in the support set, ROBUSTTC-FSL BIBREF20 is an approach that combines adaptive metric methods by clustering the tasks, Induction-Network-Routing BIBREF21 is a recent state-of-the-art method which learn generalized classwise representations by combining the dynamic routing algorithm with a typical meta-learning framework.",
+      "metadata": {
+        "token_count": 376,
+        "chunk_index": 44,
+        "start_sentence": 61,
+        "char_start": 11178,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 12960,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "end_sentence": 68
+      },
+      "distance": 0.42246270179748535
+    },
+    {
+      "content": "An established method for data selection was proposed by BIBREF4, which was also used in training the winning systems in WMT 2019 BIBREF39, BIBREF40. This method compares the cross-entropy, according to domain-specific and non-domain-specific language models, for each candidate sentence for selection. The sentences are then ranked by the cross-entropy difference, and only the top sentences are selected for training. While the method by BIBREF4 is tried-and-true, it is based on simple n-gram language models which cannot generalize beyond the n-grams that are seen in the in-domain set. In addition, it is restricted to the in-domain and general-domain datasets it is trained on, which are usually small. On the contrary, pre-trained language models are trained on massive amounts of text, and, as we showed through unsupervised clustering, learn representations with domain-relevant information. In the following sections, we investigate whether this property of pretrained language models makes them useful for domain data selection.\n\n## Domain Data Selection with Pretrained Language Models ::: Methods\n\nWe propose two methods for domain data selection with pretrained language models. Domain-Cosine In this method we first compute a query vector, which is the element-wise average over the vector representations of the sentences in the small in-domain set. We use the same sentence-level average-pooling approach as described in Section SECREF2 to obtain sentence representations. We then retrieve the most relevant sentences in the training set by computing the cosine similarity of each sentence with this query vector and ranking the sentences accordingly. Domain-Finetune It is now common knowledge that pretrained language models are especially useful when fine-tuned for the task of interest in an end-to-end manner BIBREF41. In this method we fine-tune the pretrained LM for binary classification, where we use the in-domain sentences as positive examples, and randomly sampled general-domain sentences as negative examples.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "chunk_index": 96,
+        "char_end": 22866,
+        "end_sentence": 116,
+        "char_start": 20825,
+        "start_sentence": 105,
+        "extension": ".md",
+        "token_count": 396
+      },
+      "distance": 0.4226529598236084
+    },
+    {
+      "content": "Usually, INLINEFORM6 is a too small sample set to train a supervised classification model. Therefore, we aim to perform meta-learning on the training set in order to extract transferrable knowledge that will allow us to perform better few-shot learning on the support set to classify the test set more successfully.\n\n## Training Procedure\n\nThe training procedure of our approach consists of two parts. Language Representation Pretraining. Given all the training samples, we first utilize pretraining strategies to learn task-agnostic contextualized features that capture linguistic properties to benefit downstream few-shot text classification tasks. Episode-based Meta Training. Given the pretrained language representations, we construct episodes to compute gradients and update the model in each training iteration with MAML.\n\n## Language Representation Pretraining\n\nWhile the pretraining tasks have been designed with particular downstream tasks in mind BIBREF16 , we focus on those training tasks that seek to induce universal representations suitable for downstream few-shot learning tasks. We utilize BERT BIBREF12 as a recent study BIBREF17 has shown its potential to achieve state-of-the-art performance when fine-tuned in NLP tasks. BERT combines both word and sentence representations (via masked language model and next sentence prediction objectives) in a single very large pretrained transformer BIBREF18 . It is adapted to both word- and sentence-level tasks with task-specific layers. We feed the sentence representation into a softmax layer for text classification based on BIBREF12 .\n\n## Episode-Based Meta Training\n\nGiven the pretrained language representations, we construct episodes to compute the gradients and update our model in each training iteration. The training episode is formed by randomly selecting a subset of classes from the training set, then choosing a subset of examples within each selected class to act as the support set INLINEFORM0 with a subset of the remaining examples to serve as the query set INLINEFORM1 .",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "chunk_index": 26,
+        "token_count": 374,
+        "end_sentence": 51,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "start_sentence": 41,
+        "char_start": 7411,
+        "char_end": 9465
+      },
+      "distance": 0.42480480670928955
+    },
+    {
+      "content": "It is adapted to both word- and sentence-level tasks with task-specific layers. We feed the sentence representation into a softmax layer for text classification based on BIBREF12 .\n\n## Episode-Based Meta Training\n\nGiven the pretrained language representations, we construct episodes to compute the gradients and update our model in each training iteration. The training episode is formed by randomly selecting a subset of classes from the training set, then choosing a subset of examples within each selected class to act as the support set INLINEFORM0 with a subset of the remaining examples to serve as the query set INLINEFORM1 . Training with such episodes is achieved by feeding the support set INLINEFORM2 to the model and updating its parameters to minimize the loss in the query set INLINEFORM3 . We call this strategy as episode-based meta training. The adaptation of meta-learning using the MAML framework with pretrained language representations is summarized in Algorithm SECREF4 , called P-MAML. The use of episodes makes the training procedure more faithful to the test environment, thereby improving generalization. It is worth noting that there are exponentially many possible meta tasks to train the model with, thus making it difficult to overfit.\n\n[th] [1] P-MAML Algorithm Training Datapoints INLINEFORM0 Construct a task INLINEFORM1 with training examples using a support set INLINEFORM2 and a test example INLINEFORM3 Randomly initialize INLINEFORM4 Pre-train INLINEFORM5 with BERT Denote INLINEFORM6 as distribution over tasks not done Sample batch of tasks INLINEFORM7 : all INLINEFORM8 Evaluate INLINEFORM9 using INLINEFORM10 Compute adapted parameters with gradient descent: INLINEFORM11 Update INLINEFORM12 using each INLINEFORM13 from INLINEFORM14 and INLINEFORM15 \n\n## Datasets and Evaluation\n\nWe use the multiple tasks with the multi-domain sentiment classification BIBREF19 dataset ARSC. This dataset comprises English reviews for 23 types of products on Amazon.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "end_sentence": 57,
+        "token_count": 394,
+        "chunk_index": 32,
+        "char_start": 8832,
+        "char_end": 10826,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "extension": ".md",
+        "start_sentence": 49
+      },
+      "distance": 0.42575138807296753
+    },
+    {
+      "content": "We can see the general trend where the closer the domain centroids are (with a similarity of 1 for training and evaluating on the same domain), the higher the cross-domain BLEU is between those domains, resulting in a Pearson's correlation of 0.81 (strong correlation). This suggests that such preliminary visual analysis can be a useful tool for understanding the relationship between diverse datasets, and motivates the use of pre-trained language model representations for domain data selection in MT.\n\n## Domain Data Selection with Pretrained Language Models\n\nAs shown in the previous section, using the right data is critical for achieving good performance on an in-domain test set, and more data is not necessarily better. However, in real-world scenarios, the availability of data labeled by domain is limited, e.g. when working with large scale, web-crawled data. In this section we focus on a data-selection scenario where only a very small number of in-domain sentences are used to select data from a larger unlabeled parallel corpus. An established method for data selection was proposed by BIBREF4, which was also used in training the winning systems in WMT 2019 BIBREF39, BIBREF40. This method compares the cross-entropy, according to domain-specific and non-domain-specific language models, for each candidate sentence for selection. The sentences are then ranked by the cross-entropy difference, and only the top sentences are selected for training. While the method by BIBREF4 is tried-and-true, it is based on simple n-gram language models which cannot generalize beyond the n-grams that are seen in the in-domain set. In addition, it is restricted to the in-domain and general-domain datasets it is trained on, which are usually small. On the contrary, pre-trained language models are trained on massive amounts of text, and, as we showed through unsupervised clustering, learn representations with domain-relevant information.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "chunk_index": 93,
+        "char_start": 19780,
+        "extension": ".md",
+        "start_sentence": 101,
+        "end_sentence": 110,
+        "token_count": 393,
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "char_end": 21726
+      },
+      "distance": 0.4260503053665161
+    },
+    {
+      "content": "Therefore, we aim to perform meta-learning on the training set in order to extract transferrable knowledge that will allow us to perform better few-shot learning on the support set to classify the test set more successfully.\n\n## Training Procedure\n\nThe training procedure of our approach consists of two parts. Language Representation Pretraining. Given all the training samples, we first utilize pretraining strategies to learn task-agnostic contextualized features that capture linguistic properties to benefit downstream few-shot text classification tasks. Episode-based Meta Training. Given the pretrained language representations, we construct episodes to compute gradients and update the model in each training iteration with MAML.\n\n## Language Representation Pretraining\n\nWhile the pretraining tasks have been designed with particular downstream tasks in mind BIBREF16 , we focus on those training tasks that seek to induce universal representations suitable for downstream few-shot learning tasks. We utilize BERT BIBREF12 as a recent study BIBREF17 has shown its potential to achieve state-of-the-art performance when fine-tuned in NLP tasks. BERT combines both word and sentence representations (via masked language model and next sentence prediction objectives) in a single very large pretrained transformer BIBREF18 . It is adapted to both word- and sentence-level tasks with task-specific layers. We feed the sentence representation into a softmax layer for text classification based on BIBREF12 .\n\n## Episode-Based Meta Training\n\nGiven the pretrained language representations, we construct episodes to compute the gradients and update our model in each training iteration. The training episode is formed by randomly selecting a subset of classes from the training set, then choosing a subset of examples within each selected class to act as the support set INLINEFORM0 with a subset of the remaining examples to serve as the query set INLINEFORM1 . Training with such episodes is achieved by feeding the support set INLINEFORM2 to the model and updating its parameters to minimize the loss in the query set INLINEFORM3 . We call this strategy as episode-based meta training.",
+      "metadata": {
+        "chunk_index": 27,
+        "char_end": 9691,
+        "token_count": 399,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "start_sentence": 42,
+        "extension": ".md",
+        "char_start": 7502,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "end_sentence": 53
+      },
+      "distance": 0.43011921644210815
+    },
+    {
+      "content": "All model parameters are updated by backpropagation using Adam with a learning rate of 0.01. We regularize our network using dropout with a rate of 0.3 tuned using the development set.\n\n## Evaluation Results\n\nTo evaluate the performance of our model, we compared it with various baseline models. The evaluation results are shown in Table TABREF9 : P-MAML is our current approach, Match Network BIBREF13 is a few-shot learning model using metric-based attention method, Prototypical Network BIBREF8 is a deep matrix-based method using sample averages as class prototypes, MAML BIBREF4 is an MAML method that is compatible with any model trained with gradient descent and applicable to a variety of learning problems, Relation Network BIBREF9 is a metric-based few-shot learning model that uses a neural network as the distance measurement and calculate class vectors by summing sample vectors in the support set, ROBUSTTC-FSL BIBREF20 is an approach that combines adaptive metric methods by clustering the tasks, Induction-Network-Routing BIBREF21 is a recent state-of-the-art method which learn generalized classwise representations by combining the dynamic routing algorithm with a typical meta-learning framework. From the results shown in Table TABREF9 , we observe that our approach achieves the best results amongst all meta-learning models. Compared with ROBUSTTC-FSL and Induction-Network-Routing, which adopt several metric methods and dynamic routing algorithms, our approach still provides more advantages. We believe the performance of our model can be further improved by adopting additional mechanisms like adaptive metrics, which will be part of our future work. Note that, our approach is very simple and independent of the encoder choices, and can, therefore, be easily adapted to fit other encoder architectures for sophisticated NLP tasks.\n\n## Ablation Study\n\nTo analyze the contributions and effects of language representation pretraining in our approach, we perform ablation tests.",
+      "metadata": {
+        "token_count": 398,
+        "start_sentence": 66,
+        "end_sentence": 72,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 13746,
+        "char_start": 11744,
+        "chunk_index": 49,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "extension": ".md"
+      },
+      "distance": 0.4314742684364319
+    },
+    {
+      "content": "Our analysis in Section SECREF2 shows examples for such cases, e.g. a sentence discussing “Viruses and virus-like organisms” in a legal corpus. We hypothesize that massive pretrained LMs can learn representations that cluster to domains, as texts from similar domains will appear in similar contexts. We test this hypothesis across several large, publicly-available pretrained LMs; we explore both masked-language-models (MLMs) and auto-regressive LMs.\n\n## Emerging Domain Clusters in Pretrained Language Models ::: Method\n\nWe encode multi-domain data at the sentence level into vector representations. We then cluster these vector representations for each model using a Gaussian Mixture Model (GMM) with $k$ pre-defined clusters. We chose GMM as our clustering approach as it allows soft assignments (vs. hard assignments as in e.g. K-means) which we think fits the task better (as a sentence can be seen as drawn from a mixture of several domain). In all cases, to create a sentence representation we perform average pooling of the last hidden state (before the softmax layer) for each token in the sentence. To accelerate the clustering process and enable visualization we also experiment with performing dimensionality reduction with PCA over the sentence vectors before clustering them. We experiment with k in 5, 10 and 15 to test how adding flexibility would improve the domain clustering accuracy.\n\n## Emerging Domain Clusters in Pretrained Language Models ::: Models and Baselines\n\nFor MLM-based models we use BERT BIBREF10, DistilBERT BIBREF18 and RoBERTa BIBREF11 (in both the base and large versions). For autoregressive models we use GPT-2 BIBREF19 and XLNet BIBREF20. In all cases we use the implementations from the HuggingFace Transformers toolkit BIBREF21. We also evaluated three additional, simpler baselines.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 8121,
+        "token_count": 389,
+        "chunk_index": 30,
+        "start_sentence": 33,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "end_sentence": 44,
+        "char_start": 6292,
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md"
+      },
+      "distance": 0.4317936301231384
+    },
+    {
+      "content": "Figure FIGREF2), and quantify this phenomenon by fitting Gaussian Mixture Models (GMMs) to the learned representations and measuring the purity of the resulting unsupervised clustering. We then propose methods to leverage these emergent domain clusters for domain data selection in two ways:\n\nVia distance-based retrieval in the sentence embedding space induced by the pretrained language model. By fine-tuning the pretrained language model for binary classification, where positive examples are from the domain of interest. Our methods enable to select relevant data for the task while requiring only a small set of monolingual in-domain data. As they are based solely on the representations learned by self-supervised LMs, they do not require additional domain labels which are usually vague and over-simplify the notion of domain in textual data. We evaluate our method on data selection for neural machine translation (NMT) using the multi-domain German-English parallel corpus composed by BIBREF8. Our data selection methods enable to train NMT models that outperform those trained using the well-established cross-entropy difference method of BIBREF4 across five diverse domains, achieving a recall of more than 95% in all cases with respect to an oracle that selects the “true” in-domain data. Our contributions in this work are as follows. First, we show that pre-trained language models are highly capable of clustering textual data to domains with high accuracy in a purely unsupervised manner. Second, we propose methods to select in-domain data based on this property using vector-space retrieval and positive-unlabeled fine-tuning of pretrained language models for binary classification. Third, we show the applicability of our proposed data selection methods on a popular benchmark for domain adaptation in machine translation. An additional contribution is a new, improved data split we create for this benchmark, as we point on issues with previous splits used in the literature. The code and data for this work is publicly available.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "chunk_index": 13,
+        "char_start": 2612,
+        "char_end": 4663,
+        "end_sentence": 26,
+        "extension": ".md",
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "start_sentence": 14,
+        "token_count": 385
+      },
+      "distance": 0.43231797218322754
+    },
+    {
+      "content": "As the training goes on, the importance of language modeling become a less important compared to back-translation. Therefore the weight of auto-encoding ($\\lambda $ in equation (DISPLAY_FORM7)) is decreasing during training.\n\n## Experiments ::: Training ::: Unsupervised PBSMT\n\nThe PBSMT is implemented with Moses using the same settings as those in BIBREF10. The PBSMT model is trained iteratively. Both monolingual datasets for the source and target languages consist of 12 million sentences, which are taken from the latest parts of the WMT monolingual dataset. At each iteration, two out of 12 million sentences are randomly selected from the the monolingual dataset.\n\n## Experiments ::: Training ::: Language Model\n\nAccording to the findings in BIBREF23, the morphological richness of a language is closely related to the performance of the model, which indicates that the language models will be extremely hard to train for Czech, as it is one of the most complex languages. We train the QRNN model with 12 million sentences randomly sampled from the original WMT Czech monolingual dataset, which is also pre-processed in the way mentioned in §SECREF20. To maintain the quality of the language model, we enlarge the vocabulary size to three million by including all the words that appear more than 15 times. Finally, the PPL of the language model on the test set achieves 93.54.\n\n## Experiments ::: Training ::: Recaser\n\nWe use the recaser model provided in Moses and train the model with the two million latest sentences in the Czech monolingual dataset. After the training procedure, the recaser can restore words to the form in which the maximum probability occurs.\n\n## Experiments ::: PBSMT Model Selection\n\nThe BLEU (cased) score of the initialized phrase table and models after training at different iterations are shown in Table TABREF33.",
+      "metadata": {
+        "token_count": 393,
+        "char_end": 16393,
+        "end_sentence": 78,
+        "filename": "Incorporating Word and Subword Units in Unsupervised Machine Translation Using Language Model Rescoring.md",
+        "char_start": 14541,
+        "extension": ".md",
+        "chunk_index": 68,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incorporating Word and Subword Units in Unsupervised Machine Translation Using Language Model Rescoring.md",
+        "start_sentence": 70
+      },
+      "distance": 0.4337728023529053
+    },
+    {
+      "content": "In addition, it is restricted to the in-domain and general-domain datasets it is trained on, which are usually small. On the contrary, pre-trained language models are trained on massive amounts of text, and, as we showed through unsupervised clustering, learn representations with domain-relevant information. In the following sections, we investigate whether this property of pretrained language models makes them useful for domain data selection.\n\n## Domain Data Selection with Pretrained Language Models ::: Methods\n\nWe propose two methods for domain data selection with pretrained language models. Domain-Cosine In this method we first compute a query vector, which is the element-wise average over the vector representations of the sentences in the small in-domain set. We use the same sentence-level average-pooling approach as described in Section SECREF2 to obtain sentence representations. We then retrieve the most relevant sentences in the training set by computing the cosine similarity of each sentence with this query vector and ranking the sentences accordingly. Domain-Finetune It is now common knowledge that pretrained language models are especially useful when fine-tuned for the task of interest in an end-to-end manner BIBREF41. In this method we fine-tune the pretrained LM for binary classification, where we use the in-domain sentences as positive examples, and randomly sampled general-domain sentences as negative examples. We then apply this classifier on the general-domain data and pick the sentences that are classified as positive as in-domain, or choose the top-k sentences as ranked by the classifier output distribution. This can be seen as an instance of positive-unlabeled learning for document-set expansion; see BIBREF42 for a recent discussion and methodology for this task. Negative Sampling with Pre-ranking One problem that may rise when randomly sampling negative examples is that unlabeled in-domain sentences from the general-domain data may be sampled as negative examples – deteriorating the classifier performance. To alleviate this issue, we perform a biased sampling of negative examples.",
+      "metadata": {
+        "token_count": 389,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "start_sentence": 109,
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "char_end": 23555,
+        "char_start": 21416,
+        "end_sentence": 120,
+        "chunk_index": 98
+      },
+      "distance": 0.4339526891708374
+    },
+    {
+      "content": "Also in the context of pretrained language models, BIBREF58 show the importance of additional pretraining with in-domain data to improve the down-stream task-specific performance. While previous work made important contributions to domain data selection, our work is the first to explore massive pretrained language models for both unsupervised domain clustering and for data selection in NMT.\n\n## Conclusions and Future Work\n\nWe showed that massive pre-trained language models are highly effective in mapping data to domains in a fully-unsupervised manner using average-pooled sentence representations and GMM-based clustering. We suggest that such clusters are a more appropriate, data driven approach to domains in natural language than simplistic labels (e.g. “medical text”), and that it will improve over time as better and larger pretrained LMs will become available. We proposed new methods to harness this property for domain data selection using distance-based ranking in vector space and pretrained LM fine-tuning, requiring only a small set of in-domain data. We demonstrated the effectiveness of our methods on a new, improved data split we created for a previously studied multi-domain machine translation benchmark. Our methods perform similarly or better than an established data selection method and oracle in-domain training across all five domains in the benchmark. This work just scratches the surface with what can be done on the subject; possible avenues for future work include extending this with multilingual data selection and multilingual LMs BIBREF59, BIBREF60, BIBREF61, BIBREF62, using such selection methods with domain-curriculum training BIBREF63, BIBREF64, applying them on noisy, web-crawled data BIBREF65 or for additional tasks BIBREF58. Another interesting avenue is applying this to unsupervised NMT, which is highly sensitive to domain mismatch BIBREF66, BIBREF67.",
+      "metadata": {
+        "end_sentence": 164,
+        "char_end": 31198,
+        "start_sentence": 157,
+        "token_count": 383,
+        "chunk_index": 132,
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "extension": ".md",
+        "char_start": 29293,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md"
+      },
+      "distance": 0.43423205614089966
+    },
+    {
+      "content": "The meta-objective across tasks is optimized using stochastic gradient descent (SGD). The model parameters INLINEFORM2 are updated as follows:\n\n INLINEFORM0 \n\n## Problem definition\n\nFew-shot classification is a task in which a classifier must adapt and accommodate new classes that are not seen in training, given only a few examples of each of these new classes. We have a large labeled training set with a set of defined classes INLINEFORM0 . However, after training, our ultimate goal is to produce classifiers on the testing set with a disjoint set of new classes INLINEFORM1 for which only a small labeled support set will be available. If the support set contains INLINEFORM2 labeled examples for each of the INLINEFORM3 unique classes, the target few-shot problem is called a INLINEFORM4 -way INLINEFORM5 -shot problem. Usually, INLINEFORM6 is a too small sample set to train a supervised classification model. Therefore, we aim to perform meta-learning on the training set in order to extract transferrable knowledge that will allow us to perform better few-shot learning on the support set to classify the test set more successfully.\n\n## Training Procedure\n\nThe training procedure of our approach consists of two parts. Language Representation Pretraining. Given all the training samples, we first utilize pretraining strategies to learn task-agnostic contextualized features that capture linguistic properties to benefit downstream few-shot text classification tasks. Episode-based Meta Training. Given the pretrained language representations, we construct episodes to compute gradients and update the model in each training iteration with MAML.\n\n## Language Representation Pretraining\n\nWhile the pretraining tasks have been designed with particular downstream tasks in mind BIBREF16 , we focus on those training tasks that seek to induce universal representations suitable for downstream few-shot learning tasks. We utilize BERT BIBREF12 as a recent study BIBREF17 has shown its potential to achieve state-of-the-art performance when fine-tuned in NLP tasks.",
+      "metadata": {
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "extension": ".md",
+        "chunk_index": 23,
+        "char_end": 8654,
+        "token_count": 391,
+        "start_sentence": 36,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "end_sentence": 47,
+        "char_start": 6584
+      },
+      "distance": 0.43427687883377075
+    },
+    {
+      "content": "We report the few-shot transfer results of mBERT and MMTE on the POS tagging dataset in TABREF33. To simulate the few-shot setting, in addition to using English data, we use 10 examples from each language (upsampled to 1000). MMTE outperforms mBERT in few-shot setting by 0.6 points averaged over 48 languages. Once again, we see that the gains are more pronounced in low resource languages.\n\n## Analysis ::: One Model for all Languages\n\nAnother setting of importance is the in-language training where instead of training one model for each language, we concatenate all the data and train one model jointly on all languages. We perform this experiment on the POS tagging dataset with 48 languages and report results in Table TABREF35. We observe that MMTE performance is on par with mBERT. We also find that the 48 language average improves by 0.2 points as compared to the one model per language setting in Table TABREF27.\n\n## Analysis ::: Number of Languages in mNMT\n\nWe perform an ablation where we vary the number of languages used in the pre-training step. Apart from the 103 language setting, we consider 2 additional settings: 1) where we train mNMT on 4 languages to and from English, and 2) where we use 25 languages. The results are presented in Table TABREF37. We see that as we scale up the languages the zero-shot performance goes down on both POS tagging and XNLI tasks. These losses align with the relative BLEU scores of these models suggesting that the regressions are due to interference arising from the large number of languages attenuating the capacity of the NMT model.",
+      "metadata": {
+        "chunk_index": 79,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "extension": ".md",
+        "start_sentence": 124,
+        "char_end": 21218,
+        "end_sentence": 134,
+        "char_start": 19626,
+        "token_count": 360,
+        "filename": "Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md"
+      },
+      "distance": 0.43486475944519043
+    },
+    {
+      "content": "This is shown in Figure FIGREF29. We can see the general trend where the closer the domain centroids are (with a similarity of 1 for training and evaluating on the same domain), the higher the cross-domain BLEU is between those domains, resulting in a Pearson's correlation of 0.81 (strong correlation). This suggests that such preliminary visual analysis can be a useful tool for understanding the relationship between diverse datasets, and motivates the use of pre-trained language model representations for domain data selection in MT.\n\n## Domain Data Selection with Pretrained Language Models\n\nAs shown in the previous section, using the right data is critical for achieving good performance on an in-domain test set, and more data is not necessarily better. However, in real-world scenarios, the availability of data labeled by domain is limited, e.g. when working with large scale, web-crawled data. In this section we focus on a data-selection scenario where only a very small number of in-domain sentences are used to select data from a larger unlabeled parallel corpus. An established method for data selection was proposed by BIBREF4, which was also used in training the winning systems in WMT 2019 BIBREF39, BIBREF40. This method compares the cross-entropy, according to domain-specific and non-domain-specific language models, for each candidate sentence for selection. The sentences are then ranked by the cross-entropy difference, and only the top sentences are selected for training. While the method by BIBREF4 is tried-and-true, it is based on simple n-gram language models which cannot generalize beyond the n-grams that are seen in the in-domain set. In addition, it is restricted to the in-domain and general-domain datasets it is trained on, which are usually small.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "end_sentence": 109,
+        "start_sentence": 100,
+        "extension": ".md",
+        "char_end": 21534,
+        "chunk_index": 92,
+        "token_count": 368,
+        "char_start": 19746
+      },
+      "distance": 0.4357417821884155
+    },
+    {
+      "content": "In other words, for the prediction of a masked token both word and position embeddings are masked out, even if positional information is a key-aspect of NLP BIBREF87. In addition, the [MASK] token which, is substituted with masked words, is mostly absent in fine-tuning phase for down-streaming tasks, leading to a pre-training fine-turning discrepancy. To address the cons of BERT, a permutation language model was introduced, so-called XLnet, trained to predict masked tokens in a non-sequential random order, factorizing likelihood in an autoregressive manner without the independence assumption and without relying on any input corruption BIBREF88. In particular, a query stream is used that extends embedding representations to incorporate positional information about the masked words. The original representation set (content stream), including both token and positional embeddings, is then used as input to the query stream following a scheme called “Two-Stream SelfAttention”. To overcome the problem of slow convergence the authors propose the prediction of the last token in the permutation phase, instead of predicting the entire sequence. Finally, XLnet uses also a special token for the classification and separation of the input sequence, [CLS] and [SEP] respectively, however it also learns an embedding that denotes whether the two words are from the same segment. This is similar to relative positional encodings introduced in TrasformerXL BIBREF87, and extents the ability of XLnet to cope with tasks that encompass arbitrary input segments. Recently, a replication study, BIBREF18, suggested several modifications in the training procedure of BERT which, outperforms the original XLNet architecture on several NLP tasks.",
+      "metadata": {
+        "char_start": 23479,
+        "extension": ".md",
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md",
+        "char_end": 25220,
+        "token_count": 342,
+        "end_sentence": 138,
+        "start_sentence": 130,
+        "chunk_index": 103
+      },
+      "distance": 0.43609756231307983
+    },
+    {
+      "content": "BERT combines both word and sentence representations (via masked language model and next sentence prediction objectives) in a single very large pretrained transformer BIBREF18 . It is adapted to both word- and sentence-level tasks with task-specific layers. We feed the sentence representation into a softmax layer for text classification based on BIBREF12 .\n\n## Episode-Based Meta Training\n\nGiven the pretrained language representations, we construct episodes to compute the gradients and update our model in each training iteration. The training episode is formed by randomly selecting a subset of classes from the training set, then choosing a subset of examples within each selected class to act as the support set INLINEFORM0 with a subset of the remaining examples to serve as the query set INLINEFORM1 . Training with such episodes is achieved by feeding the support set INLINEFORM2 to the model and updating its parameters to minimize the loss in the query set INLINEFORM3 . We call this strategy as episode-based meta training. The adaptation of meta-learning using the MAML framework with pretrained language representations is summarized in Algorithm SECREF4 , called P-MAML. The use of episodes makes the training procedure more faithful to the test environment, thereby improving generalization.",
+      "metadata": {
+        "chunk_index": 31,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 9963,
+        "end_sentence": 55,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "start_sentence": 48,
+        "token_count": 238,
+        "char_start": 8654
+      },
+      "distance": 0.43711090087890625
+    },
+    {
+      "content": "While previous work made important contributions to domain data selection, our work is the first to explore massive pretrained language models for both unsupervised domain clustering and for data selection in NMT.\n\n## Conclusions and Future Work\n\nWe showed that massive pre-trained language models are highly effective in mapping data to domains in a fully-unsupervised manner using average-pooled sentence representations and GMM-based clustering. We suggest that such clusters are a more appropriate, data driven approach to domains in natural language than simplistic labels (e.g. “medical text”), and that it will improve over time as better and larger pretrained LMs will become available. We proposed new methods to harness this property for domain data selection using distance-based ranking in vector space and pretrained LM fine-tuning, requiring only a small set of in-domain data. We demonstrated the effectiveness of our methods on a new, improved data split we created for a previously studied multi-domain machine translation benchmark. Our methods perform similarly or better than an established data selection method and oracle in-domain training across all five domains in the benchmark. This work just scratches the surface with what can be done on the subject; possible avenues for future work include extending this with multilingual data selection and multilingual LMs BIBREF59, BIBREF60, BIBREF61, BIBREF62, using such selection methods with domain-curriculum training BIBREF63, BIBREF64, applying them on noisy, web-crawled data BIBREF65 or for additional tasks BIBREF58. Another interesting avenue is applying this to unsupervised NMT, which is highly sensitive to domain mismatch BIBREF66, BIBREF67.",
+      "metadata": {
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "start_sentence": 158,
+        "end_sentence": 164,
+        "char_start": 29473,
+        "extension": ".md",
+        "chunk_index": 133,
+        "char_end": 31198,
+        "token_count": 349,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md"
+      },
+      "distance": 0.4374746084213257
+    },
+    {
+      "content": "We train Transformer NMT models on the selected data with a similar configuration to the ones trained in the cross-domain evaluation.\n\n## Domain Data Selection with Pretrained Language Models ::: Results\n\nThe results are available in Table TABREF32. We can see that all selection methods performed much better in terms of BLEU than random selection. It is also nice to see that all selection methods performed better than using all the available data or the oracle-selected data when averaged across all domains, showing again that more data is not necessarily better in multi-domain scenarios and that data selection is a useful approach. Regarding a comparison of the data selection methods, Moore-Lewis performed better than Domain-Cosine, while Domain-Finetune performed best, showing the benefit of fine-tuning large pretrained models for the data selection task. Using the positively-labeled examples alone (Domain-Finetune-Positive) performed worse than using the top 500k examples but better than Domain-Cosine, while not requiring to determine the number of selected sentences.\n\n## Domain Data Selection with Pretrained Language Models ::: Analysis\n\nWe perform an analysis on the selected datasets, where we measure the precision and recall of sentence selection with respect to the oracle selection. The results are available in Table TABREF34. As also reflected in the BLEU scores, the Domain-Finetune method resulted in the highest domain recall with a minimum of 97.5, while Moore-Lewis and Domain-Cosine scored 89.4 and 78.8 respectively. We find these results very appealing given that only 2000 in-domain sentences were used for selection for each domain out of 1.45 million sentences.",
+      "metadata": {
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "char_start": 25146,
+        "token_count": 344,
+        "char_end": 26848,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "start_sentence": 132,
+        "end_sentence": 139,
+        "extension": ".md",
+        "chunk_index": 113
+      },
+      "distance": 0.43810534477233887
+    },
+    {
+      "content": "This gap between human and machine learning provides opportunities for DL development and applications. Few-shot learning generally resolves the data deficiency problem by recognizing novel classes from very few labeled examples. This limitation in the size of samples (only one or very few examples) challenges the standard fine-tuning method in DL. Early studies in this field BIBREF3 applied data augmentation and regularization techniques to alleviate the overfitting problem caused by data scarcity but only to a limited extent. Instead, researchers have been inspired by human learning to explore meta-learning BIBREF4 to leverage the distribution over similar tasks. Contemporary approaches to few-shot learning often decompose the training procedure into an auxiliary meta-learning phase, which includes many sub-tasks, following the principle that the testing and training conditions must match. They extract some transferable knowledge by switching the task from one mini-batch to the next. Moreover, the few-shot model is able to classify data into new classes with just a small labeled support set. Existing approaches for few-shot learning are still plagued by problems, including imposed strong priors BIBREF5 , complex gradient transfer between tasks BIBREF6 , and fine-tuning of the target problem BIBREF7 . The approaches proposed by BIBREF8 and BIBREF9 , which combine non-parametric methods and metric learning, may provide possible solutions to these problems. The non-parametric methods allow novel examples to be rapidly assimilated without suffering from the effects of catastrophic overfitting. Such non-parametric models only need to learn the representation of the samples and the metric measure. Recently, a variety of techniques were proposed for training general-purpose language representation models using an enormous amount of unannotated text, such as ELMo BIBREF10 and generative pretrained transformer (GPT) BIBREF11 . Pretrained models can be fine-tuned on natural language processing (NLP) tasks and have achieved significant improvements over training on task-specific annotated data.",
+      "metadata": {
+        "end_sentence": 23,
+        "token_count": 397,
+        "char_end": 3928,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "extension": ".md",
+        "start_sentence": 10,
+        "chunk_index": 3,
+        "char_start": 1805,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md"
+      },
+      "distance": 0.4389458894729614
+    }
+  ],
+  "question_id": "15aeda407ae3912419fd89211cdb98989d9cde58",
+  "paper_id": "1908.08788",
+  "paper_title": "Improving Few-shot Text Classification via Pretrained Language Representations.",
+  "qa": {
+    "question": "What pretrained language representations are used?",
+    "question_id": "15aeda407ae3912419fd89211cdb98989d9cde58",
+    "nlp_background": "five",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "5053f146237e8fc8859ed3984b5d3f02f39266b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            " GloVe"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "To analyze the contributions and effects of language representation pretraining in our approach, we perform ablation tests. GloVe is the method with pretrained GloVe BIBREF22 word embeddings; w/o pretrain is our method without pre-trained embeddings (random initialization). From the evaluation results in Table TABREF11 , we observe the performance drop significantly without pretraining, which proves the effectiveness of explicit common linguistic features learning. We also notice that our model with GloVe does not achieve good performance even compared with the random initialization, which indicates that the poor generalization capability for few-shot text classification."
+          ],
+          "highlighted_evidence": [
+            "GloVe is the method with pretrained GloVe BIBREF22 word embeddings; w/o pretrain is our method without pre-trained embeddings (random initialization)."
+          ]
+        },
+        "annotation_id": "1d908483b66f36c2ca1deea2ad8f1d5cfddded65",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "BERT BIBREF12"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "The training procedure of our approach consists of two parts. Language Representation Pretraining. Given all the training samples, we first utilize pretraining strategies to learn task-agnostic contextualized features that capture linguistic properties to benefit downstream few-shot text classification tasks.",
+            "While the pretraining tasks have been designed with particular downstream tasks in mind BIBREF16 , we focus on those training tasks that seek to induce universal representations suitable for downstream few-shot learning tasks. We utilize BERT BIBREF12 as a recent study BIBREF17 has shown its potential to achieve state-of-the-art performance when fine-tuned in NLP tasks. BERT combines both word and sentence representations (via masked language model and next sentence prediction objectives) in a single very large pretrained transformer BIBREF18 . It is adapted to both word- and sentence-level tasks with task-specific layers. We feed the sentence representation into a softmax layer for text classification based on BIBREF12 ."
+          ],
+          "highlighted_evidence": [
+            "Language Representation Pretraining\nWhile the pretraining tasks have been designed with particular downstream tasks in mind BIBREF16 , we focus on those training tasks that seek to induce universal representations suitable for downstream few-shot learning tasks. We utilize BERT BIBREF12 as a recent study BIBREF17 has shown its potential to achieve state-of-the-art performance when fine-tuned in NLP tasks."
+          ]
+        },
+        "annotation_id": "94cdbcf97d0c5496f204d25b2d2bfa38d52367f6",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What pretrained language representations are used in the P-MAML few-shot text classification approach?",
+      "key_terms_used": [
+        "P-MAML",
+        "few-shot text classification"
+      ],
+      "rationale": "P-MAML is the specific algorithm name introduced in this work (combining pretrained models with MAML), and 'few-shot text classification' provides the domain context. These terms uniquely identify this work without using the paper title, as P-MAML is the named contribution and the task domain is clearly specified.",
+      "confidence": "high"
+    }
+  }
+}

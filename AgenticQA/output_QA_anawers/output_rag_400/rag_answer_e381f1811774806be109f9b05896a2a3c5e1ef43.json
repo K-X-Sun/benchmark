@@ -1,0 +1,817 @@
+{
+  "question": "What methods does the maximum entropy-based shallow discourse parser trained on Penn Discourse Treebank compare to?",
+  "answer": "\n\nBased on the provided context, the maximum entropy-based shallow discourse parser trained on Penn Discourse Treebank (PDTB) compares to two specific baseline methods:\n\n1. **Baseline_1**: This is a simple probabilistic model that:\n   - Predicts the discourse connective based on its frequency in the training set\n   - Identifies arguments by taking \"the immediately previous sentence in which the connective appears as Arg1\" and \"the text span after the connective but in the same sentence with connective as Arg2\"\n   - Labels adjacent sentences for non-explicit relations based on the frequency of non-explicit relations\n\n2. **Baseline_2**: This is a parser using Support Vector Machine (SVM) as the training and prediction model with:\n   - Numeric type features derived from hashcodes of textual features\n   - The performance is better than Baseline_1 because it utilizes \"abundant lexical and syntax features\"\n\nAccording to the context (Sources 43, 48, and 50), the maximum entropy model approach outperforms both baselines. The authors specifically note that their parser achieves better performance than Baseline_2 because \"the most of features we use are textual type features, which are convenient for the maximum entropy model\" while \"the textual type features can turn into numeric type according to hashcode of string, it is inconvenient for Support Vector Machine because the hashcode of string is not continuous.\"\n\nThe paper emphasizes that their approach, which combines \"diverse pieces of contextual evidence\" through the maximum entropy model with abundant lexical and syntax features extracted from PDTB, achieves superior results compared to these baseline methods.",
+  "sources": [
+    {
+      "content": "Maximum entropy model offers a clean way to combine diverse pieces of contextual evidence in order to estimate the probability of a certain linguistic class occurring with a certain linguistic context in a simple and accessible manner. The three main contributions of the paper are:\n\nThe rest of this paper is organized as follows. Section 2 reviews related work in discourse parsing. Section 3 describes the experimental corpus–PDTB. Section 4 de-scribes the framework and the components of the parser. Section 5 presents experi-ments and evaluations. Conclusions are presented in the Section 6.\n\n## Related Work\n\nDifferent from traditional shallow parsing BIBREF5 , BIBREF6 , BIBREF7 which is dealing with a single sentence, the shallow discourse parsing tries to analyze the discourse level information, which is more complicated. Since the release of second version of the Penn Discourse Treebank (PDTB), which is over the 1 million word Wall Street Journal corpus, analyzing the PDTB-2.0 is very useful for further study on shallow discourse parsing. Prasad et al. PrasadDLMRJW08 describe lexically-grounded annotations of discourse relations in PDTB. Identifying the discourse connective from ordinary words accurately is not easy because discourse words can have discourse or non-discourse usage. Pitler and Nenkova PitlerN09 use syntax feature to disambiguate explicit discourse connective in text and prove that the syntactic features can improve performance in disambiguation task. After identifying the discourse connective, there is a need to find the arguments. There are some different methods to find the arguments. Ziheng Lin et al. LinNK14 first identify the locations of Arg1, and choose sentence from prior candidate sentence if the location is before the connective. Otherwise, label arguments span by choosing the high node in the parse tree.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "start_sentence": 26,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "char_start": 3309,
+        "end_sentence": 42,
+        "chunk_index": 4,
+        "char_end": 5173,
+        "extension": ".md",
+        "token_count": 383
+      },
+      "distance": 0.2832911014556885
+    },
+    {
+      "content": "All of these efforts can be viewed as the part of the full parser. More and more researcher has been devoted to the subtask of the shallow discourse parsing, like dis-ambiguating discourse connective BIBREF8 , finding implicit relation BIBREF9 . There is a need to pull these subtasks together to achieve more efforts. So in this paper, we develop a full shallow discourse parser based on the maximum entropy model using abundant features. Our parser attempts to identify connective, arguments of discourse connec-tive and the relation into right sense.\n\n## The Penn Discourse Treebank\n\nThe Penn Discourse Treebank is the corpus which is over one million words from the Wall Street Journal BIBREF10 , annotated with discourse relations. The table one shows the discourse relation extracted from PDTB. Arg1 is shown in italicized, Arg2 is shown in bold. The discourse connective is underlined. Discourse connective is the signal of explicit relation. Discourse connective in the PTDB can be classified as three categories: subordinating conjunctions (e.g., because, if, etc.), coordinating conjunctions (e.g., and, but, etc.), and discourse adverbials (e.g., however, also, tec.). Different category has different discourse usage. Discourse connective word can be ambiguous between discourse or non-discourse usage. An apparent example is 'after' because it can be a VP (e.g., \"If you are after something, you are trying to get it\") or it can be a connective (e.g., “It wasn't until after Christmas that I met Paul”). In the case of explicit relation, Arg2 is the argument to which the connective is syntactically bound, and Arg1 is the other argument. But the span of the arguments of explicit relation can be clauses or sentences. In the case of implicit relation, Arg1 is before Arg2 BIBREF11 .",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "chunk_index": 7,
+        "token_count": 398,
+        "char_end": 7383,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "start_sentence": 47,
+        "end_sentence": 62,
+        "char_start": 5586
+      },
+      "distance": 0.30766963958740234
+    },
+    {
+      "content": "# Shallow Discourse Parsing with Maximum Entropy Model\n\n## Abstract\n\nIn recent years, more research has been devoted to studying the subtask of the complete shallow discourse parsing, such as indentifying discourse connective and arguments of connective. There is a need to design a full discourse parser to pull these subtasks together. So we develop a discourse parser turning the free text into discourse relations. The parser includes connective identifier, arguments identifier, sense classifier and non-explicit identifier, which connects with each other in pipeline. Each component applies the maximum entropy model with abundant lexical and syntax features extracted from the Penn Discourse Tree-bank. The head-based representation of the PDTB is adopted in the arguments identifier, which turns the problem of indentifying the arguments of discourse connective into finding the head and end of the arguments. In the non-explicit identifier, the contextual type features like words which have high frequency and can reflect the discourse relation are introduced to improve the performance of non-explicit identifier. Compared with other methods, experimental results achieve the considerable performance.\n\n## Introduction\n\nAutomated deriving discourse relation from free text is a challenging but im-portant problem. The shallow discourse parsing is very useful in the text summariza-tion BIBREF0 , opinion analysis BIBREF1 and natural language generation. Shallow discourse parser is the system of parsing raw text into a set of discourse relations between two adjacent or non-adjacent text spans. Discourse relation is composed of a discourse connective, two arguments of the discourse connective and the sense of the discourse connective. Discourse connective signals the explicit dis-course relation, but in non-explicit discourse relation, a discourse connective is omit-ted. Two arguments of the discourse connective, Arg1 and Arg2, which are the two adjacent or non-adjacent text spans connecting in the discourse relation. The sense of the discourse connective characterizes the nature of the discourse relations.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "start_sentence": 0,
+        "extension": ".md",
+        "char_end": 2130,
+        "char_start": 0,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "token_count": 396,
+        "chunk_index": 0,
+        "end_sentence": 13
+      },
+      "distance": 0.3208048939704895
+    },
+    {
+      "content": "Ziheng Lin et al. LinNK14 first identify the locations of Arg1, and choose sentence from prior candidate sentence if the location is before the connective. Otherwise, label arguments span by choosing the high node in the parse tree. Wellner and Pustejovsky WellnerP07 focus on identifying rela-tions between the pairs of head words. Based on such thinking, Robert Elwell and Jason Baldridge ElwellB08 improve the performance using connective specific rankers, which differentiate between specific connectives and types of connectives. Ziheng Lin et al. LinNK14 present an implicit discourse relation classifier based the Penn Discourse Treebank. All of these efforts can be viewed as the part of the full parser. More and more researcher has been devoted to the subtask of the shallow discourse parsing, like dis-ambiguating discourse connective BIBREF8 , finding implicit relation BIBREF9 . There is a need to pull these subtasks together to achieve more efforts. So in this paper, we develop a full shallow discourse parser based on the maximum entropy model using abundant features. Our parser attempts to identify connective, arguments of discourse connec-tive and the relation into right sense.\n\n## The Penn Discourse Treebank\n\nThe Penn Discourse Treebank is the corpus which is over one million words from the Wall Street Journal BIBREF10 , annotated with discourse relations. The table one shows the discourse relation extracted from PDTB. Arg1 is shown in italicized, Arg2 is shown in bold. The discourse connective is underlined. Discourse connective is the signal of explicit relation. Discourse connective in the PTDB can be classified as three categories: subordinating conjunctions (e.g., because, if, etc.), coordinating conjunctions (e.g., and, but, etc.), and discourse adverbials (e.g., however, also, tec.).",
+      "metadata": {
+        "char_end": 6766,
+        "start_sentence": 40,
+        "chunk_index": 6,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "char_start": 4940,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "token_count": 396,
+        "end_sentence": 56,
+        "extension": ".md"
+      },
+      "distance": 0.327808141708374
+    },
+    {
+      "content": "The non-explicit identifier checks all the pair of adjacent sentences. If the non-explicit identifier indentifies the pair of sentences as non-explicit relation, it will label it the relation sense. Though many research work BIBREF2 , BIBREF3 , BIBREF4 are committed to the shallow discourse parsing field, all of them are focus on the subtask of parsing only rather than the whole parsing process. Given all that, a full shallow discourse parser framework is proposed in our paper to turn the free text into discourse relations set. The parser includes connective identifier, arguments identifier, sense classifier and non-explicit identifier, which connects with each other in pipeline. In order to enhance the performance of the parser, the feature-based maximum entropy model approach is adopted in the experiment. Maximum entropy model offers a clean way to combine diverse pieces of contextual evidence in order to estimate the probability of a certain linguistic class occurring with a certain linguistic context in a simple and accessible manner. The three main contributions of the paper are:\n\nThe rest of this paper is organized as follows. Section 2 reviews related work in discourse parsing. Section 3 describes the experimental corpus–PDTB. Section 4 de-scribes the framework and the components of the parser. Section 5 presents experi-ments and evaluations. Conclusions are presented in the Section 6.\n\n## Related Work\n\nDifferent from traditional shallow parsing BIBREF5 , BIBREF6 , BIBREF7 which is dealing with a single sentence, the shallow discourse parsing tries to analyze the discourse level information, which is more complicated. Since the release of second version of the Penn Discourse Treebank (PDTB), which is over the 1 million word Wall Street Journal corpus, analyzing the PDTB-2.0 is very useful for further study on shallow discourse parsing. Prasad et al. PrasadDLMRJW08 describe lexically-grounded annotations of discourse relations in PDTB.",
+      "metadata": {
+        "char_end": 4466,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "chunk_index": 3,
+        "start_sentence": 20,
+        "extension": ".md",
+        "token_count": 398,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "char_start": 2490,
+        "end_sentence": 35
+      },
+      "distance": 0.3338282108306885
+    },
+    {
+      "content": "Each component applies the maximum entropy model with abundant lexical and syntax features extracted from the Penn Discourse Tree-bank. The head-based representation of the PDTB is adopted in the arguments identifier, which turns the problem of indentifying the arguments of discourse connective into finding the head and end of the arguments. In the non-explicit identifier, the contextual type features like words which have high frequency and can reflect the discourse relation are introduced to improve the performance of non-explicit identifier. Compared with other methods, experimental results achieve the considerable performance.\n\n## Introduction\n\nAutomated deriving discourse relation from free text is a challenging but im-portant problem. The shallow discourse parsing is very useful in the text summariza-tion BIBREF0 , opinion analysis BIBREF1 and natural language generation. Shallow discourse parser is the system of parsing raw text into a set of discourse relations between two adjacent or non-adjacent text spans. Discourse relation is composed of a discourse connective, two arguments of the discourse connective and the sense of the discourse connective. Discourse connective signals the explicit dis-course relation, but in non-explicit discourse relation, a discourse connective is omit-ted. Two arguments of the discourse connective, Arg1 and Arg2, which are the two adjacent or non-adjacent text spans connecting in the discourse relation. The sense of the discourse connective characterizes the nature of the discourse relations. The following discourse relation annotation is taken from the document in the PDTB. Arg1 is shown in italicized, and Arg2 is shown in bold. The discourse connective is underlined. The connective identifier finds the connective word, “unless”. The arguments identifier locates the two arguments of “unless”. The sense classifier labels the dis-course relation. The non-explicit identifier checks all the pair of adjacent sentences.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "token_count": 376,
+        "extension": ".md",
+        "start_sentence": 4,
+        "char_end": 2561,
+        "chunk_index": 1,
+        "char_start": 574,
+        "end_sentence": 20,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md"
+      },
+      "distance": 0.3365083336830139
+    },
+    {
+      "content": "All of components adopt maximum entropy model. In order to evaluate the performance of the discourse parser, we compare it with other approaches: (1) Baseline_1, which applies the probability information. The connective identifier predicts the connective according the frequency of the connec-tive in the train set. The arguments identifier takes the immediately previous sentence in which the connective appears as Arg1 and the text span after the connective but in the same sentence with connective as Arg2. The non-explicit identifier labels the ad-jacent sentences according to the frequency of the non-explicit relation. (2) Base-line_2, which is the parser using the Support Vector Maching as the train and predic-tion model with numeric type feature from the hashcode of the textual type feature. It is not surprised to find that Baseline_1 shows the poorest performance, which it just considers the probability information, ignores the contextual link. The perfor-mance of Baseline_2 is better than that of “Baseline_1”. This can be mainly credited to the ability of abundant lexical and syntax features. Our parser shows better per-formance than Baselin_2 because the most of features we use are textual type fea-tures, which are convenient for the maximum entropy model. Though the textual type features can turn into numeric type according to hashcode of string, it is incon-venient for Support Vector Machine because the hashcode of string is not continu-ous. According the performance of the parser, we find that the connective identifying can achieve higher precision and recall rate. In addition, the precision and recall rate of identifying Arg2 is higher than that of identifying Arg1 because Arg2 has stronger syntax link with connective compared to Arg1. The sense has three layers: class, type and subtype.\n\n## Conclusion\n\nIn this paper, we design a full discourse parser to turn any free English text into discourse relation set.",
+      "metadata": {
+        "end_sentence": 107,
+        "extension": ".md",
+        "token_count": 391,
+        "char_end": 13196,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "chunk_index": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "char_start": 11245,
+        "start_sentence": 95
+      },
+      "distance": 0.3482854962348938
+    },
+    {
+      "content": "After preprocessing, we got about 0.53M parallel sentence pairs in all these four languages. The Penn Discourse Treebank (PDTB) It is the largest manually annotated corpus of discourse relations from Wall Street Journal. Each discourse relation has been annotated in three hierarchy levels. In this paper, we follow the previous conventional settings and focus on the second-level 11-ways classification.\n\n## Implicit discourse relation classification\n\nTo evaluate whether the extracted data is helpful to this task, we use a simple and effective bidirectional Long Short-Term Memory (LSTM) network. After being mapped to vectors, words are fed into the network sequentially. Hidden states of LSTM cell from different directions are averaged. The representations of two arguments from two separate bi-LSTMs are concatenated before being inputed into a softmax layer for prediction. Implementation: The model is implemented in Pytorch. All the parameters are initialized with uniform random. We employ cross-entropy as our cost function, Adagrad with learning rate of 0.01 as the optimization algorithm and set the dropout layers after embedding and ourput layer with drop rates of 0.5 and 0.2 respectively. The word vectors are pre-trained word embedding from Word2Vec. Settings: We follow the previous works and evaluate our data on second-level 11-ways classification on PDTB with 3 settings: BIBREF14 (denotes as PDTB-Lin) uses sections 2-21, 22 and 23 as train, dev and test set; BIBREF15 uses sections 2-20, 0-1 and 21-22 as train, dev and test set; Moreover, we also use 10-folds cross validation among sections 0-23 BIBREF16 .",
+      "metadata": {
+        "char_end": 8095,
+        "end_sentence": 44,
+        "token_count": 374,
+        "chunk_index": 25,
+        "start_sentence": 33,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Acquiring Annotated Data with Cross-lingual Explicitation for Implicit Discourse Relation Classification.md",
+        "extension": ".md",
+        "filename": "Acquiring Annotated Data with Cross-lingual Explicitation for Implicit Discourse Relation Classification.md",
+        "char_start": 6461
+      },
+      "distance": 0.36987680196762085
+    },
+    {
+      "content": "Since the release of second version of the Penn Discourse Treebank (PDTB), which is over the 1 million word Wall Street Journal corpus, analyzing the PDTB-2.0 is very useful for further study on shallow discourse parsing. Prasad et al. PrasadDLMRJW08 describe lexically-grounded annotations of discourse relations in PDTB. Identifying the discourse connective from ordinary words accurately is not easy because discourse words can have discourse or non-discourse usage. Pitler and Nenkova PitlerN09 use syntax feature to disambiguate explicit discourse connective in text and prove that the syntactic features can improve performance in disambiguation task. After identifying the discourse connective, there is a need to find the arguments. There are some different methods to find the arguments. Ziheng Lin et al. LinNK14 first identify the locations of Arg1, and choose sentence from prior candidate sentence if the location is before the connective. Otherwise, label arguments span by choosing the high node in the parse tree. Wellner and Pustejovsky WellnerP07 focus on identifying rela-tions between the pairs of head words. Based on such thinking, Robert Elwell and Jason Baldridge ElwellB08 improve the performance using connective specific rankers, which differentiate between specific connectives and types of connectives. Ziheng Lin et al. LinNK14 present an implicit discourse relation classifier based the Penn Discourse Treebank. All of these efforts can be viewed as the part of the full parser. More and more researcher has been devoted to the subtask of the shallow discourse parsing, like dis-ambiguating discourse connective BIBREF8 , finding implicit relation BIBREF9 . There is a need to pull these subtasks together to achieve more efforts.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "end_sentence": 49,
+        "extension": ".md",
+        "chunk_index": 5,
+        "start_sentence": 33,
+        "token_count": 380,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "char_end": 5905,
+        "char_start": 4143
+      },
+      "distance": 0.3701499104499817
+    },
+    {
+      "content": "The perfor-mance of Baseline_2 is better than that of “Baseline_1”. This can be mainly credited to the ability of abundant lexical and syntax features. Our parser shows better per-formance than Baselin_2 because the most of features we use are textual type fea-tures, which are convenient for the maximum entropy model. Though the textual type features can turn into numeric type according to hashcode of string, it is incon-venient for Support Vector Machine because the hashcode of string is not continu-ous. According the performance of the parser, we find that the connective identifying can achieve higher precision and recall rate. In addition, the precision and recall rate of identifying Arg2 is higher than that of identifying Arg1 because Arg2 has stronger syntax link with connective compared to Arg1. The sense has three layers: class, type and subtype.\n\n## Conclusion\n\nIn this paper, we design a full discourse parser to turn any free English text into discourse relation set. The parser pulls a set of subtasks together in a pipeline. On each component, we adopt the maximum entropy model with abundant lexical, syntactic features. In the non-explicit identifier, we introduce some contextual infor-mation like words which have high frequency and can reflect the discourse relation to improve the performance of non-explicit identifier. In addition, we report another two baselines in this paper, namely Baseline1 and Baseline2, which base on probabilistic model and support vector machine model, respectively. Compared with two baselines, our parser achieves the considerable improvement. As future work, we try to explore the deep learning methods BIBREF13 , BIBREF14 , BIBREF15 , BIBREF16 , BIBREF17 , BIBREF18 , BIBREF19 to improve this study.",
+      "metadata": {
+        "chunk_index": 19,
+        "extension": ".md",
+        "token_count": 377,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "char_end": 13968,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "end_sentence": 113,
+        "char_start": 12206,
+        "start_sentence": 101
+      },
+      "distance": 0.38001537322998047
+    },
+    {
+      "content": "Though the textual type features can turn into numeric type according to hashcode of string, it is incon-venient for Support Vector Machine because the hashcode of string is not continu-ous. According the performance of the parser, we find that the connective identifying can achieve higher precision and recall rate. In addition, the precision and recall rate of identifying Arg2 is higher than that of identifying Arg1 because Arg2 has stronger syntax link with connective compared to Arg1. The sense has three layers: class, type and subtype.\n\n## Conclusion\n\nIn this paper, we design a full discourse parser to turn any free English text into discourse relation set. The parser pulls a set of subtasks together in a pipeline. On each component, we adopt the maximum entropy model with abundant lexical, syntactic features. In the non-explicit identifier, we introduce some contextual infor-mation like words which have high frequency and can reflect the discourse relation to improve the performance of non-explicit identifier. In addition, we report another two baselines in this paper, namely Baseline1 and Baseline2, which base on probabilistic model and support vector machine model, respectively. Compared with two baselines, our parser achieves the considerable improvement. As future work, we try to explore the deep learning methods BIBREF13 , BIBREF14 , BIBREF15 , BIBREF16 , BIBREF17 , BIBREF18 , BIBREF19 to improve this study. We believe that our discourse parser is very useful in many applications because we can provide the full discourse parser turning any unrestricted text into discourse structure.",
+      "metadata": {
+        "end_sentence": 114,
+        "chunk_index": 20,
+        "char_start": 12526,
+        "start_sentence": 104,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "token_count": 335,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "char_end": 14146
+      },
+      "distance": 0.3818129897117615
+    },
+    {
+      "content": "The result is not consistent with nbciteacl, where their RNNs are slightly better than retrieval-based methods. After closely examining their paper, we find that their database is multiple times smaller than ours, which may, along with different features and retrieval methods, explain the phenomenon. This also verifies that the retrieval-based dialog system in our experiment is a strong baseline to compare with. Combining the retrieval system and the RNN generator by bi-sequence input and post-reranking, we achieve the highest performance in terms of both human evaluation and BLEU scores. Concretely, our model ensemble outperforms the state-of-the-practice retrieval system by $ +13.6\\%$ averaged human scores, which we believe is a large margin.\n\n## Analysis and Discussion\n\nHaving verified that our model ensemble achieves better performance than all baselines, we are further curious how each gadget contributes to our final system. Specially, we focus on the following research questions. RQ1: What is the performance of biseq2seq (the 1 step in Figure 1 ) in comparison with traditional seq2seq? From the BLEU scores in Table 2 , we see biseq2seq significantly outperforms conventional seq2seq, showing that, if enriched with a retrieved human utterance as a candidate, the encoder-decoder framework can generate much more human-like utterances. We then introduce in Table 3 another measure, the entropy of a sentence, defined as $-\\frac{1}{|R|}\\sum _{w\\in R}\\log p(w)$ \n\nwhere $R$ refers to all replies. Entropy is used in nbcitevariationalDialog and nbciteseq2BF to measure the serendipity of generated utterances.",
+      "metadata": {
+        "start_sentence": 117,
+        "char_end": 19911,
+        "char_start": 18281,
+        "chunk_index": 71,
+        "end_sentence": 126,
+        "filename": "Two are Better than One An Ensemble of Retrieval- and Generation-Based Dialog Systems.md",
+        "token_count": 364,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Two are Better than One An Ensemble of Retrieval- and Generation-Based Dialog Systems.md",
+        "extension": ".md"
+      },
+      "distance": 0.39784693717956543
+    },
+    {
+      "content": "For the least confident and entropy active learning strategies, we used the best performed machine learn-ing classifier and the best performed deep learning classifier plus the baseline classifier (LR). Note that vote entropy and KL divergence are query-by-committee strategies, which were tested upon three deep learning classifiers (i.e., CNN, RNN and LSTM) and three machine learning classifiers (i.e., LR, RF, and SVM) as two separate committees, respectively.\n\n## Results ::: Data Collection\n\nOur data came from two different sources as shown in Table 1. First, we collected 2,803,164 tweets using the Twitter search API BIBREF27 from December 10, 2018 to December 26, 2018 base on a list of job loss-related keywords (n = 68). After filtering out duplicates and non-English tweets, 1,952,079 tweets were left. Second, we used the same list of keywords to identify relevant tweets from a database of historical random public tweets we collected from January 1, 2013 to December 30, 2017. We found 1,733,905 relevant tweets from this database. Due to the different mechanisms behind the two Twitter APIs (i.e., streaming API vs. search API), the volumes of the tweets from the two data sources were significantly different. For the Twitter search API, users can retrieve most of the public tweets related to the provided keywords within 10 to 14 days before the time of data collection; while the Twitter streaming API returns a random sample (i.e., roughly 1% to 20% varying across the years) of all public tweets at the time and covers a wide range of topics.",
+      "metadata": {
+        "char_end": 12525,
+        "end_sentence": 62,
+        "char_start": 10959,
+        "extension": ".md",
+        "start_sentence": 55,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "filename": "Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "chunk_index": 50,
+        "token_count": 371
+      },
+      "distance": 0.40597158670425415
+    },
+    {
+      "content": "After closely examining their paper, we find that their database is multiple times smaller than ours, which may, along with different features and retrieval methods, explain the phenomenon. This also verifies that the retrieval-based dialog system in our experiment is a strong baseline to compare with. Combining the retrieval system and the RNN generator by bi-sequence input and post-reranking, we achieve the highest performance in terms of both human evaluation and BLEU scores. Concretely, our model ensemble outperforms the state-of-the-practice retrieval system by $ +13.6\\%$ averaged human scores, which we believe is a large margin.\n\n## Analysis and Discussion\n\nHaving verified that our model ensemble achieves better performance than all baselines, we are further curious how each gadget contributes to our final system. Specially, we focus on the following research questions. RQ1: What is the performance of biseq2seq (the 1 step in Figure 1 ) in comparison with traditional seq2seq? From the BLEU scores in Table 2 , we see biseq2seq significantly outperforms conventional seq2seq, showing that, if enriched with a retrieved human utterance as a candidate, the encoder-decoder framework can generate much more human-like utterances. We then introduce in Table 3 another measure, the entropy of a sentence, defined as $-\\frac{1}{|R|}\\sum _{w\\in R}\\log p(w)$ \n\nwhere $R$ refers to all replies. Entropy is used in nbcitevariationalDialog and nbciteseq2BF to measure the serendipity of generated utterances. The results in Table 3 confirm that biseq2seq indeed integrates information from the retrieved candidate, so that it alleviates the “low-substance” problem of RNNs and can generate utterances more meaningful than traditional seq2seq.",
+      "metadata": {
+        "chunk_index": 72,
+        "char_end": 20145,
+        "char_start": 18393,
+        "start_sentence": 118,
+        "end_sentence": 127,
+        "token_count": 390,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Two are Better than One An Ensemble of Retrieval- and Generation-Based Dialog Systems.md",
+        "extension": ".md",
+        "filename": "Two are Better than One An Ensemble of Retrieval- and Generation-Based Dialog Systems.md"
+      },
+      "distance": 0.40636110305786133
+    },
+    {
+      "content": "Discourse connective signals the explicit dis-course relation, but in non-explicit discourse relation, a discourse connective is omit-ted. Two arguments of the discourse connective, Arg1 and Arg2, which are the two adjacent or non-adjacent text spans connecting in the discourse relation. The sense of the discourse connective characterizes the nature of the discourse relations. The following discourse relation annotation is taken from the document in the PDTB. Arg1 is shown in italicized, and Arg2 is shown in bold. The discourse connective is underlined. The connective identifier finds the connective word, “unless”. The arguments identifier locates the two arguments of “unless”. The sense classifier labels the dis-course relation. The non-explicit identifier checks all the pair of adjacent sentences. If the non-explicit identifier indentifies the pair of sentences as non-explicit relation, it will label it the relation sense. Though many research work BIBREF2 , BIBREF3 , BIBREF4 are committed to the shallow discourse parsing field, all of them are focus on the subtask of parsing only rather than the whole parsing process. Given all that, a full shallow discourse parser framework is proposed in our paper to turn the free text into discourse relations set. The parser includes connective identifier, arguments identifier, sense classifier and non-explicit identifier, which connects with each other in pipeline. In order to enhance the performance of the parser, the feature-based maximum entropy model approach is adopted in the experiment. Maximum entropy model offers a clean way to combine diverse pieces of contextual evidence in order to estimate the probability of a certain linguistic class occurring with a certain linguistic context in a simple and accessible manner. The three main contributions of the paper are:\n\nThe rest of this paper is organized as follows. Section 2 reviews related work in discourse parsing. Section 3 describes the experimental corpus–PDTB.",
+      "metadata": {
+        "start_sentence": 11,
+        "chunk_index": 2,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "end_sentence": 29,
+        "token_count": 387,
+        "char_start": 1750,
+        "extension": ".md",
+        "char_end": 3744,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md"
+      },
+      "distance": 0.40850400924682617
+    },
+    {
+      "content": "However, the deep neural network model used in our paper is probably the first of its kind, which does not need any feature engineering and also does not need a pre-existing translation system. BIBREF4 ( BIBREF4 ) proposed a parallel sentence extraction system which used comparable corpora from newspaper articles to extract the parallel sentence pairs. In this procedure, a maximum entropy classifier is designed for all sentence pairs possible from the Cartesian product of a pair of documents and passed through a sentence-length ratio filter in order to obtain candidate sentence pairs. SMT systems were trained on the extracted sentence pairs using the additional features from the comparable corpora like distortion and position of current and previously aligned sentences. This resulted in a state of the art approach with respect to the translation performance of low resource languages. Similar to our proposed approach, BIBREF5 ( BIBREF5 ) showed how using parallel documents from Wikipedia for domain specific alignment would improve translation quality of SMT systems on in-domain data. In this method, similarity between all pairs of cross-language sentences with different text similarity measures are estimated. The issue of domain definition is overcome by the use of IR techniques which use the characteristic vocabulary of the domain to query a Lucene search engine over the entire corpus. The candidate sentences are defined based on word overlap and the decision whether a sentence pair is parallel or not using the maximum entropy classifier. The difference in the BLEU scores between out of domain and domain-specific translation is proved clearly using the word embeddings from characteristic vocabulary extracted using the extracted additional bitexts. BIBREF2 ( BIBREF2 ) extract parallel sentences without the use of a classifier. Target language candidate sentences are found using the translation of source side comparable corpora. Sentence tail removal is used to strip the tail parts of sentence pairs which differ only at the end.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Machine Translation for Low Resource Languages using Bilingual Lexicon Induced from Comparable Corpora.md",
+        "end_sentence": 24,
+        "extension": ".md",
+        "start_sentence": 12,
+        "token_count": 367,
+        "char_start": 3666,
+        "filename": "Neural Machine Translation for Low Resource Languages using Bilingual Lexicon Induced from Comparable Corpora.md",
+        "char_end": 5729,
+        "chunk_index": 12
+      },
+      "distance": 0.40929049253463745
+    },
+    {
+      "content": "We repeated this process iteratively until the pool of data exhausts. For the least confident and entropy active learning strategies, we used the best performed machine learn-ing classifier and the best performed deep learning classifier plus the baseline classifier (LR). Note that vote entropy and KL divergence are query-by-committee strategies, which were tested upon three deep learning classifiers (i.e., CNN, RNN and LSTM) and three machine learning classifiers (i.e., LR, RF, and SVM) as two separate committees, respectively.\n\n## Results ::: Data Collection\n\nOur data came from two different sources as shown in Table 1. First, we collected 2,803,164 tweets using the Twitter search API BIBREF27 from December 10, 2018 to December 26, 2018 base on a list of job loss-related keywords (n = 68). After filtering out duplicates and non-English tweets, 1,952,079 tweets were left. Second, we used the same list of keywords to identify relevant tweets from a database of historical random public tweets we collected from January 1, 2013 to December 30, 2017. We found 1,733,905 relevant tweets from this database. Due to the different mechanisms behind the two Twitter APIs (i.e., streaming API vs. search API), the volumes of the tweets from the two data sources were significantly different. For the Twitter search API, users can retrieve most of the public tweets related to the provided keywords within 10 to 14 days before the time of data collection; while the Twitter streaming API returns a random sample (i.e., roughly 1% to 20% varying across the years) of all public tweets at the time and covers a wide range of topics.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "filename": "Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "extension": ".md",
+        "chunk_index": 49,
+        "end_sentence": 62,
+        "start_sentence": 54,
+        "token_count": 385,
+        "char_end": 12525,
+        "char_start": 10889
+      },
+      "distance": 0.41273951530456543
+    },
+    {
+      "content": "We explored two language models as the features for the classifiers (i.e., n-gram and word-embedding). All the machine learning classifiers were developed with n-gram features; while we used both n-gram and word-embedding features on the CNN classifier to test which feature set is more suitable for deep learning classifiers. CNN classifier with word embedding features had a better performance which is consistent with other studies BIBREF24, BIBREF25 We then selected one machine learning and one deep learning classifiers based on the prediction performance (i.e., F-score). Logistic regression was used as the baseline classifier.\n\n## Methods ::: Pool-based Active Learning\n\nIn pool-based sampling for active learning, instances are drawn from a pool of samples according to some sort of informativeness measure, and then the most informative instances are selected to be annotated. This is the most common scenario in active learning studies BIBREF26. The informativeness measures of the pool instances are called active learning strategies (or query strategies). We evaluated 4 active learning strategies (i.e., least confident, entropy, vote entropy and KL divergence). Fig 1.C shows the workflow of our pool-based active learning experiments: for a given active learning strategy and classifiers trained with an initial set of training data (1) the classifiers make predictions of the remaining to-be-labelled dataset; (2) a set of samples is selected using the specific active learning strategy and annotated by human reviewers; (3) the classifiers are retrained with the newly annotated set of tweets. We repeated this process iteratively until the pool of data exhausts. For the least confident and entropy active learning strategies, we used the best performed machine learn-ing classifier and the best performed deep learning classifier plus the baseline classifier (LR).",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "chunk_index": 41,
+        "char_start": 9276,
+        "extension": ".md",
+        "token_count": 356,
+        "start_sentence": 46,
+        "filename": "Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "char_end": 11162,
+        "end_sentence": 55
+      },
+      "distance": 0.4145192503929138
+    },
+    {
+      "content": "This also verifies that the retrieval-based dialog system in our experiment is a strong baseline to compare with. Combining the retrieval system and the RNN generator by bi-sequence input and post-reranking, we achieve the highest performance in terms of both human evaluation and BLEU scores. Concretely, our model ensemble outperforms the state-of-the-practice retrieval system by $ +13.6\\%$ averaged human scores, which we believe is a large margin.\n\n## Analysis and Discussion\n\nHaving verified that our model ensemble achieves better performance than all baselines, we are further curious how each gadget contributes to our final system. Specially, we focus on the following research questions. RQ1: What is the performance of biseq2seq (the 1 step in Figure 1 ) in comparison with traditional seq2seq? From the BLEU scores in Table 2 , we see biseq2seq significantly outperforms conventional seq2seq, showing that, if enriched with a retrieved human utterance as a candidate, the encoder-decoder framework can generate much more human-like utterances. We then introduce in Table 3 another measure, the entropy of a sentence, defined as $-\\frac{1}{|R|}\\sum _{w\\in R}\\log p(w)$ \n\nwhere $R$ refers to all replies. Entropy is used in nbcitevariationalDialog and nbciteseq2BF to measure the serendipity of generated utterances. The results in Table 3 confirm that biseq2seq indeed integrates information from the retrieved candidate, so that it alleviates the “low-substance” problem of RNNs and can generate utterances more meaningful than traditional seq2seq. And the statistic result also displays that biseq2seq generates longer sentences than seq2seq approach.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Two are Better than One An Ensemble of Retrieval- and Generation-Based Dialog Systems.md",
+        "start_sentence": 119,
+        "end_sentence": 128,
+        "char_end": 20249,
+        "token_count": 378,
+        "chunk_index": 73,
+        "char_start": 18583,
+        "filename": "Two are Better than One An Ensemble of Retrieval- and Generation-Based Dialog Systems.md"
+      },
+      "distance": 0.41551899909973145
+    },
+    {
+      "content": "However, for the virtual-sentence strategy, heuristic-max is slightly worse than the sum pooling. (The degradation is only 0.1% and not significant.) This is probably because both heuristic-max and virtual sentences emphasize the rich interaction between a query and its corresponding reply; combining them does not result in further gain. We also notice that heuristic-avg is worse than other similarity measures. As this method is mathematically equivalent to the average of word-by-word similarity, it may have an undesirable blurring effect. To sum up, our experiments show that both the proposed embedding learning approach and the similarity heuristic are effective for session segmentation. The embedding-enhanced TextTiling approach largely outperforms baselines. We conducted an external experiment to show the effect of session segmentation in dialogue systems. We integrated the segmentation mechanism into a state-of-the-practice retrieval-based system and evaluated the results by manual annotation, similar to our previous work BIBREF27 , BIBREF31 , BIBREF32 . Concretely, we compared our session segmentation with fixed-length context, used in BIBREF11 . That is to say, the competing method always regards two previous utterances as context. We hired three workers to annotate the results with three integer scores (0–2 points, indicating bad, borderline, and good replies, respectively.) We sampled 30 queries from the test set of 100 sessions. For each query, we retrieved 10 candidates and computed p@1 and nDCG scores BIBREF33 (averaged over three annotators). Provided with previous utterances as context, each worker had up to 1000 sentences to read during annotation. Table TABREF26 presents the results of the dialogue system with session segmentation. As demonstrated, our method outperforms the simple fixed-context approach in terms of both metrics.",
+      "metadata": {
+        "end_sentence": 129,
+        "token_count": 383,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "extension": ".md",
+        "chunk_index": 50,
+        "char_start": 16845,
+        "char_end": 18722,
+        "start_sentence": 116,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md"
+      },
+      "distance": 0.41593700647354126
+    },
+    {
+      "content": "For word embeddings, we trained them on the 3M-sentence dataset with three strategies: (1) virtual-sentence context proposed in our paper; (2) within-sentence context, where all words (except the current one) within a sentence (either a query or reply) are regarded as the context; (3) window-based context, which is the original form of BIBREF25 : the context is the words in a window (previous 2 words and future 2 words in the sentence). We observe that our virtual-sentence strategy consistently outperforms the other two in all three matching heuristics. The results suggest that combining a query and a reply does provide more information in learning dialogue-specific word embeddings. Regarding matching heuristics, we find that in the second and third strategies of training word embeddings, the complicated heuristic-max method yields higher INLINEFORM0 -scores than simple sum pooling by 2–3%. However, for the virtual-sentence strategy, heuristic-max is slightly worse than the sum pooling. (The degradation is only 0.1% and not significant.) This is probably because both heuristic-max and virtual sentences emphasize the rich interaction between a query and its corresponding reply; combining them does not result in further gain. We also notice that heuristic-avg is worse than other similarity measures. As this method is mathematically equivalent to the average of word-by-word similarity, it may have an undesirable blurring effect. To sum up, our experiments show that both the proposed embedding learning approach and the similarity heuristic are effective for session segmentation. The embedding-enhanced TextTiling approach largely outperforms baselines. We conducted an external experiment to show the effect of session segmentation in dialogue systems. We integrated the segmentation mechanism into a state-of-the-practice retrieval-based system and evaluated the results by manual annotation, similar to our previous work BIBREF27 , BIBREF31 , BIBREF32 .",
+      "metadata": {
+        "char_end": 17920,
+        "char_start": 15941,
+        "token_count": 396,
+        "chunk_index": 48,
+        "extension": ".md",
+        "end_sentence": 122,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "start_sentence": 112,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md"
+      },
+      "distance": 0.41697096824645996
+    },
+    {
+      "content": "Finally, maximum values from all of INLINEFORM12 filters were formed as a flattened vector to go through a fully connected (FC) layer to predict two possible labels (Laughter vs. No-Laughter). Note that for INLINEFORM13 convolution and FC layer's input, we applied `dropout' BIBREF10 regularization, which entails randomly setting a proportion of network weights to be zero during model training, to overcome over-fitting. By using cross-entropy as the learning metric, the whole sequential network (all weights and bias) could be optimized by using any SGD optimization, e.g., Adam BIBREF13 , Adadelta BIBREF14 , and so on.\n\n## Experiments\n\n\n\nWe used two corpora: the TED Talk corpus (denoted as TED) and the Pun of the Day corpus (denoted as Pun). Note that we normalized words in the Pun data to lowercase to avoid a possibly elevated result caused by a special pattern: in the original format, all negative instances started with capital letters. The Pun data allows us to verify that our implementation is consistent with the work reported in yang-EtAl:2015:EMNLP2. In our experiment, we firstly divided each corpus into two parts. The smaller part (the Dev set) was used for setting various hyper-parameters used in text classifiers. The larger portion (the CV set) was then formulated as a 10-fold cross-validation setup for obtaining a stable and comprehensive model evaluation result. For the PUN data, the Dev contains 482 sentences, while the CV set contains 4344 sentences. For the TED data, the Dev set contains 1046 utterances, while the CV set contains 8406 utterances.",
+      "metadata": {
+        "start_sentence": 48,
+        "extension": ".md",
+        "char_end": 9714,
+        "end_sentence": 57,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "token_count": 364,
+        "chunk_index": 38,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "char_start": 8129
+      },
+      "distance": 0.4185733199119568
+    },
+    {
+      "content": "Then, max pooling, which stands for finding the largest value from a vector, was applied to each feature map (total INLINEFORM10 feature maps) output by the INLINEFORM11 convolution. Finally, maximum values from all of INLINEFORM12 filters were formed as a flattened vector to go through a fully connected (FC) layer to predict two possible labels (Laughter vs. No-Laughter). Note that for INLINEFORM13 convolution and FC layer's input, we applied `dropout' BIBREF10 regularization, which entails randomly setting a proportion of network weights to be zero during model training, to overcome over-fitting. By using cross-entropy as the learning metric, the whole sequential network (all weights and bias) could be optimized by using any SGD optimization, e.g., Adam BIBREF13 , Adadelta BIBREF14 , and so on.\n\n## Experiments\n\n\n\nWe used two corpora: the TED Talk corpus (denoted as TED) and the Pun of the Day corpus (denoted as Pun). Note that we normalized words in the Pun data to lowercase to avoid a possibly elevated result caused by a special pattern: in the original format, all negative instances started with capital letters. The Pun data allows us to verify that our implementation is consistent with the work reported in yang-EtAl:2015:EMNLP2. In our experiment, we firstly divided each corpus into two parts. The smaller part (the Dev set) was used for setting various hyper-parameters used in text classifiers. The larger portion (the CV set) was then formulated as a 10-fold cross-validation setup for obtaining a stable and comprehensive model evaluation result. For the PUN data, the Dev contains 482 sentences, while the CV set contains 4344 sentences.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "start_sentence": 47,
+        "chunk_index": 37,
+        "char_start": 7946,
+        "extension": ".md",
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "token_count": 374,
+        "char_end": 9615,
+        "end_sentence": 56
+      },
+      "distance": 0.4185979962348938
+    },
+    {
+      "content": "For each filter size, INLINEFORM9 filters were utilized. Then, max pooling, which stands for finding the largest value from a vector, was applied to each feature map (total INLINEFORM10 feature maps) output by the INLINEFORM11 convolution. Finally, maximum values from all of INLINEFORM12 filters were formed as a flattened vector to go through a fully connected (FC) layer to predict two possible labels (Laughter vs. No-Laughter). Note that for INLINEFORM13 convolution and FC layer's input, we applied `dropout' BIBREF10 regularization, which entails randomly setting a proportion of network weights to be zero during model training, to overcome over-fitting. By using cross-entropy as the learning metric, the whole sequential network (all weights and bias) could be optimized by using any SGD optimization, e.g., Adam BIBREF13 , Adadelta BIBREF14 , and so on.\n\n## Experiments\n\n\n\nWe used two corpora: the TED Talk corpus (denoted as TED) and the Pun of the Day corpus (denoted as Pun). Note that we normalized words in the Pun data to lowercase to avoid a possibly elevated result caused by a special pattern: in the original format, all negative instances started with capital letters. The Pun data allows us to verify that our implementation is consistent with the work reported in yang-EtAl:2015:EMNLP2. In our experiment, we firstly divided each corpus into two parts. The smaller part (the Dev set) was used for setting various hyper-parameters used in text classifiers. The larger portion (the CV set) was then formulated as a 10-fold cross-validation setup for obtaining a stable and comprehensive model evaluation result. For the PUN data, the Dev contains 482 sentences, while the CV set contains 4344 sentences.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 46,
+        "token_count": 386,
+        "chunk_index": 36,
+        "end_sentence": 56,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "char_start": 7889,
+        "char_end": 9615,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md"
+      },
+      "distance": 0.4200611114501953
+    },
+    {
+      "content": "For the drama script case, the cross entropy measured with the “chandler\" corpus shows the lowest value among schemes. This result reveals that the personalized language model is trained properly from the general language model. Thus it is more similar in style to the target data corpus than the general language model. The “epoch 0\" case means the initial model state trained from general language corpus, “friends\" corpus. Thus cross entropy with “friends\" target corpus shows lower value than that of “chandler\" and “bible\" target corpus cases.\n\n## Related Work\n\nResearchers have proposed language models using RNN, which learns the probability of next sequence data at the character or word level BIBREF9 , BIBREF3 . The proposed language models were tested on web corpora (i.e. Wikipedia, news articles) and qualitative examples showed their applicability. BIBREF0 proposed a sequence-to-sequence learning algorithm with RNN and long short-term memory (LSTM) architecture BIBREF1 , and BIBREF2 proposed RNN encoder-decoder architecture. Those studies were applied to the machine translation problem. Recently, the RNN machine translation approach was extended to the short message generation problem BIBREF10 . Considering the message and response as a translation problem, the Neural Responding Machine achieved 40% accuracy for both contextually and syntactically proper response generations with twitter-like micro-blogging data BIBREF11 . Those studies were similar to our research in the sense that both target message-reply prediction language model using RNN. Our research, however, differs in that it updates a general language model to a personalized language model with user data separately, whereas the previous research trained a language model with the data, as a whole, in same place. In the commercial sphere, Google recently released a smart-reply service that could generate a response to a given email by using a sequence-to-sequence learning model BIBREF12 .",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 127,
+        "chunk_index": 61,
+        "filename": "Efficient Transfer Learning Schemes for Personalized Language Modeling using Recurrent Neural Network.md",
+        "end_sentence": 140,
+        "char_start": 20043,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Transfer Learning Schemes for Personalized Language Modeling using Recurrent Neural Network.md",
+        "token_count": 397,
+        "char_end": 22027
+      },
+      "distance": 0.4212453365325928
+    },
+    {
+      "content": "We present our main results in Table 2 . As shown, the retrieval system, which our model ensemble is based on, achieves better performance than RNN-based sequence generation. The result is not consistent with nbciteacl, where their RNNs are slightly better than retrieval-based methods. After closely examining their paper, we find that their database is multiple times smaller than ours, which may, along with different features and retrieval methods, explain the phenomenon. This also verifies that the retrieval-based dialog system in our experiment is a strong baseline to compare with. Combining the retrieval system and the RNN generator by bi-sequence input and post-reranking, we achieve the highest performance in terms of both human evaluation and BLEU scores. Concretely, our model ensemble outperforms the state-of-the-practice retrieval system by $ +13.6\\%$ averaged human scores, which we believe is a large margin.\n\n## Analysis and Discussion\n\nHaving verified that our model ensemble achieves better performance than all baselines, we are further curious how each gadget contributes to our final system. Specially, we focus on the following research questions. RQ1: What is the performance of biseq2seq (the 1 step in Figure 1 ) in comparison with traditional seq2seq? From the BLEU scores in Table 2 , we see biseq2seq significantly outperforms conventional seq2seq, showing that, if enriched with a retrieved human utterance as a candidate, the encoder-decoder framework can generate much more human-like utterances. We then introduce in Table 3 another measure, the entropy of a sentence, defined as $-\\frac{1}{|R|}\\sum _{w\\in R}\\log p(w)$ \n\nwhere $R$ refers to all replies. Entropy is used in nbcitevariationalDialog and nbciteseq2BF to measure the serendipity of generated utterances.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Two are Better than One An Ensemble of Retrieval- and Generation-Based Dialog Systems.md",
+        "char_end": 19911,
+        "token_count": 399,
+        "end_sentence": 126,
+        "filename": "Two are Better than One An Ensemble of Retrieval- and Generation-Based Dialog Systems.md",
+        "chunk_index": 70,
+        "char_start": 18106,
+        "extension": ".md",
+        "start_sentence": 115
+      },
+      "distance": 0.4218905568122864
+    },
+    {
+      "content": "We further conducted in-depth analysis of different strategies of training word-embeddings and matching heuristics in Table TABREF21 . For word embeddings, we trained them on the 3M-sentence dataset with three strategies: (1) virtual-sentence context proposed in our paper; (2) within-sentence context, where all words (except the current one) within a sentence (either a query or reply) are regarded as the context; (3) window-based context, which is the original form of BIBREF25 : the context is the words in a window (previous 2 words and future 2 words in the sentence). We observe that our virtual-sentence strategy consistently outperforms the other two in all three matching heuristics. The results suggest that combining a query and a reply does provide more information in learning dialogue-specific word embeddings. Regarding matching heuristics, we find that in the second and third strategies of training word embeddings, the complicated heuristic-max method yields higher INLINEFORM0 -scores than simple sum pooling by 2–3%. However, for the virtual-sentence strategy, heuristic-max is slightly worse than the sum pooling. (The degradation is only 0.1% and not significant.) This is probably because both heuristic-max and virtual sentences emphasize the rich interaction between a query and its corresponding reply; combining them does not result in further gain. We also notice that heuristic-avg is worse than other similarity measures. As this method is mathematically equivalent to the average of word-by-word similarity, it may have an undesirable blurring effect. To sum up, our experiments show that both the proposed embedding learning approach and the similarity heuristic are effective for session segmentation. The embedding-enhanced TextTiling approach largely outperforms baselines. We conducted an external experiment to show the effect of session segmentation in dialogue systems.",
+      "metadata": {
+        "token_count": 377,
+        "end_sentence": 121,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "start_sentence": 111,
+        "chunk_index": 47,
+        "char_end": 17717,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "char_start": 15806
+      },
+      "distance": 0.4219951629638672
+    },
+    {
+      "content": "We observe notable differences in approaches depending on the nature of the evaluation metric. In particular, deeper or more complex models (which require greater time and resources to train) generally perform best in the supervised setting, whereas shallow log-linear models work best on unsupervised benchmarks. Specifically, SkipThought Vectors BIBREF13 perform best on the majority of supervised evaluations, but SDAEs are the top performer on paraphrase identification. In contrast, on the (unsupervised) SICK sentence relatedness benchmark, FastSent, a simple, log-linear variant of the SkipThought objective, performs better than all other models. Interestingly, the method that exhibits strongest performance across both supervised and unsupervised benchmarks is a bag-of-words model trained to compose word embeddings using dictionary definitions BIBREF14 . Taken together, these findings constitute valuable guidelines for the application of phrasal or sentential representation-learning to language understanding systems.\n\n## Distributed Sentence Representations\n\nTo constrain the analysis, we compare neural language models that compute sentence representations from unlabelled, naturally-ocurring data, as with the predominant methods for word representations. Likewise, we do not focus on `bottom up' models where phrase or sentence representations are built from fixed mathematical operations on word vectors (although we do consider a canonical case - see CBOW below); these were already compared by milajevs2014evaluating. Most space is devoted to our novel approaches, and we refer the reader to the original papers for more details of existing models.\n\n## Existing Models Trained on Text\n\nSkipThought Vectors For consecutive sentences INLINEFORM0 in some document, the SkipThought model BIBREF13 is trained to predict target sentences INLINEFORM1 and INLINEFORM2 given source sentence INLINEFORM3 .",
+      "metadata": {
+        "token_count": 362,
+        "char_start": 3442,
+        "extension": ".md",
+        "start_sentence": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Learning Distributed Representations of Sentences from Unlabelled Data.md",
+        "char_end": 5360,
+        "filename": "Learning Distributed Representations of Sentences from Unlabelled Data.md",
+        "chunk_index": 12,
+        "end_sentence": 26
+      },
+      "distance": 0.4221787452697754
+    },
+    {
+      "content": "We observe that our virtual-sentence strategy consistently outperforms the other two in all three matching heuristics. The results suggest that combining a query and a reply does provide more information in learning dialogue-specific word embeddings. Regarding matching heuristics, we find that in the second and third strategies of training word embeddings, the complicated heuristic-max method yields higher INLINEFORM0 -scores than simple sum pooling by 2–3%. However, for the virtual-sentence strategy, heuristic-max is slightly worse than the sum pooling. (The degradation is only 0.1% and not significant.) This is probably because both heuristic-max and virtual sentences emphasize the rich interaction between a query and its corresponding reply; combining them does not result in further gain. We also notice that heuristic-avg is worse than other similarity measures. As this method is mathematically equivalent to the average of word-by-word similarity, it may have an undesirable blurring effect. To sum up, our experiments show that both the proposed embedding learning approach and the similarity heuristic are effective for session segmentation. The embedding-enhanced TextTiling approach largely outperforms baselines. We conducted an external experiment to show the effect of session segmentation in dialogue systems. We integrated the segmentation mechanism into a state-of-the-practice retrieval-based system and evaluated the results by manual annotation, similar to our previous work BIBREF27 , BIBREF31 , BIBREF32 . Concretely, we compared our session segmentation with fixed-length context, used in BIBREF11 . That is to say, the competing method always regards two previous utterances as context. We hired three workers to annotate the results with three integer scores (0–2 points, indicating bad, borderline, and good replies, respectively.) We sampled 30 queries from the test set of 100 sessions.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 16382,
+        "start_sentence": 113,
+        "char_end": 18307,
+        "chunk_index": 49,
+        "token_count": 376,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "end_sentence": 125,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md"
+      },
+      "distance": 0.42484623193740845
+    },
+    {
+      "content": "Based on DPLP (Discourse Parsing from Linear Projection) — an RST parser by BIBREF6 — they recursively propagate sentiment scores up to the root via a neural network. A similar idea was proposed by BIBREF16, where a recursive neural network is used to learn a discourse-aware representation. Here, DPLP is utilized to obtain discourse structures, and a recursive neural network is applied to the doc2vec BIBREF17 representations for each EDU. The proposed approach is evaluated over sentiment analysis and sarcasm detection tasks, but found to not be competitive with benchmark methods. Our work is different in that we use the latent representation (as distinct from the decoded discrete predictions) obtained from a neural RST parser. It is most closely related to the work of BIBREF15 and BIBREF16, but intuitively, our discourse representations contain richer information, and we evaluate over more tasks such as popularity prediction of online petitions.\n\n## Discourse Feature Extraction\n\nTo incorporate discourse information into our models (for summarization or document regression), we use the RST parser developed by yu2018transition to extract shallow and latent discourse features. The parser is competitive with other traditional parsers that use heuristic features BIBREF5, BIBREF18, BIBREF6 and other neural network-based parsers BIBREF19.\n\n## Discourse Feature Extraction ::: Shallow Discourse Features\n\nGiven a discourse tree produced by the RST parser BIBREF1, we compute several shallow features for an EDU: (1) the nuclearity score; (2) the relation score for each relation; and (3) the node type and that of its sibling.",
+      "metadata": {
+        "char_end": 9183,
+        "start_sentence": 43,
+        "end_sentence": 49,
+        "token_count": 348,
+        "extension": ".md",
+        "chunk_index": 28,
+        "filename": "Improved Document Modelling with a Neural Discourse Parser.md",
+        "char_start": 7542,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved Document Modelling with a Neural Discourse Parser.md"
+      },
+      "distance": 0.42545706033706665
+    },
+    {
+      "content": "By using cross-entropy as the learning metric, the whole sequential network (all weights and bias) could be optimized by using any SGD optimization, e.g., Adam BIBREF13 , Adadelta BIBREF14 , and so on.\n\n## Experiments\n\n\n\nWe used two corpora: the TED Talk corpus (denoted as TED) and the Pun of the Day corpus (denoted as Pun). Note that we normalized words in the Pun data to lowercase to avoid a possibly elevated result caused by a special pattern: in the original format, all negative instances started with capital letters. The Pun data allows us to verify that our implementation is consistent with the work reported in yang-EtAl:2015:EMNLP2. In our experiment, we firstly divided each corpus into two parts. The smaller part (the Dev set) was used for setting various hyper-parameters used in text classifiers. The larger portion (the CV set) was then formulated as a 10-fold cross-validation setup for obtaining a stable and comprehensive model evaluation result. For the PUN data, the Dev contains 482 sentences, while the CV set contains 4344 sentences. For the TED data, the Dev set contains 1046 utterances, while the CV set contains 8406 utterances. Note that, with a goal of building a speaker-independent humor detector, when partitioning our TED data set, we always kept all utterances of a single talk within the same partition. To our knowledge, this is the first time that such a strict experimental setup has been used in recognizing humor in conversations, and it makes the humor recognition task on the TED data quite challenging. When building conventional models, we developed our own feature extraction scripts and used the SKLL python package for building Random Forest models. When implementing CNN, we used the Keras Python package.",
+      "metadata": {
+        "token_count": 386,
+        "char_start": 8552,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "extension": ".md",
+        "chunk_index": 40,
+        "end_sentence": 61,
+        "char_end": 10312,
+        "start_sentence": 50
+      },
+      "distance": 0.4256541132926941
+    },
+    {
+      "content": "The proposed approach is evaluated over sentiment analysis and sarcasm detection tasks, but found to not be competitive with benchmark methods. Our work is different in that we use the latent representation (as distinct from the decoded discrete predictions) obtained from a neural RST parser. It is most closely related to the work of BIBREF15 and BIBREF16, but intuitively, our discourse representations contain richer information, and we evaluate over more tasks such as popularity prediction of online petitions.\n\n## Discourse Feature Extraction\n\nTo incorporate discourse information into our models (for summarization or document regression), we use the RST parser developed by yu2018transition to extract shallow and latent discourse features. The parser is competitive with other traditional parsers that use heuristic features BIBREF5, BIBREF18, BIBREF6 and other neural network-based parsers BIBREF19.\n\n## Discourse Feature Extraction ::: Shallow Discourse Features\n\nGiven a discourse tree produced by the RST parser BIBREF1, we compute several shallow features for an EDU: (1) the nuclearity score; (2) the relation score for each relation; and (3) the node type and that of its sibling. Intuitively, the nuclearity score measures how informative an EDU is, by calculating the (relative) number of ancestor nodes that are nuclei:\n\nwhere $e$ is an EDU; $h(\\text{x})$ gives the height from node $x$; and $\\mathbb {1}_{\\text{nucleus}}(x)$ is an indicator function, i.e. it returns 1 when node $x$ is a nucleus and 0 otherwise. The relation score measures the importance of a discourse relation to an EDU, by computing the (relative) number of ancestor nodes that participate in the relation:\n\nwhere $r_j$ is a discourse relation (one of 18 in total).",
+      "metadata": {
+        "end_sentence": 51,
+        "extension": ".md",
+        "char_start": 7985,
+        "char_end": 9743,
+        "chunk_index": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved Document Modelling with a Neural Discourse Parser.md",
+        "start_sentence": 46,
+        "token_count": 394,
+        "filename": "Improved Document Modelling with a Neural Discourse Parser.md"
+      },
+      "distance": 0.42638325691223145
+    },
+    {
+      "content": "The BPE algorithm BIBREF23 was also adopted, and the joint vocabulary size was set at 40 K. For the hyper-parameters of our Transformer (base/large) models, we followed the settings used in BIBREF0's work. In addition, we also reported the state-of-the-art results in recent literatures, including modelling local dependencies (Localness) BIBREF30, fusing multiple-layer representations in SANs (Context-Aware) BIBREF31, and fusing all global context representations in SANs (global-deep context) BIBREF32. MultiBLEU was used to evaluate the translation task.\n\n## Experiments ::: Main Results ::: Sentence Compression\n\nTo evaluate the quality of our sentence compression model, we conducted a horizontal comparison between the proposed sentence compression model and other sentence compression models in different settings. Table TABREF34 shows the comparison results. We observed that the proposed unsupervised ESC model performed substantially better than Fevry and BIBREF17's unsupervised method. The proposed supervised ESC model also substantially outperformed the RNN-based Seq2seq and BIBREF11's baseline method. That is, our supervised model gave +2.0 improvements on R-1, R-2, and R-L scores over the RNN-based Seq2seq. This means that the proposed Transformer-based approaches can generate compressed sentences of high quality. We further compared our semi-supervised model with the semi-supervised pretraining methods of MLM BIBREF27, DAE BIBREF28, and MASS BIBREF13.",
+      "metadata": {
+        "char_end": 20795,
+        "filename": "Explicit Sentence Compression for Neural Machine Translation.md",
+        "char_start": 19316,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Explicit Sentence Compression for Neural Machine Translation.md",
+        "chunk_index": 79,
+        "token_count": 333,
+        "start_sentence": 89,
+        "end_sentence": 98
+      },
+      "distance": 0.4265599250793457
+    },
+    {
+      "content": "Here, DPLP is utilized to obtain discourse structures, and a recursive neural network is applied to the doc2vec BIBREF17 representations for each EDU. The proposed approach is evaluated over sentiment analysis and sarcasm detection tasks, but found to not be competitive with benchmark methods. Our work is different in that we use the latent representation (as distinct from the decoded discrete predictions) obtained from a neural RST parser. It is most closely related to the work of BIBREF15 and BIBREF16, but intuitively, our discourse representations contain richer information, and we evaluate over more tasks such as popularity prediction of online petitions.\n\n## Discourse Feature Extraction\n\nTo incorporate discourse information into our models (for summarization or document regression), we use the RST parser developed by yu2018transition to extract shallow and latent discourse features. The parser is competitive with other traditional parsers that use heuristic features BIBREF5, BIBREF18, BIBREF6 and other neural network-based parsers BIBREF19.\n\n## Discourse Feature Extraction ::: Shallow Discourse Features\n\nGiven a discourse tree produced by the RST parser BIBREF1, we compute several shallow features for an EDU: (1) the nuclearity score; (2) the relation score for each relation; and (3) the node type and that of its sibling. Intuitively, the nuclearity score measures how informative an EDU is, by calculating the (relative) number of ancestor nodes that are nuclei:\n\nwhere $e$ is an EDU; $h(\\text{x})$ gives the height from node $x$; and $\\mathbb {1}_{\\text{nucleus}}(x)$ is an indicator function, i.e. it returns 1 when node $x$ is a nucleus and 0 otherwise.",
+      "metadata": {
+        "end_sentence": 50,
+        "start_sentence": 45,
+        "chunk_index": 30,
+        "char_end": 9519,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved Document Modelling with a Neural Discourse Parser.md",
+        "filename": "Improved Document Modelling with a Neural Discourse Parser.md",
+        "extension": ".md",
+        "char_start": 7834,
+        "token_count": 380
+      },
+      "distance": 0.42663848400115967
+    },
+    {
+      "content": "Compared to previous approaches which require specialized meta-data from document structure or significant amount of hand-engineered features, the neural model for extracting parallel sentences is learned end-to-end using only a small bootstrap set of parallel sentence pairs.\n\n## Related Work\n\nA lot of work has been done on the problem of automatic sentence alignment from comparable corpora, but a majority of them BIBREF2 , BIBREF1 , BIBREF3 use a pre-existing translation system as a precursor to ranking the candidate sentence pairs, which the low resource language pairs are not at the luxury of having; or use statistical machine learning approaches, where a Maximum Entropy classifier is used that relies on surface level features such as word overlap in order to obtain parallel sentence pairs BIBREF4 . However, the deep neural network model used in our paper is probably the first of its kind, which does not need any feature engineering and also does not need a pre-existing translation system. BIBREF4 ( BIBREF4 ) proposed a parallel sentence extraction system which used comparable corpora from newspaper articles to extract the parallel sentence pairs. In this procedure, a maximum entropy classifier is designed for all sentence pairs possible from the Cartesian product of a pair of documents and passed through a sentence-length ratio filter in order to obtain candidate sentence pairs. SMT systems were trained on the extracted sentence pairs using the additional features from the comparable corpora like distortion and position of current and previously aligned sentences. This resulted in a state of the art approach with respect to the translation performance of low resource languages. Similar to our proposed approach, BIBREF5 ( BIBREF5 ) showed how using parallel documents from Wikipedia for domain specific alignment would improve translation quality of SMT systems on in-domain data. In this method, similarity between all pairs of cross-language sentences with different text similarity measures are estimated.",
+      "metadata": {
+        "char_end": 4894,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Machine Translation for Low Resource Languages using Bilingual Lexicon Induced from Comparable Corpora.md",
+        "start_sentence": 11,
+        "char_start": 2852,
+        "extension": ".md",
+        "end_sentence": 18,
+        "chunk_index": 11,
+        "token_count": 372,
+        "filename": "Neural Machine Translation for Low Resource Languages using Bilingual Lexicon Induced from Comparable Corpora.md"
+      },
+      "distance": 0.42699605226516724
+    },
+    {
+      "content": "The rest of MTurk annotated dataset were used for the subsequent active learning experiments. Each classifier was trained 10 times and 95 confidence intervals (CI) for mean value were reported. We explored two language models as the features for the classifiers (i.e., n-gram and word-embedding). All the machine learning classifiers were developed with n-gram features; while we used both n-gram and word-embedding features on the CNN classifier to test which feature set is more suitable for deep learning classifiers. CNN classifier with word embedding features had a better performance which is consistent with other studies BIBREF24, BIBREF25 We then selected one machine learning and one deep learning classifiers based on the prediction performance (i.e., F-score). Logistic regression was used as the baseline classifier.\n\n## Methods ::: Pool-based Active Learning\n\nIn pool-based sampling for active learning, instances are drawn from a pool of samples according to some sort of informativeness measure, and then the most informative instances are selected to be annotated. This is the most common scenario in active learning studies BIBREF26. The informativeness measures of the pool instances are called active learning strategies (or query strategies). We evaluated 4 active learning strategies (i.e., least confident, entropy, vote entropy and KL divergence). Fig 1.C shows the workflow of our pool-based active learning experiments: for a given active learning strategy and classifiers trained with an initial set of training data (1) the classifiers make predictions of the remaining to-be-labelled dataset; (2) a set of samples is selected using the specific active learning strategy and annotated by human reviewers; (3) the classifiers are retrained with the newly annotated set of tweets. We repeated this process iteratively until the pool of data exhausts. For the least confident and entropy active learning strategies, we used the best performed machine learn-ing classifier and the best performed deep learning classifier plus the baseline classifier (LR).",
+      "metadata": {
+        "chunk_index": 40,
+        "end_sentence": 55,
+        "start_sentence": 44,
+        "token_count": 396,
+        "filename": "Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "extension": ".md",
+        "char_start": 9082,
+        "char_end": 11162,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md"
+      },
+      "distance": 0.42737114429473877
+    },
+    {
+      "content": "All the machine learning classifiers were developed with n-gram features; while we used both n-gram and word-embedding features on the CNN classifier to test which feature set is more suitable for deep learning classifiers. CNN classifier with word embedding features had a better performance which is consistent with other studies BIBREF24, BIBREF25 We then selected one machine learning and one deep learning classifiers based on the prediction performance (i.e., F-score). Logistic regression was used as the baseline classifier.\n\n## Methods ::: Pool-based Active Learning\n\nIn pool-based sampling for active learning, instances are drawn from a pool of samples according to some sort of informativeness measure, and then the most informative instances are selected to be annotated. This is the most common scenario in active learning studies BIBREF26. The informativeness measures of the pool instances are called active learning strategies (or query strategies). We evaluated 4 active learning strategies (i.e., least confident, entropy, vote entropy and KL divergence). Fig 1.C shows the workflow of our pool-based active learning experiments: for a given active learning strategy and classifiers trained with an initial set of training data (1) the classifiers make predictions of the remaining to-be-labelled dataset; (2) a set of samples is selected using the specific active learning strategy and annotated by human reviewers; (3) the classifiers are retrained with the newly annotated set of tweets. We repeated this process iteratively until the pool of data exhausts. For the least confident and entropy active learning strategies, we used the best performed machine learn-ing classifier and the best performed deep learning classifier plus the baseline classifier (LR).",
+      "metadata": {
+        "char_start": 9379,
+        "token_count": 333,
+        "start_sentence": 47,
+        "filename": "Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "char_end": 11162,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "chunk_index": 42,
+        "end_sentence": 55
+      },
+      "distance": 0.4274466633796692
+    },
+    {
+      "content": "Besides, we can see that MMD obtains low performance, which is mainly because the approach cannot be easily adapted to other datasets like short sentences of conversation utterances. In summary, we achieve an INLINEFORM1 -score higher than baseline methods by more than 20%, showing the effectiveness of enhancing TextTiling with modern word embeddings. We further conducted in-depth analysis of different strategies of training word-embeddings and matching heuristics in Table TABREF21 . For word embeddings, we trained them on the 3M-sentence dataset with three strategies: (1) virtual-sentence context proposed in our paper; (2) within-sentence context, where all words (except the current one) within a sentence (either a query or reply) are regarded as the context; (3) window-based context, which is the original form of BIBREF25 : the context is the words in a window (previous 2 words and future 2 words in the sentence). We observe that our virtual-sentence strategy consistently outperforms the other two in all three matching heuristics. The results suggest that combining a query and a reply does provide more information in learning dialogue-specific word embeddings. Regarding matching heuristics, we find that in the second and third strategies of training word embeddings, the complicated heuristic-max method yields higher INLINEFORM0 -scores than simple sum pooling by 2–3%. However, for the virtual-sentence strategy, heuristic-max is slightly worse than the sum pooling. (The degradation is only 0.1% and not significant.) This is probably because both heuristic-max and virtual sentences emphasize the rich interaction between a query and its corresponding reply; combining them does not result in further gain. We also notice that heuristic-avg is worse than other similarity measures. As this method is mathematically equivalent to the average of word-by-word similarity, it may have an undesirable blurring effect.",
+      "metadata": {
+        "char_start": 15452,
+        "end_sentence": 118,
+        "extension": ".md",
+        "token_count": 390,
+        "chunk_index": 45,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "char_end": 17391,
+        "start_sentence": 109,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md"
+      },
+      "distance": 0.4290168285369873
+    },
+    {
+      "content": "We evaluated 4 active learning strategies (i.e., least confident, entropy, vote entropy and KL divergence). Fig 1.C shows the workflow of our pool-based active learning experiments: for a given active learning strategy and classifiers trained with an initial set of training data (1) the classifiers make predictions of the remaining to-be-labelled dataset; (2) a set of samples is selected using the specific active learning strategy and annotated by human reviewers; (3) the classifiers are retrained with the newly annotated set of tweets. We repeated this process iteratively until the pool of data exhausts. For the least confident and entropy active learning strategies, we used the best performed machine learn-ing classifier and the best performed deep learning classifier plus the baseline classifier (LR). Note that vote entropy and KL divergence are query-by-committee strategies, which were tested upon three deep learning classifiers (i.e., CNN, RNN and LSTM) and three machine learning classifiers (i.e., LR, RF, and SVM) as two separate committees, respectively.\n\n## Results ::: Data Collection\n\nOur data came from two different sources as shown in Table 1. First, we collected 2,803,164 tweets using the Twitter search API BIBREF27 from December 10, 2018 to December 26, 2018 base on a list of job loss-related keywords (n = 68). After filtering out duplicates and non-English tweets, 1,952,079 tweets were left. Second, we used the same list of keywords to identify relevant tweets from a database of historical random public tweets we collected from January 1, 2013 to December 30, 2017. We found 1,733,905 relevant tweets from this database.",
+      "metadata": {
+        "char_start": 10346,
+        "filename": "Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "end_sentence": 60,
+        "token_count": 378,
+        "chunk_index": 47,
+        "char_end": 12007,
+        "start_sentence": 52
+      },
+      "distance": 0.43056684732437134
+    },
+    {
+      "content": "Alternatively, we may substitute the INLINEFORM0 operator in Equation ( EQREF16 ) with INLINEFORM1 , resulting in the heuristic-avg variant, which is equivalent to the average of word-by-word cosine similarity. However, as shown in Subsection SECREF22 , intensive similarity averaging has a “blurring” effect and will lead to significant performance degradation. This also shows that our proposed heuristic-max does capture useful interaction between two successive utterances in a dialogue.\n\n## Experiments\n\nIn this section, we evaluate our embedding-enhanced TextTiling method as well as the effect of session segmentation. In Subsection SECREF17 , we describe the datasets used in our experiments. Subsection SECREF22 presents the segmentation accuracy of our method and baselines. In Subsection SECREF27 , we show that, with our session segmentation, we can improve the performance of a retrieval-based conversation system.\n\n## Dataset\n\nTo evaluate the session segmentation method, we used a real-world chatting corpus from DuMi, a state-of-the-practice open-domain conversation system in Chinese. We sampled 200 sessions as our experimental corpus. Session segmentation was manually annotated before experiments, serving as the ground truth. The 200 sessions were randomly split by 1:1 for validation and testing. Notice that, our method does not require labeled training samples; massive data with labels of high quality are quite expensive to obtain. We also leveraged an unlabeled massive dataset of conversation utterances to train our word embeddings with “virtual sentences.” The dataset was crawled from the Douban forum, containing 3 million utterances and approximately 150,000 unique words (Chinese terms).\n\n## Segmentation Performance\n\nWe compared our full method (TextTiling with heuristic-max based on embeddings trained by virtual sentences) with several baselines:\n\nRandom. We randomly segmented conversation sessions. In this baseline, we were equipped with the prior probability of segmentation. MMD.",
+      "metadata": {
+        "char_start": 12843,
+        "chunk_index": 38,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "char_end": 14866,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "extension": ".md",
+        "token_count": 399,
+        "start_sentence": 88,
+        "end_sentence": 101
+      },
+      "distance": 0.4309208393096924
+    },
+    {
+      "content": "As seen, our approach significantly outperforms baselines by a large margin in terms of both precision and recall. Besides, we can see that MMD obtains low performance, which is mainly because the approach cannot be easily adapted to other datasets like short sentences of conversation utterances. In summary, we achieve an INLINEFORM1 -score higher than baseline methods by more than 20%, showing the effectiveness of enhancing TextTiling with modern word embeddings. We further conducted in-depth analysis of different strategies of training word-embeddings and matching heuristics in Table TABREF21 . For word embeddings, we trained them on the 3M-sentence dataset with three strategies: (1) virtual-sentence context proposed in our paper; (2) within-sentence context, where all words (except the current one) within a sentence (either a query or reply) are regarded as the context; (3) window-based context, which is the original form of BIBREF25 : the context is the words in a window (previous 2 words and future 2 words in the sentence). We observe that our virtual-sentence strategy consistently outperforms the other two in all three matching heuristics. The results suggest that combining a query and a reply does provide more information in learning dialogue-specific word embeddings. Regarding matching heuristics, we find that in the second and third strategies of training word embeddings, the complicated heuristic-max method yields higher INLINEFORM0 -scores than simple sum pooling by 2–3%. However, for the virtual-sentence strategy, heuristic-max is slightly worse than the sum pooling. (The degradation is only 0.1% and not significant.) This is probably because both heuristic-max and virtual sentences emphasize the rich interaction between a query and its corresponding reply; combining them does not result in further gain. We also notice that heuristic-avg is worse than other similarity measures.",
+      "metadata": {
+        "chunk_index": 44,
+        "end_sentence": 117,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "token_count": 387,
+        "char_end": 17260,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "char_start": 15337,
+        "start_sentence": 108,
+        "extension": ".md"
+      },
+      "distance": 0.4311755895614624
+    },
+    {
+      "content": "In summary, we achieve an INLINEFORM1 -score higher than baseline methods by more than 20%, showing the effectiveness of enhancing TextTiling with modern word embeddings. We further conducted in-depth analysis of different strategies of training word-embeddings and matching heuristics in Table TABREF21 . For word embeddings, we trained them on the 3M-sentence dataset with three strategies: (1) virtual-sentence context proposed in our paper; (2) within-sentence context, where all words (except the current one) within a sentence (either a query or reply) are regarded as the context; (3) window-based context, which is the original form of BIBREF25 : the context is the words in a window (previous 2 words and future 2 words in the sentence). We observe that our virtual-sentence strategy consistently outperforms the other two in all three matching heuristics. The results suggest that combining a query and a reply does provide more information in learning dialogue-specific word embeddings. Regarding matching heuristics, we find that in the second and third strategies of training word embeddings, the complicated heuristic-max method yields higher INLINEFORM0 -scores than simple sum pooling by 2–3%. However, for the virtual-sentence strategy, heuristic-max is slightly worse than the sum pooling. (The degradation is only 0.1% and not significant.) This is probably because both heuristic-max and virtual sentences emphasize the rich interaction between a query and its corresponding reply; combining them does not result in further gain. We also notice that heuristic-avg is worse than other similarity measures. As this method is mathematically equivalent to the average of word-by-word similarity, it may have an undesirable blurring effect. To sum up, our experiments show that both the proposed embedding learning approach and the similarity heuristic are effective for session segmentation. The embedding-enhanced TextTiling approach largely outperforms baselines.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 15635,
+        "token_count": 396,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "char_end": 17617,
+        "chunk_index": 46,
+        "end_sentence": 120,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "start_sentence": 110
+      },
+      "distance": 0.43164360523223877
+    },
+    {
+      "content": "In the experiment, we find that the two arguments of non-explicit relation have association with each other and also have some common words. So we introduce feature words, which indicate appear-ance of relation, like “it, them”.\n\n## Experiments\n\nIn our experiments, we make use of the Section 02-21 in the PDTB as training set, Section 22 as testing set. All of components adopt maximum entropy model. In order to evaluate the performance of the discourse parser, we compare it with other approaches: (1) Baseline_1, which applies the probability information. The connective identifier predicts the connective according the frequency of the connec-tive in the train set. The arguments identifier takes the immediately previous sentence in which the connective appears as Arg1 and the text span after the connective but in the same sentence with connective as Arg2. The non-explicit identifier labels the ad-jacent sentences according to the frequency of the non-explicit relation. (2) Base-line_2, which is the parser using the Support Vector Maching as the train and predic-tion model with numeric type feature from the hashcode of the textual type feature. It is not surprised to find that Baseline_1 shows the poorest performance, which it just considers the probability information, ignores the contextual link. The perfor-mance of Baseline_2 is better than that of “Baseline_1”. This can be mainly credited to the ability of abundant lexical and syntax features. Our parser shows better per-formance than Baselin_2 because the most of features we use are textual type fea-tures, which are convenient for the maximum entropy model. Though the textual type features can turn into numeric type according to hashcode of string, it is incon-venient for Support Vector Machine because the hashcode of string is not continu-ous.",
+      "metadata": {
+        "char_end": 12717,
+        "extension": ".md",
+        "end_sentence": 104,
+        "chunk_index": 16,
+        "start_sentence": 93,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "token_count": 381,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "char_start": 10890
+      },
+      "distance": 0.4325340986251831
+    },
+    {
+      "content": "To cover varied reception fields, we used filters of sizes of INLINEFORM6 , INLINEFORM7 , and INLINEFORM8 . For each filter size, INLINEFORM9 filters were utilized. Then, max pooling, which stands for finding the largest value from a vector, was applied to each feature map (total INLINEFORM10 feature maps) output by the INLINEFORM11 convolution. Finally, maximum values from all of INLINEFORM12 filters were formed as a flattened vector to go through a fully connected (FC) layer to predict two possible labels (Laughter vs. No-Laughter). Note that for INLINEFORM13 convolution and FC layer's input, we applied `dropout' BIBREF10 regularization, which entails randomly setting a proportion of network weights to be zero during model training, to overcome over-fitting. By using cross-entropy as the learning metric, the whole sequential network (all weights and bias) could be optimized by using any SGD optimization, e.g., Adam BIBREF13 , Adadelta BIBREF14 , and so on.\n\n## Experiments\n\n\n\nWe used two corpora: the TED Talk corpus (denoted as TED) and the Pun of the Day corpus (denoted as Pun). Note that we normalized words in the Pun data to lowercase to avoid a possibly elevated result caused by a special pattern: in the original format, all negative instances started with capital letters. The Pun data allows us to verify that our implementation is consistent with the work reported in yang-EtAl:2015:EMNLP2. In our experiment, we firstly divided each corpus into two parts. The smaller part (the Dev set) was used for setting various hyper-parameters used in text classifiers. The larger portion (the CV set) was then formulated as a 10-fold cross-validation setup for obtaining a stable and comprehensive model evaluation result.",
+      "metadata": {
+        "start_sentence": 45,
+        "token_count": 384,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "char_end": 9523,
+        "char_start": 7781,
+        "chunk_index": 35,
+        "extension": ".md",
+        "end_sentence": 55,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md"
+      },
+      "distance": 0.43265974521636963
+    },
+    {
+      "content": "We analyze syntax at an intermediate level of abstraction between simple sequences of part-of-speech (POS) tags and complex parse trees, by relying on a chunker (also called shallow parser). We use OpenNLP's maximum entropy chunker BIBREF10 , after retraining it to better handle pithy, headlinestyle text. The chunker takes POStagged text as input and groups subsequent tokens into meaningful phrases (chunks) without inferring the recursive structure of parse trees; e.g., our running example (Sec. \"Introduction\" ) is chunked as [NP Bob Dylan] [VP diagnosed] [PP with] [NP bipolar disorder] (chunk labels expanded in Table 2 ). Chunks are handy because they abstract away lowlevel details; e.g., changing God to Bob Dylan requires a tokenbased edit distance of 2, but a chunkbased distance of only 1, where the latter is more desirable because it more closely captures the conceptual modification of one entity being replaced by another entity. Chunking all 9,159 original headlines from our The Onion corpus, we find the most frequent chunk pattern to be NP VP NP PP NP (4.8%; e.g., H2 in Table 3 ), followed by NP VP NP (4.3%; e.g., H4) and NP VP PP NP (3.3%; e.g., H9). To control for syntactic effects, it is useful to study a large number of pairs $(h,h^{\\prime })$ where all original headlines $h$ follow a fixed syntactic pattern. We therefore gave priority to headlines of the most frequent pattern (NP VP NP PP NP) for a certain time period when sampling satirical headlines as input to task 1, such that, out of all 2,801 $(h,h^{\\prime })$ pairs collected in task 1, $h$ follows that pattern in 21% of all cases.",
+      "metadata": {
+        "chunk_index": 91,
+        "token_count": 400,
+        "end_sentence": 123,
+        "filename": "Reverse-Engineering Satire, orPaper on Computational Humor Accepted Despite Making Serious Advances.md",
+        "extension": ".md",
+        "char_end": 21412,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reverse-Engineering Satire, orPaper on Computational Humor Accepted Despite Making Serious Advances.md",
+        "start_sentence": 117,
+        "char_start": 19786
+      },
+      "distance": 0.4329513907432556
+    },
+    {
+      "content": "Compared with RNNs, the transformer model can capture the long-term correlations with a computational complexity of $O(1)$, instead of using many steps of back-propagation through time (BPTT) as in RNNs. We evaluate our transformer model with semantic masking on Librispeech and TedLium datasets. We show that semantic masking can achieve significant word error rate reduction (WER) on top of SpecAugment, and we report the lowest WERs on the test sets of the Librispeech corpus with an E2E model.\n\n## Related Work\n\nAs aforementioned, our approach is closely related to SpecAugment BIBREF3, which applies a random mask to the acoustic features to regularize an E2E model. However, our masking approach is more structured in the sense that we mask the acoustic signals corresponding to a particular output token. Besides the benefit in terms of model regularization, our approach also encourages the model to reconstruct the missing token based on the contextual information, which improves the power of the implicit language model in the decoder. The masking approach operates as the output token level is also similar to the approach used in BERT BIBREF4, but with the key difference that our approaches works in the acoustic space. In terms of the model structure, the transformer-based E2E model has been investigated for both attention-based framework as well as RNN-T based models BIBREF7. Our model structure generally follows BIBREF8, with a minor difference that we used a deeper CNN before the self-attention blocks. We used a joint CTC/Attention loss to train our model following BIBREF6.\n\n## Semantic Masking ::: Masking Strategy\n\nOur masking approach requires the alignment information in order to perform the token-wise masking as shown in Figure FIGREF2. There are multiple speech recognition toolkits available to generate such kind of alignments.",
+      "metadata": {
+        "char_start": 4139,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "chunk_index": 19,
+        "extension": ".md",
+        "char_end": 6002,
+        "end_sentence": 28,
+        "start_sentence": 19,
+        "token_count": 382,
+        "filename": "Semantic Mask for Transformer based End-to-End Speech Recognition.md"
+      },
+      "distance": 0.43354249000549316
+    },
+    {
+      "content": "Among the 4 deep learning methods (i.e., CNN, RNN, LSTM, LSTM with GRU), CNN has the best performance. In active learning, the learning algorithm is set to proactively select a subset of available examples to be manually labeled next from a pool of yet unlabeled instances. The fundamental idea behind the concept is that a machine learning algorithm could potentially achieve a better accuracy quicker and using fewer training data if it were allowed to choose the most informative data it wants to learn from. In our experiment, we found that the entropy algorithm is the best way to build machine learning models fast and efficiently. Vote entropy and KL divergence, the query-by-committee active learning methods are helpful for the training of machine learning ensemble classifiers. However, all the active learning strategies we tested do not work well with deep learning model (i.e., CNN) or deep learning-based ensemble classifier. We also recognize the limitations of our study. First, we only tested 5 classifiers (i.e., LR, RF, CNN, a machine learning ensemble classifier, and a deep learning classifier) and 4 active learning strategies (i.e., least confident, entropy, vote entropy, KL divergence). Other state-of-art methods for building tweet classifiers (e.g., BERT BIBREF29) and other active learning strategies (e.g., variance reduction BIBREF30) are worth exploring. Second, other crowdsourcing quality control methods such as using prequalification questions to identify high-quality workers also warrant further investigations. Third, the crowdsourcing and active learning pipeline can potentially be applied to other data and tasks. However, more experiments are needed to test the fea-sibility. Fourth, the current study only focused on which active learning strategy is most efficient and cost-effective to build event classification models using crowdsourcing labels. Other research questions such as how the correctness of the crowdsourced labels would impact classifier performance warrant future investigations.",
+      "metadata": {
+        "token_count": 387,
+        "extension": ".md",
+        "filename": "Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "start_sentence": 118,
+        "end_sentence": 131,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Integrating Crowdsourcing and Active Learning for Classification of Work-Life Events from Tweets.md",
+        "char_end": 21968,
+        "chunk_index": 74,
+        "char_start": 19928
+      },
+      "distance": 0.43456995487213135
+    },
+    {
+      "content": "The arguments identifier takes the immediately previous sentence in which the connective appears as Arg1 and the text span after the connective but in the same sentence with connective as Arg2. The non-explicit identifier labels the ad-jacent sentences according to the frequency of the non-explicit relation. (2) Base-line_2, which is the parser using the Support Vector Maching as the train and predic-tion model with numeric type feature from the hashcode of the textual type feature. It is not surprised to find that Baseline_1 shows the poorest performance, which it just considers the probability information, ignores the contextual link. The perfor-mance of Baseline_2 is better than that of “Baseline_1”. This can be mainly credited to the ability of abundant lexical and syntax features. Our parser shows better per-formance than Baselin_2 because the most of features we use are textual type fea-tures, which are convenient for the maximum entropy model. Though the textual type features can turn into numeric type according to hashcode of string, it is incon-venient for Support Vector Machine because the hashcode of string is not continu-ous. According the performance of the parser, we find that the connective identifying can achieve higher precision and recall rate. In addition, the precision and recall rate of identifying Arg2 is higher than that of identifying Arg1 because Arg2 has stronger syntax link with connective compared to Arg1. The sense has three layers: class, type and subtype.\n\n## Conclusion\n\nIn this paper, we design a full discourse parser to turn any free English text into discourse relation set. The parser pulls a set of subtasks together in a pipeline. On each component, we adopt the maximum entropy model with abundant lexical, syntactic features. In the non-explicit identifier, we introduce some contextual infor-mation like words which have high frequency and can reflect the discourse relation to improve the performance of non-explicit identifier.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 98,
+        "char_end": 13557,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "end_sentence": 110,
+        "filename": "Shallow Discourse Parsing with Maximum Entropy Model.md",
+        "token_count": 397,
+        "char_start": 11561,
+        "chunk_index": 18
+      },
+      "distance": 0.4350507855415344
+    },
+    {
+      "content": "We tuned the hyperparameter INLINEFORM0 in Equation ()on the validation set to make the number of segmentation close to that of manual annotation, and reported precision, recall, and the F-score on the test set in Table TABREF18 . As seen, our approach significantly outperforms baselines by a large margin in terms of both precision and recall. Besides, we can see that MMD obtains low performance, which is mainly because the approach cannot be easily adapted to other datasets like short sentences of conversation utterances. In summary, we achieve an INLINEFORM1 -score higher than baseline methods by more than 20%, showing the effectiveness of enhancing TextTiling with modern word embeddings. We further conducted in-depth analysis of different strategies of training word-embeddings and matching heuristics in Table TABREF21 . For word embeddings, we trained them on the 3M-sentence dataset with three strategies: (1) virtual-sentence context proposed in our paper; (2) within-sentence context, where all words (except the current one) within a sentence (either a query or reply) are regarded as the context; (3) window-based context, which is the original form of BIBREF25 : the context is the words in a window (previous 2 words and future 2 words in the sentence). We observe that our virtual-sentence strategy consistently outperforms the other two in all three matching heuristics. The results suggest that combining a query and a reply does provide more information in learning dialogue-specific word embeddings. Regarding matching heuristics, we find that in the second and third strategies of training word embeddings, the complicated heuristic-max method yields higher INLINEFORM0 -scores than simple sum pooling by 2–3%.",
+      "metadata": {
+        "end_sentence": 115,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "extension": ".md",
+        "char_end": 16845,
+        "token_count": 358,
+        "start_sentence": 107,
+        "chunk_index": 43,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "char_start": 15106
+      },
+      "distance": 0.43506884574890137
+    },
+    {
+      "content": "Every document and its summary pair are truncated to 400 and 100 tokens respectively (shorter texts are padded accordingly). The model has 256-dimensional hidden states and 128-dimensional word embeddings, and vocabulary is limited to the most frequent 50K tokens. During test inference, we similarly limit the length of the input document to 400 words and the length of the generated summary to 35–100 words for beam search. Our experiment has two pointer–generator network baselines: (1) one without the coverage mechanism (“PG”); and (2) one with the coverage mechanism (“PG$+$Cov”; Section SECREF14). For each baseline, we incorporate the latent and shallow discourse features separately in 3 ways (Section SECREF18), giving us 6 additional results. We train the models for approximately 240,000-270,000 iterations (13 epochs). When we include the coverage mechanism (second baseline), we train for an additional 3,000–3,500 iterations using the coverage penalty, following see2017get. We use ROUGE BIBREF21 as our evaluation metric, which is a standard measure based on overlapping n-grams between the generated summary and the reference summary. We assess unigram (R-1), bigram (R-2), and longest-common-subsequence (R-L) overlap, and present F1, recall and precision scores in Table TABREF17. For the first baseline (PG), we see that incorporating discourse features consistently improves recall and F1. This observation is consistent irrespective of how (e.g. M1 or M2) and what (e.g. shallow or latent features) we add. These improvements do come at the expense of precision, with the exception of M2-latent (which produces small improvements in precision).",
+      "metadata": {
+        "token_count": 399,
+        "char_start": 17131,
+        "chunk_index": 70,
+        "char_end": 18798,
+        "start_sentence": 87,
+        "filename": "Improved Document Modelling with a Neural Discourse Parser.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved Document Modelling with a Neural Discourse Parser.md",
+        "extension": ".md",
+        "end_sentence": 99
+      },
+      "distance": 0.4357735514640808
+    }
+  ],
+  "question_id": "e381f1811774806be109f9b05896a2a3c5e1ef43",
+  "paper_id": "1710.11334",
+  "paper_title": "Shallow Discourse Parsing with Maximum Entropy Model",
+  "qa": {
+    "question": "What methods to they compare to?",
+    "question_id": "e381f1811774806be109f9b05896a2a3c5e1ef43",
+    "nlp_background": "infinity",
+    "topic_background": "unfamiliar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "2cfd959e433f290bb50b55722370f0d22fe090b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "(1) Baseline_1, which applies the probability information",
+            "(2) Base-line_2, which is the parser using the Support Vector Maching as the train and predic-tion model"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "In our experiments, we make use of the Section 02-21 in the PDTB as training set, Section 22 as testing set. All of components adopt maximum entropy model. In order to evaluate the performance of the discourse parser, we compare it with other approaches: (1) Baseline_1, which applies the probability information. The connective identifier predicts the connective according the frequency of the connec-tive in the train set. The arguments identifier takes the immediately previous sentence in which the connective appears as Arg1 and the text span after the connective but in the same sentence with connective as Arg2. The non-explicit identifier labels the ad-jacent sentences according to the frequency of the non-explicit relation. (2) Base-line_2, which is the parser using the Support Vector Maching as the train and predic-tion model with numeric type feature from the hashcode of the textual type feature."
+          ],
+          "highlighted_evidence": [
+            "In order to evaluate the performance of the discourse parser, we compare it with other approaches: (1) Baseline_1, which applies the probability information. The connective identifier predicts the connective according the frequency of the connec-tive in the train set. The arguments identifier takes the immediately previous sentence in which the connective appears as Arg1 and the text span after the connective but in the same sentence with connective as Arg2. The non-explicit identifier labels the ad-jacent sentences according to the frequency of the non-explicit relation. (2) Base-line_2, which is the parser using the Support Vector Maching as the train and predic-tion model with numeric type feature from the hashcode of the textual type feature."
+          ]
+        },
+        "annotation_id": "0c5bd906f5cc9c40ec8cc4c57494ec24806e74a5",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            " Baseline_1, which applies the probability information",
+            "Base-line_2, which is the parser using the Support Vector Maching as the train and predic-tion model with numeric type feature from the hashcode of the textual type feature"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "In our experiments, we make use of the Section 02-21 in the PDTB as training set, Section 22 as testing set. All of components adopt maximum entropy model. In order to evaluate the performance of the discourse parser, we compare it with other approaches: (1) Baseline_1, which applies the probability information. The connective identifier predicts the connective according the frequency of the connec-tive in the train set. The arguments identifier takes the immediately previous sentence in which the connective appears as Arg1 and the text span after the connective but in the same sentence with connective as Arg2. The non-explicit identifier labels the ad-jacent sentences according to the frequency of the non-explicit relation. (2) Base-line_2, which is the parser using the Support Vector Maching as the train and predic-tion model with numeric type feature from the hashcode of the textual type feature."
+          ],
+          "highlighted_evidence": [
+            "In order to evaluate the performance of the discourse parser, we compare it with other approaches: (1) Baseline_1, which applies the probability information. The connective identifier predicts the connective according the frequency of the connec-tive in the train set. The arguments identifier takes the immediately previous sentence in which the connective appears as Arg1 and the text span after the connective but in the same sentence with connective as Arg2. The non-explicit identifier labels the ad-jacent sentences according to the frequency of the non-explicit relation. (2) Base-line_2, which is the parser using the Support Vector Maching as the train and predic-tion model with numeric type feature from the hashcode of the textual type feature."
+          ]
+        },
+        "annotation_id": "d8aa39dbacf94023411d39be1a8b1fd55b6e06eb",
+        "worker_id": "34c35a1877e453ecaebcf625df3ef788e1953cc4"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What methods does the maximum entropy-based shallow discourse parser trained on Penn Discourse Treebank compare to?",
+      "key_terms_used": [
+        "maximum entropy-based shallow discourse parser",
+        "Penn Discourse Treebank"
+      ],
+      "rationale": "The document describes a discourse parser that uses maximum entropy models as its core approach, trained on the PDTB corpus. These are the two most distinguishing technical characteristics that differentiate this work from other discourse parsing approaches. The comparison methods mentioned are Baseline_1 (probability-based) and Baseline_2 (SVM-based).",
+      "confidence": "high"
+    }
+  }
+}

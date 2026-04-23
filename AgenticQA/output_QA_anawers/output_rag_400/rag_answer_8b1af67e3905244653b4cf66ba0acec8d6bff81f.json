@@ -1,0 +1,836 @@
+{
+  "question": "How were the KenLM N-gram models used to generate predictions for SemEval-2017 Task 6 humor detection?",
+  "answer": "\n\nThe Duluth system used KenLM N-gram language models for SemEval-2017 Task 6 (#HashtagWars: Learning a Sense of Humor) in the following way:\n\n1. **Corpus Preparation**: They trained language models on two different corpora:\n   - A collection of funny tweets provided by the task organizers (humorous responses to hashtags from @midnight)\n   - A freely available news data corpus (from News Commentary and News Crawl Corpora, totaling approximately 6.2 GB of text)\n\n2. **Model Training**: \n   - Used KenLM (with modified Kneser-Ney smoothing without pruning) as their language modeling tool [Source 11, 20, 23]\n   - Trained both bigram and trigram language models on both corpora [Source 23, 26]\n   - Built language models that accounted for unknown words, and tested with/without considering sentence boundaries [Source 11]\n\n3. **Tweet Scoring**:\n   - For each tweet, assigned a log probability score based on both language models [Source 21, 24]\n   - Note: KenLM reports log probabilities rather than actual probabilities, so values closer to 0 indicate higher probability [Source 24, 30]\n\n4. **Ranking Mechanism**:\n   - For the funny tweet model: Sorted tweets in *ascending* order of log probability (values closer to 0 indicate funnier tweets) [Source 24, 26]\n   - For the news model: Sorted tweets in *descending* order of log probability (larger values indicate tweets least like news, hence funnier) [Source 24, 30]\n\n5. **Prediction Generation**:\n   - For Subtask A (Pairwise Comparison): The system compared each pair of tweets in the sorted list and output which was funnier (\"1\" if first tweet was funnier, \"0\" if second was) [Source 24, 26]\n   - For Subtask B (Semi-ranking): The system output all tweet IDs for a hashtag file starting from the funniest based on the ranking [Source 24, 26]\n\nAs noted in Source 30, \"Tweets that have a higher probability according to the funny tweet model are considered funnier since they are more like the humorous training data. However, tweets that have a lower probability according to the news language model are viewed as funnier since they are least like the (unfunny) news corpus.\"\n\nThe system ultimately submitted trigram language models trained on both data sets for the official evaluation, with the news data model performing particularly well (placing fourth in Subtask A and first in Subtask B).",
+  "sources": [
+    {
+      "content": "SemEval-2017 Task 6 BIBREF6 also focuses on humor detection by asking participants to develop systems that learn a sense of humor from the Comedy Central TV show, @midnight with Chris Hardwick. Our system ranks tweets according to how funny they are by training N-gram language models on two different corpora. One consisting of funny tweets provided by the task organizers, and the other on a freely available research corpus of news data. The funny tweet data is made up of tweets that are intended to be humorous responses to a hashtag given by host Chris Hardwick during the program.\n\n## Background\n\nTraining Language Models (LMs) is a straightforward way to collect a set of rules by utilizing the fact that words do not appear in an arbitrary order; we in fact can gain useful information about a word by knowing the company it keeps BIBREF7 . A statistical language model estimates the probability of a sequence of words or an upcoming word. An N-gram is a contiguous sequence of N words: a unigram is a single word, a bigram is a two-word sequence, and a trigram is a three-word sequence. For example, in the tweet\n\ntears in Ramen #SingleLifeIn3Words\n\n“tears”, “in”, “Ramen” and “#SingleLifeIn3Words” are unigrams; “tears in”, “in Ramen” and “Ramen #SingleLifeIn3Words” are bigrams and “tears in Ramen” and “in Ramen #SingleLifeIn3Words” are trigrams. An N-gram model can predict the next word from a sequence of N-1 previous words. A trigram Language Model (LM) predicts the conditional probability of the next word using the following approximation: DISPLAYFORM0 \n\nThe assumption that the probability of a word depends only on a small number of previous words is called a Markov assumption BIBREF8 .",
+      "metadata": {
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_end": 2638,
+        "start_sentence": 6,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_start": 928,
+        "chunk_index": 6,
+        "token_count": 397,
+        "extension": ".md",
+        "end_sentence": 14
+      },
+      "distance": 0.27390432357788086
+    },
+    {
+      "content": "However, humor detection remains a less explored and challenging problem (e.g., BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 ). SemEval-2017 Task 6 BIBREF6 also focuses on humor detection by asking participants to develop systems that learn a sense of humor from the Comedy Central TV show, @midnight with Chris Hardwick. Our system ranks tweets according to how funny they are by training N-gram language models on two different corpora. One consisting of funny tweets provided by the task organizers, and the other on a freely available research corpus of news data. The funny tweet data is made up of tweets that are intended to be humorous responses to a hashtag given by host Chris Hardwick during the program.\n\n## Background\n\nTraining Language Models (LMs) is a straightforward way to collect a set of rules by utilizing the fact that words do not appear in an arbitrary order; we in fact can gain useful information about a word by knowing the company it keeps BIBREF7 . A statistical language model estimates the probability of a sequence of words or an upcoming word. An N-gram is a contiguous sequence of N words: a unigram is a single word, a bigram is a two-word sequence, and a trigram is a three-word sequence. For example, in the tweet\n\ntears in Ramen #SingleLifeIn3Words\n\n“tears”, “in”, “Ramen” and “#SingleLifeIn3Words” are unigrams; “tears in”, “in Ramen” and “Ramen #SingleLifeIn3Words” are bigrams and “tears in Ramen” and “in Ramen #SingleLifeIn3Words” are trigrams. An N-gram model can predict the next word from a sequence of N-1 previous words.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 5,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "token_count": 379,
+        "chunk_index": 5,
+        "char_end": 2369,
+        "char_start": 807,
+        "end_sentence": 13,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md"
+      },
+      "distance": 0.2741814851760864
+    },
+    {
+      "content": "The system participated in Subtasks A and B using N-gram language models, ranking highly in the task evaluation. This paper discusses the results of our system in the development and evaluation stages and from two post-evaluation runs.\n\n## Introduction\n\nHumor is an expression of human uniqueness and intelligence and has drawn attention in diverse areas such as linguistics, psychology, philosophy and computer science. Computational humor draws from all of these fields and is a relatively new area of study. There is some history of systems that are able to generate humor (e.g., BIBREF0 , BIBREF1 ). However, humor detection remains a less explored and challenging problem (e.g., BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 ). SemEval-2017 Task 6 BIBREF6 also focuses on humor detection by asking participants to develop systems that learn a sense of humor from the Comedy Central TV show, @midnight with Chris Hardwick. Our system ranks tweets according to how funny they are by training N-gram language models on two different corpora. One consisting of funny tweets provided by the task organizers, and the other on a freely available research corpus of news data. The funny tweet data is made up of tweets that are intended to be humorous responses to a hashtag given by host Chris Hardwick during the program.\n\n## Background\n\nTraining Language Models (LMs) is a straightforward way to collect a set of rules by utilizing the fact that words do not appear in an arbitrary order; we in fact can gain useful information about a word by knowing the company it keeps BIBREF7 . A statistical language model estimates the probability of a sequence of words or an upcoming word. An N-gram is a contiguous sequence of N words: a unigram is a single word, a bigram is a two-word sequence, and a trigram is a three-word sequence.",
+      "metadata": {
+        "end_sentence": 11,
+        "start_sentence": 1,
+        "extension": ".md",
+        "chunk_index": 1,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_start": 203,
+        "char_end": 2025,
+        "token_count": 389
+      },
+      "distance": 0.28549134731292725
+    },
+    {
+      "content": "This paper discusses the results of our system in the development and evaluation stages and from two post-evaluation runs.\n\n## Introduction\n\nHumor is an expression of human uniqueness and intelligence and has drawn attention in diverse areas such as linguistics, psychology, philosophy and computer science. Computational humor draws from all of these fields and is a relatively new area of study. There is some history of systems that are able to generate humor (e.g., BIBREF0 , BIBREF1 ). However, humor detection remains a less explored and challenging problem (e.g., BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 ). SemEval-2017 Task 6 BIBREF6 also focuses on humor detection by asking participants to develop systems that learn a sense of humor from the Comedy Central TV show, @midnight with Chris Hardwick. Our system ranks tweets according to how funny they are by training N-gram language models on two different corpora. One consisting of funny tweets provided by the task organizers, and the other on a freely available research corpus of news data. The funny tweet data is made up of tweets that are intended to be humorous responses to a hashtag given by host Chris Hardwick during the program.\n\n## Background\n\nTraining Language Models (LMs) is a straightforward way to collect a set of rules by utilizing the fact that words do not appear in an arbitrary order; we in fact can gain useful information about a word by knowing the company it keeps BIBREF7 . A statistical language model estimates the probability of a sequence of words or an upcoming word. An N-gram is a contiguous sequence of N words: a unigram is a single word, a bigram is a two-word sequence, and a trigram is a three-word sequence.",
+      "metadata": {
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "start_sentence": 2,
+        "chunk_index": 2,
+        "char_start": 316,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_end": 2025,
+        "token_count": 366,
+        "extension": ".md",
+        "end_sentence": 11
+      },
+      "distance": 0.293596088886261
+    },
+    {
+      "content": "# Duluth at SemEval-2017 Task 6: Language Models in Humor Detection\n\n## Abstract\n\nThis paper describes the Duluth system that participated in SemEval-2017 Task 6 #HashtagWars: Learning a Sense of Humor. The system participated in Subtasks A and B using N-gram language models, ranking highly in the task evaluation. This paper discusses the results of our system in the development and evaluation stages and from two post-evaluation runs.\n\n## Introduction\n\nHumor is an expression of human uniqueness and intelligence and has drawn attention in diverse areas such as linguistics, psychology, philosophy and computer science. Computational humor draws from all of these fields and is a relatively new area of study. There is some history of systems that are able to generate humor (e.g., BIBREF0 , BIBREF1 ). However, humor detection remains a less explored and challenging problem (e.g., BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 ). SemEval-2017 Task 6 BIBREF6 also focuses on humor detection by asking participants to develop systems that learn a sense of humor from the Comedy Central TV show, @midnight with Chris Hardwick. Our system ranks tweets according to how funny they are by training N-gram language models on two different corpora. One consisting of funny tweets provided by the task organizers, and the other on a freely available research corpus of news data. The funny tweet data is made up of tweets that are intended to be humorous responses to a hashtag given by host Chris Hardwick during the program.\n\n## Background\n\nTraining Language Models (LMs) is a straightforward way to collect a set of rules by utilizing the fact that words do not appear in an arbitrary order; we in fact can gain useful information about a word by knowing the company it keeps BIBREF7 .",
+      "metadata": {
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "chunk_index": 0,
+        "char_end": 1778,
+        "char_start": 0,
+        "token_count": 390,
+        "end_sentence": 9,
+        "start_sentence": 0,
+        "extension": ".md"
+      },
+      "distance": 0.2972511053085327
+    },
+    {
+      "content": "Computational humor draws from all of these fields and is a relatively new area of study. There is some history of systems that are able to generate humor (e.g., BIBREF0 , BIBREF1 ). However, humor detection remains a less explored and challenging problem (e.g., BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 ). SemEval-2017 Task 6 BIBREF6 also focuses on humor detection by asking participants to develop systems that learn a sense of humor from the Comedy Central TV show, @midnight with Chris Hardwick. Our system ranks tweets according to how funny they are by training N-gram language models on two different corpora. One consisting of funny tweets provided by the task organizers, and the other on a freely available research corpus of news data. The funny tweet data is made up of tweets that are intended to be humorous responses to a hashtag given by host Chris Hardwick during the program.\n\n## Background\n\nTraining Language Models (LMs) is a straightforward way to collect a set of rules by utilizing the fact that words do not appear in an arbitrary order; we in fact can gain useful information about a word by knowing the company it keeps BIBREF7 . A statistical language model estimates the probability of a sequence of words or an upcoming word. An N-gram is a contiguous sequence of N words: a unigram is a single word, a bigram is a two-word sequence, and a trigram is a three-word sequence.",
+      "metadata": {
+        "char_end": 2025,
+        "token_count": 312,
+        "start_sentence": 3,
+        "extension": ".md",
+        "char_start": 624,
+        "end_sentence": 11,
+        "chunk_index": 3,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md"
+      },
+      "distance": 0.29785025119781494
+    },
+    {
+      "content": "There is some history of systems that are able to generate humor (e.g., BIBREF0 , BIBREF1 ). However, humor detection remains a less explored and challenging problem (e.g., BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 ). SemEval-2017 Task 6 BIBREF6 also focuses on humor detection by asking participants to develop systems that learn a sense of humor from the Comedy Central TV show, @midnight with Chris Hardwick. Our system ranks tweets according to how funny they are by training N-gram language models on two different corpora. One consisting of funny tweets provided by the task organizers, and the other on a freely available research corpus of news data. The funny tweet data is made up of tweets that are intended to be humorous responses to a hashtag given by host Chris Hardwick during the program.\n\n## Background\n\nTraining Language Models (LMs) is a straightforward way to collect a set of rules by utilizing the fact that words do not appear in an arbitrary order; we in fact can gain useful information about a word by knowing the company it keeps BIBREF7 . A statistical language model estimates the probability of a sequence of words or an upcoming word. An N-gram is a contiguous sequence of N words: a unigram is a single word, a bigram is a two-word sequence, and a trigram is a three-word sequence. For example, in the tweet\n\ntears in Ramen #SingleLifeIn3Words\n\n“tears”, “in”, “Ramen” and “#SingleLifeIn3Words” are unigrams; “tears in”, “in Ramen” and “Ramen #SingleLifeIn3Words” are bigrams and “tears in Ramen” and “in Ramen #SingleLifeIn3Words” are trigrams.",
+      "metadata": {
+        "end_sentence": 12,
+        "char_end": 2288,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_start": 714,
+        "token_count": 385,
+        "extension": ".md",
+        "start_sentence": 4,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "chunk_index": 4
+      },
+      "distance": 0.2998908758163452
+    },
+    {
+      "content": "Humor detection seeks to identify humor in text, and is sometimes cast as a binary classification problem that decides if some input is humorous or not (e.g., BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 ). However, our focus is on the continuous and subjective aspects of humor. We learn a particular sense of humor from a data set of tweets which are geared towards a certain style of humor BIBREF6 . This data consists of humorous tweets which have been submitted in response to hashtag prompts provided during the Comedy Central TV show @midnight with Chris Hardwick. Since not all jokes are equally funny, we use Language Models and methods from Deep Learning to allow potentially humorous statements to be ranked relative to each other.\n\n## Language Models\n\nWe used traditional Ngram language models as our first approach for two reasons : First, Ngram language models can learn a certain style of humor by using examples of that as the training data for the model. Second, they assign a probability to each input they are given, making it possible to rank statements relative to each other. Thus, Ngram language models make relative rankings of humorous statements based on a particular style of humor, thereby accounting for the continuous and subjective nature of humor. We began this research by participating in SemEval-2017 Task 6 #HashtagWars: Learning a Sense of Humor BIBREF7 . This included two subtasks : Pairwise Comparison (Subtask A) and Semi-ranking (Subtask B). Pairwise comparison asks a system to choose the funnier of two tweets. Semi-ranking requires that each of the tweets associated with a particular hashtag be assigned to one of the following categories : top most funny tweet, next nine most funny tweets, and all remaining tweets. Our system estimated tweet probabilities using Ngram language models.",
+      "metadata": {
+        "start_sentence": 5,
+        "chunk_index": 3,
+        "char_end": 2482,
+        "end_sentence": 16,
+        "filename": "Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "char_start": 655,
+        "token_count": 373,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md"
+      },
+      "distance": 0.3214035630226135
+    },
+    {
+      "content": "We learn a particular sense of humor from a data set of tweets which are geared towards a certain style of humor BIBREF6 . This data consists of humorous tweets which have been submitted in response to hashtag prompts provided during the Comedy Central TV show @midnight with Chris Hardwick. Since not all jokes are equally funny, we use Language Models and methods from Deep Learning to allow potentially humorous statements to be ranked relative to each other.\n\n## Language Models\n\nWe used traditional Ngram language models as our first approach for two reasons : First, Ngram language models can learn a certain style of humor by using examples of that as the training data for the model. Second, they assign a probability to each input they are given, making it possible to rank statements relative to each other. Thus, Ngram language models make relative rankings of humorous statements based on a particular style of humor, thereby accounting for the continuous and subjective nature of humor. We began this research by participating in SemEval-2017 Task 6 #HashtagWars: Learning a Sense of Humor BIBREF7 . This included two subtasks : Pairwise Comparison (Subtask A) and Semi-ranking (Subtask B). Pairwise comparison asks a system to choose the funnier of two tweets. Semi-ranking requires that each of the tweets associated with a particular hashtag be assigned to one of the following categories : top most funny tweet, next nine most funny tweets, and all remaining tweets. Our system estimated tweet probabilities using Ngram language models. We created models from two different corpora - a collection of funny tweets from the @midnight program, and a corpus of news data that is freely available for research. We scored tweets by assigning them a probability based on each model. Tweets that have a higher probability according to the funny tweet model are considered funnier since they are more like the humorous training data.",
+      "metadata": {
+        "start_sentence": 7,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "end_sentence": 19,
+        "char_start": 928,
+        "chunk_index": 4,
+        "char_end": 2870,
+        "filename": "Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "token_count": 381
+      },
+      "distance": 0.3296947479248047
+    },
+    {
+      "content": "In this paper we report on results using a Language Model approach, and outline our plans for using methods from Deep Learning.\n\n## Introduction\n\nComputational humor is an emerging area of research that ties together ideas from psychology, linguistics, and cognitive science. Humor generation is the problem of automatically creating humorous statements (e.g., BIBREF0 , BIBREF1 ). Humor detection seeks to identify humor in text, and is sometimes cast as a binary classification problem that decides if some input is humorous or not (e.g., BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 ). However, our focus is on the continuous and subjective aspects of humor. We learn a particular sense of humor from a data set of tweets which are geared towards a certain style of humor BIBREF6 . This data consists of humorous tweets which have been submitted in response to hashtag prompts provided during the Comedy Central TV show @midnight with Chris Hardwick. Since not all jokes are equally funny, we use Language Models and methods from Deep Learning to allow potentially humorous statements to be ranked relative to each other.\n\n## Language Models\n\nWe used traditional Ngram language models as our first approach for two reasons : First, Ngram language models can learn a certain style of humor by using examples of that as the training data for the model. Second, they assign a probability to each input they are given, making it possible to rank statements relative to each other. Thus, Ngram language models make relative rankings of humorous statements based on a particular style of humor, thereby accounting for the continuous and subjective nature of humor. We began this research by participating in SemEval-2017 Task 6 #HashtagWars: Learning a Sense of Humor BIBREF7 . This included two subtasks : Pairwise Comparison (Subtask A) and Semi-ranking (Subtask B). Pairwise comparison asks a system to choose the funnier of two tweets.",
+      "metadata": {
+        "token_count": 398,
+        "chunk_index": 2,
+        "filename": "Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "extension": ".md",
+        "char_start": 273,
+        "start_sentence": 3,
+        "end_sentence": 14,
+        "char_end": 2203
+      },
+      "distance": 0.34008967876434326
+    },
+    {
+      "content": "In order to evaluate how funny a tweet is, we train language models on two datasets: the tweet data and the news data. Tweets that are more probable according to the tweet data language model are ranked as being funnier. However, tweets that have a lower probability according to the news language model are considered the funnier since they are the least like the (unfunny) news corpus. We relied on both bigrams and trigrams when training our models. We use KenLM BIBREF11 as our language modeling tool. Language models are estimated using modified Kneser-Ney smoothing without pruning. KenLM also implements a back-off technique so if an N-gram is not found, KenLM applies the lower order N-gram's probability along with its back-off weights.\n\n## Method\n\nOur system estimated tweet probability using N-gram LMs. Specifically, it solved the comparison (Subtask A) and semi-ranking (Subtask B) subtasks in four steps:\n\n## Corpus Preparation and Pre-processing\n\nThe tweet data was provided by the task organizers. It consists of 106 hashtag files made up of about 21,000 tokens. The hashtag files were further divided into a development set trial_dir of 6 hashtags and a training set of 100 hashtags train_dir. We also obtained 6.2 GB of English news data with about two million tokens from the News Commentary Corpus and the News Crawl Corpus from 2008, 2010 and 2011. Each tweet and each sentence from the news data is found on a single line in their respective files. During the development of our system we trained our language models solely on the 100 hashtag files from train_dir and then evaluated our performance on the 6 hashtag files found in trial_dir. That data was formatted such that each tweet was found on a single line.",
+      "metadata": {
+        "token_count": 390,
+        "end_sentence": 32,
+        "chunk_index": 15,
+        "char_end": 5059,
+        "extension": ".md",
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "start_sentence": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_start": 3322
+      },
+      "distance": 0.3466114401817322
+    },
+    {
+      "content": "Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier.\n\n## Tweet Prediction\n\nThe system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first. If the scores are based on the tweet language model then they are sorted in ascending order since the log probability value closest to 0 indicates the tweet that is most like the (funny) tweets model. However, if the log probability scores are based on the news data then they are sorted in descending order since the largest value will have the smallest probability associated with it and is therefore least like the (unfunny) news model. For Subtask A, the system goes through the sorted list of tweets in a hashtag file and compares each pair of tweets. For each pair, if the first tweet was funnier than the second, the system would output the tweet_ids for the pair followed by a “1”. If the second tweet is funnier it outputs the tweet_ids followed by a “0”. For Subtask B, the system outputs all the tweet_ids for a hashtag file starting from the funniest.\n\n## Experiments and Results\n\nIn this section we present the results from our development stage (Table 2), the evaluation stage (Table 3), and two post-evaluation results (Table 3). Since we implemented both bigram and trigam language models during the development stage but only results from trigram language models were submitted to the task, we evaluated bigram language models in the post-evaluation stage. Note that the accuracy and distance measurements listed in Table 2 and Table 3 are defined by the task organizers BIBREF6 . Table 2 shows results from the development stage.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_start": 6388,
+        "end_sentence": 52,
+        "chunk_index": 28,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_end": 8226,
+        "token_count": 383,
+        "extension": ".md",
+        "start_sentence": 43
+      },
+      "distance": 0.34984469413757324
+    },
+    {
+      "content": "Our goal is to develop methods that automatically detect humorous statements and rank them on a continuous scale. In this paper we report on results using a Language Model approach, and outline our plans for using methods from Deep Learning.\n\n## Introduction\n\nComputational humor is an emerging area of research that ties together ideas from psychology, linguistics, and cognitive science. Humor generation is the problem of automatically creating humorous statements (e.g., BIBREF0 , BIBREF1 ). Humor detection seeks to identify humor in text, and is sometimes cast as a binary classification problem that decides if some input is humorous or not (e.g., BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 ). However, our focus is on the continuous and subjective aspects of humor. We learn a particular sense of humor from a data set of tweets which are geared towards a certain style of humor BIBREF6 . This data consists of humorous tweets which have been submitted in response to hashtag prompts provided during the Comedy Central TV show @midnight with Chris Hardwick. Since not all jokes are equally funny, we use Language Models and methods from Deep Learning to allow potentially humorous statements to be ranked relative to each other.\n\n## Language Models\n\nWe used traditional Ngram language models as our first approach for two reasons : First, Ngram language models can learn a certain style of humor by using examples of that as the training data for the model. Second, they assign a probability to each input they are given, making it possible to rank statements relative to each other. Thus, Ngram language models make relative rankings of humorous statements based on a particular style of humor, thereby accounting for the continuous and subjective nature of humor. We began this research by participating in SemEval-2017 Task 6 #HashtagWars: Learning a Sense of Humor BIBREF7 .",
+      "metadata": {
+        "filename": "Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "chunk_index": 1,
+        "start_sentence": 2,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "char_end": 2041,
+        "end_sentence": 12,
+        "extension": ".md",
+        "char_start": 159,
+        "token_count": 380
+      },
+      "distance": 0.351570725440979
+    },
+    {
+      "content": "We experimented with various filtering and tokenziation combinations during the development stage to determine the best setting. Filtering removes the following elements from the tweets: URLs, tokens starting with the “@” symbol (Twitter user names), and tokens starting with the “#” symbol (Hashtags). Tokenization: Text in all training data was split on white space and punctuation\n\n## Language Model Training\n\nOnce we had the corpora ready, we used the KenLM Toolkit to train the N-gram language models on each corpus. We trained using both bigrams and trigrams on the tweet and news data. Our language models accounted for unknown words and were built both with and without considering sentence or tweet boundaries.\n\n## Tweet Scoring\n\nAfter training the N-gram language models, the next step was scoring. For each hashtag file that needed to be evaluated, the logarithm of the probability was assigned to each tweet in the hashtag file based on the trained language model. The larger the probability, the more likely that tweet was according to the language model. Table 1 shows an example of two scored tweets from hashtag file Bad_Job_In_5_Words.tsv based on the tweet data trigram language model. Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier.\n\n## Tweet Prediction\n\nThe system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first. If the scores are based on the tweet language model then they are sorted in ascending order since the log probability value closest to 0 indicates the tweet that is most like the (funny) tweets model.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 35,
+        "char_end": 6979,
+        "char_start": 5184,
+        "chunk_index": 20,
+        "end_sentence": 44,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "token_count": 363,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md"
+      },
+      "distance": 0.35205161571502686
+    },
+    {
+      "content": "To minimize possible topic shifts between positive and negative instances, for each positive instance, we picked one negative instance nearby (the context window was 7 sentences in this study). For example, in Figure FIGREF4 , a negative instance (corresponding to `sent-2') was selected from the nearby sentences ranging from `sent-7' to `sent+7'.\n\n## Methods\n\n\n\n## Conventional Model\n\nFollowing yang-EtAl:2015:EMNLP2, we applied Random Forest BIBREF12 to perform humor recognition by using the following two groups of features. The first group are latent semantic structural features covering the following 4 categories: Incongruity (2), Ambiguity (6), Interpersonal Effect (4), and Phonetic Pattern (4). The second group are semantic distance features, including the humor label classes from 5 sentences in the training set that are closest to this sentence (found by using a k-Nearest Neighbors (kNN) method), and each sentence's averaged Word2Vec representations ( INLINEFORM0 ). More details can be found in BIBREF3 .\n\n## CNN model\n\nOur CNN-based text classification's setup follows Kim2014. Figure FIGREF17 depicts the model's details. From the left side's input texts to the right side's prediction labels, different shapes of tensors flow through the entire network for solving the classification task in an end-to-end mode. Firstly, tokenized text strings were converted to a INLINEFORM0 tensor with shape INLINEFORM1 , where INLINEFORM2 represents sentences' maximum length while INLINEFORM3 represents the word-embedding dimension. In this study, we utilized the Word2Vec BIBREF4 embedding vectors ( INLINEFORM4 ) that were trained on 100 billion words of Google News. Next, the embedding matrix was fed into a INLINEFORM5 convolution network with multiple filters.",
+      "metadata": {
+        "char_start": 6003,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "extension": ".md",
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "chunk_index": 26,
+        "char_end": 7781,
+        "token_count": 389,
+        "start_sentence": 35,
+        "end_sentence": 44
+      },
+      "distance": 0.3522235155105591
+    },
+    {
+      "content": "For example, in Figure FIGREF4 , a negative instance (corresponding to `sent-2') was selected from the nearby sentences ranging from `sent-7' to `sent+7'.\n\n## Methods\n\n\n\n## Conventional Model\n\nFollowing yang-EtAl:2015:EMNLP2, we applied Random Forest BIBREF12 to perform humor recognition by using the following two groups of features. The first group are latent semantic structural features covering the following 4 categories: Incongruity (2), Ambiguity (6), Interpersonal Effect (4), and Phonetic Pattern (4). The second group are semantic distance features, including the humor label classes from 5 sentences in the training set that are closest to this sentence (found by using a k-Nearest Neighbors (kNN) method), and each sentence's averaged Word2Vec representations ( INLINEFORM0 ). More details can be found in BIBREF3 .\n\n## CNN model\n\nOur CNN-based text classification's setup follows Kim2014. Figure FIGREF17 depicts the model's details. From the left side's input texts to the right side's prediction labels, different shapes of tensors flow through the entire network for solving the classification task in an end-to-end mode. Firstly, tokenized text strings were converted to a INLINEFORM0 tensor with shape INLINEFORM1 , where INLINEFORM2 represents sentences' maximum length while INLINEFORM3 represents the word-embedding dimension. In this study, we utilized the Word2Vec BIBREF4 embedding vectors ( INLINEFORM4 ) that were trained on 100 billion words of Google News. Next, the embedding matrix was fed into a INLINEFORM5 convolution network with multiple filters. To cover varied reception fields, we used filters of sizes of INLINEFORM6 , INLINEFORM7 , and INLINEFORM8 . For each filter size, INLINEFORM9 filters were utilized.",
+      "metadata": {
+        "token_count": 392,
+        "char_end": 7946,
+        "char_start": 6197,
+        "start_sentence": 36,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "end_sentence": 46,
+        "extension": ".md",
+        "chunk_index": 27
+      },
+      "distance": 0.3530547618865967
+    },
+    {
+      "content": "Second, they assign a probability to each input they are given, making it possible to rank statements relative to each other. Thus, Ngram language models make relative rankings of humorous statements based on a particular style of humor, thereby accounting for the continuous and subjective nature of humor. We began this research by participating in SemEval-2017 Task 6 #HashtagWars: Learning a Sense of Humor BIBREF7 . This included two subtasks : Pairwise Comparison (Subtask A) and Semi-ranking (Subtask B). Pairwise comparison asks a system to choose the funnier of two tweets. Semi-ranking requires that each of the tweets associated with a particular hashtag be assigned to one of the following categories : top most funny tweet, next nine most funny tweets, and all remaining tweets. Our system estimated tweet probabilities using Ngram language models. We created models from two different corpora - a collection of funny tweets from the @midnight program, and a corpus of news data that is freely available for research. We scored tweets by assigning them a probability based on each model. Tweets that have a higher probability according to the funny tweet model are considered funnier since they are more like the humorous training data. However, tweets that have a lower probability according to the news language model are viewed as funnier since they are least like the (unfunny) news corpus. We took a standard approach to language modeling and used bigrams and trigrams as features in our models. We used KenLM BIBREF8 with modified Kneser-Ney smoothing and a back-off technique as our language modeling tool. Table 1 shows our results for both data sets when trained on bigrams and trigrams. The accuracy and distance measures are defined by the task organizers BIBREF7 . We seek high accuracy in picking the funnier tweet (Subtask A) and low distance (from the gold standard) in organizing the tweets into categories (Subtask B).",
+      "metadata": {
+        "filename": "Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "end_sentence": 25,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "chunk_index": 5,
+        "char_start": 1620,
+        "extension": ".md",
+        "token_count": 400,
+        "start_sentence": 10,
+        "char_end": 3569
+      },
+      "distance": 0.35319310426712036
+    },
+    {
+      "content": "Following BIBREF1 and BIBREF3 , we selected the same numbers ( INLINEFORM1 ) of `Laughter' and `No-Laughter' sentences. To minimize possible topic shifts between positive and negative instances, for each positive instance, we picked one negative instance nearby (the context window was 7 sentences in this study). For example, in Figure FIGREF4 , a negative instance (corresponding to `sent-2') was selected from the nearby sentences ranging from `sent-7' to `sent+7'.\n\n## Methods\n\n\n\n## Conventional Model\n\nFollowing yang-EtAl:2015:EMNLP2, we applied Random Forest BIBREF12 to perform humor recognition by using the following two groups of features. The first group are latent semantic structural features covering the following 4 categories: Incongruity (2), Ambiguity (6), Interpersonal Effect (4), and Phonetic Pattern (4). The second group are semantic distance features, including the humor label classes from 5 sentences in the training set that are closest to this sentence (found by using a k-Nearest Neighbors (kNN) method), and each sentence's averaged Word2Vec representations ( INLINEFORM0 ). More details can be found in BIBREF3 .\n\n## CNN model\n\nOur CNN-based text classification's setup follows Kim2014. Figure FIGREF17 depicts the model's details. From the left side's input texts to the right side's prediction labels, different shapes of tensors flow through the entire network for solving the classification task in an end-to-end mode. Firstly, tokenized text strings were converted to a INLINEFORM0 tensor with shape INLINEFORM1 , where INLINEFORM2 represents sentences' maximum length while INLINEFORM3 represents the word-embedding dimension.",
+      "metadata": {
+        "start_sentence": 34,
+        "char_end": 7547,
+        "extension": ".md",
+        "chunk_index": 25,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "token_count": 370,
+        "end_sentence": 42,
+        "char_start": 5883
+      },
+      "distance": 0.355426549911499
+    },
+    {
+      "content": "One consisting of funny tweets provided by the task organizers, and the other on a freely available research corpus of news data. The funny tweet data is made up of tweets that are intended to be humorous responses to a hashtag given by host Chris Hardwick during the program.\n\n## Background\n\nTraining Language Models (LMs) is a straightforward way to collect a set of rules by utilizing the fact that words do not appear in an arbitrary order; we in fact can gain useful information about a word by knowing the company it keeps BIBREF7 . A statistical language model estimates the probability of a sequence of words or an upcoming word. An N-gram is a contiguous sequence of N words: a unigram is a single word, a bigram is a two-word sequence, and a trigram is a three-word sequence. For example, in the tweet\n\ntears in Ramen #SingleLifeIn3Words\n\n“tears”, “in”, “Ramen” and “#SingleLifeIn3Words” are unigrams; “tears in”, “in Ramen” and “Ramen #SingleLifeIn3Words” are bigrams and “tears in Ramen” and “in Ramen #SingleLifeIn3Words” are trigrams. An N-gram model can predict the next word from a sequence of N-1 previous words. A trigram Language Model (LM) predicts the conditional probability of the next word using the following approximation: DISPLAYFORM0 \n\nThe assumption that the probability of a word depends only on a small number of previous words is called a Markov assumption BIBREF8 . Given this assumption the probability of a sentence can be estimated as follows: DISPLAYFORM0 \n\nIn a study on how phrasing affects memorability, BIBREF9 take a language model approach to measure the distinctiveness of memorable movie quotes.",
+      "metadata": {
+        "chunk_index": 8,
+        "end_sentence": 15,
+        "char_end": 2880,
+        "token_count": 376,
+        "char_start": 1239,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "start_sentence": 8,
+        "extension": ".md"
+      },
+      "distance": 0.35664427280426025
+    },
+    {
+      "content": "They do this by evaluating a quote with respect to a “common language” model built from the newswire sections of the Brown corpus BIBREF10 . They find that movie quotes which are less like “common language” are more distinctive and therefore more memorable. The intuition behind our approach is that humor should in some way be memorable or distinct, and so tweets that diverge from a “common language” model would be expected to be funnier. In order to evaluate how funny a tweet is, we train language models on two datasets: the tweet data and the news data. Tweets that are more probable according to the tweet data language model are ranked as being funnier. However, tweets that have a lower probability according to the news language model are considered the funnier since they are the least like the (unfunny) news corpus. We relied on both bigrams and trigrams when training our models. We use KenLM BIBREF11 as our language modeling tool. Language models are estimated using modified Kneser-Ney smoothing without pruning. KenLM also implements a back-off technique so if an N-gram is not found, KenLM applies the lower order N-gram's probability along with its back-off weights.\n\n## Method\n\nOur system estimated tweet probability using N-gram LMs. Specifically, it solved the comparison (Subtask A) and semi-ranking (Subtask B) subtasks in four steps:\n\n## Corpus Preparation and Pre-processing\n\nThe tweet data was provided by the task organizers. It consists of 106 hashtag files made up of about 21,000 tokens. The hashtag files were further divided into a development set trial_dir of 6 hashtags and a training set of 100 hashtags train_dir.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 28,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_end": 4533,
+        "char_start": 2880,
+        "chunk_index": 14,
+        "token_count": 360,
+        "start_sentence": 16,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md"
+      },
+      "distance": 0.3571740388870239
+    },
+    {
+      "content": "Tokenization: Text in all training data was split on white space and punctuation\n\n## Language Model Training\n\nOnce we had the corpora ready, we used the KenLM Toolkit to train the N-gram language models on each corpus. We trained using both bigrams and trigrams on the tweet and news data. Our language models accounted for unknown words and were built both with and without considering sentence or tweet boundaries.\n\n## Tweet Scoring\n\nAfter training the N-gram language models, the next step was scoring. For each hashtag file that needed to be evaluated, the logarithm of the probability was assigned to each tweet in the hashtag file based on the trained language model. The larger the probability, the more likely that tweet was according to the language model. Table 1 shows an example of two scored tweets from hashtag file Bad_Job_In_5_Words.tsv based on the tweet data trigram language model. Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier.\n\n## Tweet Prediction\n\nThe system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first. If the scores are based on the tweet language model then they are sorted in ascending order since the log probability value closest to 0 indicates the tweet that is most like the (funny) tweets model. However, if the log probability scores are based on the news data then they are sorted in descending order since the largest value will have the smallest probability associated with it and is therefore least like the (unfunny) news model. For Subtask A, the system goes through the sorted list of tweets in a hashtag file and compares each pair of tweets.",
+      "metadata": {
+        "token_count": 376,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "start_sentence": 37,
+        "char_end": 7335,
+        "char_start": 5487,
+        "extension": ".md",
+        "chunk_index": 22,
+        "end_sentence": 46,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md"
+      },
+      "distance": 0.35761988162994385
+    },
+    {
+      "content": "Our system ranks tweets according to how funny they are by training N-gram language models on two different corpora. One consisting of funny tweets provided by the task organizers, and the other on a freely available research corpus of news data. The funny tweet data is made up of tweets that are intended to be humorous responses to a hashtag given by host Chris Hardwick during the program.\n\n## Background\n\nTraining Language Models (LMs) is a straightforward way to collect a set of rules by utilizing the fact that words do not appear in an arbitrary order; we in fact can gain useful information about a word by knowing the company it keeps BIBREF7 . A statistical language model estimates the probability of a sequence of words or an upcoming word. An N-gram is a contiguous sequence of N words: a unigram is a single word, a bigram is a two-word sequence, and a trigram is a three-word sequence. For example, in the tweet\n\ntears in Ramen #SingleLifeIn3Words\n\n“tears”, “in”, “Ramen” and “#SingleLifeIn3Words” are unigrams; “tears in”, “in Ramen” and “Ramen #SingleLifeIn3Words” are bigrams and “tears in Ramen” and “in Ramen #SingleLifeIn3Words” are trigrams. An N-gram model can predict the next word from a sequence of N-1 previous words. A trigram Language Model (LM) predicts the conditional probability of the next word using the following approximation: DISPLAYFORM0 \n\nThe assumption that the probability of a word depends only on a small number of previous words is called a Markov assumption BIBREF8 . Given this assumption the probability of a sentence can be estimated as follows: DISPLAYFORM0 \n\nIn a study on how phrasing affects memorability, BIBREF9 take a language model approach to measure the distinctiveness of memorable movie quotes.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 7,
+        "end_sentence": 15,
+        "char_end": 2880,
+        "token_count": 399,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_start": 1122,
+        "start_sentence": 7
+      },
+      "distance": 0.36027204990386963
+    },
+    {
+      "content": "We use KenLM BIBREF11 as our language modeling tool. Language models are estimated using modified Kneser-Ney smoothing without pruning. KenLM also implements a back-off technique so if an N-gram is not found, KenLM applies the lower order N-gram's probability along with its back-off weights.\n\n## Method\n\nOur system estimated tweet probability using N-gram LMs. Specifically, it solved the comparison (Subtask A) and semi-ranking (Subtask B) subtasks in four steps:\n\n## Corpus Preparation and Pre-processing\n\nThe tweet data was provided by the task organizers. It consists of 106 hashtag files made up of about 21,000 tokens. The hashtag files were further divided into a development set trial_dir of 6 hashtags and a training set of 100 hashtags train_dir. We also obtained 6.2 GB of English news data with about two million tokens from the News Commentary Corpus and the News Crawl Corpus from 2008, 2010 and 2011. Each tweet and each sentence from the news data is found on a single line in their respective files. During the development of our system we trained our language models solely on the 100 hashtag files from train_dir and then evaluated our performance on the 6 hashtag files found in trial_dir. That data was formatted such that each tweet was found on a single line. Pre-processing consists of two steps: filtering and tokenization. The filtering step was only for the tweet training corpus. We experimented with various filtering and tokenziation combinations during the development stage to determine the best setting. Filtering removes the following elements from the tweets: URLs, tokens starting with the “@” symbol (Twitter user names), and tokens starting with the “#” symbol (Hashtags).",
+      "metadata": {
+        "chunk_index": 16,
+        "end_sentence": 36,
+        "char_end": 5487,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "start_sentence": 23,
+        "token_count": 377,
+        "extension": ".md",
+        "char_start": 3775
+      },
+      "distance": 0.36478161811828613
+    },
+    {
+      "content": "For each hashtag file that needed to be evaluated, the logarithm of the probability was assigned to each tweet in the hashtag file based on the trained language model. The larger the probability, the more likely that tweet was according to the language model. Table 1 shows an example of two scored tweets from hashtag file Bad_Job_In_5_Words.tsv based on the tweet data trigram language model. Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier.\n\n## Tweet Prediction\n\nThe system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first. If the scores are based on the tweet language model then they are sorted in ascending order since the log probability value closest to 0 indicates the tweet that is most like the (funny) tweets model. However, if the log probability scores are based on the news data then they are sorted in descending order since the largest value will have the smallest probability associated with it and is therefore least like the (unfunny) news model. For Subtask A, the system goes through the sorted list of tweets in a hashtag file and compares each pair of tweets. For each pair, if the first tweet was funnier than the second, the system would output the tweet_ids for the pair followed by a “1”. If the second tweet is funnier it outputs the tweet_ids followed by a “0”. For Subtask B, the system outputs all the tweet_ids for a hashtag file starting from the funniest.\n\n## Experiments and Results\n\nIn this section we present the results from our development stage (Table 2), the evaluation stage (Table 3), and two post-evaluation results (Table 3).",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "end_sentence": 49,
+        "char_start": 5993,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "token_count": 385,
+        "chunk_index": 25,
+        "start_sentence": 40,
+        "char_end": 7823
+      },
+      "distance": 0.36519140005111694
+    },
+    {
+      "content": "During the development of our system we trained our language models solely on the 100 hashtag files from train_dir and then evaluated our performance on the 6 hashtag files found in trial_dir. That data was formatted such that each tweet was found on a single line. Pre-processing consists of two steps: filtering and tokenization. The filtering step was only for the tweet training corpus. We experimented with various filtering and tokenziation combinations during the development stage to determine the best setting. Filtering removes the following elements from the tweets: URLs, tokens starting with the “@” symbol (Twitter user names), and tokens starting with the “#” symbol (Hashtags). Tokenization: Text in all training data was split on white space and punctuation\n\n## Language Model Training\n\nOnce we had the corpora ready, we used the KenLM Toolkit to train the N-gram language models on each corpus. We trained using both bigrams and trigrams on the tweet and news data. Our language models accounted for unknown words and were built both with and without considering sentence or tweet boundaries.\n\n## Tweet Scoring\n\nAfter training the N-gram language models, the next step was scoring. For each hashtag file that needed to be evaluated, the logarithm of the probability was assigned to each tweet in the hashtag file based on the trained language model. The larger the probability, the more likely that tweet was according to the language model. Table 1 shows an example of two scored tweets from hashtag file Bad_Job_In_5_Words.tsv based on the tweet data trigram language model. Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier.\n\n## Tweet Prediction\n\nThe system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first.",
+      "metadata": {
+        "char_start": 4793,
+        "extension": ".md",
+        "start_sentence": 31,
+        "chunk_index": 18,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "end_sentence": 43,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "token_count": 399,
+        "char_end": 6778
+      },
+      "distance": 0.3708675503730774
+    },
+    {
+      "content": "Table 1 shows an example of two scored tweets from hashtag file Bad_Job_In_5_Words.tsv based on the tweet data trigram language model. Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier.\n\n## Tweet Prediction\n\nThe system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first. If the scores are based on the tweet language model then they are sorted in ascending order since the log probability value closest to 0 indicates the tweet that is most like the (funny) tweets model. However, if the log probability scores are based on the news data then they are sorted in descending order since the largest value will have the smallest probability associated with it and is therefore least like the (unfunny) news model. For Subtask A, the system goes through the sorted list of tweets in a hashtag file and compares each pair of tweets. For each pair, if the first tweet was funnier than the second, the system would output the tweet_ids for the pair followed by a “1”. If the second tweet is funnier it outputs the tweet_ids followed by a “0”. For Subtask B, the system outputs all the tweet_ids for a hashtag file starting from the funniest.\n\n## Experiments and Results\n\nIn this section we present the results from our development stage (Table 2), the evaluation stage (Table 3), and two post-evaluation results (Table 3). Since we implemented both bigram and trigam language models during the development stage but only results from trigram language models were submitted to the task, we evaluated bigram language models in the post-evaluation stage.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 42,
+        "token_count": 378,
+        "char_end": 8052,
+        "chunk_index": 27,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_start": 6253,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "end_sentence": 50
+      },
+      "distance": 0.3716697692871094
+    },
+    {
+      "content": "# Who's to say what's funny? A computer using Language Models and Deep Learning, That's Who!\n\n## Abstract\n\nHumor is a defining characteristic of human beings. Our goal is to develop methods that automatically detect humorous statements and rank them on a continuous scale. In this paper we report on results using a Language Model approach, and outline our plans for using methods from Deep Learning.\n\n## Introduction\n\nComputational humor is an emerging area of research that ties together ideas from psychology, linguistics, and cognitive science. Humor generation is the problem of automatically creating humorous statements (e.g., BIBREF0 , BIBREF1 ). Humor detection seeks to identify humor in text, and is sometimes cast as a binary classification problem that decides if some input is humorous or not (e.g., BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 ). However, our focus is on the continuous and subjective aspects of humor. We learn a particular sense of humor from a data set of tweets which are geared towards a certain style of humor BIBREF6 . This data consists of humorous tweets which have been submitted in response to hashtag prompts provided during the Comedy Central TV show @midnight with Chris Hardwick. Since not all jokes are equally funny, we use Language Models and methods from Deep Learning to allow potentially humorous statements to be ranked relative to each other.\n\n## Language Models\n\nWe used traditional Ngram language models as our first approach for two reasons : First, Ngram language models can learn a certain style of humor by using examples of that as the training data for the model. Second, they assign a probability to each input they are given, making it possible to rank statements relative to each other. Thus, Ngram language models make relative rankings of humorous statements based on a particular style of humor, thereby accounting for the continuous and subjective nature of humor.",
+      "metadata": {
+        "char_end": 1928,
+        "char_start": 0,
+        "filename": "Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "chunk_index": 0,
+        "token_count": 382,
+        "start_sentence": 0,
+        "extension": ".md",
+        "end_sentence": 11,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md"
+      },
+      "distance": 0.3757418394088745
+    },
+    {
+      "content": "Filtering removes the following elements from the tweets: URLs, tokens starting with the “@” symbol (Twitter user names), and tokens starting with the “#” symbol (Hashtags). Tokenization: Text in all training data was split on white space and punctuation\n\n## Language Model Training\n\nOnce we had the corpora ready, we used the KenLM Toolkit to train the N-gram language models on each corpus. We trained using both bigrams and trigrams on the tweet and news data. Our language models accounted for unknown words and were built both with and without considering sentence or tweet boundaries.\n\n## Tweet Scoring\n\nAfter training the N-gram language models, the next step was scoring. For each hashtag file that needed to be evaluated, the logarithm of the probability was assigned to each tweet in the hashtag file based on the trained language model. The larger the probability, the more likely that tweet was according to the language model. Table 1 shows an example of two scored tweets from hashtag file Bad_Job_In_5_Words.tsv based on the tweet data trigram language model. Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier.\n\n## Tweet Prediction\n\nThe system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first. If the scores are based on the tweet language model then they are sorted in ascending order since the log probability value closest to 0 indicates the tweet that is most like the (funny) tweets model. However, if the log probability scores are based on the news data then they are sorted in descending order since the largest value will have the smallest probability associated with it and is therefore least like the (unfunny) news model.",
+      "metadata": {
+        "char_start": 5313,
+        "token_count": 389,
+        "char_end": 7218,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "end_sentence": 45,
+        "start_sentence": 36,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "chunk_index": 21,
+        "extension": ".md"
+      },
+      "distance": 0.37596583366394043
+    },
+    {
+      "content": "The funny tweet data is made up of tweets that are intended to be humorous responses to a hashtag given by host Chris Hardwick during the program.\n\n## Background\n\nTraining Language Models (LMs) is a straightforward way to collect a set of rules by utilizing the fact that words do not appear in an arbitrary order; we in fact can gain useful information about a word by knowing the company it keeps BIBREF7 . A statistical language model estimates the probability of a sequence of words or an upcoming word. An N-gram is a contiguous sequence of N words: a unigram is a single word, a bigram is a two-word sequence, and a trigram is a three-word sequence. For example, in the tweet\n\ntears in Ramen #SingleLifeIn3Words\n\n“tears”, “in”, “Ramen” and “#SingleLifeIn3Words” are unigrams; “tears in”, “in Ramen” and “Ramen #SingleLifeIn3Words” are bigrams and “tears in Ramen” and “in Ramen #SingleLifeIn3Words” are trigrams. An N-gram model can predict the next word from a sequence of N-1 previous words. A trigram Language Model (LM) predicts the conditional probability of the next word using the following approximation: DISPLAYFORM0 \n\nThe assumption that the probability of a word depends only on a small number of previous words is called a Markov assumption BIBREF8 . Given this assumption the probability of a sentence can be estimated as follows: DISPLAYFORM0 \n\nIn a study on how phrasing affects memorability, BIBREF9 take a language model approach to measure the distinctiveness of memorable movie quotes. They do this by evaluating a quote with respect to a “common language” model built from the newswire sections of the Brown corpus BIBREF10 .",
+      "metadata": {
+        "chunk_index": 9,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "token_count": 384,
+        "start_sentence": 9,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "extension": ".md",
+        "char_start": 1369,
+        "char_end": 3021,
+        "end_sentence": 16
+      },
+      "distance": 0.37640607357025146
+    },
+    {
+      "content": "Our system estimated tweet probabilities using Ngram language models. We created models from two different corpora - a collection of funny tweets from the @midnight program, and a corpus of news data that is freely available for research. We scored tweets by assigning them a probability based on each model. Tweets that have a higher probability according to the funny tweet model are considered funnier since they are more like the humorous training data. However, tweets that have a lower probability according to the news language model are viewed as funnier since they are least like the (unfunny) news corpus. We took a standard approach to language modeling and used bigrams and trigrams as features in our models. We used KenLM BIBREF8 with modified Kneser-Ney smoothing and a back-off technique as our language modeling tool. Table 1 shows our results for both data sets when trained on bigrams and trigrams. The accuracy and distance measures are defined by the task organizers BIBREF7 . We seek high accuracy in picking the funnier tweet (Subtask A) and low distance (from the gold standard) in organizing the tweets into categories (Subtask B). These results show that models trained on the news data have a significant advantage over the tweets model, and that bigram models performed slightly better than trigrams. We submitted trigram models trained on news and tweets to the official evaluation of SemEval-2017 Task 6. The trigram language models trained on the news data placed fourth in Subtask A and first in Subtask B. We believe that the significant advantage of the news data over the tweet data is caused by the much larger quantity of news data available. The tweet data only consists of approximately 21,000 tweets, whereas the news data totals approximately 6.2 GB of text. In the future we intend to collect more tweet data, especially those participating in the ongoing #HashtagWars staged nightly by @midnight.",
+      "metadata": {
+        "start_sentence": 16,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "chunk_index": 6,
+        "char_start": 2412,
+        "filename": "Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "end_sentence": 31,
+        "char_end": 4352,
+        "extension": ".md",
+        "token_count": 400
+      },
+      "distance": 0.37867438793182373
+    },
+    {
+      "content": "The larger the probability, the more likely that tweet was according to the language model. Table 1 shows an example of two scored tweets from hashtag file Bad_Job_In_5_Words.tsv based on the tweet data trigram language model. Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier.\n\n## Tweet Prediction\n\nThe system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first. If the scores are based on the tweet language model then they are sorted in ascending order since the log probability value closest to 0 indicates the tweet that is most like the (funny) tweets model. However, if the log probability scores are based on the news data then they are sorted in descending order since the largest value will have the smallest probability associated with it and is therefore least like the (unfunny) news model. For Subtask A, the system goes through the sorted list of tweets in a hashtag file and compares each pair of tweets. For each pair, if the first tweet was funnier than the second, the system would output the tweet_ids for the pair followed by a “1”. If the second tweet is funnier it outputs the tweet_ids followed by a “0”. For Subtask B, the system outputs all the tweet_ids for a hashtag file starting from the funniest.\n\n## Experiments and Results\n\nIn this section we present the results from our development stage (Table 2), the evaluation stage (Table 3), and two post-evaluation results (Table 3). Since we implemented both bigram and trigam language models during the development stage but only results from trigram language models were submitted to the task, we evaluated bigram language models in the post-evaluation stage.",
+      "metadata": {
+        "start_sentence": 41,
+        "chunk_index": 26,
+        "char_end": 8052,
+        "token_count": 395,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_start": 6161,
+        "extension": ".md",
+        "end_sentence": 50
+      },
+      "distance": 0.37915170192718506
+    },
+    {
+      "content": "In this study, sentences containing or immediately followed by `(Laughter)' were used as `Laughter' sentences, as shown in Figure FIGREF4 ; all other sentences were defined as `No-Laughter' sentences. Following BIBREF1 and BIBREF3 , we selected the same numbers ( INLINEFORM1 ) of `Laughter' and `No-Laughter' sentences. To minimize possible topic shifts between positive and negative instances, for each positive instance, we picked one negative instance nearby (the context window was 7 sentences in this study). For example, in Figure FIGREF4 , a negative instance (corresponding to `sent-2') was selected from the nearby sentences ranging from `sent-7' to `sent+7'.\n\n## Methods\n\n\n\n## Conventional Model\n\nFollowing yang-EtAl:2015:EMNLP2, we applied Random Forest BIBREF12 to perform humor recognition by using the following two groups of features. The first group are latent semantic structural features covering the following 4 categories: Incongruity (2), Ambiguity (6), Interpersonal Effect (4), and Phonetic Pattern (4). The second group are semantic distance features, including the humor label classes from 5 sentences in the training set that are closest to this sentence (found by using a k-Nearest Neighbors (kNN) method), and each sentence's averaged Word2Vec representations ( INLINEFORM0 ). More details can be found in BIBREF3 .\n\n## CNN model\n\nOur CNN-based text classification's setup follows Kim2014. Figure FIGREF17 depicts the model's details. From the left side's input texts to the right side's prediction labels, different shapes of tensors flow through the entire network for solving the classification task in an end-to-end mode.",
+      "metadata": {
+        "end_sentence": 41,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "start_sentence": 33,
+        "token_count": 373,
+        "char_end": 7337,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "char_start": 5682,
+        "chunk_index": 24
+      },
+      "distance": 0.3803131580352783
+    },
+    {
+      "content": "The five models output is concatenated and used as input for the various tasks, as described in SECREF27 .\n\n## Features Extraction\n\nIn addition to the RNN trained models, our system includes feature extraction step; we defined a set of lexical and semantical features to be extracted from the original tweets:\n\nFor this purpose, we used the Stanford deterministic coreference resolution system BIBREF5 , BIBREF6 .\n\n## Experiments\n\nThe experiments were developed by using Scikit-learn machine learning library and Keras deep learning library with TensorFlow backend BIBREF7 . Results for all sub-tasks are summarized in table\n\n TABREF26 .\n\n## General Workflow\n\nFor each tweet, we first ran the RNN models and got a 5-category probability distribution from each of the trained models, thus a 25-dimensional vector. Then we extracted sentence features and concatenated them with the RNN vector. We then trained a Feedforward NN which outputs a 5-label probability distribution for each tweet. That was the starting point for each of the tasks; we refer to this process as the pipeline.\n\n## Task A\n\nThe goal of this task is to classify tweets sentiment into three classes (negative, neutral, positive) where the measured metric is a macro-averaged recall. We used the SemEval 2017 task A data in the following way: using SemEval 2016 TEST as our TEST, partitioning the rest into TRAIN and DEV datasets. The test dataset went through the previously mentioned pipeline, getting a 5-label probability distribution. We anticipated the sentiment distribution of the test data would be similar to the training data—as they may be drawn from the same distribution. Therefore we used re-sampling of the training dataset to obtain a skewed dataset such that a logistic regression would predict similar sentiment distributions for both the train and test datasets. Finally we trained a logistic regression on the new dataset and used it on the task A test set.",
+      "metadata": {
+        "token_count": 397,
+        "end_sentence": 41,
+        "start_sentence": 32,
+        "extension": ".md",
+        "char_end": 7666,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Amobee at SemEval-2017 Task 4 Deep Learning System for Sentiment Detection on Twitter.md",
+        "chunk_index": 24,
+        "char_start": 5719,
+        "filename": "Amobee at SemEval-2017 Task 4 Deep Learning System for Sentiment Detection on Twitter.md"
+      },
+      "distance": 0.38111966848373413
+    },
+    {
+      "content": "The filtering step was only for the tweet training corpus. We experimented with various filtering and tokenziation combinations during the development stage to determine the best setting. Filtering removes the following elements from the tweets: URLs, tokens starting with the “@” symbol (Twitter user names), and tokens starting with the “#” symbol (Hashtags). Tokenization: Text in all training data was split on white space and punctuation\n\n## Language Model Training\n\nOnce we had the corpora ready, we used the KenLM Toolkit to train the N-gram language models on each corpus. We trained using both bigrams and trigrams on the tweet and news data. Our language models accounted for unknown words and were built both with and without considering sentence or tweet boundaries.\n\n## Tweet Scoring\n\nAfter training the N-gram language models, the next step was scoring. For each hashtag file that needed to be evaluated, the logarithm of the probability was assigned to each tweet in the hashtag file based on the trained language model. The larger the probability, the more likely that tweet was according to the language model. Table 1 shows an example of two scored tweets from hashtag file Bad_Job_In_5_Words.tsv based on the tweet data trigram language model. Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier.\n\n## Tweet Prediction\n\nThe system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first. If the scores are based on the tweet language model then they are sorted in ascending order since the log probability value closest to 0 indicates the tweet that is most like the (funny) tweets model.",
+      "metadata": {
+        "chunk_index": 19,
+        "char_end": 6979,
+        "token_count": 374,
+        "end_sentence": 44,
+        "start_sentence": 34,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "char_start": 5125,
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md"
+      },
+      "distance": 0.381161093711853
+    },
+    {
+      "content": "The collected transcripts were split into sentences using the Stanford CoreNLP tool BIBREF11 . In this study, sentences containing or immediately followed by `(Laughter)' were used as `Laughter' sentences, as shown in Figure FIGREF4 ; all other sentences were defined as `No-Laughter' sentences. Following BIBREF1 and BIBREF3 , we selected the same numbers ( INLINEFORM1 ) of `Laughter' and `No-Laughter' sentences. To minimize possible topic shifts between positive and negative instances, for each positive instance, we picked one negative instance nearby (the context window was 7 sentences in this study). For example, in Figure FIGREF4 , a negative instance (corresponding to `sent-2') was selected from the nearby sentences ranging from `sent-7' to `sent+7'.\n\n## Methods\n\n\n\n## Conventional Model\n\nFollowing yang-EtAl:2015:EMNLP2, we applied Random Forest BIBREF12 to perform humor recognition by using the following two groups of features. The first group are latent semantic structural features covering the following 4 categories: Incongruity (2), Ambiguity (6), Interpersonal Effect (4), and Phonetic Pattern (4). The second group are semantic distance features, including the humor label classes from 5 sentences in the training set that are closest to this sentence (found by using a k-Nearest Neighbors (kNN) method), and each sentence's averaged Word2Vec representations ( INLINEFORM0 ). More details can be found in BIBREF3 .\n\n## CNN model\n\nOur CNN-based text classification's setup follows Kim2014. Figure FIGREF17 depicts the model's details. From the left side's input texts to the right side's prediction labels, different shapes of tensors flow through the entire network for solving the classification task in an end-to-end mode.",
+      "metadata": {
+        "char_end": 7337,
+        "start_sentence": 32,
+        "chunk_index": 23,
+        "char_start": 5587,
+        "token_count": 393,
+        "extension": ".md",
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "end_sentence": 41,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md"
+      },
+      "distance": 0.3822629451751709
+    },
+    {
+      "content": "Our language models accounted for unknown words and were built both with and without considering sentence or tweet boundaries.\n\n## Tweet Scoring\n\nAfter training the N-gram language models, the next step was scoring. For each hashtag file that needed to be evaluated, the logarithm of the probability was assigned to each tweet in the hashtag file based on the trained language model. The larger the probability, the more likely that tweet was according to the language model. Table 1 shows an example of two scored tweets from hashtag file Bad_Job_In_5_Words.tsv based on the tweet data trigram language model. Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier.\n\n## Tweet Prediction\n\nThe system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first. If the scores are based on the tweet language model then they are sorted in ascending order since the log probability value closest to 0 indicates the tweet that is most like the (funny) tweets model. However, if the log probability scores are based on the news data then they are sorted in descending order since the largest value will have the smallest probability associated with it and is therefore least like the (unfunny) news model. For Subtask A, the system goes through the sorted list of tweets in a hashtag file and compares each pair of tweets. For each pair, if the first tweet was funnier than the second, the system would output the tweet_ids for the pair followed by a “1”. If the second tweet is funnier it outputs the tweet_ids followed by a “0”.",
+      "metadata": {
+        "end_sentence": 48,
+        "token_count": 362,
+        "chunk_index": 24,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md",
+        "start_sentence": 39,
+        "char_start": 5777,
+        "char_end": 7543,
+        "extension": ".md",
+        "filename": "Duluth at SemEval-2017 Task 6 Language Models in Humor Detection.md"
+      },
+      "distance": 0.38568949699401855
+    },
+    {
+      "content": "Most transcripts of the talks contain the markup `(Laughter)', which represents where audiences laughed aloud during the talks. This special markup was used to determine utterance labels. We collected INLINEFORM0 TED Talk transcripts. An example transcription is given in Figure FIGREF4 . The collected transcripts were split into sentences using the Stanford CoreNLP tool BIBREF11 . In this study, sentences containing or immediately followed by `(Laughter)' were used as `Laughter' sentences, as shown in Figure FIGREF4 ; all other sentences were defined as `No-Laughter' sentences. Following BIBREF1 and BIBREF3 , we selected the same numbers ( INLINEFORM1 ) of `Laughter' and `No-Laughter' sentences. To minimize possible topic shifts between positive and negative instances, for each positive instance, we picked one negative instance nearby (the context window was 7 sentences in this study). For example, in Figure FIGREF4 , a negative instance (corresponding to `sent-2') was selected from the nearby sentences ranging from `sent-7' to `sent+7'.\n\n## Methods\n\n\n\n## Conventional Model\n\nFollowing yang-EtAl:2015:EMNLP2, we applied Random Forest BIBREF12 to perform humor recognition by using the following two groups of features. The first group are latent semantic structural features covering the following 4 categories: Incongruity (2), Ambiguity (6), Interpersonal Effect (4), and Phonetic Pattern (4). The second group are semantic distance features, including the humor label classes from 5 sentences in the training set that are closest to this sentence (found by using a k-Nearest Neighbors (kNN) method), and each sentence's averaged Word2Vec representations ( INLINEFORM0 ). More details can be found in BIBREF3 .\n\n## CNN model\n\nOur CNN-based text classification's setup follows Kim2014.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 7101,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "char_start": 5298,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "start_sentence": 28,
+        "chunk_index": 20,
+        "token_count": 399,
+        "end_sentence": 39
+      },
+      "distance": 0.3876307010650635
+    },
+    {
+      "content": "Kim2014,Johnson2015,Zhang2015 suggested that using a simple CNN setup, which entails one layer of convolution on top of word embedding vectors, achieves excellent results on multiple tasks. Deep learning recently has been applied to computational humor research BIBREF5 , BIBREF6 . In Bertero2016LREC, CNN was found to be the best model that uses both acoustic and lexical cues for humor recognition. By using Long Short Time Memory (LSTM) cells BIBREF7 , Bertero2016NAACL showed that Recurrent Neural Networks (RNNs) perform better on modeling sequential information than Conditional Random Fields (CRFs) BIBREF8 . From the brief review, it is clear that corpora used in humor research so far are limited to one-line puns or jokes and conversations from TV comedy shows. There is a great need for an open corpus that can support investigating humor in presentations. CNN-based text categorization methods have been applied to humor recognition (e.g., in BIBREF5 ) but with limitations: (a) a rigorous comparison with the state-of-the-art conventional method examined in yang-EtAl:2015:EMNLP2 is missing; (b) CNN's performance in the previous research is not quite clear; and (c) some important techniques that can improve CNN performance (e.g., using varied-sized filters and dropout regularization BIBREF10 ) were not applied. Therefore, the present study is meant to address these limitations.\n\n## TED Talk Data\n\nTED Talks are recordings from TED conferences and other special TED programs. In the present study, we focused on the transcripts of the talks. Most transcripts of the talks contain the markup `(Laughter)', which represents where audiences laughed aloud during the talks. This special markup was used to determine utterance labels. We collected INLINEFORM0 TED Talk transcripts.",
+      "metadata": {
+        "chunk_index": 16,
+        "start_sentence": 19,
+        "end_sentence": 30,
+        "char_end": 5533,
+        "token_count": 391,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "char_start": 3738
+      },
+      "distance": 0.3880825638771057
+    },
+    {
+      "content": "The system consists of two parts: a supervised training of RNN models based on a Twitter sentiment treebank, and the use of feedforward NN, Naive Bayes and logistic regression classifiers to produce predictions for the different sub-tasks. The algorithm reached the 3rd place on the 5-label classification task (sub-task C).\n\n## Introduction\n\nSentiment detection is the process of determining whether a text has a positive or negative attitude toward a given entity (topic) or in general. Detecting sentiment on Twitter—a social network where users interact via short 140-character messages, exchanging information and opinions—is becoming ubiquitous. Sentiment in Twitter messages (tweets) can capture the popularity level of political figures, ideas, brands, products and people. Tweets and other social media texts are challenging to analyze as they are inherently different; use of slang, mis-spelling, sarcasm, emojis and co-mentioning of other messages pose unique difficulties. Combined with the vast amount of Twitter data (mostly public), these make sentiment detection on Twitter a focal point for data science research. SemEval is a yearly event in which teams compete in natural language processing tasks. Task 4 is concerned with sentiment analysis in Twitter; it contains five sub-tasks which include classification of tweets according to 2, 3 or 5 labels and quantification of sentiment distribution regarding topics mentioned in tweets; for a complete description of task 4 see BIBREF0 . This paper describes our system and participation in all sub-tasks of SemEval 2017 task 4. Our system consists of two parts: a recurrent neural network trained on a private Twitter dataset, followed by a task-specific combination of model stacking and logistic regression classifiers. The paper is organized as follows: section SECREF2 describes the training of RNN models, data being used and model selection; section SECREF3 describes the extraction of semantic features; section SECREF4 describes the task-specific workflows and scores.",
+      "metadata": {
+        "chunk_index": 1,
+        "filename": "Amobee at SemEval-2017 Task 4 Deep Learning System for Sentiment Detection on Twitter.md",
+        "start_sentence": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Amobee at SemEval-2017 Task 4 Deep Learning System for Sentiment Detection on Twitter.md",
+        "token_count": 399,
+        "extension": ".md",
+        "char_end": 2249,
+        "end_sentence": 11,
+        "char_start": 205
+      },
+      "distance": 0.3888430595397949
+    },
+    {
+      "content": "The algorithm reached the 3rd place on the 5-label classification task (sub-task C).\n\n## Introduction\n\nSentiment detection is the process of determining whether a text has a positive or negative attitude toward a given entity (topic) or in general. Detecting sentiment on Twitter—a social network where users interact via short 140-character messages, exchanging information and opinions—is becoming ubiquitous. Sentiment in Twitter messages (tweets) can capture the popularity level of political figures, ideas, brands, products and people. Tweets and other social media texts are challenging to analyze as they are inherently different; use of slang, mis-spelling, sarcasm, emojis and co-mentioning of other messages pose unique difficulties. Combined with the vast amount of Twitter data (mostly public), these make sentiment detection on Twitter a focal point for data science research. SemEval is a yearly event in which teams compete in natural language processing tasks. Task 4 is concerned with sentiment analysis in Twitter; it contains five sub-tasks which include classification of tweets according to 2, 3 or 5 labels and quantification of sentiment distribution regarding topics mentioned in tweets; for a complete description of task 4 see BIBREF0 . This paper describes our system and participation in all sub-tasks of SemEval 2017 task 4. Our system consists of two parts: a recurrent neural network trained on a private Twitter dataset, followed by a task-specific combination of model stacking and logistic regression classifiers. The paper is organized as follows: section SECREF2 describes the training of RNN models, data being used and model selection; section SECREF3 describes the extraction of semantic features; section SECREF4 describes the task-specific workflows and scores. We review and summarize in section SECREF5 .",
+      "metadata": {
+        "char_end": 2294,
+        "extension": ".md",
+        "start_sentence": 2,
+        "char_start": 445,
+        "end_sentence": 12,
+        "chunk_index": 2,
+        "token_count": 361,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Amobee at SemEval-2017 Task 4 Deep Learning System for Sentiment Detection on Twitter.md",
+        "filename": "Amobee at SemEval-2017 Task 4 Deep Learning System for Sentiment Detection on Twitter.md"
+      },
+      "distance": 0.3911857604980469
+    },
+    {
+      "content": "The models chosen include a representative from each type of the data we used and they were:\n\nTraining data without lemmatization step, with randomly initialized word-vectors of size 27. Training data with lemmatization step, with pre-trained word-vectors of size 25.\n\n3 sets of training data with lemmatization step, with randomly initialized word-vectors of sizes 24, 26. The five models output is concatenated and used as input for the various tasks, as described in SECREF27 .\n\n## Features Extraction\n\nIn addition to the RNN trained models, our system includes feature extraction step; we defined a set of lexical and semantical features to be extracted from the original tweets:\n\nFor this purpose, we used the Stanford deterministic coreference resolution system BIBREF5 , BIBREF6 .\n\n## Experiments\n\nThe experiments were developed by using Scikit-learn machine learning library and Keras deep learning library with TensorFlow backend BIBREF7 . Results for all sub-tasks are summarized in table\n\n TABREF26 .\n\n## General Workflow\n\nFor each tweet, we first ran the RNN models and got a 5-category probability distribution from each of the trained models, thus a 25-dimensional vector. Then we extracted sentence features and concatenated them with the RNN vector. We then trained a Feedforward NN which outputs a 5-label probability distribution for each tweet. That was the starting point for each of the tasks; we refer to this process as the pipeline.\n\n## Task A\n\nThe goal of this task is to classify tweets sentiment into three classes (negative, neutral, positive) where the measured metric is a macro-averaged recall. We used the SemEval 2017 task A data in the following way: using SemEval 2016 TEST as our TEST, partitioning the rest into TRAIN and DEV datasets.",
+      "metadata": {
+        "token_count": 388,
+        "end_sentence": 37,
+        "char_end": 7118,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Amobee at SemEval-2017 Task 4 Deep Learning System for Sentiment Detection on Twitter.md",
+        "char_start": 5345,
+        "filename": "Amobee at SemEval-2017 Task 4 Deep Learning System for Sentiment Detection on Twitter.md",
+        "chunk_index": 22,
+        "start_sentence": 30
+      },
+      "distance": 0.39125877618789673
+    },
+    {
+      "content": "Focusing on using lexical cues for humor recognition, we systematically compare a newly emerging text classification method based on Convolutional Neural Networks (CNNs) with a well-established conventional method using linguistic knowledge. The advantages of the CNN method are both getting higher detection accuracies and being able to learn essential features automatically.\n\n## Introduction\n\nThe ability to make effective presentations has been found to be linked with success at school and in the workplace. Humor plays an important role in successful public speaking, e.g., helping to reduce public speaking anxiety often regarded as the most prevalent type of social phobia, generating shared amusement to boost persuasive power, and serving as a means to attract attention and reduce tension BIBREF0 . Automatically simulating an audience's reactions to humor will not only be useful for presentation training, but also improve conversational systems by giving machines more empathetic power. The present study reports our efforts in recognizing utterances that cause laughter in presentations. These include building a corpus from TED talks and using Convolutional Neural Networks (CNNs) in the recognition. The remainder of the paper is organized as follows: Section SECREF2 briefly reviews the previous related research; Section SECREF3 describes the corpus we collected from TED talks; Section SECREF4 describes the text classification methods; Section SECREF5 reports on our experiments; finally, Section SECREF6 discusses the findings of our study and plans for future work.\n\n## Previous Research\n\nHumor recognition refers to the task of deciding whether a sentence/spoken-utterance expresses a certain degree of humor. In most of the previous studies BIBREF1 , BIBREF2 , BIBREF3 , humor recognition was modeled as a binary classification task. In the seminal work BIBREF1 , a corpus of INLINEFORM0 “one-liners\" was created using daily joke websites to collect humorous instances while using formal writing resources (e.g., news titles) to obtain non-humorous instances.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 2,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "char_end": 2570,
+        "token_count": 394,
+        "char_start": 485,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "start_sentence": 2,
+        "end_sentence": 10
+      },
+      "distance": 0.3942328691482544
+    },
+    {
+      "content": "We collected INLINEFORM0 TED Talk transcripts. An example transcription is given in Figure FIGREF4 . The collected transcripts were split into sentences using the Stanford CoreNLP tool BIBREF11 . In this study, sentences containing or immediately followed by `(Laughter)' were used as `Laughter' sentences, as shown in Figure FIGREF4 ; all other sentences were defined as `No-Laughter' sentences. Following BIBREF1 and BIBREF3 , we selected the same numbers ( INLINEFORM1 ) of `Laughter' and `No-Laughter' sentences. To minimize possible topic shifts between positive and negative instances, for each positive instance, we picked one negative instance nearby (the context window was 7 sentences in this study). For example, in Figure FIGREF4 , a negative instance (corresponding to `sent-2') was selected from the nearby sentences ranging from `sent-7' to `sent+7'.\n\n## Methods\n\n\n\n## Conventional Model\n\nFollowing yang-EtAl:2015:EMNLP2, we applied Random Forest BIBREF12 to perform humor recognition by using the following two groups of features. The first group are latent semantic structural features covering the following 4 categories: Incongruity (2), Ambiguity (6), Interpersonal Effect (4), and Phonetic Pattern (4). The second group are semantic distance features, including the humor label classes from 5 sentences in the training set that are closest to this sentence (found by using a k-Nearest Neighbors (kNN) method), and each sentence's averaged Word2Vec representations ( INLINEFORM0 ). More details can be found in BIBREF3 .\n\n## CNN model\n\nOur CNN-based text classification's setup follows Kim2014. Figure FIGREF17 depicts the model's details.",
+      "metadata": {
+        "start_sentence": 30,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "char_end": 7146,
+        "extension": ".md",
+        "char_start": 5486,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "chunk_index": 21,
+        "token_count": 377,
+        "end_sentence": 40
+      },
+      "distance": 0.39596372842788696
+    },
+    {
+      "content": "This problem can not be solved by increasing the quantity of training data because humor relies on creative use of language. For example, jokes often include puns based on invented words, e.g., a singing cat makes beautiful meowsic. BIBREF6 suggests that character–based Convolutional Neural Networks (CNNs) are an effective solution for these situations since they are not dependent on observing tokens in training data. Previous work has also shown the CNNs are effective tools for language modeling, even in the presence of complex morphology BIBREF9 . Other recent work has shown that Recurrent Neural Networks (RNNs), in particular Long Short–Term Memory networks (LSTMs), are effective in a wide range of language modeling tasks (e.g., BIBREF10 , BIBREF11 ). This seems to be due to their ability to capture long distance dependencies, which is something that Ngram language models can not do. BIBREF6 finds that external knowledge is necessary to detect humor in tweet based data. This might include information about book and movie titles, song lyrics, biographies of celebrities etc. and is necessary given the reliance on current events and popular culture in making certain kinds of jokes. We believe that Deep Learning techniques potentially offer improved handling of unknown words, long distance dependencies in text, and non–linear relationships among words and concepts. Moving forward we intend to explore a variety of these ideas and describe those briefly below.\n\n## Future Work\n\nOur current language model approach is effective but does not account for out of vocabulary words nor long distance dependencies. CNNs in combination with LSTMs seem to be a particularly promising way to overcome these limitations (e.g., BIBREF12 ) which we will explore and compare to our existing results. After evaluating CNNs and LSTMs we will explore how to include domain knowledge in these models.",
+      "metadata": {
+        "token_count": 379,
+        "char_start": 4881,
+        "end_sentence": 46,
+        "start_sentence": 35,
+        "filename": "Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "extension": ".md",
+        "chunk_index": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "char_end": 6785
+      },
+      "distance": 0.3967742323875427
+    },
+    {
+      "content": "Compared to previous data resources supporting humor recognition research, ours has several advantages, including (a) both positive and negative instances coming from a homogeneous data set, (b) containing a large number of speakers, and (c) being open. Focusing on using lexical cues for humor recognition, we systematically compare a newly emerging text classification method based on Convolutional Neural Networks (CNNs) with a well-established conventional method using linguistic knowledge. The advantages of the CNN method are both getting higher detection accuracies and being able to learn essential features automatically.\n\n## Introduction\n\nThe ability to make effective presentations has been found to be linked with success at school and in the workplace. Humor plays an important role in successful public speaking, e.g., helping to reduce public speaking anxiety often regarded as the most prevalent type of social phobia, generating shared amusement to boost persuasive power, and serving as a means to attract attention and reduce tension BIBREF0 . Automatically simulating an audience's reactions to humor will not only be useful for presentation training, but also improve conversational systems by giving machines more empathetic power. The present study reports our efforts in recognizing utterances that cause laughter in presentations. These include building a corpus from TED talks and using Convolutional Neural Networks (CNNs) in the recognition. The remainder of the paper is organized as follows: Section SECREF2 briefly reviews the previous related research; Section SECREF3 describes the corpus we collected from TED talks; Section SECREF4 describes the text classification methods; Section SECREF5 reports on our experiments; finally, Section SECREF6 discusses the findings of our study and plans for future work.\n\n## Previous Research\n\nHumor recognition refers to the task of deciding whether a sentence/spoken-utterance expresses a certain degree of humor. In most of the previous studies BIBREF1 , BIBREF2 , BIBREF3 , humor recognition was modeled as a binary classification task.",
+      "metadata": {
+        "char_end": 2344,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "extension": ".md",
+        "end_sentence": 9,
+        "token_count": 393,
+        "chunk_index": 1,
+        "start_sentence": 1,
+        "char_start": 231,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md"
+      },
+      "distance": 0.3968409299850464
+    },
+    {
+      "content": "In Bertero2016LREC, CNN was found to be the best model that uses both acoustic and lexical cues for humor recognition. By using Long Short Time Memory (LSTM) cells BIBREF7 , Bertero2016NAACL showed that Recurrent Neural Networks (RNNs) perform better on modeling sequential information than Conditional Random Fields (CRFs) BIBREF8 . From the brief review, it is clear that corpora used in humor research so far are limited to one-line puns or jokes and conversations from TV comedy shows. There is a great need for an open corpus that can support investigating humor in presentations. CNN-based text categorization methods have been applied to humor recognition (e.g., in BIBREF5 ) but with limitations: (a) a rigorous comparison with the state-of-the-art conventional method examined in yang-EtAl:2015:EMNLP2 is missing; (b) CNN's performance in the previous research is not quite clear; and (c) some important techniques that can improve CNN performance (e.g., using varied-sized filters and dropout regularization BIBREF10 ) were not applied. Therefore, the present study is meant to address these limitations.\n\n## TED Talk Data\n\nTED Talks are recordings from TED conferences and other special TED programs. In the present study, we focused on the transcripts of the talks. Most transcripts of the talks contain the markup `(Laughter)', which represents where audiences laughed aloud during the talks. This special markup was used to determine utterance labels. We collected INLINEFORM0 TED Talk transcripts. An example transcription is given in Figure FIGREF4 . The collected transcripts were split into sentences using the Stanford CoreNLP tool BIBREF11 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "extension": ".md",
+        "chunk_index": 17,
+        "end_sentence": 32,
+        "token_count": 357,
+        "char_end": 5682,
+        "char_start": 4020,
+        "start_sentence": 21,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md"
+      },
+      "distance": 0.3974754214286804
+    },
+    {
+      "content": "When building conventional models, we developed our own feature extraction scripts and used the SKLL python package for building Random Forest models. When implementing CNN, we used the Keras Python package. Regarding hyper-parameter tweaking, we utilized the Tree Parzen Estimation (TPE) method as detailed in TPE. After running 200 iterations of tweaking, we ended up with the following selection: INLINEFORM0 is 6 (entailing that the various filter sizes are INLINEFORM1 ), INLINEFORM2 is 100, INLINEFORM3 is INLINEFORM4 and INLINEFORM5 is INLINEFORM6 , optimization uses Adam BIBREF13 . When training the CNN model, we randomly selected INLINEFORM7 of the training data as the validation set for using early stopping to avoid over-fitting. On the Pun data, the CNN model shows consistent improved performance over the conventional model, as suggested in BIBREF3 . In particular, precision has been greatly increased from INLINEFORM0 to INLINEFORM1 . On the TED data, we also observed that the CNN model helps to increase precision (from INLINEFORM2 to INLINEFORM3 ) and accuracy (from INLINEFORM4 to INLINEFORM5 ). The empirical evaluation results suggest that the CNN-based model has an advantage on the humor recognition task. In addition, focusing on the system development time, generating and implementing those features in the conventional model would take days or even weeks. However, the CNN model automatically learns its optimal feature representation and can adjust the features automatically across data sets. This makes the CNN model quite versatile for supporting different tasks and data domains. Compared with the humor recognition results on the Pun data, the results on the TED data are still quite low, and more research is needed to fully handle humor in authentic presentations.\n\n## Discussion\n\n\n\nFor the purpose of monitoring how well speakers can use humor during their presentations, we have created a corpus from TED talks.",
+      "metadata": {
+        "chunk_index": 44,
+        "extension": ".md",
+        "char_start": 10104,
+        "start_sentence": 60,
+        "end_sentence": 72,
+        "token_count": 386,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "char_end": 12057,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md"
+      },
+      "distance": 0.3982977271080017
+    },
+    {
+      "content": "Tweets and other social media texts are challenging to analyze as they are inherently different; use of slang, mis-spelling, sarcasm, emojis and co-mentioning of other messages pose unique difficulties. Combined with the vast amount of Twitter data (mostly public), these make sentiment detection on Twitter a focal point for data science research. SemEval is a yearly event in which teams compete in natural language processing tasks. Task 4 is concerned with sentiment analysis in Twitter; it contains five sub-tasks which include classification of tweets according to 2, 3 or 5 labels and quantification of sentiment distribution regarding topics mentioned in tweets; for a complete description of task 4 see BIBREF0 . This paper describes our system and participation in all sub-tasks of SemEval 2017 task 4. Our system consists of two parts: a recurrent neural network trained on a private Twitter dataset, followed by a task-specific combination of model stacking and logistic regression classifiers. The paper is organized as follows: section SECREF2 describes the training of RNN models, data being used and model selection; section SECREF3 describes the extraction of semantic features; section SECREF4 describes the task-specific workflows and scores. We review and summarize in section SECREF5 . Finally, section SECREF6 describes our future plans, mainly the development of an LSTM algorithm.\n\n## RNN Models\n\nThe first part of our system consisted of training recursive-neural-tensor-network (RNTN) models BIBREF1 .\n\n## Data\n\nOur training data for this part was created by taking a random sample from Twitter and having it manually annotated on a 5-label basis to produce fully sentiment-labeled parse-trees, much like the Stanford sentiment treebank. The sample contains twenty thousand tweets with sentiment distribution as following:\n\n\n\n\n\n## Preprocessing\n\nFirst we build a custom dictionary by means of crawling Wikipedia and extracting lists of brands, celebrities, places and names.",
+      "metadata": {
+        "end_sentence": 14,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Amobee at SemEval-2017 Task 4 Deep Learning System for Sentiment Detection on Twitter.md",
+        "extension": ".md",
+        "chunk_index": 5,
+        "token_count": 393,
+        "filename": "Amobee at SemEval-2017 Task 4 Deep Learning System for Sentiment Detection on Twitter.md",
+        "char_end": 2988,
+        "char_start": 987,
+        "start_sentence": 5
+      },
+      "distance": 0.3985723853111267
+    },
+    {
+      "content": "For the TED data, the Dev set contains 1046 utterances, while the CV set contains 8406 utterances. Note that, with a goal of building a speaker-independent humor detector, when partitioning our TED data set, we always kept all utterances of a single talk within the same partition. To our knowledge, this is the first time that such a strict experimental setup has been used in recognizing humor in conversations, and it makes the humor recognition task on the TED data quite challenging. When building conventional models, we developed our own feature extraction scripts and used the SKLL python package for building Random Forest models. When implementing CNN, we used the Keras Python package. Regarding hyper-parameter tweaking, we utilized the Tree Parzen Estimation (TPE) method as detailed in TPE. After running 200 iterations of tweaking, we ended up with the following selection: INLINEFORM0 is 6 (entailing that the various filter sizes are INLINEFORM1 ), INLINEFORM2 is 100, INLINEFORM3 is INLINEFORM4 and INLINEFORM5 is INLINEFORM6 , optimization uses Adam BIBREF13 . When training the CNN model, we randomly selected INLINEFORM7 of the training data as the validation set for using early stopping to avoid over-fitting. On the Pun data, the CNN model shows consistent improved performance over the conventional model, as suggested in BIBREF3 . In particular, precision has been greatly increased from INLINEFORM0 to INLINEFORM1 . On the TED data, we also observed that the CNN model helps to increase precision (from INLINEFORM2 to INLINEFORM3 ) and accuracy (from INLINEFORM4 to INLINEFORM5 ). The empirical evaluation results suggest that the CNN-based model has an advantage on the humor recognition task. In addition, focusing on the system development time, generating and implementing those features in the conventional model would take days or even weeks.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 43,
+        "start_sentence": 57,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "end_sentence": 69,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "char_start": 9615,
+        "token_count": 392,
+        "char_end": 11491
+      },
+      "distance": 0.3992350101470947
+    },
+    {
+      "content": "Utterances prior to canned laughter that was manually inserted into the shows were treated as humorous, while other utterances were treated as negative cases. Convolutional Neural Networks (CNNs) have recently been successfully used in several text categorization tasks (e.g., review rating, sentiment recognition, and question type recognition). Kim2014,Johnson2015,Zhang2015 suggested that using a simple CNN setup, which entails one layer of convolution on top of word embedding vectors, achieves excellent results on multiple tasks. Deep learning recently has been applied to computational humor research BIBREF5 , BIBREF6 . In Bertero2016LREC, CNN was found to be the best model that uses both acoustic and lexical cues for humor recognition. By using Long Short Time Memory (LSTM) cells BIBREF7 , Bertero2016NAACL showed that Recurrent Neural Networks (RNNs) perform better on modeling sequential information than Conditional Random Fields (CRFs) BIBREF8 . From the brief review, it is clear that corpora used in humor research so far are limited to one-line puns or jokes and conversations from TV comedy shows. There is a great need for an open corpus that can support investigating humor in presentations. CNN-based text categorization methods have been applied to humor recognition (e.g., in BIBREF5 ) but with limitations: (a) a rigorous comparison with the state-of-the-art conventional method examined in yang-EtAl:2015:EMNLP2 is missing; (b) CNN's performance in the previous research is not quite clear; and (c) some important techniques that can improve CNN performance (e.g., using varied-sized filters and dropout regularization BIBREF10 ) were not applied. Therefore, the present study is meant to address these limitations.\n\n## TED Talk Data\n\nTED Talks are recordings from TED conferences and other special TED programs.",
+      "metadata": {
+        "chunk_index": 14,
+        "char_start": 3391,
+        "char_end": 5232,
+        "start_sentence": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Predicting Audience's Laughter Using Convolutional Neural Network.md",
+        "end_sentence": 26,
+        "extension": ".md",
+        "token_count": 399,
+        "filename": "Predicting Audience's Laughter Using Convolutional Neural Network.md"
+      },
+      "distance": 0.3994656801223755
+    }
+  ],
+  "question_id": "8b1af67e3905244653b4cf66ba0acec8d6bff81f",
+  "paper_id": "1704.08390",
+  "paper_title": "Duluth at SemEval-2017 Task 6: Language Models in Humor Detection",
+  "qa": {
+    "question": "How were the ngram models used to generate predictions on the data?",
+    "question_id": "8b1af67e3905244653b4cf66ba0acec8d6bff81f",
+    "nlp_background": "five",
+    "topic_background": "research",
+    "paper_read": "somewhat",
+    "search_query": "humor",
+    "question_writer": "e8b24c3133e0bec0a6465e1f13acd3a5ed816b37",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "The n-gram models were used to calculate the logarithm of the probability for each tweet",
+          "evidence": [
+            "An N-gram model can predict the next word from a sequence of N-1 previous words. A trigram Language Model (LM) predicts the conditional probability of the next word using the following approximation: DISPLAYFORM0",
+            "After training the N-gram language models, the next step was scoring. For each hashtag file that needed to be evaluated, the logarithm of the probability was assigned to each tweet in the hashtag file based on the trained language model. The larger the probability, the more likely that tweet was according to the language model. Table 1 shows an example of two scored tweets from hashtag file Bad_Job_In_5_Words.tsv based on the tweet data trigram language model. Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier."
+          ],
+          "highlighted_evidence": [
+            "A trigram Language Model (LM) predicts the conditional probability of the next word using the following approximation: DISPLAYFORM0",
+            "For each hashtag file that needed to be evaluated, the logarithm of the probability was assigned to each tweet in the hashtag file based on the trained language model."
+          ]
+        },
+        "annotation_id": "0c65ee843661cc0875cf8e874f9a441fa68cea21",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "system sorts all the tweets for each hashtag and orders them based on their log probability score"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "The system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first. If the scores are based on the tweet language model then they are sorted in ascending order since the log probability value closest to 0 indicates the tweet that is most like the (funny) tweets model. However, if the log probability scores are based on the news data then they are sorted in descending order since the largest value will have the smallest probability associated with it and is therefore least like the (unfunny) news model."
+          ],
+          "highlighted_evidence": [
+            "The system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first."
+          ]
+        },
+        "annotation_id": "16d74dfa4d4607455723285bc3340512f0d2305e",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "The system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "After training the N-gram language models, the next step was scoring. For each hashtag file that needed to be evaluated, the logarithm of the probability was assigned to each tweet in the hashtag file based on the trained language model. The larger the probability, the more likely that tweet was according to the language model. Table 1 shows an example of two scored tweets from hashtag file Bad_Job_In_5_Words.tsv based on the tweet data trigram language model. Note that KenLM reports the log of the probability of the N-grams rather than the actual probabilities so the value closer to 0 (-19) has the higher probability and is associated with the tweet judged to be funnier.",
+            "The system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first. If the scores are based on the tweet language model then they are sorted in ascending order since the log probability value closest to 0 indicates the tweet that is most like the (funny) tweets model. However, if the log probability scores are based on the news data then they are sorted in descending order since the largest value will have the smallest probability associated with it and is therefore least like the (unfunny) news model."
+          ],
+          "highlighted_evidence": [
+            "After training the N-gram language models, the next step was scoring. For each hashtag file that needed to be evaluated, the logarithm of the probability was assigned to each tweet in the hashtag file based on the trained language model. ",
+            "The system sorts all the tweets for each hashtag and orders them based on their log probability score, where the funniest tweet should be listed first."
+          ]
+        },
+        "annotation_id": "d8c80df40920a4bda8b6a47de848d2552b299fc5",
+        "worker_id": "34c35a1877e453ecaebcf625df3ef788e1953cc4"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "How were the KenLM N-gram models used to generate predictions for SemEval-2017 Task 6 humor detection?",
+      "key_terms_used": [
+        "KenLM",
+        "SemEval-2017 Task 6",
+        "humor detection"
+      ],
+      "rationale": "KenLM is the specific language modeling toolkit used in this work, SemEval-2017 Task 6 identifies the specific shared task, and humor detection specifies the domain. These terms together uniquely identify this work without using the paper title.",
+      "confidence": "high"
+    }
+  }
+}

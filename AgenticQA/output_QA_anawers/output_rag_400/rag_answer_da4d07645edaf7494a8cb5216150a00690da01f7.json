@@ -1,0 +1,814 @@
+{
+  "question": "What does the two-layer cache mechanism in dynamic WFST decoding consist of?",
+  "answer": "\n\nThe two-layer cache mechanism in dynamic WFST decoding consists of:\n\n1. A public cache (first layer):\n   - Stores most of the static part of the graph\n   - Is shared globally among all users\n   - Represents $T_P$, the partially composed FST structure created by pre-initialization\n   - Contains the most frequent states and greatly reduces the run time factor (RTF) of online decoding\n   - Is a static cache that remains available for all threads\n\n2. A private cache (second layer):\n   - Caches the graph representing the personalized language model\n   - Is owned by a particular user and constructed on-the-fly\n   - Built on top of the public cache as $T_D$\n   - Is only shared by utterances from a specific user\n   - Does not get freed after decoding a single utterance\n   - Has a lifetime that can last for the entire dialog session for a specific user\n   - Continuously updates during the dialog session, making subsequent utterances faster as more states are composed and stored in $T_D$\n\nThe public cache reduces decoding time by a factor of three compared to decoding without pre-initialization, while the combination of both caches reduces decoding time by a factor of five [Source 1, Source 8, Source 15].",
+  "sources": [
+    {
+      "content": "# Efficient Dynamic WFST Decoding for Personalized Language Models\n\n## Abstract\n\nWe propose a two-layer cache mechanism to speed up dynamic WFST decoding with personalized language models. The first layer is a public cache that stores most of the static part of the graph. This is shared globally among all users. A second layer is a private cache that caches the graph that represents the personalized language model, which is only shared by the utterances from a particular user. We also propose two simple yet effective pre-initialization methods, one based on breadth-first search, and another based on a data-driven exploration of decoder states using previous utterances. Experiments with a calling speech recognition task using a personalized contact list demonstrate that the proposed public cache reduces decoding time by factor of three compared to decoding without pre-initialization. Using the private cache provides additional efficiency gains, reducing the decoding time by a factor of five.\n\n## Introduction\n\nSpeech input is now a common feature for smart devices. In many cases, the user's query involves entities such as a name from a contact list, a location, or a music title. Recognizing entities is particularly challenging for speech recognition because many entities are infrequent or out of the main vocabulary of the system. One way to improve performance is such cases is through the use of a personal language model (LM) which contains the expected user-specific entities. Because each user can have their own personalized LM, it is vital that the speech decoder be able to efficiently load the model on the fly, so it can be used in decoding, without any noticeable increase in latency. Many state-of-the-art speech recognition decoders are based on the weighted finite state transducer (WFST) paradigm BIBREF0, BIBREF1.",
+      "metadata": {
+        "end_sentence": 11,
+        "char_end": 1849,
+        "chunk_index": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "extension": ".md",
+        "token_count": 350,
+        "char_start": 0,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "start_sentence": 0
+      },
+      "distance": 0.302223801612854
+    },
+    {
+      "content": "In this work, we use the same mathematical notation as BIBREF0.\n\n## Architecture and Algorithm ::: Two-layer cached FST during decoding\n\nA WFST can be written as\n\nwhere $\\mathcal {A}$, $\\mathcal {B}$ are finite label sets for input and output. $Q$ is the finite state set. $I\\subseteq Q$ is the initial state set, $F\\subseteq Q$ is final state set. $E\\subseteq Q\\times (\\mathcal {A} \\cup \\lbrace \\epsilon \\rbrace ) \\times (\\mathcal {B} \\cup \\lbrace \\epsilon \\rbrace ) \\times \\mathbb {K} \\times Q$ is a set of transitional mapping between states in $Q$ with weighted input/output label pair, where $\\mathbb {K}$ is a semiring $(\\mathbb {K}, \\oplus , \\otimes , \\overline{0}, \\overline{1})$. The composition of two weighted FSTs is defined as\n\nwhere $\\mathcal {B} = \\mathcal {B}_1 \\cap \\mathcal {A}_2$ is the intersection of output label set of $T_1$ and input label set of $T_2$. For $a, b, c\\ne \\epsilon $, two transitions $(q_1, a, b, w_1, q_1^{\\prime })$ in $T_1$ and $(q2, b, c, w_2, q_2^{\\prime })$, the composed transition will be $((q_1, q_2), a, c, w_1 \\bigotimes w_2, (q_1^{\\prime }, q_2^{\\prime }))$.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "start_sentence": 40,
+        "chunk_index": 18,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "end_sentence": 42,
+        "token_count": 370,
+        "char_start": 5530,
+        "char_end": 6639
+      },
+      "distance": 0.3671680688858032
+    },
+    {
+      "content": "Here we will only present our new algorithm focusing on how to pre-compose the graph while avoiding non-terminal states. In this work, we use the same mathematical notation as BIBREF0.\n\n## Architecture and Algorithm ::: Two-layer cached FST during decoding\n\nA WFST can be written as\n\nwhere $\\mathcal {A}$, $\\mathcal {B}$ are finite label sets for input and output. $Q$ is the finite state set. $I\\subseteq Q$ is the initial state set, $F\\subseteq Q$ is final state set. $E\\subseteq Q\\times (\\mathcal {A} \\cup \\lbrace \\epsilon \\rbrace ) \\times (\\mathcal {B} \\cup \\lbrace \\epsilon \\rbrace ) \\times \\mathbb {K} \\times Q$ is a set of transitional mapping between states in $Q$ with weighted input/output label pair, where $\\mathbb {K}$ is a semiring $(\\mathbb {K}, \\oplus , \\otimes , \\overline{0}, \\overline{1})$. The composition of two weighted FSTs is defined as\n\nwhere $\\mathcal {B} = \\mathcal {B}_1 \\cap \\mathcal {A}_2$ is the intersection of output label set of $T_1$ and input label set of $T_2$. For $a, b, c\\ne \\epsilon $, two transitions $(q_1, a, b, w_1, q_1^{\\prime })$ in $T_1$ and $(q2, b, c, w_2, q_2^{\\prime })$, the composed transition will be $((q_1, q_2), a, c, w_1 \\bigotimes w_2, (q_1^{\\prime }, q_2^{\\prime }))$.",
+      "metadata": {
+        "chunk_index": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "token_count": 392,
+        "char_start": 5409,
+        "start_sentence": 39,
+        "end_sentence": 42,
+        "char_end": 6639,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "extension": ".md"
+      },
+      "distance": 0.37578272819519043
+    },
+    {
+      "content": "The second layer is the private cache, which is owned by a particular user and constructed on-the-fly. Figure FIGREF9 shows the architecture of our two-layer FST. The solid box denotes the static graph and the dashed ones show the dynamic graph. Personalized states will appear only in $T_D$. The static public cache stores the most frequent states, which greatly reduces the run time factor (RTF) of online decoding. Since $T_D$ has a smaller size than a fully dynamic graph, the marginal memory efficiency for multi-threaded service will be better. Furthermore, the private cache will not be freed after decoding a single utterance. The lifetime of a private cache actually can last for the entire dialog section for a specific user. The private cache keeps updating during the dialog session, making processing the subsequent utterances faster as more states are composed and stored in $T_D$. With this accumulated dynamic cache, a longer dialog can expect a better RTF in theory. In general, the static public cache serves all threads, while the private cache boosts the performance within a dialog session. The private cache will be freed at the end of the dialog.\n\n## Architecture and Algorithm ::: Pre-composition algorithm for class language models\n\nBased on the algorithm described in BIBREF3, we allow the states $(q_1, q_2)$ such that $q_2 = (q_c, q_p), q_c \\in Q_c, q_p=0 $ to be pre-composed, where $q_c$ and $q_p$ denote states in $G_c$ and $G_p$, respectively. States in $G_c$ with a class label transition will be ignored during pre-composition. By applying this restriction, the states in the pre-composed recognition FST $T_P$ will not contain any personalized states, and thus, can be shared by all users and threads.",
+      "metadata": {
+        "char_end": 10175,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "extension": ".md",
+        "start_sentence": 57,
+        "chunk_index": 24,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "char_start": 8438,
+        "token_count": 384,
+        "end_sentence": 70
+      },
+      "distance": 0.3765575885772705
+    },
+    {
+      "content": "Because each user can have their own personalized LM, it is vital that the speech decoder be able to efficiently load the model on the fly, so it can be used in decoding, without any noticeable increase in latency. Many state-of-the-art speech recognition decoders are based on the weighted finite state transducer (WFST) paradigm BIBREF0, BIBREF1. A conventional WFST decoder searches a statically composed $H C L G$ graph, where $H$ is the graph that translates HMM states to CD phones, $C$ translates CD phones to graphemes, $L$ translates graphemes to words and $G$ is graph that represents the language model. Using a statically composed graph has two limitations. First, it is both compute and memory intensive when the vocabulary and LM are large. Second, the static graph approach makes it hard to handle personalized language models BIBREF2. Many common tasks a user may want to perform with a voice assistant such as making phone calls, messaging to a specific contact or playing favorite music require a personalized language model. A dynamic WFST decoder is better suited for such cases. As denoted in Eq (DISPLAY_FORM1), in a dynamic WFST decoder, $HCL$ is composed and optimized offline, while $G$ is composed on the fly with lazy (on-demand) composition, denoted as $\\circ $. To handle dynamic entities, a class LM $G_c$ is normally used as background $G$ and a personalized LM $G_p$ is replaced on-the-fly, before applying lazy composition. Since the non-terminal states are composed on-the-fly, it means the states of recognition FST will also contain personalized information that cannot be used by other users or service threads. In previous work, a method was proposed to do a pre-initialized composition for a non-class LM BIBREF3. However, it the dynamic part is still expanded on-the-fly.",
+      "metadata": {
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "chunk_index": 4,
+        "token_count": 391,
+        "char_start": 1500,
+        "start_sentence": 10,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "end_sentence": 22,
+        "char_end": 3312
+      },
+      "distance": 0.3968226909637451
+    },
+    {
+      "content": "Futhermore, sharing the private graph further reduces decoding time and results in factor of five improvement in efficiency.\n\n## Architecture and Algorithm\n\nThe general composition algorithm is well-explained in BIBREF5, BIBREF6 and a pre-composition algorithm with a non-class LM is described in BIBREF3. Here we will only present our new algorithm focusing on how to pre-compose the graph while avoiding non-terminal states. In this work, we use the same mathematical notation as BIBREF0.\n\n## Architecture and Algorithm ::: Two-layer cached FST during decoding\n\nA WFST can be written as\n\nwhere $\\mathcal {A}$, $\\mathcal {B}$ are finite label sets for input and output. $Q$ is the finite state set. $I\\subseteq Q$ is the initial state set, $F\\subseteq Q$ is final state set. $E\\subseteq Q\\times (\\mathcal {A} \\cup \\lbrace \\epsilon \\rbrace ) \\times (\\mathcal {B} \\cup \\lbrace \\epsilon \\rbrace ) \\times \\mathbb {K} \\times Q$ is a set of transitional mapping between states in $Q$ with weighted input/output label pair, where $\\mathbb {K}$ is a semiring $(\\mathbb {K}, \\oplus , \\otimes , \\overline{0}, \\overline{1})$. The composition of two weighted FSTs is defined as\n\nwhere $\\mathcal {B} = \\mathcal {B}_1 \\cap \\mathcal {A}_2$ is the intersection of output label set of $T_1$ and input label set of $T_2$.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "start_sentence": 38,
+        "char_start": 5103,
+        "end_sentence": 41,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "extension": ".md",
+        "token_count": 349,
+        "chunk_index": 16,
+        "char_end": 6408
+      },
+      "distance": 0.404056191444397
+    },
+    {
+      "content": "Using a statically composed graph has two limitations. First, it is both compute and memory intensive when the vocabulary and LM are large. Second, the static graph approach makes it hard to handle personalized language models BIBREF2. Many common tasks a user may want to perform with a voice assistant such as making phone calls, messaging to a specific contact or playing favorite music require a personalized language model. A dynamic WFST decoder is better suited for such cases. As denoted in Eq (DISPLAY_FORM1), in a dynamic WFST decoder, $HCL$ is composed and optimized offline, while $G$ is composed on the fly with lazy (on-demand) composition, denoted as $\\circ $. To handle dynamic entities, a class LM $G_c$ is normally used as background $G$ and a personalized LM $G_p$ is replaced on-the-fly, before applying lazy composition. Since the non-terminal states are composed on-the-fly, it means the states of recognition FST will also contain personalized information that cannot be used by other users or service threads. In previous work, a method was proposed to do a pre-initialized composition for a non-class LM BIBREF3. However, it the dynamic part is still expanded on-the-fly. In this work, we propose two improvements in order to best leverage class language models. First, we use simpler methods for pre-initialization which do not need to pre-generate decoder state statistics. Second, we propose a two-layer pre-initialization mechanism that also avoids performing dynamic expansion on per user basis. In the two-layer pre-initialization method, we make use of a class LM with class tag. We build a personalized FST that contains the members of the class for each user. Using the FST replacement algorithm, we obtain a personalized language transducer BIBREF4. We perform a pre-composition for all FST states whose transitions do not contain class tags.",
+      "metadata": {
+        "end_sentence": 29,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "extension": ".md",
+        "chunk_index": 5,
+        "char_end": 3993,
+        "start_sentence": 13,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "char_start": 2115,
+        "token_count": 388
+      },
+      "distance": 0.41368067264556885
+    },
+    {
+      "content": "This is shared globally among all users. A second layer is a private cache that caches the graph that represents the personalized language model, which is only shared by the utterances from a particular user. We also propose two simple yet effective pre-initialization methods, one based on breadth-first search, and another based on a data-driven exploration of decoder states using previous utterances. Experiments with a calling speech recognition task using a personalized contact list demonstrate that the proposed public cache reduces decoding time by factor of three compared to decoding without pre-initialization. Using the private cache provides additional efficiency gains, reducing the decoding time by a factor of five.\n\n## Introduction\n\nSpeech input is now a common feature for smart devices. In many cases, the user's query involves entities such as a name from a contact list, a location, or a music title. Recognizing entities is particularly challenging for speech recognition because many entities are infrequent or out of the main vocabulary of the system. One way to improve performance is such cases is through the use of a personal language model (LM) which contains the expected user-specific entities. Because each user can have their own personalized LM, it is vital that the speech decoder be able to efficiently load the model on the fly, so it can be used in decoding, without any noticeable increase in latency. Many state-of-the-art speech recognition decoders are based on the weighted finite state transducer (WFST) paradigm BIBREF0, BIBREF1. A conventional WFST decoder searches a statically composed $H C L G$ graph, where $H$ is the graph that translates HMM states to CD phones, $C$ translates CD phones to graphemes, $L$ translates graphemes to words and $G$ is graph that represents the language model. Using a statically composed graph has two limitations. First, it is both compute and memory intensive when the vocabulary and LM are large.",
+      "metadata": {
+        "start_sentence": 2,
+        "extension": ".md",
+        "char_end": 2255,
+        "chunk_index": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "end_sentence": 14,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "char_start": 273,
+        "token_count": 386
+      },
+      "distance": 0.4163883328437805
+    },
+    {
+      "content": "Note that this seemingly small lattice encodes 46 080 possible transcription variants. Various language understanding tasks have been improved in recent years using WCNs: language model learning BIBREF20, ASR improvements BIBREF21, BIBREF22, BIBREF23, classification BIBREF24, BIBREF25, word spotting BIBREF26, BIBREF27, voice search BIBREF28, dialog state tracking BIBREF29 and named entity extraction BIBREF22, BIBREF30, BIBREF31. BIBREF32 modified the WCN approach to include part-of-speech information in order to achieve an improvement in semantic quality of recognized speech.\n\n## Related Work ::: Finite State Transducers\n\nThe finite state transducer (FST) BIBREF33, BIBREF34 is a finite state machine with two memory tapes that maps input symbols to output symbols as it reads from the input table and writes to the output tape. FSTs are natural building blocks for systems that transform one set of symbols into another due to the robustness of various FST joining operations such as union, concatenation or composition. Composing FST1 and FST2 is performed by running an input through the FST1, taking its output tape as the input tape for FST2 and returning the output of FST2 as the output of the composed FST. For a formal definition of the operation and a well-illustrated example, we refer the reader to BIBREF35.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md",
+        "token_count": 331,
+        "filename": "Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md",
+        "extension": ".md",
+        "char_end": 10858,
+        "end_sentence": 60,
+        "chunk_index": 41,
+        "char_start": 9529,
+        "start_sentence": 55
+      },
+      "distance": 0.42121195793151855
+    },
+    {
+      "content": "Both methods can be combined to achieve the best performance. Through a series of experiments on a speech recognition task for the calling domain, we found that pre-initialization on the public graph speeds up the decoding time by a factor of three. Futhermore, sharing the private graph further reduces decoding time and results in factor of five improvement in efficiency.\n\n## Architecture and Algorithm\n\nThe general composition algorithm is well-explained in BIBREF5, BIBREF6 and a pre-composition algorithm with a non-class LM is described in BIBREF3. Here we will only present our new algorithm focusing on how to pre-compose the graph while avoiding non-terminal states. In this work, we use the same mathematical notation as BIBREF0.\n\n## Architecture and Algorithm ::: Two-layer cached FST during decoding\n\nA WFST can be written as\n\nwhere $\\mathcal {A}$, $\\mathcal {B}$ are finite label sets for input and output. $Q$ is the finite state set. $I\\subseteq Q$ is the initial state set, $F\\subseteq Q$ is final state set. $E\\subseteq Q\\times (\\mathcal {A} \\cup \\lbrace \\epsilon \\rbrace ) \\times (\\mathcal {B} \\cup \\lbrace \\epsilon \\rbrace ) \\times \\mathbb {K} \\times Q$ is a set of transitional mapping between states in $Q$ with weighted input/output label pair, where $\\mathbb {K}$ is a semiring $(\\mathbb {K}, \\oplus , \\otimes , \\overline{0}, \\overline{1})$. The composition of two weighted FSTs is defined as\n\nwhere $\\mathcal {B} = \\mathcal {B}_1 \\cap \\mathcal {A}_2$ is the intersection of output label set of $T_1$ and input label set of $T_2$.",
+      "metadata": {
+        "char_start": 4853,
+        "end_sentence": 41,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "chunk_index": 14,
+        "token_count": 396,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "char_end": 6408,
+        "extension": ".md",
+        "start_sentence": 36
+      },
+      "distance": 0.4235203266143799
+    },
+    {
+      "content": "An example of WCN is presented in Figure FIGREF5. Note that this seemingly small lattice encodes 46 080 possible transcription variants. Various language understanding tasks have been improved in recent years using WCNs: language model learning BIBREF20, ASR improvements BIBREF21, BIBREF22, BIBREF23, classification BIBREF24, BIBREF25, word spotting BIBREF26, BIBREF27, voice search BIBREF28, dialog state tracking BIBREF29 and named entity extraction BIBREF22, BIBREF30, BIBREF31. BIBREF32 modified the WCN approach to include part-of-speech information in order to achieve an improvement in semantic quality of recognized speech.\n\n## Related Work ::: Finite State Transducers\n\nThe finite state transducer (FST) BIBREF33, BIBREF34 is a finite state machine with two memory tapes that maps input symbols to output symbols as it reads from the input table and writes to the output tape. FSTs are natural building blocks for systems that transform one set of symbols into another due to the robustness of various FST joining operations such as union, concatenation or composition. Composing FST1 and FST2 is performed by running an input through the FST1, taking its output tape as the input tape for FST2 and returning the output of FST2 as the output of the composed FST. For a formal definition of the operation and a well-illustrated example, we refer the reader to BIBREF35.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md",
+        "chunk_index": 40,
+        "end_sentence": 60,
+        "start_sentence": 54,
+        "char_end": 10858,
+        "token_count": 344,
+        "extension": ".md",
+        "filename": "Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md",
+        "char_start": 9479
+      },
+      "distance": 0.42388224601745605
+    },
+    {
+      "content": "Instead, we directly expand the graph with breadth-first search or through a data-driven approach where a small numbers of utterances are processed by the decoder offline. We found that both methods are effective, but the data-driven approach outperforms the breadth first search algorithm. Both methods can be combined to achieve the best performance. Through a series of experiments on a speech recognition task for the calling domain, we found that pre-initialization on the public graph speeds up the decoding time by a factor of three. Futhermore, sharing the private graph further reduces decoding time and results in factor of five improvement in efficiency.\n\n## Architecture and Algorithm\n\nThe general composition algorithm is well-explained in BIBREF5, BIBREF6 and a pre-composition algorithm with a non-class LM is described in BIBREF3. Here we will only present our new algorithm focusing on how to pre-compose the graph while avoiding non-terminal states. In this work, we use the same mathematical notation as BIBREF0.\n\n## Architecture and Algorithm ::: Two-layer cached FST during decoding\n\nA WFST can be written as\n\nwhere $\\mathcal {A}$, $\\mathcal {B}$ are finite label sets for input and output. $Q$ is the finite state set. $I\\subseteq Q$ is the initial state set, $F\\subseteq Q$ is final state set. $E\\subseteq Q\\times (\\mathcal {A} \\cup \\lbrace \\epsilon \\rbrace ) \\times (\\mathcal {B} \\cup \\lbrace \\epsilon \\rbrace ) \\times \\mathbb {K} \\times Q$ is a set of transitional mapping between states in $Q$ with weighted input/output label pair, where $\\mathbb {K}$ is a semiring $(\\mathbb {K}, \\oplus , \\otimes , \\overline{0}, \\overline{1})$.",
+      "metadata": {
+        "end_sentence": 40,
+        "char_end": 6219,
+        "chunk_index": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "extension": ".md",
+        "start_sentence": 34,
+        "token_count": 389,
+        "char_start": 4562
+      },
+      "distance": 0.4250982999801636
+    },
+    {
+      "content": "We found that both methods are effective, but the data-driven approach outperforms the breadth first search algorithm. Both methods can be combined to achieve the best performance. Through a series of experiments on a speech recognition task for the calling domain, we found that pre-initialization on the public graph speeds up the decoding time by a factor of three. Futhermore, sharing the private graph further reduces decoding time and results in factor of five improvement in efficiency.\n\n## Architecture and Algorithm\n\nThe general composition algorithm is well-explained in BIBREF5, BIBREF6 and a pre-composition algorithm with a non-class LM is described in BIBREF3. Here we will only present our new algorithm focusing on how to pre-compose the graph while avoiding non-terminal states. In this work, we use the same mathematical notation as BIBREF0.\n\n## Architecture and Algorithm ::: Two-layer cached FST during decoding\n\nA WFST can be written as\n\nwhere $\\mathcal {A}$, $\\mathcal {B}$ are finite label sets for input and output. $Q$ is the finite state set. $I\\subseteq Q$ is the initial state set, $F\\subseteq Q$ is final state set. $E\\subseteq Q\\times (\\mathcal {A} \\cup \\lbrace \\epsilon \\rbrace ) \\times (\\mathcal {B} \\cup \\lbrace \\epsilon \\rbrace ) \\times \\mathbb {K} \\times Q$ is a set of transitional mapping between states in $Q$ with weighted input/output label pair, where $\\mathbb {K}$ is a semiring $(\\mathbb {K}, \\oplus , \\otimes , \\overline{0}, \\overline{1})$.",
+      "metadata": {
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "char_start": 4734,
+        "end_sentence": 40,
+        "start_sentence": 35,
+        "char_end": 6219,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "token_count": 358,
+        "chunk_index": 13,
+        "extension": ".md"
+      },
+      "distance": 0.4276092052459717
+    },
+    {
+      "content": "Recognizing entities is particularly challenging for speech recognition because many entities are infrequent or out of the main vocabulary of the system. One way to improve performance is such cases is through the use of a personal language model (LM) which contains the expected user-specific entities. Because each user can have their own personalized LM, it is vital that the speech decoder be able to efficiently load the model on the fly, so it can be used in decoding, without any noticeable increase in latency. Many state-of-the-art speech recognition decoders are based on the weighted finite state transducer (WFST) paradigm BIBREF0, BIBREF1. A conventional WFST decoder searches a statically composed $H C L G$ graph, where $H$ is the graph that translates HMM states to CD phones, $C$ translates CD phones to graphemes, $L$ translates graphemes to words and $G$ is graph that represents the language model. Using a statically composed graph has two limitations. First, it is both compute and memory intensive when the vocabulary and LM are large. Second, the static graph approach makes it hard to handle personalized language models BIBREF2. Many common tasks a user may want to perform with a voice assistant such as making phone calls, messaging to a specific contact or playing favorite music require a personalized language model. A dynamic WFST decoder is better suited for such cases. As denoted in Eq (DISPLAY_FORM1), in a dynamic WFST decoder, $HCL$ is composed and optimized offline, while $G$ is composed on the fly with lazy (on-demand) composition, denoted as $\\circ $. To handle dynamic entities, a class LM $G_c$ is normally used as background $G$ and a personalized LM $G_p$ is replaced on-the-fly, before applying lazy composition.",
+      "metadata": {
+        "end_sentence": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "char_start": 1196,
+        "start_sentence": 8,
+        "chunk_index": 3,
+        "token_count": 372,
+        "char_end": 2957,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "extension": ".md"
+      },
+      "distance": 0.4286419153213501
+    },
+    {
+      "content": "Experiments with a calling speech recognition task using a personalized contact list demonstrate that the proposed public cache reduces decoding time by factor of three compared to decoding without pre-initialization. Using the private cache provides additional efficiency gains, reducing the decoding time by a factor of five.\n\n## Introduction\n\nSpeech input is now a common feature for smart devices. In many cases, the user's query involves entities such as a name from a contact list, a location, or a music title. Recognizing entities is particularly challenging for speech recognition because many entities are infrequent or out of the main vocabulary of the system. One way to improve performance is such cases is through the use of a personal language model (LM) which contains the expected user-specific entities. Because each user can have their own personalized LM, it is vital that the speech decoder be able to efficiently load the model on the fly, so it can be used in decoding, without any noticeable increase in latency. Many state-of-the-art speech recognition decoders are based on the weighted finite state transducer (WFST) paradigm BIBREF0, BIBREF1. A conventional WFST decoder searches a statically composed $H C L G$ graph, where $H$ is the graph that translates HMM states to CD phones, $C$ translates CD phones to graphemes, $L$ translates graphemes to words and $G$ is graph that represents the language model. Using a statically composed graph has two limitations. First, it is both compute and memory intensive when the vocabulary and LM are large. Second, the static graph approach makes it hard to handle personalized language models BIBREF2. Many common tasks a user may want to perform with a voice assistant such as making phone calls, messaging to a specific contact or playing favorite music require a personalized language model. A dynamic WFST decoder is better suited for such cases.",
+      "metadata": {
+        "char_end": 2600,
+        "extension": ".md",
+        "chunk_index": 2,
+        "end_sentence": 17,
+        "token_count": 377,
+        "char_start": 678,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "start_sentence": 5,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md"
+      },
+      "distance": 0.43437737226486206
+    },
+    {
+      "content": "The CNN output is fed into a three-layer bi-directional long short-term memory network (LSTM) BIBREF21, with 512 hidden layer dimensions. For decoding, we use the predicted token 20% of the time and the training token 80% of the time BIBREF22 as input to a 128-dimensional embedding layer followed by a three-layer LSTM, with 256 hidden layer dimensions, and combine this with the output from the attention mechanism BIBREF23 to predict the word at the current time step. We use code and hyperparameter settings from BIBREF4: the Adam optimizer BIBREF24 with an initial learning rate of 0.001 and decay it by a factor of 0.5 based on the dev set BLEU score. When training AST models, we regularize using dropout BIBREF25 with a ratio of $0.3$ over the embedding and LSTM layers BIBREF26; weight decay with a rate of $0.0001$; and, after the first 20 epochs, 30% of the time we replace the predicted output word by a random word from the target vocabulary. At test time we use beam decoding with a beam size of 5 and length normalization BIBREF27 with a weight of 0.6.\n\n## Results and Discussion ::: Baseline and ASR results\n\nOur baseline 20-hour AST system obtains a BLEU score of 10.3 (Table TABREF7, first row), 0.5 BLEU point lower than that reported by BIBREF4. This discrepancy might be due to differences in subsampling from the 160-hour AST dataset to create the 20-hour subset, or from Kaldi parameters when computing the MFCCs.",
+      "metadata": {
+        "end_sentence": 62,
+        "token_count": 383,
+        "extension": ".md",
+        "filename": "Analyzing ASR pretraining for low-resource speech-to-text translation.md",
+        "char_start": 10389,
+        "char_end": 11826,
+        "start_sentence": 57,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Analyzing ASR pretraining for low-resource speech-to-text translation.md",
+        "chunk_index": 55
+      },
+      "distance": 0.44047415256500244
+    },
+    {
+      "content": "Two nodes (words) are connected when they appear in close time points and share a similar pronunciation, which merits suspecting they might get confused in recognition BIBREF18, BIBREF19. WCN may contain empty transitions which introduce paths through the graph that skip a particular word and its alternatives. An example of WCN is presented in Figure FIGREF5. Note that this seemingly small lattice encodes 46 080 possible transcription variants. Various language understanding tasks have been improved in recent years using WCNs: language model learning BIBREF20, ASR improvements BIBREF21, BIBREF22, BIBREF23, classification BIBREF24, BIBREF25, word spotting BIBREF26, BIBREF27, voice search BIBREF28, dialog state tracking BIBREF29 and named entity extraction BIBREF22, BIBREF30, BIBREF31. BIBREF32 modified the WCN approach to include part-of-speech information in order to achieve an improvement in semantic quality of recognized speech.\n\n## Related Work ::: Finite State Transducers\n\nThe finite state transducer (FST) BIBREF33, BIBREF34 is a finite state machine with two memory tapes that maps input symbols to output symbols as it reads from the input table and writes to the output tape. FSTs are natural building blocks for systems that transform one set of symbols into another due to the robustness of various FST joining operations such as union, concatenation or composition. Composing FST1 and FST2 is performed by running an input through the FST1, taking its output tape as the input tape for FST2 and returning the output of FST2 as the output of the composed FST.",
+      "metadata": {
+        "start_sentence": 52,
+        "token_count": 381,
+        "chunk_index": 38,
+        "filename": "Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md",
+        "end_sentence": 59,
+        "char_end": 10752,
+        "char_start": 9167
+      },
+      "distance": 0.4410359263420105
+    },
+    {
+      "content": "WCN may contain empty transitions which introduce paths through the graph that skip a particular word and its alternatives. An example of WCN is presented in Figure FIGREF5. Note that this seemingly small lattice encodes 46 080 possible transcription variants. Various language understanding tasks have been improved in recent years using WCNs: language model learning BIBREF20, ASR improvements BIBREF21, BIBREF22, BIBREF23, classification BIBREF24, BIBREF25, word spotting BIBREF26, BIBREF27, voice search BIBREF28, dialog state tracking BIBREF29 and named entity extraction BIBREF22, BIBREF30, BIBREF31. BIBREF32 modified the WCN approach to include part-of-speech information in order to achieve an improvement in semantic quality of recognized speech.\n\n## Related Work ::: Finite State Transducers\n\nThe finite state transducer (FST) BIBREF33, BIBREF34 is a finite state machine with two memory tapes that maps input symbols to output symbols as it reads from the input table and writes to the output tape. FSTs are natural building blocks for systems that transform one set of symbols into another due to the robustness of various FST joining operations such as union, concatenation or composition. Composing FST1 and FST2 is performed by running an input through the FST1, taking its output tape as the input tape for FST2 and returning the output of FST2 as the output of the composed FST. For a formal definition of the operation and a well-illustrated example, we refer the reader to BIBREF35.",
+      "metadata": {
+        "start_sentence": 53,
+        "char_end": 10858,
+        "chunk_index": 39,
+        "end_sentence": 60,
+        "extension": ".md",
+        "token_count": 365,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md",
+        "filename": "Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md",
+        "char_start": 9355
+      },
+      "distance": 0.44172418117523193
+    },
+    {
+      "content": "We define $T_P$ as a partial composed FST structure for $T=T_1 \\circ T_2$, where $P \\subseteq Q$ is the set of pre-composed states. In real time decoding, the on-the-fly composition will be performed on top of the pre-initialized $T_P$, which is similar to previous work BIBREF3. In a production environment, multiple threads will share the same pre-composed FST $T_P$ structure, while each thread will own a private FST structure.\n\nwhere $T_D$ is the dynamic cache built on top of $T_P$. $T_D$ may need to copy some states from $T_P$ if we need to update information for those states in $T_P$. In order to support this mechanism, we use a two-layered cached FST for decoding. The first layer is public cache which represents $T_P$. It is a static cache created by pre-initialization. The second layer is the private cache, which is owned by a particular user and constructed on-the-fly. Figure FIGREF9 shows the architecture of our two-layer FST. The solid box denotes the static graph and the dashed ones show the dynamic graph. Personalized states will appear only in $T_D$. The static public cache stores the most frequent states, which greatly reduces the run time factor (RTF) of online decoding. Since $T_D$ has a smaller size than a fully dynamic graph, the marginal memory efficiency for multi-threaded service will be better. Furthermore, the private cache will not be freed after decoding a single utterance. The lifetime of a private cache actually can last for the entire dialog section for a specific user. The private cache keeps updating during the dialog session, making processing the subsequent utterances faster as more states are composed and stored in $T_D$. With this accumulated dynamic cache, a longer dialog can expect a better RTF in theory.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 66,
+        "char_end": 9422,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "token_count": 393,
+        "char_start": 7653,
+        "chunk_index": 23,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "start_sentence": 51
+      },
+      "distance": 0.44453883171081543
+    },
+    {
+      "content": "The additional BFS steps only result in more memory usage. With the data-driven warmup, the RTF shows additional improvement. Furthermore, the difference in the p50 and p95 RTF values becomes much smaller than in the BFS approach. The lower graph of Figure FIGREF22 shows the memory usage as a function of the number of concurrent requests. Though the pre-composed graph may use more memory when we have only a small number of threads, the marginal memory cost for additional requests for a fully dynamic graph is roughly 1.5 times larger than for the pre-composed graph. The data-driven method has the best marginal memory efficiency for a large number of concurrent requests.\n\n## Conclusions\n\nIn this work, we propose new methods for improving the efficiency of dynamic WFST decoding with personalized language models. Experimental results show that using a pre-composed graph can reduce the RTF by a factor of three compared with a fully dynamic graph. Moreover, in multi-utterance dialog sessions, the RTF can be reduced by a factor of 5 using the proposed private cache without harming WER. Though a fully dynamic graph uses less memory for the graph, the pre-composed graph has a better marginal memory cost, which is more memory efficient in large-scale production services that need to support a large number of concurrent requests. Our results also show that increasing the steps of naive BFS will not help the RTF, since it may compose infrequently encountered states, resulting in unnecessary memory usage. Using the proposed data-driven warm-up performs better in both marginal memory efficiency and RTF than naive BFS. Both pre-composition methods can also be combined.\n\n## Acknoledgements\n\nWe would like to thank Mike Seltzer, Christian Fuegen, Julian Chan, and Dan Povey for useful discussions about the work.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 18099,
+        "token_count": 369,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "end_sentence": 146,
+        "chunk_index": 47,
+        "char_end": 19924,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "start_sentence": 135
+      },
+      "distance": 0.4506489634513855
+    },
+    {
+      "content": "The system operates in the STFT domain and consists of two stages: (1) a dereverberation stage, and (2) a guided source separation stage. For the sake of simplicity, the overall system is referred to as GSS for the rest of the paper. Regarding the first stage, the multiple input multiple output version of the WPE method was used for dereverberation ($M$ inputs and $M$ outputs) BIBREF14, BIBREF15 and, regarding the second stage, it consists of a spatial MM BIBREF16 and a source extraction (SE) component. The model has five mixture components, one representing each speaker, and an additional component representing the noise class. The role of the MM is to support the source extraction component for estimating the target speech. The class affiliations computed in the E-step of the EM algorithm are employed to estimate spatial covariance matrices of target signals and interferences, from which the coefficients of an MVDR beamformer are computed BIBREF17. The reference channel for the beamformer is estimated based on an SNR criterionBIBREF18. The beamformer is followed by a postfilter to reduce the remaining speech distortions BIBREF19, which in turn is followed by an additional (optional) masking stage to improve crosstalk suppression. Those masks are also given by the mentioned class affiliations. For the single array (CHiME-5) track, simulations have shown that multiplying the beamformer output with the target speaker mask improves the performance on the U data, but the same approach degrades the performance in the multiple array track BIBREF13. This is because the spatial selectivity of a single array is very limited in CHiME-5: the speakers' signals arrive at the array, which is mounted on the wall at some distance, at very similar impinging angles, rendering single array beamforming rather ineffective.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 8625,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/An Investigation into the Effectiveness of Enhancement in ASR Training and Test for Chime-5 Dinner Party Transcription.md",
+        "end_sentence": 63,
+        "chunk_index": 32,
+        "start_sentence": 53,
+        "token_count": 395,
+        "filename": "An Investigation into the Effectiveness of Enhancement in ASR Training and Test for Chime-5 Dinner Party Transcription.md",
+        "char_end": 10460
+      },
+      "distance": 0.45160841941833496
+    },
+    {
+      "content": "It contains layers of shared parameter, NER downstream task and RC downstream task. The shared parameter layer, called shared task representation encoder (STR-encoder), is improved from BERT through dynamic range attention mechanism. It contains an embedded layer and $N$ multi-head self-attention layers which are divided into two blocks. The former $N-K$ layers are only responsible for capturing the context information, and the context-dependent representations of words are expressed as $H_{N-K}$. According to characteristics of NER and RC, the remaining K layers use the $MASK^{task}$ matrix setting by the dynamic range attention mechanism to focus the attention on the words. In this manner, we can obtain task-specific representations $H_N^{task}$ and then pass them to corresponding downstream task layer. In addition, the segmentation point $K$ is a hyperparameter, which is discussed in Section SECREF47. Given a sequence, we add a $[CLS]$ token in front of the sequence as BERT does, and a $[SEP]$ token at the end of the sequence as the end symbol. After the Embedding layer, the initial vector of each word in the sequence $S$ is represented as $H_0$, and is calculated by Equation (DISPLAY_FORM9). Then we input $H_0$ to the former $N-K$ multi-head self-attention layers. In theses layers, attention of a single word is evenly distributed on all the words in the sentence to capture the context information. Given the output (${H}_{m-1}$) from the $(m-1)$-th layer, the output of current layer is calculated as:\n\nwhere $MASK^{all}\\in {\\lbrace 1\\rbrace }^{T\\times T}$ indicates each word calculates attention with all the other words of the sequence. The remaining $K$ layers focus on words of downstream task by task-specific matrix $MASK^{task}$ based on dynamic range attention mechanism.",
+      "metadata": {
+        "end_sentence": 95,
+        "chunk_index": 54,
+        "start_sentence": 83,
+        "char_end": 16165,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tuning BERT for Joint Entity and Relation Extraction in Chinese Medical Text.md",
+        "extension": ".md",
+        "token_count": 400,
+        "filename": "Fine-tuning BERT for Joint Entity and Relation Extraction in Chinese Medical Text.md",
+        "char_start": 14357
+      },
+      "distance": 0.45220744609832764
+    },
+    {
+      "content": "The decoding was implemented as a beam search, where the beam size was set to be 5.\n\n## Results\n\nThe BLEU results are given in Table I. It can be seen that our two-stage NMT system delivers notable performance improvement compared to the NMT baseline. On the large-scale task (NIST), the two-stage system outperforms the NMT baseline by 0.9 BLEU points, and it also outperforms the SMT baseline by 1.1 points. On the small-scale task (IWSLT), the two-stage approach outperforms the NMT baseline by 2.4 BLEU points, though it is still worse than the SMT baseline (mainly because the SMT model is able to capture most details in the language pairs while the NMT model tends to seize the generalities and treats rare details as noise, which is common when dataset is small). These results demonstrated that after the refinement with the double-attention model, the quality of the translation has been clearly improved.\n\n## Conclusions\n\nThe attention-based NMT model performs the decoding from left to right, which can not fully utilize the right context. In this paper, we propose a two-stage translation approach that obtains a draft translation by a conventional NMT system, and then refines the translation by considering both the original input and the draft translation. By this way, the right context can be obtained from the draft and utilized to regularize the second-stage translation. Our experiments demonstrated that the two-stage approach indeed performs better than the conventional attention-based NMT system. In the future work, we will investigate a better architecture to integrate the draft translation.",
+      "metadata": {
+        "start_sentence": 93,
+        "end_sentence": 101,
+        "extension": ".md",
+        "filename": "Enhanced Neural Machine Translation by Learning from Draft.md",
+        "char_end": 17717,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhanced Neural Machine Translation by Learning from Draft.md",
+        "chunk_index": 60,
+        "char_start": 16097,
+        "token_count": 336
+      },
+      "distance": 0.45576387643814087
+    },
+    {
+      "content": "The batch size was set to be 80. The initial learning rate was set to be 0.0001 for the large-scale task and 0.001 for the small-scale task. The decoding was implemented as a beam search, where the beam size was set to be 5.\n\n## Results\n\nThe BLEU results are given in Table I. It can be seen that our two-stage NMT system delivers notable performance improvement compared to the NMT baseline. On the large-scale task (NIST), the two-stage system outperforms the NMT baseline by 0.9 BLEU points, and it also outperforms the SMT baseline by 1.1 points. On the small-scale task (IWSLT), the two-stage approach outperforms the NMT baseline by 2.4 BLEU points, though it is still worse than the SMT baseline (mainly because the SMT model is able to capture most details in the language pairs while the NMT model tends to seize the generalities and treats rare details as noise, which is common when dataset is small). These results demonstrated that after the refinement with the double-attention model, the quality of the translation has been clearly improved.\n\n## Conclusions\n\nThe attention-based NMT model performs the decoding from left to right, which can not fully utilize the right context. In this paper, we propose a two-stage translation approach that obtains a draft translation by a conventional NMT system, and then refines the translation by considering both the original input and the draft translation. By this way, the right context can be obtained from the draft and utilized to regularize the second-stage translation. Our experiments demonstrated that the two-stage approach indeed performs better than the conventional attention-based NMT system. In the future work, we will investigate a better architecture to integrate the draft translation.",
+      "metadata": {
+        "char_start": 15956,
+        "chunk_index": 58,
+        "extension": ".md",
+        "end_sentence": 101,
+        "char_end": 17717,
+        "token_count": 380,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhanced Neural Machine Translation by Learning from Draft.md",
+        "start_sentence": 91,
+        "filename": "Enhanced Neural Machine Translation by Learning from Draft.md"
+      },
+      "distance": 0.4563911557197571
+    },
+    {
+      "content": "Since the non-terminal states are composed on-the-fly, it means the states of recognition FST will also contain personalized information that cannot be used by other users or service threads. In previous work, a method was proposed to do a pre-initialized composition for a non-class LM BIBREF3. However, it the dynamic part is still expanded on-the-fly. In this work, we propose two improvements in order to best leverage class language models. First, we use simpler methods for pre-initialization which do not need to pre-generate decoder state statistics. Second, we propose a two-layer pre-initialization mechanism that also avoids performing dynamic expansion on per user basis. In the two-layer pre-initialization method, we make use of a class LM with class tag. We build a personalized FST that contains the members of the class for each user. Using the FST replacement algorithm, we obtain a personalized language transducer BIBREF4. We perform a pre-composition for all FST states whose transitions do not contain class tags. By doing so, the actual on-demand composition is only required for the states in personalized FST. For a multi-threaded service, the pre-composed FST can be shared by all threads, since it does not contain personalized FST states (non-terminals). The personalized part will be shared for all utterances from the same user, which will take full advantage of memory usage. Unlike the previous pre-initialization approach that is based on calculating the state statistics BIBREF3, our simplified pre-initialization methods do not rely on pre-calculated state frequencies. Instead, we directly expand the graph with breadth-first search or through a data-driven approach where a small numbers of utterances are processed by the decoder offline. We found that both methods are effective, but the data-driven approach outperforms the breadth first search algorithm. Both methods can be combined to achieve the best performance.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "start_sentence": 20,
+        "char_end": 4915,
+        "token_count": 386,
+        "char_start": 2957,
+        "extension": ".md",
+        "end_sentence": 36,
+        "chunk_index": 6,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md"
+      },
+      "distance": 0.456861674785614
+    },
+    {
+      "content": "Various language understanding tasks have been improved in recent years using WCNs: language model learning BIBREF20, ASR improvements BIBREF21, BIBREF22, BIBREF23, classification BIBREF24, BIBREF25, word spotting BIBREF26, BIBREF27, voice search BIBREF28, dialog state tracking BIBREF29 and named entity extraction BIBREF22, BIBREF30, BIBREF31. BIBREF32 modified the WCN approach to include part-of-speech information in order to achieve an improvement in semantic quality of recognized speech.\n\n## Related Work ::: Finite State Transducers\n\nThe finite state transducer (FST) BIBREF33, BIBREF34 is a finite state machine with two memory tapes that maps input symbols to output symbols as it reads from the input table and writes to the output tape. FSTs are natural building blocks for systems that transform one set of symbols into another due to the robustness of various FST joining operations such as union, concatenation or composition. Composing FST1 and FST2 is performed by running an input through the FST1, taking its output tape as the input tape for FST2 and returning the output of FST2 as the output of the composed FST. For a formal definition of the operation and a well-illustrated example, we refer the reader to BIBREF35.",
+      "metadata": {
+        "token_count": 312,
+        "char_end": 10858,
+        "extension": ".md",
+        "end_sentence": 60,
+        "chunk_index": 42,
+        "start_sentence": 56,
+        "filename": "Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md",
+        "char_start": 9616
+      },
+      "distance": 0.457397997379303
+    },
+    {
+      "content": "It can be seen that our two-stage NMT system delivers notable performance improvement compared to the NMT baseline. On the large-scale task (NIST), the two-stage system outperforms the NMT baseline by 0.9 BLEU points, and it also outperforms the SMT baseline by 1.1 points. On the small-scale task (IWSLT), the two-stage approach outperforms the NMT baseline by 2.4 BLEU points, though it is still worse than the SMT baseline (mainly because the SMT model is able to capture most details in the language pairs while the NMT model tends to seize the generalities and treats rare details as noise, which is common when dataset is small). These results demonstrated that after the refinement with the double-attention model, the quality of the translation has been clearly improved.\n\n## Conclusions\n\nThe attention-based NMT model performs the decoding from left to right, which can not fully utilize the right context. In this paper, we propose a two-stage translation approach that obtains a draft translation by a conventional NMT system, and then refines the translation by considering both the original input and the draft translation. By this way, the right context can be obtained from the draft and utilized to regularize the second-stage translation. Our experiments demonstrated that the two-stage approach indeed performs better than the conventional attention-based NMT system. In the future work, we will investigate a better architecture to integrate the draft translation. Moreover, the memory usage of the double-attention model needs to be reduced.\n\n## Acknowledgment\n\nThis work was supported by the National Natural Science Foundation of China under Grant No. 61371136 / 61633013 and the National Basic Research Program (973 Program) of China under Grant No. 2013CB329302.",
+      "metadata": {
+        "char_end": 18020,
+        "chunk_index": 61,
+        "extension": ".md",
+        "start_sentence": 94,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhanced Neural Machine Translation by Learning from Draft.md",
+        "char_start": 16233,
+        "end_sentence": 102,
+        "token_count": 390,
+        "filename": "Enhanced Neural Machine Translation by Learning from Draft.md"
+      },
+      "distance": 0.4630659818649292
+    },
+    {
+      "content": "Unlike feedforward neural networks, RNNs have cyclic connections making them powerful for modeling sequences. A Bidirectional LSTM is made up of two reversed unidirectional LSTMs BIBREF14 . For WSD this means we are able to encode information of both preceding and succeeding words within context of an ambiguous word, which is necessary to correctly classify its sense.\n\n## One Single BLSTM network for WSD\n\nGiven a document and the position of a target word, our model computes a probability distribution over possible senses related to that word. The architecture of our model, depicted in Fig. FIGREF4 , consist of 6 layers which are a sigmoid layer (at the top), a fully-connected layer, a concatenation layer, a BLSTM layer, a cosine layer, and a sense and word embeddings layer (on the bottom). In contrast to other supervised neural WSD networks in which generally a softmax layer - with a cross entropy or hinge loss - is parameterized by the context words and selects the corresponding weight matrix and bias vector for each ambiguous word's senses BIBREF15 BIBREF16 , our network shares parameters over all words' senses. While remaining computationally efficient, this structure aims to encode statistical information across different words enabling the network to select the true sense (or even a proper word) in a blank space within a context. Due to the replacement of their softmax layers with a sigmoid layer in our network, we need to impose a modification in the input of the model. For this purpose, not only the contextual features are going to make the input of the network, but also, the sense for which we are interested to find out whether that given context makes sense or not (no pun intended) would be provided to the network. Next, the context words would be transferred to a sequence of word embeddings while the sense would be represented as a sense embedding (the shaded embeddings in Fig. FIGREF4 ).",
+      "metadata": {
+        "token_count": 391,
+        "filename": "One Single Deep Bidirectional LSTM Network for Word Sense Disambiguation of Text Data.md",
+        "extension": ".md",
+        "char_end": 7664,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/One Single Deep Bidirectional LSTM Network for Word Sense Disambiguation of Text Data.md",
+        "start_sentence": 29,
+        "end_sentence": 37,
+        "chunk_index": 29,
+        "char_start": 5731
+      },
+      "distance": 0.46370142698287964
+    },
+    {
+      "content": "Then a second-stage translation system will refine or `re-translate' this draft. In this pipeline, the right context, although not very accurate, can be roughly obtained from the draft. This information will offer valuable regularization at the second-stage decoding, thus delivering a refined translation. In practice, we design a double-attention NMT model to utilize the right context information. This model accepts both the target draft INLINEFORM2 and the original source sentence INLINEFORM3 , and pays attention to both the sequences during decoding. The main architecture is shown in Fig. 2.\n\n## Datasets and evaluation metric\n\nThe experiments were conducted on two Chinese-English translation tasks, one using the large-scale NIST dataset and the other using the small-scale IWSLT dataset. The NIST training data consisted of 1M sentence pairs, which involved 19M source tokens and 24M target tokens. We used the NIST 2005 test set as the development set and the NIST 2003 test set as the test set. The IWSLT training data consisted of 44K sentences sampled from the tourism and travel domain. The development set was composed of the ASR devset 1 and devset 2 from IWSLT 2005, and the test set was the IWSLT 2005 test set. As for the evaluation metric, we used the case-insensitive 4-gram NIST BLEU score BIBREF17 .\n\n## Comparison systems\n\nWe compared our two-stage system with two baseline systems: one is a conventional SMT system and the other is an attention-based NMT system (which is actually the first stage of our two-stage system). Moses BIBREF18 is a widely-used SMT system and a state-of-the-art open-source toolkit.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhanced Neural Machine Translation by Learning from Draft.md",
+        "start_sentence": 70,
+        "filename": "Enhanced Neural Machine Translation by Learning from Draft.md",
+        "extension": ".md",
+        "char_end": 14631,
+        "char_start": 12993,
+        "chunk_index": 43,
+        "end_sentence": 81,
+        "token_count": 376
+      },
+      "distance": 0.4637835621833801
+    },
+    {
+      "content": "This information will offer valuable regularization at the second-stage decoding, thus delivering a refined translation. In practice, we design a double-attention NMT model to utilize the right context information. This model accepts both the target draft INLINEFORM2 and the original source sentence INLINEFORM3 , and pays attention to both the sequences during decoding. The main architecture is shown in Fig. 2.\n\n## Datasets and evaluation metric\n\nThe experiments were conducted on two Chinese-English translation tasks, one using the large-scale NIST dataset and the other using the small-scale IWSLT dataset. The NIST training data consisted of 1M sentence pairs, which involved 19M source tokens and 24M target tokens. We used the NIST 2005 test set as the development set and the NIST 2003 test set as the test set. The IWSLT training data consisted of 44K sentences sampled from the tourism and travel domain. The development set was composed of the ASR devset 1 and devset 2 from IWSLT 2005, and the test set was the IWSLT 2005 test set. As for the evaluation metric, we used the case-insensitive 4-gram NIST BLEU score BIBREF17 .\n\n## Comparison systems\n\nWe compared our two-stage system with two baseline systems: one is a conventional SMT system and the other is an attention-based NMT system (which is actually the first stage of our two-stage system). Moses BIBREF18 is a widely-used SMT system and a state-of-the-art open-source toolkit. Although NMT has developed very quickly and outperforms SMT in some large-scale tasks, SMT is still a strong baseline for small-scale tasks.",
+      "metadata": {
+        "token_count": 370,
+        "end_sentence": 82,
+        "filename": "Enhanced Neural Machine Translation by Learning from Draft.md",
+        "char_end": 14772,
+        "char_start": 13179,
+        "start_sentence": 72,
+        "chunk_index": 44,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhanced Neural Machine Translation by Learning from Draft.md",
+        "extension": ".md"
+      },
+      "distance": 0.4640290141105652
+    },
+    {
+      "content": "The initial learning rate was set to be 0.0001 for the large-scale task and 0.001 for the small-scale task. The decoding was implemented as a beam search, where the beam size was set to be 5.\n\n## Results\n\nThe BLEU results are given in Table I. It can be seen that our two-stage NMT system delivers notable performance improvement compared to the NMT baseline. On the large-scale task (NIST), the two-stage system outperforms the NMT baseline by 0.9 BLEU points, and it also outperforms the SMT baseline by 1.1 points. On the small-scale task (IWSLT), the two-stage approach outperforms the NMT baseline by 2.4 BLEU points, though it is still worse than the SMT baseline (mainly because the SMT model is able to capture most details in the language pairs while the NMT model tends to seize the generalities and treats rare details as noise, which is common when dataset is small). These results demonstrated that after the refinement with the double-attention model, the quality of the translation has been clearly improved.\n\n## Conclusions\n\nThe attention-based NMT model performs the decoding from left to right, which can not fully utilize the right context. In this paper, we propose a two-stage translation approach that obtains a draft translation by a conventional NMT system, and then refines the translation by considering both the original input and the draft translation. By this way, the right context can be obtained from the draft and utilized to regularize the second-stage translation. Our experiments demonstrated that the two-stage approach indeed performs better than the conventional attention-based NMT system. In the future work, we will investigate a better architecture to integrate the draft translation.",
+      "metadata": {
+        "char_end": 17717,
+        "token_count": 369,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhanced Neural Machine Translation by Learning from Draft.md",
+        "char_start": 15989,
+        "filename": "Enhanced Neural Machine Translation by Learning from Draft.md",
+        "chunk_index": 59,
+        "end_sentence": 101,
+        "start_sentence": 92
+      },
+      "distance": 0.4643785357475281
+    },
+    {
+      "content": "The nodes in the network represent words and are weighted by the word's confidence score or its a posteriori probability. Two nodes (words) are connected when they appear in close time points and share a similar pronunciation, which merits suspecting they might get confused in recognition BIBREF18, BIBREF19. WCN may contain empty transitions which introduce paths through the graph that skip a particular word and its alternatives. An example of WCN is presented in Figure FIGREF5. Note that this seemingly small lattice encodes 46 080 possible transcription variants. Various language understanding tasks have been improved in recent years using WCNs: language model learning BIBREF20, ASR improvements BIBREF21, BIBREF22, BIBREF23, classification BIBREF24, BIBREF25, word spotting BIBREF26, BIBREF27, voice search BIBREF28, dialog state tracking BIBREF29 and named entity extraction BIBREF22, BIBREF30, BIBREF31. BIBREF32 modified the WCN approach to include part-of-speech information in order to achieve an improvement in semantic quality of recognized speech.\n\n## Related Work ::: Finite State Transducers\n\nThe finite state transducer (FST) BIBREF33, BIBREF34 is a finite state machine with two memory tapes that maps input symbols to output symbols as it reads from the input table and writes to the output tape. FSTs are natural building blocks for systems that transform one set of symbols into another due to the robustness of various FST joining operations such as union, concatenation or composition.",
+      "metadata": {
+        "char_start": 9045,
+        "chunk_index": 37,
+        "token_count": 354,
+        "extension": ".md",
+        "start_sentence": 51,
+        "end_sentence": 58,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md",
+        "char_end": 10559,
+        "filename": "Towards Better Understanding of Spontaneous Conversations Overcoming Automatic Speech Recognition Errors With Intent Recognition.md"
+      },
+      "distance": 0.4644097685813904
+    },
+    {
+      "content": "In summary, the contributions of this paper are as follows:\n\nWe explore a selected sharing layer relying on gate mechanism and attention mechanism, which can selectively capture valuable shared features between tasks of fake news detection and stance detection for respective tasks. The transformer encoder is introduced into our model for encoding inputs of both tasks, which enhances the performance of our method by taking advantages of its long-range dependencies and parallelism. Experiments on two public, widely used fake news datasets demonstrate that our method significantly outperforms previous state-of-the-art methods.\n\n## Related Work\n\nFake News Detection Exist studies for fake news detection can be roughly summarized into two categories. The first category is to extract or construct comprehensive and complex features with manual ways BIBREF5, BIBREF8, BIBREF17. The second category is to automatically capture deep features based on neural networks. There are two ways in this category. One is to capture linguistic features from text content, such as semantic BIBREF7, BIBREF18, writing styles BIBREF4, and textual entailments BIBREF19. The other is to focus on gaining effective features from the organic integration of text and user interactions BIBREF20, BIBREF21. User interactions include users' behaviours, profiles, and networks between users. In this work, following the second way, we automatically learn representations of text and stance information from response and forwarding (users' behaviour) based on multi-task learning for fake news detection. Stance Detection The researches BIBREF22, BIBREF23 demonstrate that the stance detected from fake news can serve as an effective credibility indicator to improve the performance of fake news detection. The common way of stance detection in rumors is to catch deep semantics from text content based on neural networksBIBREF24.",
+      "metadata": {
+        "filename": "Different Absorption from the Same Sharing Sifted Multi-task Learning for Fake News Detection.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Different Absorption from the Same Sharing Sifted Multi-task Learning for Fake News Detection.md",
+        "char_end": 6300,
+        "end_sentence": 34,
+        "extension": ".md",
+        "token_count": 369,
+        "start_sentence": 23,
+        "char_start": 4391,
+        "chunk_index": 18
+      },
+      "distance": 0.4647652506828308
+    },
+    {
+      "content": "This includes commands like “Please call Jun Liu now\". The second consists of approximately 10,000 utterances from other common domains, such as weather, time, and music. Note that we include the contact FST for both calling and non-calling utterances, as we do not assume knowledge of the user's intent a priori. Each user has a contact FST containing 500 contacts on average. We keep up to five pronunciations for each name, generated by a grapheme-to-phoneme model. We experiment with both the naive BFS and the proposed data-driven pre-composition methods. For the data-driven approach, we randomly picked 500 utterances from the evaluation data set as warm up utterances. We use an empty contact FST to be replaced into the root LM to avoid personalized states during warm-up decoding. In order to evaluate the benefit of the proposed private cache to store the personalized language model, we group multiple utterances from a user into virtual dialog sessions of one, two, or five turns.\n\n## Experiments ::: Results\n\nTable TABREF19 shows the WER and RTF for two corpora with different pre-composition methods with ten concurrent speech recognition client requests. The private cache is freed after decoding each utterance. RTF is calculated by $t_{decode}/t_{wav}$, where $t_{decode}$ is the decoding time and $t_{wav}$ is the audio duration. We use 50th and 95th percentile values for the RTF comparison. As expected, the WER remains unchanged for the same data set. With pre-composition, the RTF for both calling and non-calling is reduced by a factor of three. Table TABREF21 shows the additional RTF improvement that can be obtained during multi-turn dialogs from the proposed private cache. When the dialog session is only a single turn, the RTF remains unchanged.",
+      "metadata": {
+        "end_sentence": 128,
+        "extension": ".md",
+        "char_end": 17445,
+        "token_count": 396,
+        "char_start": 15669,
+        "chunk_index": 43,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "start_sentence": 113
+      },
+      "distance": 0.46564167737960815
+    },
+    {
+      "content": "It follows the approach presented in BIBREF12, which was shown to outperform the baseline version. The system operates in the STFT domain and consists of two stages: (1) a dereverberation stage, and (2) a guided source separation stage. For the sake of simplicity, the overall system is referred to as GSS for the rest of the paper. Regarding the first stage, the multiple input multiple output version of the WPE method was used for dereverberation ($M$ inputs and $M$ outputs) BIBREF14, BIBREF15 and, regarding the second stage, it consists of a spatial MM BIBREF16 and a source extraction (SE) component. The model has five mixture components, one representing each speaker, and an additional component representing the noise class. The role of the MM is to support the source extraction component for estimating the target speech. The class affiliations computed in the E-step of the EM algorithm are employed to estimate spatial covariance matrices of target signals and interferences, from which the coefficients of an MVDR beamformer are computed BIBREF17. The reference channel for the beamformer is estimated based on an SNR criterionBIBREF18. The beamformer is followed by a postfilter to reduce the remaining speech distortions BIBREF19, which in turn is followed by an additional (optional) masking stage to improve crosstalk suppression. Those masks are also given by the mentioned class affiliations. For the single array (CHiME-5) track, simulations have shown that multiplying the beamformer output with the target speaker mask improves the performance on the U data, but the same approach degrades the performance in the multiple array track BIBREF13.",
+      "metadata": {
+        "end_sentence": 62,
+        "char_start": 8526,
+        "start_sentence": 52,
+        "chunk_index": 31,
+        "char_end": 10195,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/An Investigation into the Effectiveness of Enhancement in ASR Training and Test for Chime-5 Dinner Party Transcription.md",
+        "token_count": 362,
+        "filename": "An Investigation into the Effectiveness of Enhancement in ASR Training and Test for Chime-5 Dinner Party Transcription.md",
+        "extension": ".md"
+      },
+      "distance": 0.46873360872268677
+    },
+    {
+      "content": "We apply standard FST operations like output projection, INLINEFORM8 -removal, determinization, minimization, and weight pushing BIBREF17 , BIBREF18 to help downstream decoding. Following BIBREF3 we then use the resulting transducer to constrain a neural LM beam decoder.\n\n## Experimental Setup\n\nOur LMs are Transformer BIBREF6 decoders (transformer_big) trained using the Tensor2Tensor library BIBREF19 . We delay SGD updates BIBREF20 , BIBREF21 with factor 2 to simulate 500K training steps with 8 GPUs on 4 physical GPUs. Training batches contain about 4K source and target tokens. Our LM training set comprises the monolingual news2015-news2018 English training sets from the WMT evaluation campaigns BIBREF22 after language detection BIBREF23 (138M sentences) and subword segmentation using byte pair encoding BIBREF12 with 32K merge operations. For decoding, we use our SGNMT tool BIBREF13 , BIBREF14 with OpenFST backend BIBREF8 . We use neural LMs and neural machine translation (NMT) models in our restricted track entry. Our neural LM is as described in Sec. SECREF15 . Our LMs and NMT models share the same subword segmentation. We perform exploratory NMT experiments with the Base setup, but switch to the Big setup for our final models. Tab. TABREF21 shows the differences between both setups. Tab. TABREF22 lists some corpus statistics for the BEA-2019 training sets. In our experiments without fine-tuning we decode with the average of the 20 most recent checkpoints BIBREF26 . We use the SGNMT decoder BIBREF13 , BIBREF14 in all our experiments.",
+      "metadata": {
+        "chunk_index": 21,
+        "token_count": 400,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The CUED's Grammatical Error Correction Systems for BEA-2019.md",
+        "char_start": 5779,
+        "filename": "The CUED's Grammatical Error Correction Systems for BEA-2019.md",
+        "start_sentence": 39,
+        "char_end": 7341,
+        "end_sentence": 55,
+        "extension": ".md"
+      },
+      "distance": 0.47006380558013916
+    },
+    {
+      "content": "In the training process, we used the minibatch SGD algorithm together with the Adam algorithm BIBREF20 to change the learning rate. The batch size was set to be 80. The initial learning rate was set to be 0.0001 for the large-scale task and 0.001 for the small-scale task. The decoding was implemented as a beam search, where the beam size was set to be 5.\n\n## Results\n\nThe BLEU results are given in Table I. It can be seen that our two-stage NMT system delivers notable performance improvement compared to the NMT baseline. On the large-scale task (NIST), the two-stage system outperforms the NMT baseline by 0.9 BLEU points, and it also outperforms the SMT baseline by 1.1 points. On the small-scale task (IWSLT), the two-stage approach outperforms the NMT baseline by 2.4 BLEU points, though it is still worse than the SMT baseline (mainly because the SMT model is able to capture most details in the language pairs while the NMT model tends to seize the generalities and treats rare details as noise, which is common when dataset is small). These results demonstrated that after the refinement with the double-attention model, the quality of the translation has been clearly improved.\n\n## Conclusions\n\nThe attention-based NMT model performs the decoding from left to right, which can not fully utilize the right context. In this paper, we propose a two-stage translation approach that obtains a draft translation by a conventional NMT system, and then refines the translation by considering both the original input and the draft translation. By this way, the right context can be obtained from the draft and utilized to regularize the second-stage translation. Our experiments demonstrated that the two-stage approach indeed performs better than the conventional attention-based NMT system.",
+      "metadata": {
+        "start_sentence": 90,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhanced Neural Machine Translation by Learning from Draft.md",
+        "token_count": 391,
+        "char_start": 15824,
+        "filename": "Enhanced Neural Machine Translation by Learning from Draft.md",
+        "end_sentence": 100,
+        "chunk_index": 57,
+        "char_end": 17619,
+        "extension": ".md"
+      },
+      "distance": 0.47006458044052124
+    },
+    {
+      "content": "The dimensionality of word embeddings, the number of hidden units and the vocabulary size were empirically set to 620, 1000, 30000 respectively for the large-scale task and were halved for the small-scale task. In the training process, we used the minibatch SGD algorithm together with the Adam algorithm BIBREF20 to change the learning rate. The batch size was set to be 80. The initial learning rate was set to be 0.0001 for the large-scale task and 0.001 for the small-scale task. The decoding was implemented as a beam search, where the beam size was set to be 5.\n\n## Results\n\nThe BLEU results are given in Table I. It can be seen that our two-stage NMT system delivers notable performance improvement compared to the NMT baseline. On the large-scale task (NIST), the two-stage system outperforms the NMT baseline by 0.9 BLEU points, and it also outperforms the SMT baseline by 1.1 points. On the small-scale task (IWSLT), the two-stage approach outperforms the NMT baseline by 2.4 BLEU points, though it is still worse than the SMT baseline (mainly because the SMT model is able to capture most details in the language pairs while the NMT model tends to seize the generalities and treats rare details as noise, which is common when dataset is small). These results demonstrated that after the refinement with the double-attention model, the quality of the translation has been clearly improved.\n\n## Conclusions\n\nThe attention-based NMT model performs the decoding from left to right, which can not fully utilize the right context.",
+      "metadata": {
+        "start_sentence": 89,
+        "token_count": 362,
+        "filename": "Enhanced Neural Machine Translation by Learning from Draft.md",
+        "chunk_index": 56,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhanced Neural Machine Translation by Learning from Draft.md",
+        "char_end": 17149,
+        "extension": ".md",
+        "char_start": 15613,
+        "end_sentence": 97
+      },
+      "distance": 0.4704916477203369
+    },
+    {
+      "content": "The selected sharing layer composes of two cells: gated sharing cell for discarding useless features and attention sharing cell for focusing on features that are conducive to their respective tasks. Besides, to better capture long-range dependencies and improve the parallelism of the model, we apply transformer encoder module BIBREF16 to our model for encoding input representations of both tasks. Experimental results reveal that the proposed model outperforms the compared methods and gains new benchmarks. In summary, the contributions of this paper are as follows:\n\nWe explore a selected sharing layer relying on gate mechanism and attention mechanism, which can selectively capture valuable shared features between tasks of fake news detection and stance detection for respective tasks. The transformer encoder is introduced into our model for encoding inputs of both tasks, which enhances the performance of our method by taking advantages of its long-range dependencies and parallelism. Experiments on two public, widely used fake news datasets demonstrate that our method significantly outperforms previous state-of-the-art methods.\n\n## Related Work\n\nFake News Detection Exist studies for fake news detection can be roughly summarized into two categories. The first category is to extract or construct comprehensive and complex features with manual ways BIBREF5, BIBREF8, BIBREF17. The second category is to automatically capture deep features based on neural networks. There are two ways in this category. One is to capture linguistic features from text content, such as semantic BIBREF7, BIBREF18, writing styles BIBREF4, and textual entailments BIBREF19. The other is to focus on gaining effective features from the organic integration of text and user interactions BIBREF20, BIBREF21. User interactions include users' behaviours, profiles, and networks between users. In this work, following the second way, we automatically learn representations of text and stance information from response and forwarding (users' behaviour) based on multi-task learning for fake news detection.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Different Absorption from the Same Sharing Sifted Multi-task Learning for Fake News Detection.md",
+        "start_sentence": 20,
+        "char_start": 3880,
+        "token_count": 392,
+        "char_end": 5974,
+        "extension": ".md",
+        "end_sentence": 32,
+        "filename": "Different Absorption from the Same Sharing Sifted Multi-task Learning for Fake News Detection.md",
+        "chunk_index": 17
+      },
+      "distance": 0.47111421823501587
+    },
+    {
+      "content": "For two FSTs $T_1$, $T_2$ over semiring $\\mathbb {K}$,\n\nis the class language model transducer obtained by replacing the class labels in generic root FST $G_c$ with class FSTs $G_p$ for different classes, where $\\mathcal {C}$ denotes the set of all supported classes. The calculation for composition is very slow for LM with large vocabulary size. Naive on-the-fly composition is very time-consuming. In BIBREF3, the authors proposed a pre-initialized composition algorithm, which does a partial composition based on the state frequency. This one-time cost calculation can do some composition in advance. During decoding search, the FST will skip the composition of pre-initialized states. However, extending this algorithm to class LMs is non-trivial in practice. For a class LM, the non-terminal states cannot be composed during pre-initialization since we need a pre-initialization that is applicable to all users, which means we need to apply some restrictions to prevent composition of the personalized part. We define $T_P$ as a partial composed FST structure for $T=T_1 \\circ T_2$, where $P \\subseteq Q$ is the set of pre-composed states. In real time decoding, the on-the-fly composition will be performed on top of the pre-initialized $T_P$, which is similar to previous work BIBREF3. In a production environment, multiple threads will share the same pre-composed FST $T_P$ structure, while each thread will own a private FST structure.\n\nwhere $T_D$ is the dynamic cache built on top of $T_P$. $T_D$ may need to copy some states from $T_P$ if we need to update information for those states in $T_P$. In order to support this mechanism, we use a two-layered cached FST for decoding.",
+      "metadata": {
+        "end_sentence": 54,
+        "extension": ".md",
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "char_start": 6639,
+        "char_end": 8330,
+        "start_sentence": 43,
+        "chunk_index": 21,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "token_count": 389
+      },
+      "distance": 0.47251570224761963
+    },
+    {
+      "content": "These make the ASR network easy to train and perform better with fewer parameters. BIBREF23 , BIBREF24 further add residual links to the CNN and RNN respectively and both make significant progress.\n\n## Network structure\n\nThe major network structure we use in the two-stage system can be divided to the CNN part and the RNN part, as described in Table TABREF7 . Given the input data of shape INLINEFORM0 , where INLINEFORM1 is the frame length of an utterance, we finally get 512-dimensional frame-level representation and INLINEFORM2 is the number of phonemes or dialect categories. Compared with other DNN based systems, we design the CNN part based on ResNet-18 BIBREF25 structure, named ResNet14, as the main part, which decreases the parameters a lot. The first conv layer is with kernel size INLINEFORM0 and stride size INLINEFORM1 , followed by a maxpool layer with stride size INLINEFORM2 for downsampling. Then the residual blocks extract high-dim features from the input sequences and keep the low-rank information. There are 6 res-blocks in all for decreasing parameters, the kernel size of each block is INLINEFORM3 and the features are downsampled while adding channels. We use 2-layer bidirectional long-short term memory (BLSTM) BIBREF26 as the RNN part following ResNet14. BLSTM extends original LSTM by introducing a backward direction layer so it considers the future context. The output of the network will be linked to different loss functions and different labels in different stages.\n\n## Loss function\n\nCTC is an objective function that allows an RNN to be trained for sequence transcription tasks without requiring any prior alignment between the input and target sequences. The label sequence INLINEFORM0 can be mapped to its corresponding CTC paths. We denote the set of CTC paths for INLINEFORM1 as INLINEFORM2 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Two-stage Training for Chinese Dialect Recognition.md",
+        "start_sentence": 25,
+        "char_end": 6421,
+        "token_count": 398,
+        "char_start": 4583,
+        "extension": ".md",
+        "filename": "Two-stage Training for Chinese Dialect Recognition.md",
+        "chunk_index": 24,
+        "end_sentence": 36
+      },
+      "distance": 0.4737277626991272
+    },
+    {
+      "content": "By that the network would be confused by these features, interfering effective sharing, and even mislead the predictions. To address the above problems, we design a sifted multi-task learning model with filtering mechanism (Figure FIGREF2(b)) to detect fake news by joining stance detection task. Specifically, we introduce a selected sharing layer into each task after the shared layer of the model for filtering shared features. The selected sharing layer composes of two cells: gated sharing cell for discarding useless features and attention sharing cell for focusing on features that are conducive to their respective tasks. Besides, to better capture long-range dependencies and improve the parallelism of the model, we apply transformer encoder module BIBREF16 to our model for encoding input representations of both tasks. Experimental results reveal that the proposed model outperforms the compared methods and gains new benchmarks. In summary, the contributions of this paper are as follows:\n\nWe explore a selected sharing layer relying on gate mechanism and attention mechanism, which can selectively capture valuable shared features between tasks of fake news detection and stance detection for respective tasks. The transformer encoder is introduced into our model for encoding inputs of both tasks, which enhances the performance of our method by taking advantages of its long-range dependencies and parallelism. Experiments on two public, widely used fake news datasets demonstrate that our method significantly outperforms previous state-of-the-art methods.\n\n## Related Work\n\nFake News Detection Exist studies for fake news detection can be roughly summarized into two categories. The first category is to extract or construct comprehensive and complex features with manual ways BIBREF5, BIBREF8, BIBREF17. The second category is to automatically capture deep features based on neural networks. There are two ways in this category. One is to capture linguistic features from text content, such as semantic BIBREF7, BIBREF18, writing styles BIBREF4, and textual entailments BIBREF19.",
+      "metadata": {
+        "end_sentence": 29,
+        "char_start": 3449,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Different Absorption from the Same Sharing Sifted Multi-task Learning for Fake News Detection.md",
+        "start_sentence": 17,
+        "chunk_index": 16,
+        "token_count": 392,
+        "char_end": 5548,
+        "extension": ".md",
+        "filename": "Different Absorption from the Same Sharing Sifted Multi-task Learning for Fake News Detection.md"
+      },
+      "distance": 0.473838210105896
+    },
+    {
+      "content": "In practice, for a large LM graph with a large vocabulary, the connectivity is usually very high, once the initial states are guaranteed to be composed. This pre-composition algorithm can be applied with lookahead filter BIBREF7. We implemented this algorithm using OpenFst framework BIBREF4, which supports such a lookahead filter in both the pre-composition and decoding stages. In our implementation, the decoding FST has a two-layered cache and state table. The state table is necessary since the add-on composition during decoding must be based on the same state map.\n\n## Architecture and Algorithm ::: Pre-composition methods\n\nIn general, we can pre-compose all the states of the decoding FST that are applied to all users, i.e. those unrelated to the personalized language model. However, this full set pre-composition could be very slow and memory consuming. In fact, most of the states are rarely composed during real data traffic, and therefore, performing partial pre-composition is sufficient. Here we propose two simple methods for pre-composition.\n\n## Architecture and Algorithm ::: Pre-composition methods ::: Distance based method\n\nNaive breath-first-search (BFS) is the most obvious way to perform pre-composition. We iterate over all states within a specific distance from the start state of decoding FST. It generalizes to a full set pre-composition when the search depth is large.\n\n## Architecture and Algorithm ::: Pre-composition methods ::: Data-driven warm-up\n\nOur goal is to pre-compose the most frequently encountered states. However, if some frequent states are far from the start state, they may not be identified by naive BFS. In this case, it is very time and memory consuming to increase the depth of the BFS. Moreover, if we simply use a offline corpus of utterances to analyze the frequency of all states, some highly frequent states could be blocked by less frequent states. Thus, the easiest way is to do pre-composition using real utterances.",
+      "metadata": {
+        "char_end": 12855,
+        "start_sentence": 75,
+        "end_sentence": 88,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "chunk_index": 35,
+        "token_count": 396,
+        "char_start": 10876,
+        "extension": ".md",
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md"
+      },
+      "distance": 0.47405779361724854
+    },
+    {
+      "content": "For the sake of simplicity, the overall system is referred to as GSS for the rest of the paper. Regarding the first stage, the multiple input multiple output version of the WPE method was used for dereverberation ($M$ inputs and $M$ outputs) BIBREF14, BIBREF15 and, regarding the second stage, it consists of a spatial MM BIBREF16 and a source extraction (SE) component. The model has five mixture components, one representing each speaker, and an additional component representing the noise class. The role of the MM is to support the source extraction component for estimating the target speech. The class affiliations computed in the E-step of the EM algorithm are employed to estimate spatial covariance matrices of target signals and interferences, from which the coefficients of an MVDR beamformer are computed BIBREF17. The reference channel for the beamformer is estimated based on an SNR criterionBIBREF18. The beamformer is followed by a postfilter to reduce the remaining speech distortions BIBREF19, which in turn is followed by an additional (optional) masking stage to improve crosstalk suppression. Those masks are also given by the mentioned class affiliations. For the single array (CHiME-5) track, simulations have shown that multiplying the beamformer output with the target speaker mask improves the performance on the U data, but the same approach degrades the performance in the multiple array track BIBREF13. This is because the spatial selectivity of a single array is very limited in CHiME-5: the speakers' signals arrive at the array, which is mounted on the wall at some distance, at very similar impinging angles, rendering single array beamforming rather ineffective. Consequently, additional masking has the potential to improve the beamformer performance.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/An Investigation into the Effectiveness of Enhancement in ASR Training and Test for Chime-5 Dinner Party Transcription.md",
+        "chunk_index": 33,
+        "start_sentence": 54,
+        "token_count": 376,
+        "extension": ".md",
+        "char_end": 10550,
+        "end_sentence": 64,
+        "char_start": 8763,
+        "filename": "An Investigation into the Effectiveness of Enhancement in ASR Training and Test for Chime-5 Dinner Party Transcription.md"
+      },
+      "distance": 0.4741920232772827
+    },
+    {
+      "content": "In each CNN layer we stride the input with a factor of 2 along time, apply ReLU activation BIBREF19 followed by batch normalization BIBREF20. The CNN output is fed into a three-layer bi-directional long short-term memory network (LSTM) BIBREF21, with 512 hidden layer dimensions. For decoding, we use the predicted token 20% of the time and the training token 80% of the time BIBREF22 as input to a 128-dimensional embedding layer followed by a three-layer LSTM, with 256 hidden layer dimensions, and combine this with the output from the attention mechanism BIBREF23 to predict the word at the current time step. We use code and hyperparameter settings from BIBREF4: the Adam optimizer BIBREF24 with an initial learning rate of 0.001 and decay it by a factor of 0.5 based on the dev set BLEU score. When training AST models, we regularize using dropout BIBREF25 with a ratio of $0.3$ over the embedding and LSTM layers BIBREF26; weight decay with a rate of $0.0001$; and, after the first 20 epochs, 30% of the time we replace the predicted output word by a random word from the target vocabulary. At test time we use beam decoding with a beam size of 5 and length normalization BIBREF27 with a weight of 0.6.\n\n## Results and Discussion ::: Baseline and ASR results\n\nOur baseline 20-hour AST system obtains a BLEU score of 10.3 (Table TABREF7, first row), 0.5 BLEU point lower than that reported by BIBREF4.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 11655,
+        "filename": "Analyzing ASR pretraining for low-resource speech-to-text translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Analyzing ASR pretraining for low-resource speech-to-text translation.md",
+        "chunk_index": 54,
+        "end_sentence": 61,
+        "token_count": 379,
+        "char_start": 10247,
+        "start_sentence": 56
+      },
+      "distance": 0.47491031885147095
+    },
+    {
+      "content": "However, the complexity of such neural architectures incurs into a considerable latency in the dialogue state prediction, which limits the deployments of the models in real-world applications, particularly when task scalability (i.e. amount of slots) is a crucial factor. In this paper, we propose an innovative neural model for dialogue state tracking, named Global encoder and Slot-Attentive decoders (G-SAT), which can predict the dialogue state with a very low latency time, while maintaining high-level performance. We report experiments on three different languages (English, Italian, and German) of the WOZ2.0 dataset, and show that the proposed approach provides competitive advantages over state-of-art DST systems, both in terms of accuracy and in terms of time complexity for predictions, being over 15 times faster than the other systems.\n\n## Introduction\n\nSpoken dialogue systems, or conversational systems, are designed to interact and assist users using speech and natural language to achieve a certain goal BIBREF0. A consolidated approach to build a task-oriented dialogue system involves a pipeline architecture (see Figure FIGREF1), where each component is trained to perform a sub-task, and the combination of the modules in a given sequence aims at handling the complete task-oriented dialogue. In such a pipeline, a spoken language understanding (SLU) module determines the user's intent and the relevant information that the user is providing represented in terms of slot-value pairs. Then, the dialogue state tracker (DST) uses the information of the SLU together with the past dialogue context and updates its belief state BIBREF1, BIBREF2. In this framework a dialogue state indicates what the user requires at any point in the dialogue, and it is represented as a probability distribution over the possible states (typically a set of pre-defined slot-value pairs specific of the task). The dialogue policy manager, then, decides on the next system action based on the dialogue state.",
+      "metadata": {
+        "end_sentence": 9,
+        "char_end": 2475,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Scalable Neural Dialogue State Tracking.md",
+        "token_count": 390,
+        "chunk_index": 2,
+        "filename": "Scalable Neural Dialogue State Tracking.md",
+        "start_sentence": 2,
+        "char_start": 464
+      },
+      "distance": 0.47597968578338623
+    },
+    {
+      "content": "The static public cache stores the most frequent states, which greatly reduces the run time factor (RTF) of online decoding. Since $T_D$ has a smaller size than a fully dynamic graph, the marginal memory efficiency for multi-threaded service will be better. Furthermore, the private cache will not be freed after decoding a single utterance. The lifetime of a private cache actually can last for the entire dialog section for a specific user. The private cache keeps updating during the dialog session, making processing the subsequent utterances faster as more states are composed and stored in $T_D$. With this accumulated dynamic cache, a longer dialog can expect a better RTF in theory. In general, the static public cache serves all threads, while the private cache boosts the performance within a dialog session. The private cache will be freed at the end of the dialog.\n\n## Architecture and Algorithm ::: Pre-composition algorithm for class language models\n\nBased on the algorithm described in BIBREF3, we allow the states $(q_1, q_2)$ such that $q_2 = (q_c, q_p), q_c \\in Q_c, q_p=0 $ to be pre-composed, where $q_c$ and $q_p$ denote states in $G_c$ and $G_p$, respectively. States in $G_c$ with a class label transition will be ignored during pre-composition. By applying this restriction, the states in the pre-composed recognition FST $T_P$ will not contain any personalized states, and thus, can be shared by all users and threads. Note that care must taken to account for the special case when the initial states could have transitions with a class label. In this case, the entire graph is blocked (Figure FIGREF12(a)), so we need to add an extra $\\epsilon $ transition before class label in the root FST, which will guarantee all the initial states are composed (Figure FIGREF12(b)).",
+      "metadata": {
+        "char_start": 8731,
+        "token_count": 399,
+        "filename": "Efficient Dynamic WFST Decoding for Personalized Language Models.md",
+        "char_end": 10529,
+        "start_sentence": 61,
+        "end_sentence": 72,
+        "extension": ".md",
+        "chunk_index": 25,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Efficient Dynamic WFST Decoding for Personalized Language Models.md"
+      },
+      "distance": 0.47645002603530884
+    },
+    {
+      "content": "# Scalable Neural Dialogue State Tracking\n\n## Abstract\n\nA Dialogue State Tracker (DST) is a key component in a dialogue system aiming at estimating the beliefs of possible user goals at each dialogue turn. Most of the current DST trackers make use of recurrent neural networks and are based on complex architectures that manage several aspects of a dialogue, including the user utterance, the system actions, and the slot-value pairs defined in a domain ontology. However, the complexity of such neural architectures incurs into a considerable latency in the dialogue state prediction, which limits the deployments of the models in real-world applications, particularly when task scalability (i.e. amount of slots) is a crucial factor. In this paper, we propose an innovative neural model for dialogue state tracking, named Global encoder and Slot-Attentive decoders (G-SAT), which can predict the dialogue state with a very low latency time, while maintaining high-level performance. We report experiments on three different languages (English, Italian, and German) of the WOZ2.0 dataset, and show that the proposed approach provides competitive advantages over state-of-art DST systems, both in terms of accuracy and in terms of time complexity for predictions, being over 15 times faster than the other systems.\n\n## Introduction\n\nSpoken dialogue systems, or conversational systems, are designed to interact and assist users using speech and natural language to achieve a certain goal BIBREF0. A consolidated approach to build a task-oriented dialogue system involves a pipeline architecture (see Figure FIGREF1), where each component is trained to perform a sub-task, and the combination of the modules in a given sequence aims at handling the complete task-oriented dialogue. In such a pipeline, a spoken language understanding (SLU) module determines the user's intent and the relevant information that the user is providing represented in terms of slot-value pairs.",
+      "metadata": {
+        "token_count": 376,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Scalable Neural Dialogue State Tracking.md",
+        "start_sentence": 0,
+        "filename": "Scalable Neural Dialogue State Tracking.md",
+        "char_start": 0,
+        "end_sentence": 6,
+        "extension": ".md",
+        "chunk_index": 0,
+        "char_end": 1972
+      },
+      "distance": 0.4766271114349365
+    },
+    {
+      "content": "The decoder operates on the encoded representation with two layers of LSTMs. In the initial time-step, the end-to-end output from the encoding procedure is used as the original input into first LSTM layer. The last LSTM decoder generates each character, INLINEFORM0 , sequentially and combines it with previously generated hidden vectors of size 128, INLINEFORM1 , for the next time-step prediction. The prediction of character at each time step is given by: DISPLAYFORM0 \n\nwhere INLINEFORM0 refers to the character at time-step INLINEFORM1 , INLINEFORM2 represents the one-hot vector of the character at time-step INLINEFORM3 . The result from the softmax is a decoded tweet matrix INLINEFORM4 , which is eventually compared with the actual tweet or a synonym-replaced version of the tweet (explained in Section SECREF3 ) for learning the parameters of the model.\n\n## Data Augmentation & Training\n\nWe trained the CNN-LSTM encoder-decoder model on 3 million randomly selected English-language tweets populated using data augmentation techniques, which are useful for controlling generalization error for deep learning models. Data augmentation, in our context, refers to replicating tweet and replacing some of the words in the replicated tweets with their synonyms. These synonyms are obtained from WordNet BIBREF8 which contains words grouped together on the basis of their meanings. This involves selection of replaceable words (example of non-replaceable words are stopwords, user names, hash tags, etc) from the tweet and the number of words INLINEFORM0 to be replaced. The probability of the number, INLINEFORM1 , is given by a geometric distribution with parameter INLINEFORM2 in which INLINEFORM3 . Words generally have several synonyms, thus the synonym index INLINEFORM4 , of a given word is also determined by another geometric distribution in which INLINEFORM5 . In our encoder-decoder model, we decode the encoded representation to the actual tweet or a synonym-replaced version of the tweet from the augmented data.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Tweet2Vec Learning Tweet Embeddings Using Character-level CNN-LSTM Encoder-Decoder.md",
+        "start_sentence": 63,
+        "token_count": 399,
+        "char_end": 12458,
+        "extension": ".md",
+        "char_start": 10428,
+        "chunk_index": 45,
+        "filename": "Tweet2Vec Learning Tweet Embeddings Using Character-level CNN-LSTM Encoder-Decoder.md",
+        "end_sentence": 73
+      },
+      "distance": 0.47672736644744873
+    },
+    {
+      "content": "The obtained context vectors are represented as: $\n&Q^\\text{c}=\\textbf {BiL}\\textbf {STM}_1(Q^\\text{embed})=\\lbrace \\overrightarrow{q_i^\\text{c}},\\overleftarrow{q_i^\\text{c}}\\rbrace _{i=1}^{l_q},\\\\\n&P^\\text{c}=\\textbf {BiL}\\textbf {STM}_1(P^\\text{embed})=\\lbrace \\overrightarrow{p_i^\\text{c}},\\overleftarrow{p_i^\\text{c}}\\rbrace _{i=1}^{l_p},\\\\\n&(Q+A)^\\text{c}_j=\\textbf {BiLSTM}_1(Q^\\text{embed}+A^\\text{embed}_j)\\\\\n&=\\lbrace \\overrightarrow{a^\\text{c}_{i,j}},\\overleftarrow{a^\\text{c}_{i,j}}\\rbrace _{i=1}^{l_p+l_a^j}, j=1,2,...,r.\n$ \n\n## Dynamic Fusion Layer\n\nThis layer is the core of DFN. For each given question-passage pair, one of $n$ different attention strategies is selected to perform attention across the passage, question and answer candidates. The dynamic fusion is conducted in two steps: in the first step, an attention strategy $G\\in \\lbrace 1,2,...,n\\rbrace $ is randomly sampled from the output of the strategy gate $f^\\text{sg}(Q^c)$ . The strategy gate takes input from the last-word representation of the question $Q^\\text{c}$ , and outputs a softmax over $\\lbrace 1,2,...n\\rbrace $ . In the second step, the $G$ -th attention strategy is activated, and computes the attention results according to $G$ -th strategy.",
+      "metadata": {
+        "char_end": 16404,
+        "token_count": 398,
+        "chunk_index": 57,
+        "char_start": 15165,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dynamic Fusion Networks for Machine Reading Comprehension.md",
+        "end_sentence": 104,
+        "extension": ".md",
+        "filename": "Dynamic Fusion Networks for Machine Reading Comprehension.md",
+        "start_sentence": 100
+      },
+      "distance": 0.47782713174819946
+    }
+  ],
+  "question_id": "da4d07645edaf7494a8cb5216150a00690da01f7",
+  "paper_id": "1910.10670",
+  "paper_title": "Efficient Dynamic WFST Decoding for Personalized Language Models",
+  "qa": {
+    "question": "What does the cache consist of?",
+    "question_id": "da4d07645edaf7494a8cb5216150a00690da01f7",
+    "nlp_background": "five",
+    "topic_background": "unfamiliar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "5053f146237e8fc8859ed3984b5d3f02f39266b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": true,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [],
+          "highlighted_evidence": []
+        },
+        "annotation_id": "9135471d7c6479797c87213dbaca5fe0ff693c7a",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "static public cache stores the most frequent states",
+            "lifetime of a private cache actually can last for the entire dialog section for a specific user",
+            "subsequent utterances faster as more states are composed and stored"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "In order to support this mechanism, we use a two-layered cached FST for decoding. The first layer is public cache which represents $T_P$. It is a static cache created by pre-initialization. The second layer is the private cache, which is owned by a particular user and constructed on-the-fly. Figure FIGREF9 shows the architecture of our two-layer FST. The solid box denotes the static graph and the dashed ones show the dynamic graph. Personalized states will appear only in $T_D$.",
+            "The static public cache stores the most frequent states, which greatly reduces the run time factor (RTF) of online decoding. Since $T_D$ has a smaller size than a fully dynamic graph, the marginal memory efficiency for multi-threaded service will be better.",
+            "Furthermore, the private cache will not be freed after decoding a single utterance. The lifetime of a private cache actually can last for the entire dialog section for a specific user. The private cache keeps updating during the dialog session, making processing the subsequent utterances faster as more states are composed and stored in $T_D$. With this accumulated dynamic cache, a longer dialog can expect a better RTF in theory. In general, the static public cache serves all threads, while the private cache boosts the performance within a dialog session. The private cache will be freed at the end of the dialog."
+          ],
+          "highlighted_evidence": [
+            "In order to support this mechanism, we use a two-layered cached FST for decoding. The first layer is public cache which represents $T_P$. It is a static cache created by pre-initialization. The second layer is the private cache, which is owned by a particular user and constructed on-the-fly.",
+            "The static public cache stores the most frequent states, which greatly reduces the run time factor (RTF) of online decoding. Since $T_D$ has a smaller size than a fully dynamic graph, the marginal memory efficiency for multi-threaded service will be better.\n\nFurthermore, the private cache will not be freed after decoding a single utterance. The lifetime of a private cache actually can last for the entire dialog section for a specific user. The private cache keeps updating during the dialog session, making processing the subsequent utterances faster as more states are composed and stored in $T_D$."
+          ]
+        },
+        "annotation_id": "d74e5ee67e26a9465394a3a45ca3defeb3d41502",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What does the two-layer cache mechanism in dynamic WFST decoding consist of?",
+      "key_terms_used": [
+        "two-layer cache mechanism",
+        "dynamic WFST decoding"
+      ],
+      "rationale": "The paper's core contribution is a two-layer cache mechanism for dynamic WFST (Weighted Finite State Transducer) decoding. These terms specifically identify the technical approach without using the paper title. 'Two-layer cache mechanism' is the primary innovation, and 'dynamic WFST decoding' provides the technical context domain.",
+      "confidence": "high"
+    }
+  }
+}

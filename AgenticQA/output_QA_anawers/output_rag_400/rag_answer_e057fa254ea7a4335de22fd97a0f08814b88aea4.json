@@ -1,0 +1,816 @@
+{
+  "question": "What is the architecture of the neural model that uses document-level and sentence-level contexts with adaptive classification thresholds for fine-grained entity typing?",
+  "answer": "\n\nBased on the provided context, the neural model for fine-grained entity typing that uses both document-level and sentence-level contexts with adaptive classification thresholds has the following architecture:\n\n1. **Featurizer Component**: The model contains a featurizer with three encoders that process different components of the input:\n   - Entity mention encoder\n   - Sentence-level context encoder\n   - Document-level context encoder\n\n2. **Sentence-Level Context Encoder**: This is implemented as a 2-layer bidirectional RNN with 200 hidden units.\n\n3. **Document-Level Context Encoder**: This uses a multi-layer perceptron that employs a pretrained distributed memory model (DM) to convert document-level context into a distributed representation. The DM output size is 50.\n\n4. **Feature Combination**: The outputs from all three encoders are concatenated to form a single feature vector.\n\n5. **Classification Component**: The concatenated feature vector is fed into a logistic regression classifier. Unlike prior work that uses a fixed threshold for all types, this model implements adaptive classification thresholds where each type has its own threshold, optimized to maximize strict accuracy on the development set.\n\n6. **Training Details**: The model uses Adam optimizer with mini-batch gradient descent, a batch size of 200, and dropout (rate=0.5) applied to the three feature functions. All weight parameters are initialized from a uniform distribution.\n\nThis architecture is designed to learn more context-aware representations by leveraging both document and sentence-level information, eliminating the need for hand-crafted features that were previously required in state-of-the-art approaches [Source 7, Source 29, Source 27].\n\nAs noted in the context, this approach outperforms prior work without relying on hand-crafted features and achieves state-of-the-art results on three benchmark datasets [Source 1, Source 5].",
+  "sources": [
+    {
+      "content": "To overcome these drawbacks, we propose a neural architecture (fig:arch) which learns more context-aware representations by using a better attention mechanism and taking advantage of semantic discourse information available in both the document as well as sentence-level contexts. Further, we find that adaptive classification thresholds leads to further improvements. Experiments demonstrate that our approach, without any reliance on hand-crafted features, outperforms prior work on three benchmark datasets.\n\n## Model\n\nFine-grained entity typing is considered a multi-label classification problem: Each entity INLINEFORM0 in the text INLINEFORM1 is assigned a set of types INLINEFORM2 drawn from the fine-grained type set INLINEFORM3 . The goal of this task is to predict, given entity INLINEFORM4 and its context INLINEFORM5 , the assignment of types to the entity. This assignment can be represented by a binary vector INLINEFORM6 where INLINEFORM7 is the size of INLINEFORM8 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_end": 3465,
+        "chunk_index": 11,
+        "end_sentence": 15,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "start_sentence": 11,
+        "token_count": 186,
+        "extension": ".md",
+        "char_start": 2482
+      },
+      "distance": 0.2560995817184448
+    },
+    {
+      "content": "# Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds\n\n## Abstract\n\nFine-grained entity typing is the task of assigning fine-grained semantic types to entity mentions. We propose a neural architecture which learns a distributional semantic representation that leverages a greater amount of semantic context -- both document and sentence level information -- than prior work. We find that additional context improves performance, with further improvements gained by utilizing adaptive classification thresholds. Experiments show that our approach without reliance on hand-crafted features achieves the state-of-the-art results on three benchmark datasets.\n\n## Introduction\n\nNamed entity typing is the task of detecting the type (e.g., person, location, or organization) of a named entity in natural language text. Entity type information has shown to be useful in natural language tasks such as question answering BIBREF0 , knowledge-base population BIBREF1 , BIBREF2 , and co-reference resolution BIBREF3 . Motivated by its application to downstream tasks, recent work on entity typing has moved beyond standard coarse types towards finer-grained semantic types with richer ontologies BIBREF0 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 . Rather than assuming an entity can be uniquely categorized into a single type, the task has been approached as a multi-label classification problem: e.g., in “... became a top seller ... Monopoly is played in 114 countries. ...” (fig:arch), “Monopoly” is considered both a game as well as a product. The state-of-the-art approach BIBREF8 for fine-grained entity typing employs an attentive neural architecture to learn representations of the entity mention as well as its context. These representations are then combined with hand-crafted features (e.g., lexical and syntactic features), and fed into a linear classifier with a fixed threshold.",
+      "metadata": {
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "token_count": 382,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_end": 1930,
+        "start_sentence": 0,
+        "char_start": 0,
+        "extension": ".md",
+        "end_sentence": 9,
+        "chunk_index": 0
+      },
+      "distance": 0.2648724317550659
+    },
+    {
+      "content": "The state-of-the-art approach BIBREF8 for fine-grained entity typing employs an attentive neural architecture to learn representations of the entity mention as well as its context. These representations are then combined with hand-crafted features (e.g., lexical and syntactic features), and fed into a linear classifier with a fixed threshold. While this approach outperforms previous approaches which only use sparse binary features BIBREF4 , BIBREF6 or distributed representations BIBREF9 , it has a few drawbacks: (1) the representations of left and right contexts are learnt independently, ignoring their mutual connection; (2) the attention on context is computed solely upon the context, considering no alignment to the entity; (3) document-level contexts which could be useful in classification are not exploited; and (4) hand-crafted features heavily rely on system or human annotations. To overcome these drawbacks, we propose a neural architecture (fig:arch) which learns more context-aware representations by using a better attention mechanism and taking advantage of semantic discourse information available in both the document as well as sentence-level contexts. Further, we find that adaptive classification thresholds leads to further improvements. Experiments demonstrate that our approach, without any reliance on hand-crafted features, outperforms prior work on three benchmark datasets.\n\n## Model\n\nFine-grained entity typing is considered a multi-label classification problem: Each entity INLINEFORM0 in the text INLINEFORM1 is assigned a set of types INLINEFORM2 drawn from the fine-grained type set INLINEFORM3 . The goal of this task is to predict, given entity INLINEFORM4 and its context INLINEFORM5 , the assignment of types to the entity. This assignment can be represented by a binary vector INLINEFORM6 where INLINEFORM7 is the size of INLINEFORM8 .",
+      "metadata": {
+        "char_end": 3465,
+        "start_sentence": 8,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "chunk_index": 8,
+        "token_count": 360,
+        "extension": ".md",
+        "end_sentence": 15,
+        "char_start": 1585
+      },
+      "distance": 0.2789804935455322
+    },
+    {
+      "content": "While this approach outperforms previous approaches which only use sparse binary features BIBREF4 , BIBREF6 or distributed representations BIBREF9 , it has a few drawbacks: (1) the representations of left and right contexts are learnt independently, ignoring their mutual connection; (2) the attention on context is computed solely upon the context, considering no alignment to the entity; (3) document-level contexts which could be useful in classification are not exploited; and (4) hand-crafted features heavily rely on system or human annotations. To overcome these drawbacks, we propose a neural architecture (fig:arch) which learns more context-aware representations by using a better attention mechanism and taking advantage of semantic discourse information available in both the document as well as sentence-level contexts. Further, we find that adaptive classification thresholds leads to further improvements. Experiments demonstrate that our approach, without any reliance on hand-crafted features, outperforms prior work on three benchmark datasets.\n\n## Model\n\nFine-grained entity typing is considered a multi-label classification problem: Each entity INLINEFORM0 in the text INLINEFORM1 is assigned a set of types INLINEFORM2 drawn from the fine-grained type set INLINEFORM3 . The goal of this task is to predict, given entity INLINEFORM4 and its context INLINEFORM5 , the assignment of types to the entity. This assignment can be represented by a binary vector INLINEFORM6 where INLINEFORM7 is the size of INLINEFORM8 .",
+      "metadata": {
+        "chunk_index": 10,
+        "char_start": 1930,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "extension": ".md",
+        "char_end": 3465,
+        "token_count": 295,
+        "end_sentence": 15,
+        "start_sentence": 10
+      },
+      "distance": 0.2962520122528076
+    },
+    {
+      "content": "We propose a neural architecture which learns a distributional semantic representation that leverages a greater amount of semantic context -- both document and sentence level information -- than prior work. We find that additional context improves performance, with further improvements gained by utilizing adaptive classification thresholds. Experiments show that our approach without reliance on hand-crafted features achieves the state-of-the-art results on three benchmark datasets.\n\n## Introduction\n\nNamed entity typing is the task of detecting the type (e.g., person, location, or organization) of a named entity in natural language text. Entity type information has shown to be useful in natural language tasks such as question answering BIBREF0 , knowledge-base population BIBREF1 , BIBREF2 , and co-reference resolution BIBREF3 . Motivated by its application to downstream tasks, recent work on entity typing has moved beyond standard coarse types towards finer-grained semantic types with richer ontologies BIBREF0 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 . Rather than assuming an entity can be uniquely categorized into a single type, the task has been approached as a multi-label classification problem: e.g., in “... became a top seller ... Monopoly is played in 114 countries. ...” (fig:arch), “Monopoly” is considered both a game as well as a product. The state-of-the-art approach BIBREF8 for fine-grained entity typing employs an attentive neural architecture to learn representations of the entity mention as well as its context. These representations are then combined with hand-crafted features (e.g., lexical and syntactic features), and fed into a linear classifier with a fixed threshold.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_start": 218,
+        "extension": ".md",
+        "chunk_index": 1,
+        "char_end": 1930,
+        "end_sentence": 9,
+        "token_count": 342,
+        "start_sentence": 1,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md"
+      },
+      "distance": 0.29757416248321533
+    },
+    {
+      "content": "Example A illustrates that sentence-level context sometimes is not informative enough, and attention, though already placed on the head verbs, can be misleading. Including document-level context (i.e., “Canada's declining crude output” in this case) helps preclude wrong predictions (i.e., /other/health and /other/health/treatment). Example B shows that the semantic patterns learnt by our attention mechanism help make the correct prediction. As we observe in tab:ontonotes and tab:figer, adding hand-crafted features to our approach does not improve the results. One possible explanation is that hand-crafted features are mostly about syntactic-head or topic information, and such information are already covered by our attention mechanism and document-level contexts as shown in tab:cases. Compared to hand-crafted features that heavily rely on system or human annotations, attention mechanism requires significantly less supervision, and document-level or paragraph-level contexts are much easier to get. Through experiments, we observe no improvement by encoding type hierarchical information BIBREF8 . To explain this, we compute cosine similarity between each pair of fine-grained types based on the type embeddings learned by our model, i.e., INLINEFORM3 in eq:prob. tab:type-sim shows several types and their closest types: these types do not always share coarse-grained types with their closest types, but they often co-occur in the same context.\n\n## Conclusion\n\nWe propose a new approach for fine-grained entity typing. The contributions are: (1) we propose a neural architecture which learns a distributional semantic representation that leverage both document and sentence level information, (2) we find that context increased with document-level information improves performance, and (3) we utilize adaptive classification thresholds to further boost the performance.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 357,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "start_sentence": 61,
+        "char_end": 12491,
+        "chunk_index": 42,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_start": 10608,
+        "end_sentence": 69
+      },
+      "distance": 0.30078649520874023
+    },
+    {
+      "content": "Further, we find that adaptive classification thresholds leads to further improvements. Experiments demonstrate that our approach, without any reliance on hand-crafted features, outperforms prior work on three benchmark datasets.\n\n## Model\n\nFine-grained entity typing is considered a multi-label classification problem: Each entity INLINEFORM0 in the text INLINEFORM1 is assigned a set of types INLINEFORM2 drawn from the fine-grained type set INLINEFORM3 . The goal of this task is to predict, given entity INLINEFORM4 and its context INLINEFORM5 , the assignment of types to the entity. This assignment can be represented by a binary vector INLINEFORM6 where INLINEFORM7 is the size of INLINEFORM8 . INLINEFORM9 iff the entity is assigned type INLINEFORM10 .\n\n## General Model\n\nGiven a type embedding vector INLINEFORM0 and a featurizer INLINEFORM1 that takes entity INLINEFORM2 and its context INLINEFORM3 , we employ the logistic regression (as shown in fig:arch) to model the probability of INLINEFORM4 assigned INLINEFORM5 (i.e., INLINEFORM6 ) DISPLAYFORM0 \n\nand we seek to learn a type embedding matrix INLINEFORM0 and a featurizer INLINEFORM1 such that DISPLAYFORM0 \n\nAt inference, the predicted type set INLINEFORM0 assigned to entity INLINEFORM1 is carried out by DISPLAYFORM0 \n\nwith INLINEFORM0 the threshold for predicting INLINEFORM1 has type INLINEFORM2 .\n\n## Featurizer\n\nAs shown in fig:arch, featurizer INLINEFORM0 in our model contains three encoders which encode entity INLINEFORM1 and its context INLINEFORM2 into feature vectors, and we consider both sentence-level context INLINEFORM3 and document-level context INLINEFORM4 in contrast to prior work which only takes sentence-level context BIBREF6 , BIBREF8 .",
+      "metadata": {
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "token_count": 370,
+        "char_end": 4494,
+        "end_sentence": 16,
+        "chunk_index": 12,
+        "start_sentence": 12,
+        "char_start": 2763
+      },
+      "distance": 0.3033756613731384
+    },
+    {
+      "content": "# Improving Fine-grained Entity Typing with Entity Linking\n\n## Abstract\n\nFine-grained entity typing is a challenging problem since it usually involves a relatively large tag set and may require to understand the context of the entity mention. In this paper, we use entity linking to help with the fine-grained entity type classification process. We propose a deep neural model that makes predictions based on both the context and the information obtained from entity linking results. Experimental results on two commonly used datasets demonstrates the effectiveness of our approach. On both datasets, it achieves more than 5\\% absolute strict accuracy improvement over the state of the art.\n\n## Introduction\n\nGiven a piece of text and the span of an entity mention in this text, fine-grained entity typing (FET) is the task of assigning fine-grained type labels to the mention BIBREF0. The assigned labels should be context dependent BIBREF1. For example, in the sentence “Trump threatens to pull US out of World Trade Organization,” the mention “Trump” should be labeled as /person and /person/politician, although Donald Trump also had other occupations such as businessman, TV personality, etc. \nThis task is challenging because it usually uses a relatively large tag set, and some mentions may require the understanding of the context to be correctly labeled. Moreover, since manual annotation is very labor-intensive, existing approaches have to rely on distant supervision to train models BIBREF0, BIBREF2. Thus, the use of extra information to help with the classification process becomes very important. In this paper, we improve FET with entity linking (EL). EL is helpful for a model to make typing decisions because if a mention is correctly linked to its target entity, we can directly obtain the type information about this entity in the knowledge base (KB).",
+      "metadata": {
+        "end_sentence": 10,
+        "extension": ".md",
+        "filename": "Improving Fine-grained Entity Typing with Entity Linking.md",
+        "chunk_index": 0,
+        "token_count": 368,
+        "start_sentence": 0,
+        "char_start": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Fine-grained Entity Typing with Entity Linking.md",
+        "char_end": 1872
+      },
+      "distance": 0.30340951681137085
+    },
+    {
+      "content": "This indicates the benefits of our proposed model architecture for learning fine-grained entity typing, which is discussed in detail in Sectionsec:ana; and (3) Binary and Kwasibie were trained on a different dataset, so their results are not directly comparable. On BBN (tab:bbn), while C16-1017's label embedding algorithm holds the best strict INLINEFORM0 , our approach notably improves both macro INLINEFORM1 and micro INLINEFORM2 . The performance drops to a competitive level with other approaches if adaptive thresholds or document-level contexts are removed. On FIGER (tab:figer) where no document-level context is currently available, our proposed approach still achieves the state-of-the-art strict and micro INLINEFORM0 . If compared with the ablation variant of the Neural approach, i.e., w/o hand-crafted features, our approach gains significant improvement. We notice that removing adaptive thresholds only causes a small performance drop; this is likely because the train and test splits of FIGER are from different sources, and adaptive thresholds are not generalized well enough to the test data. Kwasibie, Attentive and Fnet were trained on a different dataset, so their results are not directly comparable.\n\n## Analysis\n\ntab:cases shows examples illustrating the benefits brought by our proposed approach. Example A illustrates that sentence-level context sometimes is not informative enough, and attention, though already placed on the head verbs, can be misleading. Including document-level context (i.e., “Canada's declining crude output” in this case) helps preclude wrong predictions (i.e., /other/health and /other/health/treatment). Example B shows that the semantic patterns learnt by our attention mechanism help make the correct prediction. As we observe in tab:ontonotes and tab:figer, adding hand-crafted features to our approach does not improve the results.",
+      "metadata": {
+        "char_start": 9283,
+        "char_end": 11174,
+        "start_sentence": 54,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "token_count": 382,
+        "extension": ".md",
+        "end_sentence": 64,
+        "chunk_index": 36,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md"
+      },
+      "distance": 0.30592411756515503
+    },
+    {
+      "content": "These representations are then combined with hand-crafted features (e.g., lexical and syntactic features), and fed into a linear classifier with a fixed threshold. While this approach outperforms previous approaches which only use sparse binary features BIBREF4 , BIBREF6 or distributed representations BIBREF9 , it has a few drawbacks: (1) the representations of left and right contexts are learnt independently, ignoring their mutual connection; (2) the attention on context is computed solely upon the context, considering no alignment to the entity; (3) document-level contexts which could be useful in classification are not exploited; and (4) hand-crafted features heavily rely on system or human annotations. To overcome these drawbacks, we propose a neural architecture (fig:arch) which learns more context-aware representations by using a better attention mechanism and taking advantage of semantic discourse information available in both the document as well as sentence-level contexts. Further, we find that adaptive classification thresholds leads to further improvements. Experiments demonstrate that our approach, without any reliance on hand-crafted features, outperforms prior work on three benchmark datasets.\n\n## Model\n\nFine-grained entity typing is considered a multi-label classification problem: Each entity INLINEFORM0 in the text INLINEFORM1 is assigned a set of types INLINEFORM2 drawn from the fine-grained type set INLINEFORM3 . The goal of this task is to predict, given entity INLINEFORM4 and its context INLINEFORM5 , the assignment of types to the entity. This assignment can be represented by a binary vector INLINEFORM6 where INLINEFORM7 is the size of INLINEFORM8 .",
+      "metadata": {
+        "char_start": 1766,
+        "extension": ".md",
+        "char_end": 3465,
+        "end_sentence": 15,
+        "start_sentence": 9,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "token_count": 326,
+        "chunk_index": 9
+      },
+      "distance": 0.3081127405166626
+    },
+    {
+      "content": "Motivated by its application to downstream tasks, recent work on entity typing has moved beyond standard coarse types towards finer-grained semantic types with richer ontologies BIBREF0 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 . Rather than assuming an entity can be uniquely categorized into a single type, the task has been approached as a multi-label classification problem: e.g., in “... became a top seller ... Monopoly is played in 114 countries. ...” (fig:arch), “Monopoly” is considered both a game as well as a product. The state-of-the-art approach BIBREF8 for fine-grained entity typing employs an attentive neural architecture to learn representations of the entity mention as well as its context. These representations are then combined with hand-crafted features (e.g., lexical and syntactic features), and fed into a linear classifier with a fixed threshold. While this approach outperforms previous approaches which only use sparse binary features BIBREF4 , BIBREF6 or distributed representations BIBREF9 , it has a few drawbacks: (1) the representations of left and right contexts are learnt independently, ignoring their mutual connection; (2) the attention on context is computed solely upon the context, considering no alignment to the entity; (3) document-level contexts which could be useful in classification are not exploited; and (4) hand-crafted features heavily rely on system or human annotations. To overcome these drawbacks, we propose a neural architecture (fig:arch) which learns more context-aware representations by using a better attention mechanism and taking advantage of semantic discourse information available in both the document as well as sentence-level contexts. Further, we find that adaptive classification thresholds leads to further improvements.",
+      "metadata": {
+        "start_sentence": 5,
+        "token_count": 358,
+        "extension": ".md",
+        "end_sentence": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_start": 1057,
+        "chunk_index": 5,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_end": 2851
+      },
+      "distance": 0.3112839460372925
+    },
+    {
+      "content": "Including document-level context (i.e., “Canada's declining crude output” in this case) helps preclude wrong predictions (i.e., /other/health and /other/health/treatment). Example B shows that the semantic patterns learnt by our attention mechanism help make the correct prediction. As we observe in tab:ontonotes and tab:figer, adding hand-crafted features to our approach does not improve the results. One possible explanation is that hand-crafted features are mostly about syntactic-head or topic information, and such information are already covered by our attention mechanism and document-level contexts as shown in tab:cases. Compared to hand-crafted features that heavily rely on system or human annotations, attention mechanism requires significantly less supervision, and document-level or paragraph-level contexts are much easier to get. Through experiments, we observe no improvement by encoding type hierarchical information BIBREF8 . To explain this, we compute cosine similarity between each pair of fine-grained types based on the type embeddings learned by our model, i.e., INLINEFORM3 in eq:prob. tab:type-sim shows several types and their closest types: these types do not always share coarse-grained types with their closest types, but they often co-occur in the same context.\n\n## Conclusion\n\nWe propose a new approach for fine-grained entity typing. The contributions are: (1) we propose a neural architecture which learns a distributional semantic representation that leverage both document and sentence level information, (2) we find that context increased with document-level information improves performance, and (3) we utilize adaptive classification thresholds to further boost the performance. Experiments show our approach achieves new state-of-the-art results on three benchmarks.\n\n## Acknowledgments\n\nThis work was supported in part by the JHU Human Language Technology Center of Excellence (HLTCOE), and DARPA LORELEI. The U.S. Government is authorized to reproduce and distribute reprints for Governmental purposes.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_start": 10770,
+        "end_sentence": 72,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "chunk_index": 43,
+        "token_count": 397,
+        "char_end": 12818,
+        "start_sentence": 62
+      },
+      "distance": 0.3127201199531555
+    },
+    {
+      "content": "In this paper, we use entity linking to help with the fine-grained entity type classification process. We propose a deep neural model that makes predictions based on both the context and the information obtained from entity linking results. Experimental results on two commonly used datasets demonstrates the effectiveness of our approach. On both datasets, it achieves more than 5\\% absolute strict accuracy improvement over the state of the art.\n\n## Introduction\n\nGiven a piece of text and the span of an entity mention in this text, fine-grained entity typing (FET) is the task of assigning fine-grained type labels to the mention BIBREF0. The assigned labels should be context dependent BIBREF1. For example, in the sentence “Trump threatens to pull US out of World Trade Organization,” the mention “Trump” should be labeled as /person and /person/politician, although Donald Trump also had other occupations such as businessman, TV personality, etc. \nThis task is challenging because it usually uses a relatively large tag set, and some mentions may require the understanding of the context to be correctly labeled. Moreover, since manual annotation is very labor-intensive, existing approaches have to rely on distant supervision to train models BIBREF0, BIBREF2. Thus, the use of extra information to help with the classification process becomes very important. In this paper, we improve FET with entity linking (EL). EL is helpful for a model to make typing decisions because if a mention is correctly linked to its target entity, we can directly obtain the type information about this entity in the knowledge base (KB). For example, in the sentence “There were some great discussions on a variety of issues facing Federal Way,” the mention “Federal Way” may be incorrectly labeled as a company by some FET models. Such a mistake can be avoided after linking it to the city Federal Way, Washington. For cases that require the understanding of the context, using entity linking results is also beneficial.",
+      "metadata": {
+        "token_count": 396,
+        "char_end": 2256,
+        "chunk_index": 1,
+        "filename": "Improving Fine-grained Entity Typing with Entity Linking.md",
+        "start_sentence": 1,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Fine-grained Entity Typing with Entity Linking.md",
+        "end_sentence": 13,
+        "char_start": 243
+      },
+      "distance": 0.3153667449951172
+    },
+    {
+      "content": "Example B shows that the semantic patterns learnt by our attention mechanism help make the correct prediction. As we observe in tab:ontonotes and tab:figer, adding hand-crafted features to our approach does not improve the results. One possible explanation is that hand-crafted features are mostly about syntactic-head or topic information, and such information are already covered by our attention mechanism and document-level contexts as shown in tab:cases. Compared to hand-crafted features that heavily rely on system or human annotations, attention mechanism requires significantly less supervision, and document-level or paragraph-level contexts are much easier to get. Through experiments, we observe no improvement by encoding type hierarchical information BIBREF8 . To explain this, we compute cosine similarity between each pair of fine-grained types based on the type embeddings learned by our model, i.e., INLINEFORM3 in eq:prob. tab:type-sim shows several types and their closest types: these types do not always share coarse-grained types with their closest types, but they often co-occur in the same context.\n\n## Conclusion\n\nWe propose a new approach for fine-grained entity typing. The contributions are: (1) we propose a neural architecture which learns a distributional semantic representation that leverage both document and sentence level information, (2) we find that context increased with document-level information improves performance, and (3) we utilize adaptive classification thresholds to further boost the performance. Experiments show our approach achieves new state-of-the-art results on three benchmarks.\n\n## Acknowledgments\n\nThis work was supported in part by the JHU Human Language Technology Center of Excellence (HLTCOE), and DARPA LORELEI. The U.S. Government is authorized to reproduce and distribute reprints for Governmental purposes. The views and conclusions contained in this publication are those of the authors and should not be interpreted as representing official policies or endorsements of DARPA or the U.S. Government.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_start": 10942,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "chunk_index": 44,
+        "token_count": 391,
+        "start_sentence": 63,
+        "end_sentence": 74,
+        "char_end": 13012,
+        "extension": ".md"
+      },
+      "distance": 0.32093214988708496
+    },
+    {
+      "content": "Note that (1) without adaptive thresholds or document-level contexts, our approach still outperforms other approaches on macro INLINEFORM0 and micro INLINEFORM1 ; (2) adding hand-crafted features BIBREF8 does not improve the performance. This indicates the benefits of our proposed model architecture for learning fine-grained entity typing, which is discussed in detail in Sectionsec:ana; and (3) Binary and Kwasibie were trained on a different dataset, so their results are not directly comparable. On BBN (tab:bbn), while C16-1017's label embedding algorithm holds the best strict INLINEFORM0 , our approach notably improves both macro INLINEFORM1 and micro INLINEFORM2 . The performance drops to a competitive level with other approaches if adaptive thresholds or document-level contexts are removed. On FIGER (tab:figer) where no document-level context is currently available, our proposed approach still achieves the state-of-the-art strict and micro INLINEFORM0 . If compared with the ablation variant of the Neural approach, i.e., w/o hand-crafted features, our approach gains significant improvement. We notice that removing adaptive thresholds only causes a small performance drop; this is likely because the train and test splits of FIGER are from different sources, and adaptive thresholds are not generalized well enough to the test data. Kwasibie, Attentive and Fnet were trained on a different dataset, so their results are not directly comparable.\n\n## Analysis\n\ntab:cases shows examples illustrating the benefits brought by our proposed approach. Example A illustrates that sentence-level context sometimes is not informative enough, and attention, though already placed on the head verbs, can be misleading. Including document-level context (i.e., “Canada's declining crude output” in this case) helps preclude wrong predictions (i.e., /other/health and /other/health/treatment).",
+      "metadata": {
+        "token_count": 385,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_end": 10942,
+        "end_sentence": 62,
+        "extension": ".md",
+        "char_start": 9045,
+        "start_sentence": 53,
+        "chunk_index": 35,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md"
+      },
+      "distance": 0.3221018314361572
+    },
+    {
+      "content": "We notice that removing adaptive thresholds only causes a small performance drop; this is likely because the train and test splits of FIGER are from different sources, and adaptive thresholds are not generalized well enough to the test data. Kwasibie, Attentive and Fnet were trained on a different dataset, so their results are not directly comparable.\n\n## Analysis\n\ntab:cases shows examples illustrating the benefits brought by our proposed approach. Example A illustrates that sentence-level context sometimes is not informative enough, and attention, though already placed on the head verbs, can be misleading. Including document-level context (i.e., “Canada's declining crude output” in this case) helps preclude wrong predictions (i.e., /other/health and /other/health/treatment). Example B shows that the semantic patterns learnt by our attention mechanism help make the correct prediction. As we observe in tab:ontonotes and tab:figer, adding hand-crafted features to our approach does not improve the results. One possible explanation is that hand-crafted features are mostly about syntactic-head or topic information, and such information are already covered by our attention mechanism and document-level contexts as shown in tab:cases. Compared to hand-crafted features that heavily rely on system or human annotations, attention mechanism requires significantly less supervision, and document-level or paragraph-level contexts are much easier to get. Through experiments, we observe no improvement by encoding type hierarchical information BIBREF8 . To explain this, we compute cosine similarity between each pair of fine-grained types based on the type embeddings learned by our model, i.e., INLINEFORM3 in eq:prob. tab:type-sim shows several types and their closest types: these types do not always share coarse-grained types with their closest types, but they often co-occur in the same context.\n\n## Conclusion\n\nWe propose a new approach for fine-grained entity typing.",
+      "metadata": {
+        "char_end": 12140,
+        "start_sentence": 59,
+        "chunk_index": 40,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_start": 10155,
+        "extension": ".md",
+        "token_count": 385,
+        "end_sentence": 68
+      },
+      "distance": 0.3222159743309021
+    },
+    {
+      "content": "We find that additional context improves performance, with further improvements gained by utilizing adaptive classification thresholds. Experiments show that our approach without reliance on hand-crafted features achieves the state-of-the-art results on three benchmark datasets.\n\n## Introduction\n\nNamed entity typing is the task of detecting the type (e.g., person, location, or organization) of a named entity in natural language text. Entity type information has shown to be useful in natural language tasks such as question answering BIBREF0 , knowledge-base population BIBREF1 , BIBREF2 , and co-reference resolution BIBREF3 . Motivated by its application to downstream tasks, recent work on entity typing has moved beyond standard coarse types towards finer-grained semantic types with richer ontologies BIBREF0 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 . Rather than assuming an entity can be uniquely categorized into a single type, the task has been approached as a multi-label classification problem: e.g., in “... became a top seller ... Monopoly is played in 114 countries. ...” (fig:arch), “Monopoly” is considered both a game as well as a product. The state-of-the-art approach BIBREF8 for fine-grained entity typing employs an attentive neural architecture to learn representations of the entity mention as well as its context. These representations are then combined with hand-crafted features (e.g., lexical and syntactic features), and fed into a linear classifier with a fixed threshold.",
+      "metadata": {
+        "end_sentence": 9,
+        "char_end": 1930,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "extension": ".md",
+        "token_count": 309,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "chunk_index": 2,
+        "start_sentence": 2,
+        "char_start": 425
+      },
+      "distance": 0.3252820372581482
+    },
+    {
+      "content": "On OntoNotes (tab:ontonotes), our approach improves the state of the art across all three metrics. Note that (1) without adaptive thresholds or document-level contexts, our approach still outperforms other approaches on macro INLINEFORM0 and micro INLINEFORM1 ; (2) adding hand-crafted features BIBREF8 does not improve the performance. This indicates the benefits of our proposed model architecture for learning fine-grained entity typing, which is discussed in detail in Sectionsec:ana; and (3) Binary and Kwasibie were trained on a different dataset, so their results are not directly comparable. On BBN (tab:bbn), while C16-1017's label embedding algorithm holds the best strict INLINEFORM0 , our approach notably improves both macro INLINEFORM1 and micro INLINEFORM2 . The performance drops to a competitive level with other approaches if adaptive thresholds or document-level contexts are removed. On FIGER (tab:figer) where no document-level context is currently available, our proposed approach still achieves the state-of-the-art strict and micro INLINEFORM0 . If compared with the ablation variant of the Neural approach, i.e., w/o hand-crafted features, our approach gains significant improvement. We notice that removing adaptive thresholds only causes a small performance drop; this is likely because the train and test splits of FIGER are from different sources, and adaptive thresholds are not generalized well enough to the test data. Kwasibie, Attentive and Fnet were trained on a different dataset, so their results are not directly comparable.\n\n## Analysis\n\ntab:cases shows examples illustrating the benefits brought by our proposed approach. Example A illustrates that sentence-level context sometimes is not informative enough, and attention, though already placed on the head verbs, can be misleading.",
+      "metadata": {
+        "start_sentence": 52,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "chunk_index": 34,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "extension": ".md",
+        "end_sentence": 61,
+        "char_start": 8946,
+        "token_count": 369,
+        "char_end": 10770
+      },
+      "distance": 0.3331088423728943
+    },
+    {
+      "content": "Rather than assuming an entity can be uniquely categorized into a single type, the task has been approached as a multi-label classification problem: e.g., in “... became a top seller ... Monopoly is played in 114 countries. ...” (fig:arch), “Monopoly” is considered both a game as well as a product. The state-of-the-art approach BIBREF8 for fine-grained entity typing employs an attentive neural architecture to learn representations of the entity mention as well as its context. These representations are then combined with hand-crafted features (e.g., lexical and syntactic features), and fed into a linear classifier with a fixed threshold. While this approach outperforms previous approaches which only use sparse binary features BIBREF4 , BIBREF6 or distributed representations BIBREF9 , it has a few drawbacks: (1) the representations of left and right contexts are learnt independently, ignoring their mutual connection; (2) the attention on context is computed solely upon the context, considering no alignment to the entity; (3) document-level contexts which could be useful in classification are not exploited; and (4) hand-crafted features heavily rely on system or human annotations. To overcome these drawbacks, we propose a neural architecture (fig:arch) which learns more context-aware representations by using a better attention mechanism and taking advantage of semantic discourse information available in both the document as well as sentence-level contexts. Further, we find that adaptive classification thresholds leads to further improvements. Experiments demonstrate that our approach, without any reliance on hand-crafted features, outperforms prior work on three benchmark datasets.\n\n## Model\n\nFine-grained entity typing is considered a multi-label classification problem: Each entity INLINEFORM0 in the text INLINEFORM1 is assigned a set of types INLINEFORM2 drawn from the fine-grained type set INLINEFORM3 .",
+      "metadata": {
+        "end_sentence": 13,
+        "extension": ".md",
+        "chunk_index": 6,
+        "char_start": 1285,
+        "token_count": 377,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "start_sentence": 6,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_end": 3221
+      },
+      "distance": 0.3349250555038452
+    },
+    {
+      "content": "Entity type information has shown to be useful in natural language tasks such as question answering BIBREF0 , knowledge-base population BIBREF1 , BIBREF2 , and co-reference resolution BIBREF3 . Motivated by its application to downstream tasks, recent work on entity typing has moved beyond standard coarse types towards finer-grained semantic types with richer ontologies BIBREF0 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 . Rather than assuming an entity can be uniquely categorized into a single type, the task has been approached as a multi-label classification problem: e.g., in “... became a top seller ... Monopoly is played in 114 countries. ...” (fig:arch), “Monopoly” is considered both a game as well as a product. The state-of-the-art approach BIBREF8 for fine-grained entity typing employs an attentive neural architecture to learn representations of the entity mention as well as its context. These representations are then combined with hand-crafted features (e.g., lexical and syntactic features), and fed into a linear classifier with a fixed threshold. While this approach outperforms previous approaches which only use sparse binary features BIBREF4 , BIBREF6 or distributed representations BIBREF9 , it has a few drawbacks: (1) the representations of left and right contexts are learnt independently, ignoring their mutual connection; (2) the attention on context is computed solely upon the context, considering no alignment to the entity; (3) document-level contexts which could be useful in classification are not exploited; and (4) hand-crafted features heavily rely on system or human annotations. To overcome these drawbacks, we propose a neural architecture (fig:arch) which learns more context-aware representations by using a better attention mechanism and taking advantage of semantic discourse information available in both the document as well as sentence-level contexts.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "extension": ".md",
+        "start_sentence": 4,
+        "token_count": 388,
+        "char_end": 2763,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "end_sentence": 11,
+        "chunk_index": 4,
+        "char_start": 863
+      },
+      "distance": 0.3413149118423462
+    },
+    {
+      "content": "In the aforementioned example where “Trump” is the mention, obtaining all the types of Donald Trump in the knowledge base (e.g., politician, businessman, TV personality, etc.) is still informative for inferring the correct type (i.e., politician) that fits the context, since they narrows the possible labels down. However, the information obtained through EL should not be fully trusted since it is not always accurate. Even when a mention is correctly linked to an entity, the type information of this entity in the KB may be incomplete or outdated. Thus, in this paper, we propose a deep neural fine-grained entity typing model that flexibly predicts labels based on the context, the mention string, and the type information from KB obtained with EL. Using EL also introduces a new problem for the training process. Currently, a widely used approach to create FET training samples is to use the anchor links in Wikipedia BIBREF0, BIBREF3. Each anchor link is regarded as a mention, and is weakly labeled with all the types of its referred entity (the Wikipedia page the anchor link points to) in KB. Our approach, when links the mention correctly, also uses all the types of the referred entity in KB as extra information. This may cause the trained model to overfit the weakly labeled data. We design a variant of the hinge loss and introduce noise during training to address this problem. We conduct experiments on two commonly used FET datasets. Experimental results show that introducing information obtained through entity linking and having a deep neural model both helps to improve FET performance. Our model achieves more than 5% absolute strict accuracy improvement over the state of the art on both datasets. Our contributions are summarized as follows:\n\nWe propose a deep neural fine-grained entity typing model that utilizes type information from KB obtained through entity linking. We address the problem that our model may overfit the weakly labeled data by using a variant of the hinge-loss and introducing noise during training.",
+      "metadata": {
+        "chunk_index": 6,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Fine-grained Entity Typing with Entity Linking.md",
+        "char_end": 4304,
+        "filename": "Improving Fine-grained Entity Typing with Entity Linking.md",
+        "char_start": 2256,
+        "end_sentence": 28,
+        "extension": ".md",
+        "start_sentence": 14,
+        "token_count": 400
+      },
+      "distance": 0.3414040803909302
+    },
+    {
+      "content": "To avoid overfitting, we choose models which yield the best strict INLINEFORM7 on dev sets.\n\n## Results\n\nWe compare experimental results of our approach with previous approaches, and study contribution of our base model architecture, document-level contexts and adaptive thresholds via ablation. To ensure our findings are reliable, we run each experiment twice and report the average performance. Overall, our approach significantly increases the state-of-the-art macro INLINEFORM0 on both OntoNotes and BBN datasets. On OntoNotes (tab:ontonotes), our approach improves the state of the art across all three metrics. Note that (1) without adaptive thresholds or document-level contexts, our approach still outperforms other approaches on macro INLINEFORM0 and micro INLINEFORM1 ; (2) adding hand-crafted features BIBREF8 does not improve the performance. This indicates the benefits of our proposed model architecture for learning fine-grained entity typing, which is discussed in detail in Sectionsec:ana; and (3) Binary and Kwasibie were trained on a different dataset, so their results are not directly comparable. On BBN (tab:bbn), while C16-1017's label embedding algorithm holds the best strict INLINEFORM0 , our approach notably improves both macro INLINEFORM1 and micro INLINEFORM2 . The performance drops to a competitive level with other approaches if adaptive thresholds or document-level contexts are removed. On FIGER (tab:figer) where no document-level context is currently available, our proposed approach still achieves the state-of-the-art strict and micro INLINEFORM0 . If compared with the ablation variant of the Neural approach, i.e., w/o hand-crafted features, our approach gains significant improvement. We notice that removing adaptive thresholds only causes a small performance drop; this is likely because the train and test splits of FIGER are from different sources, and adaptive thresholds are not generalized well enough to the test data.",
+      "metadata": {
+        "start_sentence": 49,
+        "extension": ".md",
+        "end_sentence": 59,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_start": 8427,
+        "chunk_index": 31,
+        "token_count": 395,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_end": 10397
+      },
+      "distance": 0.3430672883987427
+    },
+    {
+      "content": "Document-level Context Encoder: The encoder INLINEFORM0 for document-level context INLINEFORM1 is a multi-layer perceptron: DISPLAYFORM0 \n\n where DM is a pretrained distributed memory model BIBREF12 which converts the document-level context into a distributed representation. INLINEFORM0 and INLINEFORM1 are weight matrices.\n\n## Adaptive Thresholds\n\nIn prior work, a fixed threshold ( INLINEFORM0 ) is used for classification of all types BIBREF4 , BIBREF8 . We instead assign a different threshold to each type that is optimized to maximize the overall strict INLINEFORM1 on the dev set. We show the definition of strict INLINEFORM2 in Sectionsubsec:metrics.\n\n## Experiments\n\nWe conduct experiments on three publicly available datasets. tab:stat shows the statistics of these datasets. OntoNotes: gillick2014context sampled sentences from OntoNotes BIBREF13 and annotated entities in these sentences using 89 types. We use the same train/dev/test splits in shimaoka-EtAl:2017:EACLlong. Document-level contexts are retrieved from the original OntoNotes corpus. BBN: weischedel2005bbn annotated entities in Wall Street Journal using 93 types. We use the train/test splits in Ren:2016:LNR:2939672.2939822 and randomly hold out 2,000 pairs for dev. Document contexts are retrieved from the original corpus. FIGER: Ling2012 sampled sentences from 780k Wikipedia articles and 434 news reports to form the train and test data respectively, and annotated entities using 113 types.",
+      "metadata": {
+        "start_sentence": 27,
+        "extension": ".md",
+        "end_sentence": 37,
+        "char_end": 7336,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "token_count": 356,
+        "char_start": 5862,
+        "chunk_index": 23,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md"
+      },
+      "distance": 0.3450782299041748
+    },
+    {
+      "content": "Thus, devising models to deal with such linguistically complex contexts is still challenging. In this paper, we propose a novel multi-level architecture that does not rely on any specific linguistic resource or encoded rule. Unlike traditional approaches, we use features extracted from images and text to classify named entities. Experimental tests against state-of-the-art NER for Twitter on the Ritter dataset present competitive results (0.59 F-measure), indicating that this approach may lead towards better NER models.\n\n## Introduction\n\nNamed Entity Recognition (NER) is an important step in most of the natural language processing (NLP) pipelines. It is designed to robustly handle proper names, which is essential for many applications. Although a seemingly simple task, it faces a number of challenges in noisy datasets and it is still considered an emerging research area BIBREF0 , BIBREF1 . Despite recent efforts, we still face limitations at identifying entities and (consequently) correctly classifying them. Current state-of-the-art NER systems typically have about 85-90% accuracy on news text - such as articles (CoNLL03 shared task data set) - but they still perform poorly (about 30-50% accuracy) on short texts, which do not have implicit linguistic formalism (e.g. punctuation, spelling, spacing, formatting, unorthodox capitalisation, emoticons, abbreviations and hashtags) BIBREF2 , BIBREF3 , BIBREF4 , BIBREF1 . Furthermore, the lack of external knowledge resources is an important gap in the process regardless of writing style BIBREF5 . To face these problems, research has been focusing on microblog-specific information extraction techniques BIBREF2 , BIBREF6 .",
+      "metadata": {
+        "token_count": 358,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Named Entity Recognition in Twitter using Images and Text.md",
+        "filename": "Named Entity Recognition in Twitter using Images and Text.md",
+        "chunk_index": 3,
+        "end_sentence": 12,
+        "start_sentence": 3,
+        "extension": ".md",
+        "char_end": 2237,
+        "char_start": 547
+      },
+      "distance": 0.34817785024642944
+    },
+    {
+      "content": "Kwasibie, Attentive and Fnet were trained on a different dataset, so their results are not directly comparable.\n\n## Analysis\n\ntab:cases shows examples illustrating the benefits brought by our proposed approach. Example A illustrates that sentence-level context sometimes is not informative enough, and attention, though already placed on the head verbs, can be misleading. Including document-level context (i.e., “Canada's declining crude output” in this case) helps preclude wrong predictions (i.e., /other/health and /other/health/treatment). Example B shows that the semantic patterns learnt by our attention mechanism help make the correct prediction. As we observe in tab:ontonotes and tab:figer, adding hand-crafted features to our approach does not improve the results. One possible explanation is that hand-crafted features are mostly about syntactic-head or topic information, and such information are already covered by our attention mechanism and document-level contexts as shown in tab:cases. Compared to hand-crafted features that heavily rely on system or human annotations, attention mechanism requires significantly less supervision, and document-level or paragraph-level contexts are much easier to get. Through experiments, we observe no improvement by encoding type hierarchical information BIBREF8 . To explain this, we compute cosine similarity between each pair of fine-grained types based on the type embeddings learned by our model, i.e., INLINEFORM3 in eq:prob. tab:type-sim shows several types and their closest types: these types do not always share coarse-grained types with their closest types, but they often co-occur in the same context.\n\n## Conclusion\n\nWe propose a new approach for fine-grained entity typing. The contributions are: (1) we propose a neural architecture which learns a distributional semantic representation that leverage both document and sentence level information, (2) we find that context increased with document-level information improves performance, and (3) we utilize adaptive classification thresholds to further boost the performance.",
+      "metadata": {
+        "char_start": 10397,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_end": 12491,
+        "chunk_index": 41,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "start_sentence": 60,
+        "end_sentence": 69,
+        "extension": ".md",
+        "token_count": 400
+      },
+      "distance": 0.3522146940231323
+    },
+    {
+      "content": "On both datasets, it achieves more than 5\\% absolute strict accuracy improvement over the state of the art.\n\n## Introduction\n\nGiven a piece of text and the span of an entity mention in this text, fine-grained entity typing (FET) is the task of assigning fine-grained type labels to the mention BIBREF0. The assigned labels should be context dependent BIBREF1. For example, in the sentence “Trump threatens to pull US out of World Trade Organization,” the mention “Trump” should be labeled as /person and /person/politician, although Donald Trump also had other occupations such as businessman, TV personality, etc. \nThis task is challenging because it usually uses a relatively large tag set, and some mentions may require the understanding of the context to be correctly labeled. Moreover, since manual annotation is very labor-intensive, existing approaches have to rely on distant supervision to train models BIBREF0, BIBREF2. Thus, the use of extra information to help with the classification process becomes very important. In this paper, we improve FET with entity linking (EL). EL is helpful for a model to make typing decisions because if a mention is correctly linked to its target entity, we can directly obtain the type information about this entity in the knowledge base (KB). For example, in the sentence “There were some great discussions on a variety of issues facing Federal Way,” the mention “Federal Way” may be incorrectly labeled as a company by some FET models. Such a mistake can be avoided after linking it to the city Federal Way, Washington. For cases that require the understanding of the context, using entity linking results is also beneficial.",
+      "metadata": {
+        "char_end": 2256,
+        "filename": "Improving Fine-grained Entity Typing with Entity Linking.md",
+        "start_sentence": 4,
+        "char_start": 583,
+        "chunk_index": 2,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Fine-grained Entity Typing with Entity Linking.md",
+        "end_sentence": 13,
+        "token_count": 339,
+        "extension": ".md"
+      },
+      "distance": 0.35538291931152344
+    },
+    {
+      "content": "All weight parameters are sampled from INLINEFORM0 . The encoder for sentence-level context is a 2-layer bi-directional RNN with 200 hidden units. The DM output size is 50. Sizes of INLINEFORM1 , INLINEFORM2 and INLINEFORM3 are INLINEFORM4 , INLINEFORM5 , and INLINEFORM6 respectively. Adam optimizer BIBREF15 and mini-batch gradient is used for optimization. Batch size is 200. Dropout (rate=0.5) is applied to three feature functions. To avoid overfitting, we choose models which yield the best strict INLINEFORM7 on dev sets.\n\n## Results\n\nWe compare experimental results of our approach with previous approaches, and study contribution of our base model architecture, document-level contexts and adaptive thresholds via ablation. To ensure our findings are reliable, we run each experiment twice and report the average performance. Overall, our approach significantly increases the state-of-the-art macro INLINEFORM0 on both OntoNotes and BBN datasets. On OntoNotes (tab:ontonotes), our approach improves the state of the art across all three metrics. Note that (1) without adaptive thresholds or document-level contexts, our approach still outperforms other approaches on macro INLINEFORM0 and micro INLINEFORM1 ; (2) adding hand-crafted features BIBREF8 does not improve the performance. This indicates the benefits of our proposed model architecture for learning fine-grained entity typing, which is discussed in detail in Sectionsec:ana; and (3) Binary and Kwasibie were trained on a different dataset, so their results are not directly comparable. On BBN (tab:bbn), while C16-1017's label embedding algorithm holds the best strict INLINEFORM0 , our approach notably improves both macro INLINEFORM1 and micro INLINEFORM2 .",
+      "metadata": {
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_start": 7990,
+        "token_count": 381,
+        "chunk_index": 29,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_end": 9720,
+        "start_sentence": 42,
+        "end_sentence": 55
+      },
+      "distance": 0.3559492826461792
+    },
+    {
+      "content": "Overall, our approach significantly increases the state-of-the-art macro INLINEFORM0 on both OntoNotes and BBN datasets. On OntoNotes (tab:ontonotes), our approach improves the state of the art across all three metrics. Note that (1) without adaptive thresholds or document-level contexts, our approach still outperforms other approaches on macro INLINEFORM0 and micro INLINEFORM1 ; (2) adding hand-crafted features BIBREF8 does not improve the performance. This indicates the benefits of our proposed model architecture for learning fine-grained entity typing, which is discussed in detail in Sectionsec:ana; and (3) Binary and Kwasibie were trained on a different dataset, so their results are not directly comparable. On BBN (tab:bbn), while C16-1017's label embedding algorithm holds the best strict INLINEFORM0 , our approach notably improves both macro INLINEFORM1 and micro INLINEFORM2 . The performance drops to a competitive level with other approaches if adaptive thresholds or document-level contexts are removed. On FIGER (tab:figer) where no document-level context is currently available, our proposed approach still achieves the state-of-the-art strict and micro INLINEFORM0 . If compared with the ablation variant of the Neural approach, i.e., w/o hand-crafted features, our approach gains significant improvement. We notice that removing adaptive thresholds only causes a small performance drop; this is likely because the train and test splits of FIGER are from different sources, and adaptive thresholds are not generalized well enough to the test data. Kwasibie, Attentive and Fnet were trained on a different dataset, so their results are not directly comparable.\n\n## Analysis\n\ntab:cases shows examples illustrating the benefits brought by our proposed approach. Example A illustrates that sentence-level context sometimes is not informative enough, and attention, though already placed on the head verbs, can be misleading.",
+      "metadata": {
+        "char_end": 10770,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_start": 8825,
+        "end_sentence": 61,
+        "token_count": 394,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "start_sentence": 51,
+        "extension": ".md",
+        "chunk_index": 33
+      },
+      "distance": 0.3599722385406494
+    },
+    {
+      "content": "It computes attention based on the alignment between the entity and its context: DISPLAYFORM0 \n\n where INLINEFORM0 is the weight matrix. The dot-product attention differs from the self attention BIBREF8 which only considers the context. Document-level Context Encoder: The encoder INLINEFORM0 for document-level context INLINEFORM1 is a multi-layer perceptron: DISPLAYFORM0 \n\n where DM is a pretrained distributed memory model BIBREF12 which converts the document-level context into a distributed representation. INLINEFORM0 and INLINEFORM1 are weight matrices.\n\n## Adaptive Thresholds\n\nIn prior work, a fixed threshold ( INLINEFORM0 ) is used for classification of all types BIBREF4 , BIBREF8 . We instead assign a different threshold to each type that is optimized to maximize the overall strict INLINEFORM1 on the dev set. We show the definition of strict INLINEFORM2 in Sectionsubsec:metrics.\n\n## Experiments\n\nWe conduct experiments on three publicly available datasets. tab:stat shows the statistics of these datasets. OntoNotes: gillick2014context sampled sentences from OntoNotes BIBREF13 and annotated entities in these sentences using 89 types. We use the same train/dev/test splits in shimaoka-EtAl:2017:EACLlong. Document-level contexts are retrieved from the original OntoNotes corpus. BBN: weischedel2005bbn annotated entities in Wall Street Journal using 93 types. We use the train/test splits in Ren:2016:LNR:2939672.2939822 and randomly hold out 2,000 pairs for dev. Document contexts are retrieved from the original corpus.",
+      "metadata": {
+        "token_count": 358,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "char_start": 5625,
+        "char_end": 7166,
+        "chunk_index": 22,
+        "start_sentence": 25,
+        "end_sentence": 36,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "extension": ".md"
+      },
+      "distance": 0.36097121238708496
+    },
+    {
+      "content": "Monopoly is played in 114 countries. ...” (fig:arch), “Monopoly” is considered both a game as well as a product. The state-of-the-art approach BIBREF8 for fine-grained entity typing employs an attentive neural architecture to learn representations of the entity mention as well as its context. These representations are then combined with hand-crafted features (e.g., lexical and syntactic features), and fed into a linear classifier with a fixed threshold. While this approach outperforms previous approaches which only use sparse binary features BIBREF4 , BIBREF6 or distributed representations BIBREF9 , it has a few drawbacks: (1) the representations of left and right contexts are learnt independently, ignoring their mutual connection; (2) the attention on context is computed solely upon the context, considering no alignment to the entity; (3) document-level contexts which could be useful in classification are not exploited; and (4) hand-crafted features heavily rely on system or human annotations. To overcome these drawbacks, we propose a neural architecture (fig:arch) which learns more context-aware representations by using a better attention mechanism and taking advantage of semantic discourse information available in both the document as well as sentence-level contexts. Further, we find that adaptive classification thresholds leads to further improvements. Experiments demonstrate that our approach, without any reliance on hand-crafted features, outperforms prior work on three benchmark datasets.\n\n## Model\n\nFine-grained entity typing is considered a multi-label classification problem: Each entity INLINEFORM0 in the text INLINEFORM1 is assigned a set of types INLINEFORM2 drawn from the fine-grained type set INLINEFORM3 . The goal of this task is to predict, given entity INLINEFORM4 and its context INLINEFORM5 , the assignment of types to the entity. This assignment can be represented by a binary vector INLINEFORM6 where INLINEFORM7 is the size of INLINEFORM8 .",
+      "metadata": {
+        "token_count": 393,
+        "char_end": 3465,
+        "start_sentence": 7,
+        "chunk_index": 7,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "extension": ".md",
+        "end_sentence": 15,
+        "char_start": 1472,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md"
+      },
+      "distance": 0.3623584508895874
+    },
+    {
+      "content": "To ensure our findings are reliable, we run each experiment twice and report the average performance. Overall, our approach significantly increases the state-of-the-art macro INLINEFORM0 on both OntoNotes and BBN datasets. On OntoNotes (tab:ontonotes), our approach improves the state of the art across all three metrics. Note that (1) without adaptive thresholds or document-level contexts, our approach still outperforms other approaches on macro INLINEFORM0 and micro INLINEFORM1 ; (2) adding hand-crafted features BIBREF8 does not improve the performance. This indicates the benefits of our proposed model architecture for learning fine-grained entity typing, which is discussed in detail in Sectionsec:ana; and (3) Binary and Kwasibie were trained on a different dataset, so their results are not directly comparable. On BBN (tab:bbn), while C16-1017's label embedding algorithm holds the best strict INLINEFORM0 , our approach notably improves both macro INLINEFORM1 and micro INLINEFORM2 . The performance drops to a competitive level with other approaches if adaptive thresholds or document-level contexts are removed. On FIGER (tab:figer) where no document-level context is currently available, our proposed approach still achieves the state-of-the-art strict and micro INLINEFORM0 . If compared with the ablation variant of the Neural approach, i.e., w/o hand-crafted features, our approach gains significant improvement. We notice that removing adaptive thresholds only causes a small performance drop; this is likely because the train and test splits of FIGER are from different sources, and adaptive thresholds are not generalized well enough to the test data. Kwasibie, Attentive and Fnet were trained on a different dataset, so their results are not directly comparable.\n\n## Analysis\n\ntab:cases shows examples illustrating the benefits brought by our proposed approach.",
+      "metadata": {
+        "token_count": 384,
+        "char_start": 8723,
+        "char_end": 10608,
+        "chunk_index": 32,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "end_sentence": 60,
+        "extension": ".md",
+        "start_sentence": 50
+      },
+      "distance": 0.36236846446990967
+    },
+    {
+      "content": "In this paper, we propose a novel multi-level architecture that does not rely on any specific linguistic resource or encoded rule. Unlike traditional approaches, we use features extracted from images and text to classify named entities. Experimental tests against state-of-the-art NER for Twitter on the Ritter dataset present competitive results (0.59 F-measure), indicating that this approach may lead towards better NER models.\n\n## Introduction\n\nNamed Entity Recognition (NER) is an important step in most of the natural language processing (NLP) pipelines. It is designed to robustly handle proper names, which is essential for many applications. Although a seemingly simple task, it faces a number of challenges in noisy datasets and it is still considered an emerging research area BIBREF0 , BIBREF1 . Despite recent efforts, we still face limitations at identifying entities and (consequently) correctly classifying them. Current state-of-the-art NER systems typically have about 85-90% accuracy on news text - such as articles (CoNLL03 shared task data set) - but they still perform poorly (about 30-50% accuracy) on short texts, which do not have implicit linguistic formalism (e.g. punctuation, spelling, spacing, formatting, unorthodox capitalisation, emoticons, abbreviations and hashtags) BIBREF2 , BIBREF3 , BIBREF4 , BIBREF1 . Furthermore, the lack of external knowledge resources is an important gap in the process regardless of writing style BIBREF5 . To face these problems, research has been focusing on microblog-specific information extraction techniques BIBREF2 , BIBREF6 . In this paper, we propose a joint clustering architecture that aims at minimizing the current gap between world knowledge and knowledge available in open domain knowledge bases (e.g., Freebase) for NER systems, by extracting features from unstructured data sources.",
+      "metadata": {
+        "end_sentence": 13,
+        "token_count": 390,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Named Entity Recognition in Twitter using Images and Text.md",
+        "char_start": 641,
+        "filename": "Named Entity Recognition in Twitter using Images and Text.md",
+        "chunk_index": 4,
+        "start_sentence": 4,
+        "char_end": 2503
+      },
+      "distance": 0.36502742767333984
+    },
+    {
+      "content": "Experiments demonstrate that our approach, without any reliance on hand-crafted features, outperforms prior work on three benchmark datasets.\n\n## Model\n\nFine-grained entity typing is considered a multi-label classification problem: Each entity INLINEFORM0 in the text INLINEFORM1 is assigned a set of types INLINEFORM2 drawn from the fine-grained type set INLINEFORM3 . The goal of this task is to predict, given entity INLINEFORM4 and its context INLINEFORM5 , the assignment of types to the entity. This assignment can be represented by a binary vector INLINEFORM6 where INLINEFORM7 is the size of INLINEFORM8 . INLINEFORM9 iff the entity is assigned type INLINEFORM10 .\n\n## General Model\n\nGiven a type embedding vector INLINEFORM0 and a featurizer INLINEFORM1 that takes entity INLINEFORM2 and its context INLINEFORM3 , we employ the logistic regression (as shown in fig:arch) to model the probability of INLINEFORM4 assigned INLINEFORM5 (i.e., INLINEFORM6 ) DISPLAYFORM0 \n\nand we seek to learn a type embedding matrix INLINEFORM0 and a featurizer INLINEFORM1 such that DISPLAYFORM0 \n\nAt inference, the predicted type set INLINEFORM0 assigned to entity INLINEFORM1 is carried out by DISPLAYFORM0 \n\nwith INLINEFORM0 the threshold for predicting INLINEFORM1 has type INLINEFORM2 .\n\n## Featurizer\n\nAs shown in fig:arch, featurizer INLINEFORM0 in our model contains three encoders which encode entity INLINEFORM1 and its context INLINEFORM2 into feature vectors, and we consider both sentence-level context INLINEFORM3 and document-level context INLINEFORM4 in contrast to prior work which only takes sentence-level context BIBREF6 , BIBREF8 . The output of featurizer INLINEFORM0 is the concatenation of these feature vectors: DISPLAYFORM0 \n\n We define the computation of these feature vectors in the followings.",
+      "metadata": {
+        "char_end": 4664,
+        "start_sentence": 13,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "extension": ".md",
+        "end_sentence": 17,
+        "token_count": 392,
+        "chunk_index": 13,
+        "char_start": 2851
+      },
+      "distance": 0.3668091893196106
+    },
+    {
+      "content": "A more recent study proposed by Lample et al., 2016 BIBREF9 used neural architectures to solve this problem. Similarly in terms of architecture, Al-Rfou et al., 2015 BIBREF10 had also proposed a model (without dependency) that learns distributed word representations (word embeddings) which encode semantic and syntactic features of words in each language. Chiu and Nichols, 2015 BIBREF11 proposed a neural network architecture that automatically detects word and character-level features using a hybrid bidirectional LSTM and CNN. Thus, these models work without resorting to any language-specific knowledge or resources such as gazetteers. They, however, focused on newswire to improve current state-of-the-art systems and not on the microblogs context, in which they are naturally harder to outperform due to the aforementioned issues. According to Derczynski et al., 2015 BIBREF1 some approaches have been proposed for Twitter, but they are mostly still in development and often not freely available.\n\n## Conceptual Architecture\n\nThe main insight underlying this work is that we can produce a NER model which performs similarly to state-of-the-art approaches but without relying on any specific resource or encoded rule. To this aim, we propose a multi-level architecture which intends to produce biased indicators to a certain class (LOC, PER or ORG). These outcomes are then used as input features for our final classifier. We perform clustering on images and texts associated to a given term INLINEFORM0 existing in complete or partial sentences INLINEFORM1 (e.g., “new york” or “einstein”), leveraging the global context obtained from the Web providing valuable insights apart from standard local features and hand-coded information. fig:architecture gives an overview of the proposed architecture.",
+      "metadata": {
+        "filename": "Named Entity Recognition in Twitter using Images and Text.md",
+        "token_count": 369,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Named Entity Recognition in Twitter using Images and Text.md",
+        "start_sentence": 25,
+        "char_end": 6143,
+        "end_sentence": 33,
+        "extension": ".md",
+        "chunk_index": 24,
+        "char_start": 4336
+      },
+      "distance": 0.36925894021987915
+    },
+    {
+      "content": "On BBN (tab:bbn), while C16-1017's label embedding algorithm holds the best strict INLINEFORM0 , our approach notably improves both macro INLINEFORM1 and micro INLINEFORM2 . The performance drops to a competitive level with other approaches if adaptive thresholds or document-level contexts are removed. On FIGER (tab:figer) where no document-level context is currently available, our proposed approach still achieves the state-of-the-art strict and micro INLINEFORM0 . If compared with the ablation variant of the Neural approach, i.e., w/o hand-crafted features, our approach gains significant improvement. We notice that removing adaptive thresholds only causes a small performance drop; this is likely because the train and test splits of FIGER are from different sources, and adaptive thresholds are not generalized well enough to the test data. Kwasibie, Attentive and Fnet were trained on a different dataset, so their results are not directly comparable.\n\n## Analysis\n\ntab:cases shows examples illustrating the benefits brought by our proposed approach. Example A illustrates that sentence-level context sometimes is not informative enough, and attention, though already placed on the head verbs, can be misleading. Including document-level context (i.e., “Canada's declining crude output” in this case) helps preclude wrong predictions (i.e., /other/health and /other/health/treatment). Example B shows that the semantic patterns learnt by our attention mechanism help make the correct prediction. As we observe in tab:ontonotes and tab:figer, adding hand-crafted features to our approach does not improve the results. One possible explanation is that hand-crafted features are mostly about syntactic-head or topic information, and such information are already covered by our attention mechanism and document-level contexts as shown in tab:cases.",
+      "metadata": {
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "start_sentence": 55,
+        "char_start": 9546,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "token_count": 369,
+        "char_end": 11402,
+        "extension": ".md",
+        "chunk_index": 37,
+        "end_sentence": 65
+      },
+      "distance": 0.37274259328842163
+    },
+    {
+      "content": "The performance drops to a competitive level with other approaches if adaptive thresholds or document-level contexts are removed. On FIGER (tab:figer) where no document-level context is currently available, our proposed approach still achieves the state-of-the-art strict and micro INLINEFORM0 . If compared with the ablation variant of the Neural approach, i.e., w/o hand-crafted features, our approach gains significant improvement. We notice that removing adaptive thresholds only causes a small performance drop; this is likely because the train and test splits of FIGER are from different sources, and adaptive thresholds are not generalized well enough to the test data. Kwasibie, Attentive and Fnet were trained on a different dataset, so their results are not directly comparable.\n\n## Analysis\n\ntab:cases shows examples illustrating the benefits brought by our proposed approach. Example A illustrates that sentence-level context sometimes is not informative enough, and attention, though already placed on the head verbs, can be misleading. Including document-level context (i.e., “Canada's declining crude output” in this case) helps preclude wrong predictions (i.e., /other/health and /other/health/treatment). Example B shows that the semantic patterns learnt by our attention mechanism help make the correct prediction. As we observe in tab:ontonotes and tab:figer, adding hand-crafted features to our approach does not improve the results. One possible explanation is that hand-crafted features are mostly about syntactic-head or topic information, and such information are already covered by our attention mechanism and document-level contexts as shown in tab:cases. Compared to hand-crafted features that heavily rely on system or human annotations, attention mechanism requires significantly less supervision, and document-level or paragraph-level contexts are much easier to get. Through experiments, we observe no improvement by encoding type hierarchical information BIBREF8 .",
+      "metadata": {
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "end_sentence": 67,
+        "extension": ".md",
+        "start_sentence": 56,
+        "token_count": 377,
+        "chunk_index": 38,
+        "char_start": 9720,
+        "char_end": 11717,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md"
+      },
+      "distance": 0.37285250425338745
+    },
+    {
+      "content": "Our contributions are summarized as follows:\n\nWe propose a deep neural fine-grained entity typing model that utilizes type information from KB obtained through entity linking. We address the problem that our model may overfit the weakly labeled data by using a variant of the hinge-loss and introducing noise during training. We demonstrate the effectiveness of our approach with experimental results on commonly used FET datasets. Our code is available at https://github.com/HKUST-KnowComp/IFETEL.\n\n## Related Work\n\nAn early effort of classifying named entities into fine-grained types can be found in BIBREF4, which only focuses on person names. Latter, datasets with larger type sets are constructed BIBREF5, BIBREF0, BIBREF6. These datasets are more preferred by recent studies BIBREF3, BIBREF7. Most of the existing approaches proposed for FET are learning based. The features used by these approaches can either be hand-crafted BIBREF0, BIBREF1 or learned from neural network models BIBREF8, BIBREF9, BIBREF10. Since FET systems usually use distant supervision for training, the labels of the training samples can be noisy, erroneous or overly specific. Several studies BIBREF11, BIBREF12, BIBREF9 address these problems by separating clean mentions and noisy mentions, modeling type correction BIBREF3, using a hierarchy-aware loss BIBREF9, etc. \nBIBREF13 and BIBREF14 are two studies that are most related to this paper. BIBREF13 propose an unsupervised FET system where EL is an importat component. But they use EL to help with clustering and type name selection, which is very different from how we use it to improve the performance of a supervised FET model. BIBREF14 finds related entities based on the context instead of directly applying EL.",
+      "metadata": {
+        "start_sentence": 27,
+        "extension": ".md",
+        "end_sentence": 39,
+        "char_end": 5734,
+        "chunk_index": 9,
+        "filename": "Improving Fine-grained Entity Typing with Entity Linking.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Fine-grained Entity Typing with Entity Linking.md",
+        "token_count": 397,
+        "char_start": 3978
+      },
+      "distance": 0.37403082847595215
+    },
+    {
+      "content": "Moreover, since manual annotation is very labor-intensive, existing approaches have to rely on distant supervision to train models BIBREF0, BIBREF2. Thus, the use of extra information to help with the classification process becomes very important. In this paper, we improve FET with entity linking (EL). EL is helpful for a model to make typing decisions because if a mention is correctly linked to its target entity, we can directly obtain the type information about this entity in the knowledge base (KB). For example, in the sentence “There were some great discussions on a variety of issues facing Federal Way,” the mention “Federal Way” may be incorrectly labeled as a company by some FET models. Such a mistake can be avoided after linking it to the city Federal Way, Washington. For cases that require the understanding of the context, using entity linking results is also beneficial. In the aforementioned example where “Trump” is the mention, obtaining all the types of Donald Trump in the knowledge base (e.g., politician, businessman, TV personality, etc.) is still informative for inferring the correct type (i.e., politician) that fits the context, since they narrows the possible labels down. However, the information obtained through EL should not be fully trusted since it is not always accurate. Even when a mention is correctly linked to an entity, the type information of this entity in the KB may be incomplete or outdated. Thus, in this paper, we propose a deep neural fine-grained entity typing model that flexibly predicts labels based on the context, the mention string, and the type information from KB obtained with EL. Using EL also introduces a new problem for the training process. Currently, a widely used approach to create FET training samples is to use the anchor links in Wikipedia BIBREF0, BIBREF3.",
+      "metadata": {
+        "char_end": 3198,
+        "extension": ".md",
+        "chunk_index": 4,
+        "token_count": 369,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Fine-grained Entity Typing with Entity Linking.md",
+        "start_sentence": 7,
+        "filename": "Improving Fine-grained Entity Typing with Entity Linking.md",
+        "char_start": 1364,
+        "end_sentence": 19
+      },
+      "distance": 0.37419241666793823
+    },
+    {
+      "content": "As human beings usually do for such a QA task, our model is expected to be able to detect the key snippets, key sentences, and key words or phrases in the document. In order to detect those informative parts required by questions, we explore an attention mechanism to model the document so that its representation contains required information intensively. In practice, instead of imitating human beings in QA task top-down, our system models the document bottom-up, through accumulating the most relevant information from word level to snippet level. Our approach is novel in three aspects. (i) A document is modeled by a hierarchical CNN for different granularity, from word to sentence level, then from sentence to snippet level. The reason of choosing a CNN rather than other sequence models like recurrent neural network BIBREF4 , long short-term memory unit (LSTM BIBREF5 ), gated recurrent unit (GRU BIBREF6 ) etc, is that we argue CNNs are more suitable to detect the key sentences within documents and key phrases within sentences. Considering again the second question in Figure FIGREF1 , the original sentence “They sat by the fire and talked about he insects” has more information than required, i.e, we do not need to know “they talked about the insects”. Sequence modeling neural networks usually model the sentence meaning by accumulating the whole sequence. CNNs, with convolution-pooling steps, are supposed to detect some prominent features no matter where the features come from. (ii) In the example in Figure FIGREF1 , apparently not all sentences are required given a question, and usually different snippets are required by different questions. Hence, the same document should have different representations based on what the question is.",
+      "metadata": {
+        "start_sentence": 29,
+        "token_count": 343,
+        "end_sentence": 37,
+        "extension": ".md",
+        "filename": "Attention-Based Convolutional Neural Network for Machine Comprehension.md",
+        "chunk_index": 14,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Attention-Based Convolutional Neural Network for Machine Comprehension.md",
+        "char_end": 6006,
+        "char_start": 4245
+      },
+      "distance": 0.37433600425720215
+    },
+    {
+      "content": "The better user-level models, with different hyperparameters, that gave the highest user-level accuracy are observed to slightly overfit on tweet-level. It leads us to believe that the overfitting in the tweet-level predictions in best user-level models acts similar to an attention mechanism by over-emphasizing some distinctive tweets and ignoring the rest.\n\n## Model architecture\n\nIn author profiling, both style-based and content-based features must be addressed BIBREF8. An appropriate baseline for this task is a CNN-based model that is able to capture style-based information BIBREF10. The proposed RNN-based model relies on extracting content-based features. In addition, in order to improve its accuracy, the proposed model is combined with some hand-crafted features. For all of the models, Adam optimizer BIBREF17 is used with cross-entropy loss along with the L2 regularization to prevent from overfitting.\n\n## Model architecture ::: Baseline CNN model\n\nCNN model (denoted CNNwA on results) is based on BIBREF10 where each character in the tweet is represented with a character embedding of size 25, which is trained along the neural network. All characters are lower-cased. Non-alphabetical characters such as punctuation are kept with a view to capturing some information on the profile of the user since they are heavily used in twitter as emoticons. Filters of size $3\\times 3$, $6\\times 6$ and $9\\times 9$ are used for each language, and the number of filters is determined by performing grid search on validation set.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "start_sentence": 37,
+        "end_sentence": 45,
+        "filename": "Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "char_end": 6297,
+        "token_count": 324,
+        "char_start": 4761,
+        "chunk_index": 12,
+        "extension": ".md"
+      },
+      "distance": 0.3744937777519226
+    },
+    {
+      "content": "The CNN operates at the word level, leading to the acquisition of sentence-level representations that are then used as inputs to the RNN that acquires document-level representations, in a hierarchical fashion. We describe these two sub-components of the text reader below. We opted for a convolutional neural network model for representing sentences for two reasons. Firstly, single-layer CNNs can be trained effectively (without any long-term dependencies in the model) and secondly, they have been successfully used for sentence-level classification tasks such as sentiment analysis BIBREF19 . Let $d$ denote the dimension of word embeddings, and $s$ a document sentence consisting of a sequence of $n$ words $(w_1, \\cdots , w_n)$ which can be represented by a dense column matrix $\\mathbf {W} \\in \\mathbb {R}^{n \\times d}$ . We apply a temporal narrow convolution between $\\mathbf {W}$ and a kernel $\\mathbf {K} \\in \\mathbb {R}^{c \\times d}$ of width $c$ as follows: \n\n$$\\mathbf {f}^{i}_{j} = \\tanh (\\mathbf {W}_{j : j+c-1} \\otimes \\mathbf {K} + b)$$   (Eq. 12) \n\nwhere $\\otimes $ equates to the Hadamard Product followed by a sum over all elements. $\\mathbf {f}^i_j $ denotes the $j$ -th element of the $i$ -th feature map $\\mathbf {f}^i$ and $b$ is the bias.",
+      "metadata": {
+        "char_end": 14044,
+        "chunk_index": 43,
+        "char_start": 12780,
+        "filename": "Neural Summarization by Extracting Sentences and Words.md",
+        "token_count": 341,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Summarization by Extracting Sentences and Words.md",
+        "start_sentence": 68,
+        "end_sentence": 73
+      },
+      "distance": 0.37549126148223877
+    },
+    {
+      "content": "The development has been through four stages before neural architectures: word specific, syntactic tree specific, semantic matching and probabilistic graph modeling. Firstly, BIBREF6 focuses on simple surface-form matching between bag-of-words, which produces poor accuracy, because of word ambiguities and syntactic complexity. Therefore, syntactic analysis is introduced into this task for semantic understanding, such as deeper semantic analysis BIBREF7 , quasi-synchronous grammars BIBREF8 and tree edit distance BIBREF9 . Notably, most of these methods compare the grammar tree (e.g. syntactic tree, dependency tree, etc.) of sentence pair. Further, semantic information such as negation, hypernym, synonym and antonym is integrated into this task for a better prediction precision, BIBREF10 . Finally, BIBREF11 leverages a semi-Markov CRF to align phrases rather than words, which consumes too many resources for industrial applications. In summary, the advantage of this branch, which roots the foundation in linguistics, is semantically interpretable, while the disadvantage is too simple to understand complex language phenomenon.\n\n## Neural Architecture for Paraphrase Identification: Independent Sentence Encoder\n\nWith the popularity of deep neural network, some neural architectures are proposed to analyze the complex language phenomenon in a data-fitting way, which promotes the performance. First of all, the neural network extracts the abstracted features from each sentence independently, then measures the similarity of the abstracted feature pair. There list two frameworks: CNN-based and RAE-based. Commonly, CNN could be treated as n-gram method, which corresponds to language model. Specifically, BIBREF12 applies a bi-gram CNN to jointly model source and target sequences. BIBREF13 achieves a better performance by following this work. BIBREF14 has proposed a RAE based model to characterize phrase-level representation, which promotes simple pooling method, BIBREF15 .",
+      "metadata": {
+        "start_sentence": 41,
+        "token_count": 400,
+        "chunk_index": 20,
+        "char_start": 6269,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hungarian Layer Logics Empowered Neural Architecture.md",
+        "char_end": 8262,
+        "filename": "Hungarian Layer Logics Empowered Neural Architecture.md",
+        "extension": ".md",
+        "end_sentence": 53
+      },
+      "distance": 0.3763788938522339
+    },
+    {
+      "content": "Despite recent achievements, we still face limitations with correctly detecting and classifying entities, prominently in short and noisy text, such as Twitter. An important negative aspect in most of NER approaches is the high dependency on hand-crafted features and domain-specific knowledge, necessary to achieve state-of-the-art results. Thus, devising models to deal with such linguistically complex contexts is still challenging. In this paper, we propose a novel multi-level architecture that does not rely on any specific linguistic resource or encoded rule. Unlike traditional approaches, we use features extracted from images and text to classify named entities. Experimental tests against state-of-the-art NER for Twitter on the Ritter dataset present competitive results (0.59 F-measure), indicating that this approach may lead towards better NER models.\n\n## Introduction\n\nNamed Entity Recognition (NER) is an important step in most of the natural language processing (NLP) pipelines. It is designed to robustly handle proper names, which is essential for many applications. Although a seemingly simple task, it faces a number of challenges in noisy datasets and it is still considered an emerging research area BIBREF0 , BIBREF1 . Despite recent efforts, we still face limitations at identifying entities and (consequently) correctly classifying them. Current state-of-the-art NER systems typically have about 85-90% accuracy on news text - such as articles (CoNLL03 shared task data set) - but they still perform poorly (about 30-50% accuracy) on short texts, which do not have implicit linguistic formalism (e.g. punctuation, spelling, spacing, formatting, unorthodox capitalisation, emoticons, abbreviations and hashtags) BIBREF2 , BIBREF3 , BIBREF4 , BIBREF1 . Furthermore, the lack of external knowledge resources is an important gap in the process regardless of writing style BIBREF5 .",
+      "metadata": {
+        "start_sentence": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Named Entity Recognition in Twitter using Images and Text.md",
+        "chunk_index": 1,
+        "filename": "Named Entity Recognition in Twitter using Images and Text.md",
+        "extension": ".md",
+        "char_start": 206,
+        "end_sentence": 11,
+        "char_end": 2110,
+        "token_count": 392
+      },
+      "distance": 0.3767750859260559
+    },
+    {
+      "content": "The architecture is structurally flexible and considers various interactions among tasks, which can be regarded as a generalized case of many previous works. Extensive experiments on five benchmark datasets for text classification show that our model can significantly improve performances of related tasks with additional information from others.\n\n## Introduction\n\nNeural network based models have been widely exploited with the prosperities of Deep Learning BIBREF0 and achieved inspiring performances on many NLP tasks, such as text classification BIBREF1 , BIBREF2 , semantic matching BIBREF3 , BIBREF4 and machine translation BIBREF5 . These models are robust at feature engineering and can represent words, sentences and documents as fix-length vectors, which contain rich semantic information and are ideal for subsequent NLP tasks. One formidable constraint of deep neural networks (DNN) is their strong reliance on large amounts of annotated corpus due to substantial parameters to train. A DNN trained on limited data is prone to overfitting and incapable to generalize well. However, constructions of large-scale high-quality labeled datasets are extremely labor-intensive. To solve the problem, these models usually employ a pre-trained lookup table, also known as Word Embedding BIBREF6 , to map words into vectors with semantic implications. However, this method just introduces extra knowledge and does not directly optimize the targeted task. The problem of insufficient annotated resources is not solved either. Multi-task learning leverages potential correlations among related tasks to extract common features, increase corpus size implicitly and yield classification improvements. Inspired by BIBREF7 , there are a large literature dedicated for multi-task learning with neural network based models BIBREF8 , BIBREF9 , BIBREF10 , BIBREF11 . These models basically share some lower layers to capture common features and further feed them to subsequent task-specific layers, which can be classified into three types:\n\nIn this paper, we propose a generalized multi-task learning architecture with four types of recurrent neural layers for text classification.",
+      "metadata": {
+        "token_count": 399,
+        "char_start": 538,
+        "char_end": 2715,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "extension": ".md",
+        "end_sentence": 14,
+        "chunk_index": 1,
+        "start_sentence": 3
+      },
+      "distance": 0.37697112560272217
+    },
+    {
+      "content": "In practice, instead of imitating human beings in QA task top-down, our system models the document bottom-up, through accumulating the most relevant information from word level to snippet level. Our approach is novel in three aspects. (i) A document is modeled by a hierarchical CNN for different granularity, from word to sentence level, then from sentence to snippet level. The reason of choosing a CNN rather than other sequence models like recurrent neural network BIBREF4 , long short-term memory unit (LSTM BIBREF5 ), gated recurrent unit (GRU BIBREF6 ) etc, is that we argue CNNs are more suitable to detect the key sentences within documents and key phrases within sentences. Considering again the second question in Figure FIGREF1 , the original sentence “They sat by the fire and talked about he insects” has more information than required, i.e, we do not need to know “they talked about the insects”. Sequence modeling neural networks usually model the sentence meaning by accumulating the whole sequence. CNNs, with convolution-pooling steps, are supposed to detect some prominent features no matter where the features come from. (ii) In the example in Figure FIGREF1 , apparently not all sentences are required given a question, and usually different snippets are required by different questions. Hence, the same document should have different representations based on what the question is. To this end, attentions are incorporated into the hierarchical CNN to guide the learning of dynamic document representations which closely match the information requirements by questions. (iii) Document representations at sentence and snippet levels both are informative for the question, a highway network is developed to combine them, enabling our system to make a flexible tradeoff. Overall, we make three contributions. (i) We present a hierarchical attention-based CNN system “HABCNN”.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 39,
+        "filename": "Attention-Based Convolutional Neural Network for Machine Comprehension.md",
+        "start_sentence": 31,
+        "chunk_index": 16,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Attention-Based Convolutional Neural Network for Machine Comprehension.md",
+        "char_end": 6497,
+        "token_count": 365,
+        "char_start": 4602
+      },
+      "distance": 0.37722134590148926
+    },
+    {
+      "content": "We conduct experiments on two commonly used FET datasets. Experimental results show that introducing information obtained through entity linking and having a deep neural model both helps to improve FET performance. Our model achieves more than 5% absolute strict accuracy improvement over the state of the art on both datasets. Our contributions are summarized as follows:\n\nWe propose a deep neural fine-grained entity typing model that utilizes type information from KB obtained through entity linking. We address the problem that our model may overfit the weakly labeled data by using a variant of the hinge-loss and introducing noise during training. We demonstrate the effectiveness of our approach with experimental results on commonly used FET datasets. Our code is available at https://github.com/HKUST-KnowComp/IFETEL.\n\n## Related Work\n\nAn early effort of classifying named entities into fine-grained types can be found in BIBREF4, which only focuses on person names. Latter, datasets with larger type sets are constructed BIBREF5, BIBREF0, BIBREF6. These datasets are more preferred by recent studies BIBREF3, BIBREF7. Most of the existing approaches proposed for FET are learning based. The features used by these approaches can either be hand-crafted BIBREF0, BIBREF1 or learned from neural network models BIBREF8, BIBREF9, BIBREF10. Since FET systems usually use distant supervision for training, the labels of the training samples can be noisy, erroneous or overly specific. Several studies BIBREF11, BIBREF12, BIBREF9 address these problems by separating clean mentions and noisy mentions, modeling type correction BIBREF3, using a hierarchy-aware loss BIBREF9, etc. \nBIBREF13 and BIBREF14 are two studies that are most related to this paper.",
+      "metadata": {
+        "end_sentence": 36,
+        "filename": "Improving Fine-grained Entity Typing with Entity Linking.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Fine-grained Entity Typing with Entity Linking.md",
+        "token_count": 382,
+        "start_sentence": 24,
+        "chunk_index": 8,
+        "char_start": 3650,
+        "char_end": 5407,
+        "extension": ".md"
+      },
+      "distance": 0.37796759605407715
+    },
+    {
+      "content": "In this paper, we propose TENER, a NER architecture adopting adapted Transformer Encoder to model the character-level features and word-level features. By incorporating the direction and relative distance aware attention and the un-scaled attention, we prove the Transformer-like encoder is just as effective for NER as other NLP tasks.\n\n## Introduction\n\nThe named entity recognition (NER) is the task of finding the start and end of an entity in a sentence and assigning a class for this entity. NER has been widely studied in the field of natural language processing (NLP) because of its potential assistance in question generation BIBREF0, relation extraction BIBREF1, and coreference resolution BIBREF2. Since BIBREF3, various neural models have been introduced to avoid hand-crafted features BIBREF4, BIBREF5, BIBREF6. NER is usually viewed as a sequence labeling task, the neural models usually contain three components: word embedding layer, context encoder layer, and decoder layer BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9, BIBREF10. The difference between various NER models mainly lies in the variance in these components. Recurrent Neural Networks (RNNs) are widely employed in NLP tasks due to its sequential characteristic, which is aligned well with language. Specifically, bidirectional long short-term memory networks (BiLSTM) BIBREF11 is one of the most widely used RNN structures. BIBREF4 was the first one to apply the BiLSTM and Conditional Random Fields (CRF) BIBREF12 to sequence labeling tasks. Owing to BiLSTM's high power to learn the contextual representation of words, it has been adopted by the majority of NER models as the encoder BIBREF5, BIBREF6, BIBREF9, BIBREF10.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "extension": ".md",
+        "token_count": 399,
+        "chunk_index": 3,
+        "char_start": 486,
+        "end_sentence": 12,
+        "char_end": 2196,
+        "start_sentence": 3,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.378101110458374
+    },
+    {
+      "content": "In both roadmaps, convolutional neural network (CNN) is explored to model all types of text. As human beings usually do for such a QA task, our model is expected to be able to detect the key snippets, key sentences, and key words or phrases in the document. In order to detect those informative parts required by questions, we explore an attention mechanism to model the document so that its representation contains required information intensively. In practice, instead of imitating human beings in QA task top-down, our system models the document bottom-up, through accumulating the most relevant information from word level to snippet level. Our approach is novel in three aspects. (i) A document is modeled by a hierarchical CNN for different granularity, from word to sentence level, then from sentence to snippet level. The reason of choosing a CNN rather than other sequence models like recurrent neural network BIBREF4 , long short-term memory unit (LSTM BIBREF5 ), gated recurrent unit (GRU BIBREF6 ) etc, is that we argue CNNs are more suitable to detect the key sentences within documents and key phrases within sentences. Considering again the second question in Figure FIGREF1 , the original sentence “They sat by the fire and talked about he insects” has more information than required, i.e, we do not need to know “they talked about the insects”. Sequence modeling neural networks usually model the sentence meaning by accumulating the whole sequence. CNNs, with convolution-pooling steps, are supposed to detect some prominent features no matter where the features come from. (ii) In the example in Figure FIGREF1 , apparently not all sentences are required given a question, and usually different snippets are required by different questions. Hence, the same document should have different representations based on what the question is.",
+      "metadata": {
+        "end_sentence": 37,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Attention-Based Convolutional Neural Network for Machine Comprehension.md",
+        "filename": "Attention-Based Convolutional Neural Network for Machine Comprehension.md",
+        "char_end": 6006,
+        "start_sentence": 28,
+        "chunk_index": 13,
+        "char_start": 4152,
+        "token_count": 364
+      },
+      "distance": 0.37970805168151855
+    },
+    {
+      "content": "Furthermore, sequence models (HMMs, CMM, MEMM and CRF) are a natural choice to design such systems. A more recent study proposed by Lample et al., 2016 BIBREF9 used neural architectures to solve this problem. Similarly in terms of architecture, Al-Rfou et al., 2015 BIBREF10 had also proposed a model (without dependency) that learns distributed word representations (word embeddings) which encode semantic and syntactic features of words in each language. Chiu and Nichols, 2015 BIBREF11 proposed a neural network architecture that automatically detects word and character-level features using a hybrid bidirectional LSTM and CNN. Thus, these models work without resorting to any language-specific knowledge or resources such as gazetteers. They, however, focused on newswire to improve current state-of-the-art systems and not on the microblogs context, in which they are naturally harder to outperform due to the aforementioned issues. According to Derczynski et al., 2015 BIBREF1 some approaches have been proposed for Twitter, but they are mostly still in development and often not freely available.\n\n## Conceptual Architecture\n\nThe main insight underlying this work is that we can produce a NER model which performs similarly to state-of-the-art approaches but without relying on any specific resource or encoded rule. To this aim, we propose a multi-level architecture which intends to produce biased indicators to a certain class (LOC, PER or ORG). These outcomes are then used as input features for our final classifier. We perform clustering on images and texts associated to a given term INLINEFORM0 existing in complete or partial sentences INLINEFORM1 (e.g., “new york” or “einstein”), leveraging the global context obtained from the Web providing valuable insights apart from standard local features and hand-coded information. fig:architecture gives an overview of the proposed architecture.",
+      "metadata": {
+        "char_end": 6143,
+        "chunk_index": 23,
+        "end_sentence": 33,
+        "filename": "Named Entity Recognition in Twitter using Images and Text.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Named Entity Recognition in Twitter using Images and Text.md",
+        "start_sentence": 24,
+        "char_start": 4236,
+        "token_count": 396,
+        "extension": ".md"
+      },
+      "distance": 0.3813587427139282
+    },
+    {
+      "content": "Experiments show that our approach without reliance on hand-crafted features achieves the state-of-the-art results on three benchmark datasets.\n\n## Introduction\n\nNamed entity typing is the task of detecting the type (e.g., person, location, or organization) of a named entity in natural language text. Entity type information has shown to be useful in natural language tasks such as question answering BIBREF0 , knowledge-base population BIBREF1 , BIBREF2 , and co-reference resolution BIBREF3 . Motivated by its application to downstream tasks, recent work on entity typing has moved beyond standard coarse types towards finer-grained semantic types with richer ontologies BIBREF0 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 . Rather than assuming an entity can be uniquely categorized into a single type, the task has been approached as a multi-label classification problem: e.g., in “... became a top seller ... Monopoly is played in 114 countries. ...” (fig:arch), “Monopoly” is considered both a game as well as a product. The state-of-the-art approach BIBREF8 for fine-grained entity typing employs an attentive neural architecture to learn representations of the entity mention as well as its context. These representations are then combined with hand-crafted features (e.g., lexical and syntactic features), and fed into a linear classifier with a fixed threshold. While this approach outperforms previous approaches which only use sparse binary features BIBREF4 , BIBREF6 or distributed representations BIBREF9 , it has a few drawbacks: (1) the representations of left and right contexts are learnt independently, ignoring their mutual connection; (2) the attention on context is computed solely upon the context, considering no alignment to the entity; (3) document-level contexts which could be useful in classification are not exploited; and (4) hand-crafted features heavily rely on system or human annotations.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "end_sentence": 10,
+        "char_end": 2482,
+        "char_start": 561,
+        "extension": ".md",
+        "chunk_index": 3,
+        "filename": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds.md",
+        "start_sentence": 3,
+        "token_count": 400
+      },
+      "distance": 0.38156187534332275
+    }
+  ],
+  "question_id": "e057fa254ea7a4335de22fd97a0f08814b88aea4",
+  "paper_id": "1804.08000",
+  "paper_title": "Fine-grained Entity Typing through Increased Discourse Context and Adaptive Classification Thresholds",
+  "qa": {
+    "question": "What is the architecture of the model?",
+    "question_id": "e057fa254ea7a4335de22fd97a0f08814b88aea4",
+    "nlp_background": "five",
+    "topic_background": "unfamiliar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "5053f146237e8fc8859ed3984b5d3f02f39266b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "logistic regression"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "General Model",
+            "Given a type embedding vector INLINEFORM0 and a featurizer INLINEFORM1 that takes entity INLINEFORM2 and its context INLINEFORM3 , we employ the logistic regression (as shown in fig:arch) to model the probability of INLINEFORM4 assigned INLINEFORM5 (i.e., INLINEFORM6 ) DISPLAYFORM0",
+            "and we seek to learn a type embedding matrix INLINEFORM0 and a featurizer INLINEFORM1 such that DISPLAYFORM0"
+          ],
+          "highlighted_evidence": [
+            "General Model\nGiven a type embedding vector INLINEFORM0 and a featurizer INLINEFORM1 that takes entity INLINEFORM2 and its context INLINEFORM3 , we employ the logistic regression (as shown in fig:arch) to model the probability of INLINEFORM4 assigned INLINEFORM5 (i.e., INLINEFORM6 ) DISPLAYFORM0\n\nand we seek to learn a type embedding matrix INLINEFORM0 and a featurizer INLINEFORM1 such that DISPLAYFORM0"
+          ]
+        },
+        "annotation_id": "1e11c26fe1f3b8160a264541e4fea91b4a2faaea",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "Document-level context encoder, entity and sentence-level context encoders with common attention, then logistic regression, followed by adaptive thresholds.",
+          "evidence": [
+            "FLOAT SELECTED: Figure 1: Neural architecture for predicting the types of entity mention “Monopoly” in the text “... became a top seller ... Monopoly is played in 114 countries. ...”. Part of document-level context is omitted."
+          ],
+          "highlighted_evidence": [
+            "FLOAT SELECTED: Figure 1: Neural architecture for predicting the types of entity mention “Monopoly” in the text “... became a top seller ... Monopoly is played in 114 countries. ...”. Part of document-level context is omitted."
+          ]
+        },
+        "annotation_id": "e897d47189bb3ea21c0ca8b212481885c1540df4",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What is the architecture of the neural model that uses document-level and sentence-level contexts with adaptive classification thresholds for fine-grained entity typing?",
+      "key_terms_used": [
+        "document-level and sentence-level contexts",
+        "adaptive classification thresholds",
+        "fine-grained entity typing"
+      ],
+      "rationale": "The question originally asks about 'the model' which is vague. The paper's key distinguishing features are: (1) use of both document-level and sentence-level contexts (unlike prior work that only used sentence-level), (2) adaptive classification thresholds (instead of fixed thresholds), and (3) the specific task of fine-grained entity typing. These three terms together uniquely identify this work without using the paper title.",
+      "confidence": "high"
+    }
+  }
+}

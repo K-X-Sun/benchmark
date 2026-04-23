@@ -1,0 +1,820 @@
+{
+  "question": "Which datasets are used for evaluating the multitask learning sequence labeling parsing across constituency and dependency representations?",
+  "answer": "\n\nBased on the provided context, the authors evaluated their multitask learning sequence labeling parsing approach using two parallel datasets that provide syntactic analyses for both dependency and constituency parsing:\n\n1. The English Penn Treebank (BIBREF40), which was transformed into Stanford dependencies (BIBREF41) with predicted Part-of-Speech (PoS) tags as in BIBREF32.\n\n2. The SPMRL (Stanford Parser for Multilingual Resources) datasets (BIBREF42), which is described as \"a collection of parallel dependency and constituency treebanks for morphologically rich languages.\" For these datasets, the authors used the predicted PoS tags provided by the organizers.\n\nThis information is consistently mentioned across multiple sources in the context (specifically in Sources 4, 17, 18, 19, 20, 25, 26, 28, and 29).\n\nThe context states: \"In the following experiments we use two parallel datasets that provide syntactic analyses for both dependency and constituency parsing. For the evaluation on English language we use the English Penn Treebank BIBREF40, transformed into Stanford dependencies BIBREF41 with the predicted PoS tags as in BIBREF32. We also use the spmrl datasets, a collection of parallel dependency and constituency treebanks for morphologically rich languages BIBREF42.\"\n\nFor the SPMRL datasets, they specifically mention using \"the predicted PoS tags provided by the organizers,\" and note that \"we observed some differences between the constituency and dependency predicted input features provided with the corpora.\"",
+  "sources": [
+    {
+      "content": "In this work, we focus on parallel data (we train on the same sentences labeled for both constituency and dependency abstractions). In the future, we plan to explore the idea of exploiting joint training over disjoint treebanks BIBREF27 .\n\n## Baselines and models\n\nWe test different sequence labeling parsers to determine whether there are any benefits in learning across representations. We compare: (i) a single-task model for constituency parsing and another one for dependency parsing, (ii) a multi-task model for constituency parsing (and another for dependency parsing) where each element of the 3-tuple is predicted as a partial label in a separate subtask instead of as a whole, (iii) different mtl models where the partial labels from a specific parsing abstraction are used as auxiliary tasks for the other one, and (iv) an mtl model that learns to produce both abstractions as main tasks. For constituency parsing, we use the single-task model by BIBREF10 . The input is the raw sentence and the output for each token a single label of the form INLINEFORM0 = INLINEFORM1 . For dependency parsing we use the model by BIBREF11 to predict a single dependency label of the form INLINEFORM2 = INLINEFORM3 for each token. For constituency parsing, instead of predicting a single label output of the form INLINEFORM0 , we generate three partial and separate labels INLINEFORM1 , INLINEFORM2 and INLINEFORM3 through three task-dependent feed-forward networks on the top of the stacked bilstms. This is similar to BIBREF28 . For dependency parsing, we propose in this work a mtl version too. We observed in preliminary experiments, as shown in Table TABREF14 , that casting the problem as 3-task learning led to worse results.",
+      "metadata": {
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_start": 3345,
+        "token_count": 364,
+        "chunk_index": 15,
+        "start_sentence": 15,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "end_sentence": 24,
+        "char_end": 5074
+      },
+      "distance": 0.29479241371154785
+    },
+    {
+      "content": "In the future, we plan to explore the idea of exploiting joint training over disjoint treebanks BIBREF27 .\n\n## Baselines and models\n\nWe test different sequence labeling parsers to determine whether there are any benefits in learning across representations. We compare: (i) a single-task model for constituency parsing and another one for dependency parsing, (ii) a multi-task model for constituency parsing (and another for dependency parsing) where each element of the 3-tuple is predicted as a partial label in a separate subtask instead of as a whole, (iii) different mtl models where the partial labels from a specific parsing abstraction are used as auxiliary tasks for the other one, and (iv) an mtl model that learns to produce both abstractions as main tasks. For constituency parsing, we use the single-task model by BIBREF10 . The input is the raw sentence and the output for each token a single label of the form INLINEFORM0 = INLINEFORM1 . For dependency parsing we use the model by BIBREF11 to predict a single dependency label of the form INLINEFORM2 = INLINEFORM3 for each token. For constituency parsing, instead of predicting a single label output of the form INLINEFORM0 , we generate three partial and separate labels INLINEFORM1 , INLINEFORM2 and INLINEFORM3 through three task-dependent feed-forward networks on the top of the stacked bilstms. This is similar to BIBREF28 . For dependency parsing, we propose in this work a mtl version too. We observed in preliminary experiments, as shown in Table TABREF14 , that casting the problem as 3-task learning led to worse results. Instead, we cast it as a 2-task learning problem, where the first task consists in predicting the head of a word INLINEFORM4 , i.e. predicting the tuple INLINEFORM5 , and the second task predicts the type of the relation INLINEFORM6 .",
+      "metadata": {
+        "end_sentence": 25,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_start": 3477,
+        "token_count": 392,
+        "chunk_index": 16,
+        "extension": ".md",
+        "char_end": 5309,
+        "start_sentence": 16
+      },
+      "distance": 0.30783259868621826
+    },
+    {
+      "content": "# Sequence Labeling Parsing by Learning Across Representations\n\n## Abstract\n\nWe use parsing as sequence labeling as a common framework to learn across constituency and dependency syntactic abstractions. To do so, we cast the problem as multitask learning (MTL). First, we show that adding a parsing paradigm as an auxiliary loss consistently improves the performance on the other paradigm. Secondly, we explore an MTL sequence labeling model that parses both representations, at almost no cost in terms of performance and speed. The results across the board show that on average MTL models with auxiliary losses for constituency parsing outperform single-task ones by 1.05 F1 points, and for dependency parsing by 0.62 UAS points.\n\n## Introduction\n\nConstituency BIBREF0 and dependency grammars BIBREF1 , BIBREF2 are the two main abstractions for representing the syntactic structure of a given sentence, and each of them has its own particularities BIBREF3 . While in constituency parsing the structure of sentences is abstracted as a phrase-structure tree (see Figure FIGREF6 ), in dependency parsing the tree encodes binary syntactic relations between pairs of words (see Figure FIGREF6 ). When it comes to developing natural language processing (nlp) parsers, these two tasks are usually considered as disjoint tasks, and their improvements therefore have been obtained separately BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , BIBREF8 , BIBREF9 . Despite the potential benefits of learning across representations, there have been few attempts in the literature to do this. klein2003fast considered a factored model that provides separate methods for phrase-structure and lexical dependency trees and combined them to obtain optimal parses.",
+      "metadata": {
+        "token_count": 362,
+        "char_start": 0,
+        "extension": ".md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 1737,
+        "chunk_index": 0,
+        "start_sentence": 0,
+        "end_sentence": 7
+      },
+      "distance": 0.30895280838012695
+    },
+    {
+      "content": "All tasks are learned as main tasks instead.\n\n## Data\n\nIn the following experiments we use two parallel datasets that provide syntactic analyses for both dependency and constituency parsing. For the evaluation on English language we use the English Penn Treebank BIBREF40 , transformed into Stanford dependencies BIBREF41 with the predicted PoS tags as in BIBREF32 . We also use the spmrl datasets, a collection of parallel dependency and constituency treebanks for morphologically rich languages BIBREF42 . In this case, we use the predicted PoS tags provided by the organizers. We observed some differences between the constituency and dependency predicted input features provided with the corpora. For experiments where dependency parsing is the main task, we use the input from the dependency file, and the converse for constituency, for comparability with other work. d-mtl models were trained twice (one for each input), and dependency and constituent scores are reported on the model trained on the corresponding input. We use bracketing F-score from the original evalb and eval_spmrl official scripts to evaluate constituency trees. For dependency parsing, we rely on las and uas scores where punctuation is excluded in order to provide a homogeneous setup for PTB and SPMRL.\n\n## Results\n\nTable TABREF18 compares single-paradigm models against their double-paradigm mtl versions. On average, mtl models with auxiliary losses achieve the best performance for both parsing abstractions. They gain INLINEFORM0 F1 points on average in comparison with the single model for constituency parsing, and INLINEFORM1 uas and INLINEFORM2 las points for dependency parsing.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_start": 5835,
+        "start_sentence": 31,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "token_count": 332,
+        "extension": ".md",
+        "char_end": 7504,
+        "end_sentence": 40,
+        "chunk_index": 22
+      },
+      "distance": 0.31161630153656006
+    },
+    {
+      "content": "We compare: (i) a single-task model for constituency parsing and another one for dependency parsing, (ii) a multi-task model for constituency parsing (and another for dependency parsing) where each element of the 3-tuple is predicted as a partial label in a separate subtask instead of as a whole, (iii) different mtl models where the partial labels from a specific parsing abstraction are used as auxiliary tasks for the other one, and (iv) an mtl model that learns to produce both abstractions as main tasks. For constituency parsing, we use the single-task model by BIBREF10 . The input is the raw sentence and the output for each token a single label of the form INLINEFORM0 = INLINEFORM1 . For dependency parsing we use the model by BIBREF11 to predict a single dependency label of the form INLINEFORM2 = INLINEFORM3 for each token. For constituency parsing, instead of predicting a single label output of the form INLINEFORM0 , we generate three partial and separate labels INLINEFORM1 , INLINEFORM2 and INLINEFORM3 through three task-dependent feed-forward networks on the top of the stacked bilstms. This is similar to BIBREF28 . For dependency parsing, we propose in this work a mtl version too. We observed in preliminary experiments, as shown in Table TABREF14 , that casting the problem as 3-task learning led to worse results. Instead, we cast it as a 2-task learning problem, where the first task consists in predicting the head of a word INLINEFORM4 , i.e. predicting the tuple INLINEFORM5 , and the second task predicts the type of the relation INLINEFORM6 . The loss is here computed as INLINEFORM7 = INLINEFORM8 , where INLINEFORM9 is the partial loss coming from the subtask INLINEFORM10 . We predict the partial labels from one of the parsing abstractions as main tasks.",
+      "metadata": {
+        "start_sentence": 17,
+        "end_sentence": 27,
+        "chunk_index": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "token_count": 392,
+        "char_start": 3734,
+        "char_end": 5525,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "extension": ".md"
+      },
+      "distance": 0.31444811820983887
+    },
+    {
+      "content": "The input is the same for both types of parsing and the same number of timesteps are required to compute a tree (equal to the length of the sentence), which simplifies the joint modeling. In this work, we focus on parallel data (we train on the same sentences labeled for both constituency and dependency abstractions). In the future, we plan to explore the idea of exploiting joint training over disjoint treebanks BIBREF27 .\n\n## Baselines and models\n\nWe test different sequence labeling parsers to determine whether there are any benefits in learning across representations. We compare: (i) a single-task model for constituency parsing and another one for dependency parsing, (ii) a multi-task model for constituency parsing (and another for dependency parsing) where each element of the 3-tuple is predicted as a partial label in a separate subtask instead of as a whole, (iii) different mtl models where the partial labels from a specific parsing abstraction are used as auxiliary tasks for the other one, and (iv) an mtl model that learns to produce both abstractions as main tasks. For constituency parsing, we use the single-task model by BIBREF10 . The input is the raw sentence and the output for each token a single label of the form INLINEFORM0 = INLINEFORM1 . For dependency parsing we use the model by BIBREF11 to predict a single dependency label of the form INLINEFORM2 = INLINEFORM3 for each token. For constituency parsing, instead of predicting a single label output of the form INLINEFORM0 , we generate three partial and separate labels INLINEFORM1 , INLINEFORM2 and INLINEFORM3 through three task-dependent feed-forward networks on the top of the stacked bilstms. This is similar to BIBREF28 . For dependency parsing, we propose in this work a mtl version too.",
+      "metadata": {
+        "chunk_index": 14,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 4939,
+        "char_start": 3157,
+        "end_sentence": 23,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "extension": ".md",
+        "start_sentence": 14,
+        "token_count": 374
+      },
+      "distance": 0.31979095935821533
+    },
+    {
+      "content": "For instance, BIBREF26 have shown that semantic parsing benefits from that approach. The input is the same for both types of parsing and the same number of timesteps are required to compute a tree (equal to the length of the sentence), which simplifies the joint modeling. In this work, we focus on parallel data (we train on the same sentences labeled for both constituency and dependency abstractions). In the future, we plan to explore the idea of exploiting joint training over disjoint treebanks BIBREF27 .\n\n## Baselines and models\n\nWe test different sequence labeling parsers to determine whether there are any benefits in learning across representations. We compare: (i) a single-task model for constituency parsing and another one for dependency parsing, (ii) a multi-task model for constituency parsing (and another for dependency parsing) where each element of the 3-tuple is predicted as a partial label in a separate subtask instead of as a whole, (iii) different mtl models where the partial labels from a specific parsing abstraction are used as auxiliary tasks for the other one, and (iv) an mtl model that learns to produce both abstractions as main tasks. For constituency parsing, we use the single-task model by BIBREF10 . The input is the raw sentence and the output for each token a single label of the form INLINEFORM0 = INLINEFORM1 . For dependency parsing we use the model by BIBREF11 to predict a single dependency label of the form INLINEFORM2 = INLINEFORM3 for each token. For constituency parsing, instead of predicting a single label output of the form INLINEFORM0 , we generate three partial and separate labels INLINEFORM1 , INLINEFORM2 and INLINEFORM3 through three task-dependent feed-forward networks on the top of the stacked bilstms. This is similar to BIBREF28 . For dependency parsing, we propose in this work a mtl version too.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 3072,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 4939,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "chunk_index": 13,
+        "token_count": 392,
+        "start_sentence": 13,
+        "end_sentence": 23
+      },
+      "distance": 0.32577216625213623
+    },
+    {
+      "content": "However, these methods are complex and intended for statistical parsers. Instead, we propose a extremely simple framework to learn across constituency and dependency representations.\n\n## Learning across representations\n\nTo learn across representations we cast the problem as multi-task learning. mtl enables learning many tasks jointly, encapsulating them in a single model and leveraging their shared representation BIBREF12 , BIBREF22 . In particular, we will use a hard-sharing architecture: the sentence is first processed by stacked bilstms shared across all tasks, with a task-dependent feed-forward network on the top of it, to compute each task's outputs. In particular, to benefit from a specific parsing abstraction we will be using the concept of auxiliary tasks BIBREF23 , BIBREF24 , BIBREF25 , where tasks are learned together with the main task in the mtl setup even if they are not of actual interest by themselves, as they might help to find out hidden patterns in the data and lead to better generalization of the model. For instance, BIBREF26 have shown that semantic parsing benefits from that approach. The input is the same for both types of parsing and the same number of timesteps are required to compute a tree (equal to the length of the sentence), which simplifies the joint modeling. In this work, we focus on parallel data (we train on the same sentences labeled for both constituency and dependency abstractions). In the future, we plan to explore the idea of exploiting joint training over disjoint treebanks BIBREF27 .\n\n## Baselines and models\n\nWe test different sequence labeling parsers to determine whether there are any benefits in learning across representations.",
+      "metadata": {
+        "chunk_index": 9,
+        "token_count": 338,
+        "end_sentence": 16,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "start_sentence": 9,
+        "char_start": 2034,
+        "extension": ".md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 3734
+      },
+      "distance": 0.3284027576446533
+    },
+    {
+      "content": "For constituency parsing, we use the single-task model by BIBREF10 . The input is the raw sentence and the output for each token a single label of the form INLINEFORM0 = INLINEFORM1 . For dependency parsing we use the model by BIBREF11 to predict a single dependency label of the form INLINEFORM2 = INLINEFORM3 for each token. For constituency parsing, instead of predicting a single label output of the form INLINEFORM0 , we generate three partial and separate labels INLINEFORM1 , INLINEFORM2 and INLINEFORM3 through three task-dependent feed-forward networks on the top of the stacked bilstms. This is similar to BIBREF28 . For dependency parsing, we propose in this work a mtl version too. We observed in preliminary experiments, as shown in Table TABREF14 , that casting the problem as 3-task learning led to worse results. Instead, we cast it as a 2-task learning problem, where the first task consists in predicting the head of a word INLINEFORM4 , i.e. predicting the tuple INLINEFORM5 , and the second task predicts the type of the relation INLINEFORM6 . The loss is here computed as INLINEFORM7 = INLINEFORM8 , where INLINEFORM9 is the partial loss coming from the subtask INLINEFORM10 . We predict the partial labels from one of the parsing abstractions as main tasks. The partial labels from the other parsing paradigm are used as auxiliary tasks. The loss is computed as INLINEFORM0 = INLINEFORM1 , where INLINEFORM2 is an auxiliary loss and INLINEFORM3 its specific weighting factor. Figure FIGREF17 shows the architecture used in this and the following multi-paradigm model. All tasks are learned as main tasks instead.\n\n## Data\n\nIn the following experiments we use two parallel datasets that provide syntactic analyses for both dependency and constituency parsing.",
+      "metadata": {
+        "end_sentence": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "extension": ".md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "token_count": 381,
+        "char_end": 6026,
+        "chunk_index": 18,
+        "start_sentence": 18,
+        "char_start": 4245
+      },
+      "distance": 0.32879114151000977
+    },
+    {
+      "content": "With a similar aim, ren2013combine first compute the n best constituency trees using a probabilistic context-free grammar, convert those into dependency trees using a dependency model, compute a probability score for each of them, and finally rerank the most plausible trees based on both scores. However, these methods are complex and intended for statistical parsers. Instead, we propose a extremely simple framework to learn across constituency and dependency representations.\n\n## Learning across representations\n\nTo learn across representations we cast the problem as multi-task learning. mtl enables learning many tasks jointly, encapsulating them in a single model and leveraging their shared representation BIBREF12 , BIBREF22 . In particular, we will use a hard-sharing architecture: the sentence is first processed by stacked bilstms shared across all tasks, with a task-dependent feed-forward network on the top of it, to compute each task's outputs. In particular, to benefit from a specific parsing abstraction we will be using the concept of auxiliary tasks BIBREF23 , BIBREF24 , BIBREF25 , where tasks are learned together with the main task in the mtl setup even if they are not of actual interest by themselves, as they might help to find out hidden patterns in the data and lead to better generalization of the model. For instance, BIBREF26 have shown that semantic parsing benefits from that approach. The input is the same for both types of parsing and the same number of timesteps are required to compute a tree (equal to the length of the sentence), which simplifies the joint modeling. In this work, we focus on parallel data (we train on the same sentences labeled for both constituency and dependency abstractions). In the future, we plan to explore the idea of exploiting joint training over disjoint treebanks BIBREF27 .\n\n## Baselines and models\n\nWe test different sequence labeling parsers to determine whether there are any benefits in learning across representations.",
+      "metadata": {
+        "token_count": 396,
+        "end_sentence": 16,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "chunk_index": 8,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "extension": ".md",
+        "char_end": 3734,
+        "start_sentence": 8,
+        "char_start": 1737
+      },
+      "distance": 0.33089005947113037
+    },
+    {
+      "content": "While in constituency parsing the structure of sentences is abstracted as a phrase-structure tree (see Figure FIGREF6 ), in dependency parsing the tree encodes binary syntactic relations between pairs of words (see Figure FIGREF6 ). When it comes to developing natural language processing (nlp) parsers, these two tasks are usually considered as disjoint tasks, and their improvements therefore have been obtained separately BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , BIBREF8 , BIBREF9 . Despite the potential benefits of learning across representations, there have been few attempts in the literature to do this. klein2003fast considered a factored model that provides separate methods for phrase-structure and lexical dependency trees and combined them to obtain optimal parses. With a similar aim, ren2013combine first compute the n best constituency trees using a probabilistic context-free grammar, convert those into dependency trees using a dependency model, compute a probability score for each of them, and finally rerank the most plausible trees based on both scores. However, these methods are complex and intended for statistical parsers. Instead, we propose a extremely simple framework to learn across constituency and dependency representations.\n\n## Learning across representations\n\nTo learn across representations we cast the problem as multi-task learning. mtl enables learning many tasks jointly, encapsulating them in a single model and leveraging their shared representation BIBREF12 , BIBREF22 . In particular, we will use a hard-sharing architecture: the sentence is first processed by stacked bilstms shared across all tasks, with a task-dependent feed-forward network on the top of it, to compute each task's outputs.",
+      "metadata": {
+        "char_end": 2698,
+        "start_sentence": 5,
+        "end_sentence": 11,
+        "chunk_index": 5,
+        "char_start": 959,
+        "token_count": 342,
+        "extension": ".md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md"
+      },
+      "distance": 0.3322058916091919
+    },
+    {
+      "content": "Since the sequence labeling encoding used for dependency parsing heavily relies on PoS tags, the result for a given language can be dependent on the degree of the granularity of its PoS tags. In addition, Table TABREF19 provides a comparison of the d-mtl-aux models for dependency and constituency parsing against existing models on the PTB test set. Tables TABREF20 and TABREF21 shows the results for various existing models on the SPMRL test sets. Table TABREF22 shows the speeds (sentences/second) on a single core of a CPU. The d-mtl setup comes at almost no added computational cost, so the very good speed-accuracy tradeoff already provided by the single-task models is improved.\n\n## Conclusion\n\nWe have described a framework to leverage the complementary nature of constituency and dependency parsing. It combines multi-task learning, auxiliary tasks, and sequence labeling parsing, so that constituency and dependency parsing can benefit each other through learning across their representations. We have shown that mtl models with auxiliary losses outperform single-task models, and mtl models that treat both constituency and dependency parsing as main tasks obtain strong results, coming almost at no cost in terms of speed. Source code will be released upon acceptance.\n\n## Acknowlegments\n\nThis work has received funding from the European Research Council (ERC), under the European Union's Horizon 2020 research and innovation programme (FASTPARSE, grant agreement No 714150), from the ANSWER-ASAP project (TIN2017-85160-C2-1-R) from MINECO, and from Xunta de Galicia (ED431B 2017/01).\n\n## Model parameters\n\nThe models were trained up to 150 iterations and optimized with Stochastic Gradient Descent (SGD) with a batch size of 8.",
+      "metadata": {
+        "start_sentence": 47,
+        "token_count": 389,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "chunk_index": 38,
+        "char_start": 8828,
+        "end_sentence": 54,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 10569
+      },
+      "distance": 0.33319753408432007
+    },
+    {
+      "content": "Despite the potential benefits of learning across representations, there have been few attempts in the literature to do this. klein2003fast considered a factored model that provides separate methods for phrase-structure and lexical dependency trees and combined them to obtain optimal parses. With a similar aim, ren2013combine first compute the n best constituency trees using a probabilistic context-free grammar, convert those into dependency trees using a dependency model, compute a probability score for each of them, and finally rerank the most plausible trees based on both scores. However, these methods are complex and intended for statistical parsers. Instead, we propose a extremely simple framework to learn across constituency and dependency representations.\n\n## Learning across representations\n\nTo learn across representations we cast the problem as multi-task learning. mtl enables learning many tasks jointly, encapsulating them in a single model and leveraging their shared representation BIBREF12 , BIBREF22 . In particular, we will use a hard-sharing architecture: the sentence is first processed by stacked bilstms shared across all tasks, with a task-dependent feed-forward network on the top of it, to compute each task's outputs. In particular, to benefit from a specific parsing abstraction we will be using the concept of auxiliary tasks BIBREF23 , BIBREF24 , BIBREF25 , where tasks are learned together with the main task in the mtl setup even if they are not of actual interest by themselves, as they might help to find out hidden patterns in the data and lead to better generalization of the model. For instance, BIBREF26 have shown that semantic parsing benefits from that approach. The input is the same for both types of parsing and the same number of timesteps are required to compute a tree (equal to the length of the sentence), which simplifies the joint modeling. In this work, we focus on parallel data (we train on the same sentences labeled for both constituency and dependency abstractions).",
+      "metadata": {
+        "char_start": 1444,
+        "chunk_index": 7,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "extension": ".md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "token_count": 400,
+        "start_sentence": 7,
+        "end_sentence": 15,
+        "char_end": 3477
+      },
+      "distance": 0.3393920660018921
+    },
+    {
+      "content": "Instead, we propose a extremely simple framework to learn across constituency and dependency representations.\n\n## Learning across representations\n\nTo learn across representations we cast the problem as multi-task learning. mtl enables learning many tasks jointly, encapsulating them in a single model and leveraging their shared representation BIBREF12 , BIBREF22 . In particular, we will use a hard-sharing architecture: the sentence is first processed by stacked bilstms shared across all tasks, with a task-dependent feed-forward network on the top of it, to compute each task's outputs. In particular, to benefit from a specific parsing abstraction we will be using the concept of auxiliary tasks BIBREF23 , BIBREF24 , BIBREF25 , where tasks are learned together with the main task in the mtl setup even if they are not of actual interest by themselves, as they might help to find out hidden patterns in the data and lead to better generalization of the model. For instance, BIBREF26 have shown that semantic parsing benefits from that approach. The input is the same for both types of parsing and the same number of timesteps are required to compute a tree (equal to the length of the sentence), which simplifies the joint modeling. In this work, we focus on parallel data (we train on the same sentences labeled for both constituency and dependency abstractions). In the future, we plan to explore the idea of exploiting joint training over disjoint treebanks BIBREF27 .\n\n## Baselines and models\n\nWe test different sequence labeling parsers to determine whether there are any benefits in learning across representations.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "end_sentence": 16,
+        "char_start": 2107,
+        "start_sentence": 10,
+        "token_count": 326,
+        "chunk_index": 10,
+        "char_end": 3734,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md"
+      },
+      "distance": 0.34407132863998413
+    },
+    {
+      "content": "To do so, we cast the problem as multitask learning (MTL). First, we show that adding a parsing paradigm as an auxiliary loss consistently improves the performance on the other paradigm. Secondly, we explore an MTL sequence labeling model that parses both representations, at almost no cost in terms of performance and speed. The results across the board show that on average MTL models with auxiliary losses for constituency parsing outperform single-task ones by 1.05 F1 points, and for dependency parsing by 0.62 UAS points.\n\n## Introduction\n\nConstituency BIBREF0 and dependency grammars BIBREF1 , BIBREF2 are the two main abstractions for representing the syntactic structure of a given sentence, and each of them has its own particularities BIBREF3 . While in constituency parsing the structure of sentences is abstracted as a phrase-structure tree (see Figure FIGREF6 ), in dependency parsing the tree encodes binary syntactic relations between pairs of words (see Figure FIGREF6 ). When it comes to developing natural language processing (nlp) parsers, these two tasks are usually considered as disjoint tasks, and their improvements therefore have been obtained separately BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , BIBREF8 , BIBREF9 . Despite the potential benefits of learning across representations, there have been few attempts in the literature to do this. klein2003fast considered a factored model that provides separate methods for phrase-structure and lexical dependency trees and combined them to obtain optimal parses. With a similar aim, ren2013combine first compute the n best constituency trees using a probabilistic context-free grammar, convert those into dependency trees using a dependency model, compute a probability score for each of them, and finally rerank the most plausible trees based on both scores. However, these methods are complex and intended for statistical parsers.",
+      "metadata": {
+        "char_start": 203,
+        "token_count": 397,
+        "extension": ".md",
+        "start_sentence": 1,
+        "char_end": 2107,
+        "end_sentence": 9,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "chunk_index": 1,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md"
+      },
+      "distance": 0.34588146209716797
+    },
+    {
+      "content": "When it comes to developing natural language processing (nlp) parsers, these two tasks are usually considered as disjoint tasks, and their improvements therefore have been obtained separately BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , BIBREF8 , BIBREF9 . Despite the potential benefits of learning across representations, there have been few attempts in the literature to do this. klein2003fast considered a factored model that provides separate methods for phrase-structure and lexical dependency trees and combined them to obtain optimal parses. With a similar aim, ren2013combine first compute the n best constituency trees using a probabilistic context-free grammar, convert those into dependency trees using a dependency model, compute a probability score for each of them, and finally rerank the most plausible trees based on both scores. However, these methods are complex and intended for statistical parsers. Instead, we propose a extremely simple framework to learn across constituency and dependency representations.\n\n## Learning across representations\n\nTo learn across representations we cast the problem as multi-task learning. mtl enables learning many tasks jointly, encapsulating them in a single model and leveraging their shared representation BIBREF12 , BIBREF22 . In particular, we will use a hard-sharing architecture: the sentence is first processed by stacked bilstms shared across all tasks, with a task-dependent feed-forward network on the top of it, to compute each task's outputs. In particular, to benefit from a specific parsing abstraction we will be using the concept of auxiliary tasks BIBREF23 , BIBREF24 , BIBREF25 , where tasks are learned together with the main task in the mtl setup even if they are not of actual interest by themselves, as they might help to find out hidden patterns in the data and lead to better generalization of the model. For instance, BIBREF26 have shown that semantic parsing benefits from that approach.",
+      "metadata": {
+        "start_sentence": 6,
+        "char_start": 1192,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 3157,
+        "end_sentence": 13,
+        "chunk_index": 6,
+        "extension": ".md",
+        "token_count": 398,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md"
+      },
+      "distance": 0.34726619720458984
+    },
+    {
+      "content": "This is similar to BIBREF28 . For dependency parsing, we propose in this work a mtl version too. We observed in preliminary experiments, as shown in Table TABREF14 , that casting the problem as 3-task learning led to worse results. Instead, we cast it as a 2-task learning problem, where the first task consists in predicting the head of a word INLINEFORM4 , i.e. predicting the tuple INLINEFORM5 , and the second task predicts the type of the relation INLINEFORM6 . The loss is here computed as INLINEFORM7 = INLINEFORM8 , where INLINEFORM9 is the partial loss coming from the subtask INLINEFORM10 . We predict the partial labels from one of the parsing abstractions as main tasks. The partial labels from the other parsing paradigm are used as auxiliary tasks. The loss is computed as INLINEFORM0 = INLINEFORM1 , where INLINEFORM2 is an auxiliary loss and INLINEFORM3 its specific weighting factor. Figure FIGREF17 shows the architecture used in this and the following multi-paradigm model. All tasks are learned as main tasks instead.\n\n## Data\n\nIn the following experiments we use two parallel datasets that provide syntactic analyses for both dependency and constituency parsing. For the evaluation on English language we use the English Penn Treebank BIBREF40 , transformed into Stanford dependencies BIBREF41 with the predicted PoS tags as in BIBREF32 . We also use the spmrl datasets, a collection of parallel dependency and constituency treebanks for morphologically rich languages BIBREF42 . In this case, we use the predicted PoS tags provided by the organizers. We observed some differences between the constituency and dependency predicted input features provided with the corpora.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 6536,
+        "extension": ".md",
+        "end_sentence": 35,
+        "start_sentence": 22,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "token_count": 357,
+        "chunk_index": 19,
+        "char_start": 4842
+      },
+      "distance": 0.35256075859069824
+    },
+    {
+      "content": "The loss is here computed as INLINEFORM7 = INLINEFORM8 , where INLINEFORM9 is the partial loss coming from the subtask INLINEFORM10 . We predict the partial labels from one of the parsing abstractions as main tasks. The partial labels from the other parsing paradigm are used as auxiliary tasks. The loss is computed as INLINEFORM0 = INLINEFORM1 , where INLINEFORM2 is an auxiliary loss and INLINEFORM3 its specific weighting factor. Figure FIGREF17 shows the architecture used in this and the following multi-paradigm model. All tasks are learned as main tasks instead.\n\n## Data\n\nIn the following experiments we use two parallel datasets that provide syntactic analyses for both dependency and constituency parsing. For the evaluation on English language we use the English Penn Treebank BIBREF40 , transformed into Stanford dependencies BIBREF41 with the predicted PoS tags as in BIBREF32 . We also use the spmrl datasets, a collection of parallel dependency and constituency treebanks for morphologically rich languages BIBREF42 . In this case, we use the predicted PoS tags provided by the organizers. We observed some differences between the constituency and dependency predicted input features provided with the corpora. For experiments where dependency parsing is the main task, we use the input from the dependency file, and the converse for constituency, for comparability with other work. d-mtl models were trained twice (one for each input), and dependency and constituent scores are reported on the model trained on the corresponding input. We use bracketing F-score from the original evalb and eval_spmrl official scripts to evaluate constituency trees. For dependency parsing, we rely on las and uas scores where punctuation is excluded in order to provide a homogeneous setup for PTB and SPMRL.\n\n## Results\n\nTable TABREF18 compares single-paradigm models against their double-paradigm mtl versions.",
+      "metadata": {
+        "end_sentence": 38,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 7223,
+        "char_start": 5309,
+        "chunk_index": 20,
+        "start_sentence": 26,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "token_count": 389
+      },
+      "distance": 0.3573334813117981
+    },
+    {
+      "content": "The loss is computed as INLINEFORM0 = INLINEFORM1 , where INLINEFORM2 is an auxiliary loss and INLINEFORM3 its specific weighting factor. Figure FIGREF17 shows the architecture used in this and the following multi-paradigm model. All tasks are learned as main tasks instead.\n\n## Data\n\nIn the following experiments we use two parallel datasets that provide syntactic analyses for both dependency and constituency parsing. For the evaluation on English language we use the English Penn Treebank BIBREF40 , transformed into Stanford dependencies BIBREF41 with the predicted PoS tags as in BIBREF32 . We also use the spmrl datasets, a collection of parallel dependency and constituency treebanks for morphologically rich languages BIBREF42 . In this case, we use the predicted PoS tags provided by the organizers. We observed some differences between the constituency and dependency predicted input features provided with the corpora. For experiments where dependency parsing is the main task, we use the input from the dependency file, and the converse for constituency, for comparability with other work. d-mtl models were trained twice (one for each input), and dependency and constituent scores are reported on the model trained on the corresponding input. We use bracketing F-score from the original evalb and eval_spmrl official scripts to evaluate constituency trees. For dependency parsing, we rely on las and uas scores where punctuation is excluded in order to provide a homogeneous setup for PTB and SPMRL.\n\n## Results\n\nTable TABREF18 compares single-paradigm models against their double-paradigm mtl versions. On average, mtl models with auxiliary losses achieve the best performance for both parsing abstractions. They gain INLINEFORM0 F1 points on average in comparison with the single model for constituency parsing, and INLINEFORM1 uas and INLINEFORM2 las points for dependency parsing.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_start": 5605,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 7504,
+        "token_count": 382,
+        "extension": ".md",
+        "chunk_index": 21,
+        "start_sentence": 29,
+        "end_sentence": 40
+      },
+      "distance": 0.35747092962265015
+    },
+    {
+      "content": "For the evaluation on English language we use the English Penn Treebank BIBREF40 , transformed into Stanford dependencies BIBREF41 with the predicted PoS tags as in BIBREF32 . We also use the spmrl datasets, a collection of parallel dependency and constituency treebanks for morphologically rich languages BIBREF42 . In this case, we use the predicted PoS tags provided by the organizers. We observed some differences between the constituency and dependency predicted input features provided with the corpora. For experiments where dependency parsing is the main task, we use the input from the dependency file, and the converse for constituency, for comparability with other work. d-mtl models were trained twice (one for each input), and dependency and constituent scores are reported on the model trained on the corresponding input. We use bracketing F-score from the original evalb and eval_spmrl official scripts to evaluate constituency trees. For dependency parsing, we rely on las and uas scores where punctuation is excluded in order to provide a homogeneous setup for PTB and SPMRL.\n\n## Results\n\nTable TABREF18 compares single-paradigm models against their double-paradigm mtl versions. On average, mtl models with auxiliary losses achieve the best performance for both parsing abstractions. They gain INLINEFORM0 F1 points on average in comparison with the single model for constituency parsing, and INLINEFORM1 uas and INLINEFORM2 las points for dependency parsing. In comparison to the single-paradigm MTL models, the average gain is smaller: 0.05 f1 points for constituency parsing, and 0.09 uas and 0.21 las points for dependency parsing.\n\nmtl models that use auxiliary tasks (d-mtl-aux) consistently outperform the single-task models (s-s) in all datasets, both for constituency parsing and for dependency parsing in terms of uas.",
+      "metadata": {
+        "char_start": 6026,
+        "char_end": 7873,
+        "token_count": 392,
+        "end_sentence": 41,
+        "start_sentence": 32,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "chunk_index": 23,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md"
+      },
+      "distance": 0.3579854965209961
+    },
+    {
+      "content": "In addition, Table TABREF19 provides a comparison of the d-mtl-aux models for dependency and constituency parsing against existing models on the PTB test set. Tables TABREF20 and TABREF21 shows the results for various existing models on the SPMRL test sets. Table TABREF22 shows the speeds (sentences/second) on a single core of a CPU. The d-mtl setup comes at almost no added computational cost, so the very good speed-accuracy tradeoff already provided by the single-task models is improved.\n\n## Conclusion\n\nWe have described a framework to leverage the complementary nature of constituency and dependency parsing. It combines multi-task learning, auxiliary tasks, and sequence labeling parsing, so that constituency and dependency parsing can benefit each other through learning across their representations. We have shown that mtl models with auxiliary losses outperform single-task models, and mtl models that treat both constituency and dependency parsing as main tasks obtain strong results, coming almost at no cost in terms of speed. Source code will be released upon acceptance.\n\n## Acknowlegments\n\nThis work has received funding from the European Research Council (ERC), under the European Union's Horizon 2020 research and innovation programme (FASTPARSE, grant agreement No 714150), from the ANSWER-ASAP project (TIN2017-85160-C2-1-R) from MINECO, and from Xunta de Galicia (ED431B 2017/01).\n\n## Model parameters\n\nThe models were trained up to 150 iterations and optimized with Stochastic Gradient Descent (SGD) with a batch size of 8. The best model for constituency parsing was chosen with the highest achieved F1 score on the development set during the training and for dependency parsing with the highest las score.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 39,
+        "char_end": 10753,
+        "end_sentence": 55,
+        "char_start": 9020,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "token_count": 384,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "start_sentence": 48
+      },
+      "distance": 0.36057376861572266
+    },
+    {
+      "content": "The results across the board show that on average MTL models with auxiliary losses for constituency parsing outperform single-task ones by 1.05 F1 points, and for dependency parsing by 0.62 UAS points.\n\n## Introduction\n\nConstituency BIBREF0 and dependency grammars BIBREF1 , BIBREF2 are the two main abstractions for representing the syntactic structure of a given sentence, and each of them has its own particularities BIBREF3 . While in constituency parsing the structure of sentences is abstracted as a phrase-structure tree (see Figure FIGREF6 ), in dependency parsing the tree encodes binary syntactic relations between pairs of words (see Figure FIGREF6 ). When it comes to developing natural language processing (nlp) parsers, these two tasks are usually considered as disjoint tasks, and their improvements therefore have been obtained separately BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , BIBREF8 , BIBREF9 . Despite the potential benefits of learning across representations, there have been few attempts in the literature to do this. klein2003fast considered a factored model that provides separate methods for phrase-structure and lexical dependency trees and combined them to obtain optimal parses. With a similar aim, ren2013combine first compute the n best constituency trees using a probabilistic context-free grammar, convert those into dependency trees using a dependency model, compute a probability score for each of them, and finally rerank the most plausible trees based on both scores. However, these methods are complex and intended for statistical parsers. Instead, we propose a extremely simple framework to learn across constituency and dependency representations.\n\n## Learning across representations\n\nTo learn across representations we cast the problem as multi-task learning. mtl enables learning many tasks jointly, encapsulating them in a single model and leveraging their shared representation BIBREF12 , BIBREF22 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "extension": ".md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "chunk_index": 4,
+        "end_sentence": 10,
+        "char_end": 2473,
+        "char_start": 529,
+        "start_sentence": 4,
+        "token_count": 398
+      },
+      "distance": 0.36270982027053833
+    },
+    {
+      "content": "Secondly, we explore an MTL sequence labeling model that parses both representations, at almost no cost in terms of performance and speed. The results across the board show that on average MTL models with auxiliary losses for constituency parsing outperform single-task ones by 1.05 F1 points, and for dependency parsing by 0.62 UAS points.\n\n## Introduction\n\nConstituency BIBREF0 and dependency grammars BIBREF1 , BIBREF2 are the two main abstractions for representing the syntactic structure of a given sentence, and each of them has its own particularities BIBREF3 . While in constituency parsing the structure of sentences is abstracted as a phrase-structure tree (see Figure FIGREF6 ), in dependency parsing the tree encodes binary syntactic relations between pairs of words (see Figure FIGREF6 ). When it comes to developing natural language processing (nlp) parsers, these two tasks are usually considered as disjoint tasks, and their improvements therefore have been obtained separately BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , BIBREF8 , BIBREF9 . Despite the potential benefits of learning across representations, there have been few attempts in the literature to do this. klein2003fast considered a factored model that provides separate methods for phrase-structure and lexical dependency trees and combined them to obtain optimal parses. With a similar aim, ren2013combine first compute the n best constituency trees using a probabilistic context-free grammar, convert those into dependency trees using a dependency model, compute a probability score for each of them, and finally rerank the most plausible trees based on both scores. However, these methods are complex and intended for statistical parsers.",
+      "metadata": {
+        "start_sentence": 3,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_start": 390,
+        "chunk_index": 3,
+        "char_end": 2107,
+        "token_count": 359,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "end_sentence": 9
+      },
+      "distance": 0.3634570837020874
+    },
+    {
+      "content": "In particular, to benefit from a specific parsing abstraction we will be using the concept of auxiliary tasks BIBREF23 , BIBREF24 , BIBREF25 , where tasks are learned together with the main task in the mtl setup even if they are not of actual interest by themselves, as they might help to find out hidden patterns in the data and lead to better generalization of the model. For instance, BIBREF26 have shown that semantic parsing benefits from that approach. The input is the same for both types of parsing and the same number of timesteps are required to compute a tree (equal to the length of the sentence), which simplifies the joint modeling. In this work, we focus on parallel data (we train on the same sentences labeled for both constituency and dependency abstractions). In the future, we plan to explore the idea of exploiting joint training over disjoint treebanks BIBREF27 .\n\n## Baselines and models\n\nWe test different sequence labeling parsers to determine whether there are any benefits in learning across representations. We compare: (i) a single-task model for constituency parsing and another one for dependency parsing, (ii) a multi-task model for constituency parsing (and another for dependency parsing) where each element of the 3-tuple is predicted as a partial label in a separate subtask instead of as a whole, (iii) different mtl models where the partial labels from a specific parsing abstraction are used as auxiliary tasks for the other one, and (iv) an mtl model that learns to produce both abstractions as main tasks. For constituency parsing, we use the single-task model by BIBREF10 . The input is the raw sentence and the output for each token a single label of the form INLINEFORM0 = INLINEFORM1 . For dependency parsing we use the model by BIBREF11 to predict a single dependency label of the form INLINEFORM2 = INLINEFORM3 for each token.",
+      "metadata": {
+        "char_start": 2698,
+        "token_count": 398,
+        "end_sentence": 20,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "chunk_index": 12,
+        "extension": ".md",
+        "start_sentence": 12,
+        "char_end": 4572
+      },
+      "distance": 0.363885760307312
+    },
+    {
+      "content": "For experiments where dependency parsing is the main task, we use the input from the dependency file, and the converse for constituency, for comparability with other work. d-mtl models were trained twice (one for each input), and dependency and constituent scores are reported on the model trained on the corresponding input. We use bracketing F-score from the original evalb and eval_spmrl official scripts to evaluate constituency trees. For dependency parsing, we rely on las and uas scores where punctuation is excluded in order to provide a homogeneous setup for PTB and SPMRL.\n\n## Results\n\nTable TABREF18 compares single-paradigm models against their double-paradigm mtl versions. On average, mtl models with auxiliary losses achieve the best performance for both parsing abstractions. They gain INLINEFORM0 F1 points on average in comparison with the single model for constituency parsing, and INLINEFORM1 uas and INLINEFORM2 las points for dependency parsing. In comparison to the single-paradigm MTL models, the average gain is smaller: 0.05 f1 points for constituency parsing, and 0.09 uas and 0.21 las points for dependency parsing.\n\nmtl models that use auxiliary tasks (d-mtl-aux) consistently outperform the single-task models (s-s) in all datasets, both for constituency parsing and for dependency parsing in terms of uas. However, this does not extend to las. This different behavior between uas and las seems to be originated by the fact that 2-task dependency parsing models, which are the basis for the corresponding auxiliary task and mtl models, improve uas but not las with respect to single-task dependency parsing models.",
+      "metadata": {
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "start_sentence": 36,
+        "token_count": 348,
+        "char_end": 8181,
+        "char_start": 6536,
+        "chunk_index": 27,
+        "extension": ".md",
+        "end_sentence": 43,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md"
+      },
+      "distance": 0.36577802896499634
+    },
+    {
+      "content": "We also use the spmrl datasets, a collection of parallel dependency and constituency treebanks for morphologically rich languages BIBREF42 . In this case, we use the predicted PoS tags provided by the organizers. We observed some differences between the constituency and dependency predicted input features provided with the corpora. For experiments where dependency parsing is the main task, we use the input from the dependency file, and the converse for constituency, for comparability with other work. d-mtl models were trained twice (one for each input), and dependency and constituent scores are reported on the model trained on the corresponding input. We use bracketing F-score from the original evalb and eval_spmrl official scripts to evaluate constituency trees. For dependency parsing, we rely on las and uas scores where punctuation is excluded in order to provide a homogeneous setup for PTB and SPMRL.\n\n## Results\n\nTable TABREF18 compares single-paradigm models against their double-paradigm mtl versions. On average, mtl models with auxiliary losses achieve the best performance for both parsing abstractions. They gain INLINEFORM0 F1 points on average in comparison with the single model for constituency parsing, and INLINEFORM1 uas and INLINEFORM2 las points for dependency parsing. In comparison to the single-paradigm MTL models, the average gain is smaller: 0.05 f1 points for constituency parsing, and 0.09 uas and 0.21 las points for dependency parsing.\n\nmtl models that use auxiliary tasks (d-mtl-aux) consistently outperform the single-task models (s-s) in all datasets, both for constituency parsing and for dependency parsing in terms of uas. However, this does not extend to las.",
+      "metadata": {
+        "end_sentence": 42,
+        "token_count": 359,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_start": 6202,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 7911,
+        "extension": ".md",
+        "chunk_index": 24,
+        "start_sentence": 33
+      },
+      "distance": 0.3657838702201843
+    },
+    {
+      "content": "Tables TABREF20 and TABREF21 shows the results for various existing models on the SPMRL test sets. Table TABREF22 shows the speeds (sentences/second) on a single core of a CPU. The d-mtl setup comes at almost no added computational cost, so the very good speed-accuracy tradeoff already provided by the single-task models is improved.\n\n## Conclusion\n\nWe have described a framework to leverage the complementary nature of constituency and dependency parsing. It combines multi-task learning, auxiliary tasks, and sequence labeling parsing, so that constituency and dependency parsing can benefit each other through learning across their representations. We have shown that mtl models with auxiliary losses outperform single-task models, and mtl models that treat both constituency and dependency parsing as main tasks obtain strong results, coming almost at no cost in terms of speed. Source code will be released upon acceptance.\n\n## Acknowlegments\n\nThis work has received funding from the European Research Council (ERC), under the European Union's Horizon 2020 research and innovation programme (FASTPARSE, grant agreement No 714150), from the ANSWER-ASAP project (TIN2017-85160-C2-1-R) from MINECO, and from Xunta de Galicia (ED431B 2017/01).\n\n## Model parameters\n\nThe models were trained up to 150 iterations and optimized with Stochastic Gradient Descent (SGD) with a batch size of 8. The best model for constituency parsing was chosen with the highest achieved F1 score on the development set during the training and for dependency parsing with the highest las score. The best double paradigm, multi-task model was chosen based on the highest harmonic mean among las and F1 scores. Table TABREF30 shows model hyperparameters.",
+      "metadata": {
+        "end_sentence": 57,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "extension": ".md",
+        "token_count": 383,
+        "start_sentence": 49,
+        "char_start": 9179,
+        "chunk_index": 40,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 10911
+      },
+      "distance": 0.36636441946029663
+    },
+    {
+      "content": "In this case, we use the predicted PoS tags provided by the organizers. We observed some differences between the constituency and dependency predicted input features provided with the corpora. For experiments where dependency parsing is the main task, we use the input from the dependency file, and the converse for constituency, for comparability with other work. d-mtl models were trained twice (one for each input), and dependency and constituent scores are reported on the model trained on the corresponding input. We use bracketing F-score from the original evalb and eval_spmrl official scripts to evaluate constituency trees. For dependency parsing, we rely on las and uas scores where punctuation is excluded in order to provide a homogeneous setup for PTB and SPMRL.\n\n## Results\n\nTable TABREF18 compares single-paradigm models against their double-paradigm mtl versions. On average, mtl models with auxiliary losses achieve the best performance for both parsing abstractions. They gain INLINEFORM0 F1 points on average in comparison with the single model for constituency parsing, and INLINEFORM1 uas and INLINEFORM2 las points for dependency parsing. In comparison to the single-paradigm MTL models, the average gain is smaller: 0.05 f1 points for constituency parsing, and 0.09 uas and 0.21 las points for dependency parsing.\n\nmtl models that use auxiliary tasks (d-mtl-aux) consistently outperform the single-task models (s-s) in all datasets, both for constituency parsing and for dependency parsing in terms of uas. However, this does not extend to las. This different behavior between uas and las seems to be originated by the fact that 2-task dependency parsing models, which are the basis for the corresponding auxiliary task and mtl models, improve uas but not las with respect to single-task dependency parsing models.",
+      "metadata": {
+        "start_sentence": 34,
+        "char_end": 8181,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_start": 6343,
+        "end_sentence": 43,
+        "chunk_index": 25,
+        "token_count": 382,
+        "extension": ".md"
+      },
+      "distance": 0.3698798418045044
+    },
+    {
+      "content": "We observed some differences between the constituency and dependency predicted input features provided with the corpora. For experiments where dependency parsing is the main task, we use the input from the dependency file, and the converse for constituency, for comparability with other work. d-mtl models were trained twice (one for each input), and dependency and constituent scores are reported on the model trained on the corresponding input. We use bracketing F-score from the original evalb and eval_spmrl official scripts to evaluate constituency trees. For dependency parsing, we rely on las and uas scores where punctuation is excluded in order to provide a homogeneous setup for PTB and SPMRL.\n\n## Results\n\nTable TABREF18 compares single-paradigm models against their double-paradigm mtl versions. On average, mtl models with auxiliary losses achieve the best performance for both parsing abstractions. They gain INLINEFORM0 F1 points on average in comparison with the single model for constituency parsing, and INLINEFORM1 uas and INLINEFORM2 las points for dependency parsing. In comparison to the single-paradigm MTL models, the average gain is smaller: 0.05 f1 points for constituency parsing, and 0.09 uas and 0.21 las points for dependency parsing.\n\nmtl models that use auxiliary tasks (d-mtl-aux) consistently outperform the single-task models (s-s) in all datasets, both for constituency parsing and for dependency parsing in terms of uas. However, this does not extend to las. This different behavior between uas and las seems to be originated by the fact that 2-task dependency parsing models, which are the basis for the corresponding auxiliary task and mtl models, improve uas but not las with respect to single-task dependency parsing models.",
+      "metadata": {
+        "start_sentence": 35,
+        "chunk_index": 26,
+        "char_end": 8181,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_start": 6415,
+        "end_sentence": 43,
+        "extension": ".md",
+        "token_count": 366
+      },
+      "distance": 0.37050163745880127
+    },
+    {
+      "content": "First, we show that adding a parsing paradigm as an auxiliary loss consistently improves the performance on the other paradigm. Secondly, we explore an MTL sequence labeling model that parses both representations, at almost no cost in terms of performance and speed. The results across the board show that on average MTL models with auxiliary losses for constituency parsing outperform single-task ones by 1.05 F1 points, and for dependency parsing by 0.62 UAS points.\n\n## Introduction\n\nConstituency BIBREF0 and dependency grammars BIBREF1 , BIBREF2 are the two main abstractions for representing the syntactic structure of a given sentence, and each of them has its own particularities BIBREF3 . While in constituency parsing the structure of sentences is abstracted as a phrase-structure tree (see Figure FIGREF6 ), in dependency parsing the tree encodes binary syntactic relations between pairs of words (see Figure FIGREF6 ). When it comes to developing natural language processing (nlp) parsers, these two tasks are usually considered as disjoint tasks, and their improvements therefore have been obtained separately BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , BIBREF8 , BIBREF9 . Despite the potential benefits of learning across representations, there have been few attempts in the literature to do this. klein2003fast considered a factored model that provides separate methods for phrase-structure and lexical dependency trees and combined them to obtain optimal parses. With a similar aim, ren2013combine first compute the n best constituency trees using a probabilistic context-free grammar, convert those into dependency trees using a dependency model, compute a probability score for each of them, and finally rerank the most plausible trees based on both scores. However, these methods are complex and intended for statistical parsers.",
+      "metadata": {
+        "char_start": 262,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 2107,
+        "token_count": 381,
+        "end_sentence": 9,
+        "start_sentence": 2,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "extension": ".md",
+        "chunk_index": 2
+      },
+      "distance": 0.37341344356536865
+    },
+    {
+      "content": "In particular, we will use a hard-sharing architecture: the sentence is first processed by stacked bilstms shared across all tasks, with a task-dependent feed-forward network on the top of it, to compute each task's outputs. In particular, to benefit from a specific parsing abstraction we will be using the concept of auxiliary tasks BIBREF23 , BIBREF24 , BIBREF25 , where tasks are learned together with the main task in the mtl setup even if they are not of actual interest by themselves, as they might help to find out hidden patterns in the data and lead to better generalization of the model. For instance, BIBREF26 have shown that semantic parsing benefits from that approach. The input is the same for both types of parsing and the same number of timesteps are required to compute a tree (equal to the length of the sentence), which simplifies the joint modeling. In this work, we focus on parallel data (we train on the same sentences labeled for both constituency and dependency abstractions). In the future, we plan to explore the idea of exploiting joint training over disjoint treebanks BIBREF27 .\n\n## Baselines and models\n\nWe test different sequence labeling parsers to determine whether there are any benefits in learning across representations. We compare: (i) a single-task model for constituency parsing and another one for dependency parsing, (ii) a multi-task model for constituency parsing (and another for dependency parsing) where each element of the 3-tuple is predicted as a partial label in a separate subtask instead of as a whole, (iii) different mtl models where the partial labels from a specific parsing abstraction are used as auxiliary tasks for the other one, and (iv) an mtl model that learns to produce both abstractions as main tasks. For constituency parsing, we use the single-task model by BIBREF10 .",
+      "metadata": {
+        "start_sentence": 11,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_end": 4314,
+        "char_start": 2473,
+        "extension": ".md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "token_count": 385,
+        "end_sentence": 18,
+        "chunk_index": 11
+      },
+      "distance": 0.3738139867782593
+    },
+    {
+      "content": "The reason might be that the single-task setup excludes unlikely combinations of dependency labels with PoS tags or dependency directions that are not found in the training set, while in the 2-task setup, both components are treated separately, which may be having a negative influence on dependency labeling accuracy. In general, one can observe different range of gains of the models across languages. In terms of uas, the differences between single-task and mtl models span between INLINEFORM0 (Basque) and INLINEFORM1 (Hebrew); for las, INLINEFORM2 and INLINEFORM3 (both for Hebrew); and for F1, INLINEFORM4 (Hebrew) and INLINEFORM5 (Korean). Since the sequence labeling encoding used for dependency parsing heavily relies on PoS tags, the result for a given language can be dependent on the degree of the granularity of its PoS tags. In addition, Table TABREF19 provides a comparison of the d-mtl-aux models for dependency and constituency parsing against existing models on the PTB test set. Tables TABREF20 and TABREF21 shows the results for various existing models on the SPMRL test sets. Table TABREF22 shows the speeds (sentences/second) on a single core of a CPU. The d-mtl setup comes at almost no added computational cost, so the very good speed-accuracy tradeoff already provided by the single-task models is improved.\n\n## Conclusion\n\nWe have described a framework to leverage the complementary nature of constituency and dependency parsing. It combines multi-task learning, auxiliary tasks, and sequence labeling parsing, so that constituency and dependency parsing can benefit each other through learning across their representations. We have shown that mtl models with auxiliary losses outperform single-task models, and mtl models that treat both constituency and dependency parsing as main tasks obtain strong results, coming almost at no cost in terms of speed.",
+      "metadata": {
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_start": 8181,
+        "chunk_index": 35,
+        "end_sentence": 53,
+        "char_end": 10063,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "token_count": 383,
+        "start_sentence": 44
+      },
+      "distance": 0.37406885623931885
+    },
+    {
+      "content": "We use bracketing F-score from the original evalb and eval_spmrl official scripts to evaluate constituency trees. For dependency parsing, we rely on las and uas scores where punctuation is excluded in order to provide a homogeneous setup for PTB and SPMRL.\n\n## Results\n\nTable TABREF18 compares single-paradigm models against their double-paradigm mtl versions. On average, mtl models with auxiliary losses achieve the best performance for both parsing abstractions. They gain INLINEFORM0 F1 points on average in comparison with the single model for constituency parsing, and INLINEFORM1 uas and INLINEFORM2 las points for dependency parsing. In comparison to the single-paradigm MTL models, the average gain is smaller: 0.05 f1 points for constituency parsing, and 0.09 uas and 0.21 las points for dependency parsing.\n\nmtl models that use auxiliary tasks (d-mtl-aux) consistently outperform the single-task models (s-s) in all datasets, both for constituency parsing and for dependency parsing in terms of uas. However, this does not extend to las. This different behavior between uas and las seems to be originated by the fact that 2-task dependency parsing models, which are the basis for the corresponding auxiliary task and mtl models, improve uas but not las with respect to single-task dependency parsing models. The reason might be that the single-task setup excludes unlikely combinations of dependency labels with PoS tags or dependency directions that are not found in the training set, while in the 2-task setup, both components are treated separately, which may be having a negative influence on dependency labeling accuracy. In general, one can observe different range of gains of the models across languages.",
+      "metadata": {
+        "char_end": 8585,
+        "extension": ".md",
+        "start_sentence": 37,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "chunk_index": 28,
+        "token_count": 360,
+        "end_sentence": 45,
+        "char_start": 6862
+      },
+      "distance": 0.3756433129310608
+    },
+    {
+      "content": "In general, one can observe different range of gains of the models across languages. In terms of uas, the differences between single-task and mtl models span between INLINEFORM0 (Basque) and INLINEFORM1 (Hebrew); for las, INLINEFORM2 and INLINEFORM3 (both for Hebrew); and for F1, INLINEFORM4 (Hebrew) and INLINEFORM5 (Korean). Since the sequence labeling encoding used for dependency parsing heavily relies on PoS tags, the result for a given language can be dependent on the degree of the granularity of its PoS tags. In addition, Table TABREF19 provides a comparison of the d-mtl-aux models for dependency and constituency parsing against existing models on the PTB test set. Tables TABREF20 and TABREF21 shows the results for various existing models on the SPMRL test sets. Table TABREF22 shows the speeds (sentences/second) on a single core of a CPU. The d-mtl setup comes at almost no added computational cost, so the very good speed-accuracy tradeoff already provided by the single-task models is improved.\n\n## Conclusion\n\nWe have described a framework to leverage the complementary nature of constituency and dependency parsing. It combines multi-task learning, auxiliary tasks, and sequence labeling parsing, so that constituency and dependency parsing can benefit each other through learning across their representations. We have shown that mtl models with auxiliary losses outperform single-task models, and mtl models that treat both constituency and dependency parsing as main tasks obtain strong results, coming almost at no cost in terms of speed.",
+      "metadata": {
+        "char_end": 10063,
+        "start_sentence": 45,
+        "end_sentence": 53,
+        "token_count": 326,
+        "char_start": 8500,
+        "chunk_index": 36,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md"
+      },
+      "distance": 0.3868176341056824
+    },
+    {
+      "content": "This different behavior between uas and las seems to be originated by the fact that 2-task dependency parsing models, which are the basis for the corresponding auxiliary task and mtl models, improve uas but not las with respect to single-task dependency parsing models. The reason might be that the single-task setup excludes unlikely combinations of dependency labels with PoS tags or dependency directions that are not found in the training set, while in the 2-task setup, both components are treated separately, which may be having a negative influence on dependency labeling accuracy. In general, one can observe different range of gains of the models across languages. In terms of uas, the differences between single-task and mtl models span between INLINEFORM0 (Basque) and INLINEFORM1 (Hebrew); for las, INLINEFORM2 and INLINEFORM3 (both for Hebrew); and for F1, INLINEFORM4 (Hebrew) and INLINEFORM5 (Korean). Since the sequence labeling encoding used for dependency parsing heavily relies on PoS tags, the result for a given language can be dependent on the degree of the granularity of its PoS tags. In addition, Table TABREF19 provides a comparison of the d-mtl-aux models for dependency and constituency parsing against existing models on the PTB test set. Tables TABREF20 and TABREF21 shows the results for various existing models on the SPMRL test sets. Table TABREF22 shows the speeds (sentences/second) on a single core of a CPU. The d-mtl setup comes at almost no added computational cost, so the very good speed-accuracy tradeoff already provided by the single-task models is improved.\n\n## Conclusion\n\nWe have described a framework to leverage the complementary nature of constituency and dependency parsing. It combines multi-task learning, auxiliary tasks, and sequence labeling parsing, so that constituency and dependency parsing can benefit each other through learning across their representations.",
+      "metadata": {
+        "chunk_index": 34,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_start": 7911,
+        "extension": ".md",
+        "end_sentence": 52,
+        "char_end": 9832,
+        "token_count": 391,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "start_sentence": 43
+      },
+      "distance": 0.39369237422943115
+    },
+    {
+      "content": "As for POS tagging, the language-specific FinBERT model again outperforms both M-BERT as well as all previously proposed methods, establishing new state-of-the-art results for Finnish named entity recognition.\n\n## Evaluation ::: Dependency Parsing\n\nDependency parsing involves the prediction of a directed labeled graph over tokens. Finnish dependency parsing has a long history and several established resources are available for the task.\n\n## Evaluation ::: Dependency Parsing ::: Data\n\nThe CoNLL 2018 shared task addressed end-to-end parsing from raw text into dependency structures on 82 different corpora representing 57 languages BIBREF28. We evaluate the pre-trained BERT models on the dependency parsing task using the three Finnish UD corpora introduced in Section SECREF27: the Turku Dependency Treebank (TDT), FinnTreeBank (FTB) and the Parallel UD treebank (PUD). To allow direct comparison with CoNLL 2018 results, we use the same versions of the corpora as used in the shared task (UD version 2.2) and evaluate performance using the official script provided by the task organizers. These corpora are the same used in the part-of-speech tagging experiments, and their key statistics were summarized above in Table TABREF17.\n\n## Evaluation ::: Dependency Parsing ::: Methods\n\nWe evaluate the models using the Udify dependency parser recently introduced by BIBREF1. Udify is a multi-task model that support supporting multi- or monolingual fine-tuning of pre-trained BERT models on UD treebanks. Udify implements a multi-task network where a separate prediction layer for each task is added on top of the pre-trained BERT encoder. Additionally, instead of using only the top encoder layer representation in prediction, Udify adds a layers-wise dot-product attention, which calculates a weighted sum of all intermediate representation of 12 BERT layers for each token.",
+      "metadata": {
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "char_end": 20603,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "token_count": 391,
+        "start_sentence": 87,
+        "end_sentence": 94,
+        "extension": ".md",
+        "char_start": 18724,
+        "chunk_index": 87
+      },
+      "distance": 0.394675076007843
+    },
+    {
+      "content": "Details on the datasets and experimental results are provided in the following sub-sections.\n\n## Experiments ::: Datasets\n\nWe evaluate our proposed approach on Sentiment Classification, Paraphrase Similarity Matching, Natural Language Inference, and Machine Reading Comprehension tasks. For Sentiment Classification, we test on Stanford Sentiment Treebank (SST-2) BIBREF3. For Paraphrase Similarity Matching, we use Microsoft Research Paraphrase Corpus (MRPC) BIBREF39 and Quora Question Pairs (QQP) datasets. For Natural Language Inference, we evaluate on Multi-Genre Natural Language Inference (MNLI) BIBREF4, QNLI BIBREF20, and Recognizing Textual Entailment (RTE). More specifically, SST-2 is a movie review dataset with binary annotations, where the binary label indicates positive and negative reviews. MRPC contains pairs of sentences and corresponding labels, which indicate the semantic equivalence relationship between each pair. QQP is designed to predict whether a pair of questions is duplicate or not, provided by a popular online question-answering website Quora. MNLI is a multi-domain NLI task for predicting whether a given premise-hypothesis pair is entailment, contradiction or neural. Its test and development datasets are further divided into in-domain (MNLI-m) and cross-domain (MNLI-mm) splits to evaluate the generality of tested models. QNLI is a task for predicting whether a question-answer pair is entailment or not. Finally, RTE is based on a series of textual entailment challenges, created by General Language Understanding Evaluation (GLUE) benchmark BIBREF19. For the Machine Reading Comprehension task, we evaluate on RACE BIBREF5, a large-scale dataset collected from English exams, containing 25,137 passages and 87,866 questions.",
+      "metadata": {
+        "filename": "Patient Knowledge Distillation for BERT Model Compression.md",
+        "char_start": 15681,
+        "char_end": 17449,
+        "extension": ".md",
+        "chunk_index": 73,
+        "end_sentence": 87,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Patient Knowledge Distillation for BERT Model Compression.md",
+        "start_sentence": 76,
+        "token_count": 392
+      },
+      "distance": 0.39656996726989746
+    },
+    {
+      "content": "In terms of uas, the differences between single-task and mtl models span between INLINEFORM0 (Basque) and INLINEFORM1 (Hebrew); for las, INLINEFORM2 and INLINEFORM3 (both for Hebrew); and for F1, INLINEFORM4 (Hebrew) and INLINEFORM5 (Korean). Since the sequence labeling encoding used for dependency parsing heavily relies on PoS tags, the result for a given language can be dependent on the degree of the granularity of its PoS tags. In addition, Table TABREF19 provides a comparison of the d-mtl-aux models for dependency and constituency parsing against existing models on the PTB test set. Tables TABREF20 and TABREF21 shows the results for various existing models on the SPMRL test sets. Table TABREF22 shows the speeds (sentences/second) on a single core of a CPU. The d-mtl setup comes at almost no added computational cost, so the very good speed-accuracy tradeoff already provided by the single-task models is improved.\n\n## Conclusion\n\nWe have described a framework to leverage the complementary nature of constituency and dependency parsing. It combines multi-task learning, auxiliary tasks, and sequence labeling parsing, so that constituency and dependency parsing can benefit each other through learning across their representations. We have shown that mtl models with auxiliary losses outperform single-task models, and mtl models that treat both constituency and dependency parsing as main tasks obtain strong results, coming almost at no cost in terms of speed.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "start_sentence": 46,
+        "end_sentence": 53,
+        "char_start": 8585,
+        "char_end": 10063,
+        "token_count": 310,
+        "chunk_index": 37
+      },
+      "distance": 0.4022108316421509
+    },
+    {
+      "content": "In comparison to the single-paradigm MTL models, the average gain is smaller: 0.05 f1 points for constituency parsing, and 0.09 uas and 0.21 las points for dependency parsing.\n\nmtl models that use auxiliary tasks (d-mtl-aux) consistently outperform the single-task models (s-s) in all datasets, both for constituency parsing and for dependency parsing in terms of uas. However, this does not extend to las. This different behavior between uas and las seems to be originated by the fact that 2-task dependency parsing models, which are the basis for the corresponding auxiliary task and mtl models, improve uas but not las with respect to single-task dependency parsing models. The reason might be that the single-task setup excludes unlikely combinations of dependency labels with PoS tags or dependency directions that are not found in the training set, while in the 2-task setup, both components are treated separately, which may be having a negative influence on dependency labeling accuracy. In general, one can observe different range of gains of the models across languages. In terms of uas, the differences between single-task and mtl models span between INLINEFORM0 (Basque) and INLINEFORM1 (Hebrew); for las, INLINEFORM2 and INLINEFORM3 (both for Hebrew); and for F1, INLINEFORM4 (Hebrew) and INLINEFORM5 (Korean). Since the sequence labeling encoding used for dependency parsing heavily relies on PoS tags, the result for a given language can be dependent on the degree of the granularity of its PoS tags. In addition, Table TABREF19 provides a comparison of the d-mtl-aux models for dependency and constituency parsing against existing models on the PTB test set. Tables TABREF20 and TABREF21 shows the results for various existing models on the SPMRL test sets.",
+      "metadata": {
+        "char_start": 7504,
+        "chunk_index": 32,
+        "char_end": 9278,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "extension": ".md",
+        "end_sentence": 49,
+        "start_sentence": 41,
+        "token_count": 390
+      },
+      "distance": 0.40311121940612793
+    },
+    {
+      "content": "The key point of our approach was the application of a post-processing to cope with the multi-label aspect of the task, increasing the recall but not surpassing the precision measure score.\n\n## Introduction\n\nHierarchical Multi-label Classification (HMC) is an important task in Natural Language Processing (NLP). Several NLP problems can be formulated in this way, such as patent, news articles, books and movie genres classification (as well as many other classification tasks like diseases, gene function prediction). Also, many tasks can be formulated as hierarchical problem in order to cope with a large amount of labels to assign to the sample, in a divide and conquer manner (with pseudo meta-labels). A theoretical survey exists BIBREF0 discussing on how the task can be engaged, several approaches and the prediction quality measures. Basically, the task in HMC is to assign a sample to one or many nodes of a Directed Acyclic Graph (DAG) (in special cases a tree) based on features extracted from the sample. In the case of possible multiple parent, the evaluation of the prediction complicates heavily, for once since several paths can be taken, but only in a joining node must be considered. The GermEval 2019 Task 1 - Shared Task on hierarchical classification of German blurbs focus on the concrete challenge of classifying short descriptive texts of books into the root nodes (subtask A) or into the entire hierarchy (subtask B). The hierarchy can be described as a tree and consisted of 343 nodes, in which there are 8 root nodes. With about 21k samples it was not clear if deep learning methods or traditional NLP methods would perform better. Especially, in the subtask A, since for subtask B some classes had only a few examples. Although an ensemble of traditional and deep learning methods could profit in this area, it is difficult to design good heterogeneous ensembles.",
+      "metadata": {
+        "chunk_index": 5,
+        "extension": ".md",
+        "char_start": 711,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TwistBytes -- Hierarchical Classification at GermEval 2019 walking the fine line (of recall and precision).md",
+        "token_count": 390,
+        "char_end": 2605,
+        "end_sentence": 15,
+        "filename": "TwistBytes -- Hierarchical Classification at GermEval 2019 walking the fine line (of recall and precision).md",
+        "start_sentence": 5
+      },
+      "distance": 0.4041966199874878
+    },
+    {
+      "content": "We compared also new libraries and our own implementation, but focused on the post-processing of the multi-labels, since this aspect seemed to be the most promising improvement to our matured toolkit for this task. This means but also, to push recall up and hope to not overshot much over precision.\n\n## Related Work\n\nThe dataset released by BIBREF4 enabled a major boost in HMC on text. This was a seminating dataset since not only was very large (800k documents) but the hierarchies were large (103 and 364). Many different versions were used in thousands of papers. Further, the label density BIBREF5 was considerably high allowing also to be treated as multi-label, but not too high as to be disregarded as a common real-world task. Some other datasets were also proposed (BIBREF6, BIBREF7), which were far more difficult to classify. This means consequently that a larger mature and varied collection of methods were developed, from which we cannot cover much in this paper. An overview of hierarchical classification was given in BIBREF0 covering many aspects of the challenge. Especially, there are local approaches which focus on only part of the hierarchy when classifying in contrast to the global (big bang) approaches. A difficult to answer question is about which hierarchical quality prediction measure to use since there are dozens of. An overview with a specific problem is given in BIBREF8. An approach which was usually taken was to select several measures, and use a vote, although many measures inspect the same aspect and therefore correlate, creating a bias. The GermEval competition did not take that into account and concentrates only on the flat micro F-1 measures. Still, a less considered problem in HMC is the number of predicted labels, especially regarding the post-processing of the predictions. We discussed this thoroughly in BIBREF1.",
+      "metadata": {
+        "chunk_index": 12,
+        "extension": ".md",
+        "end_sentence": 31,
+        "token_count": 386,
+        "char_end": 4643,
+        "char_start": 2775,
+        "filename": "TwistBytes -- Hierarchical Classification at GermEval 2019 walking the fine line (of recall and precision).md",
+        "start_sentence": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TwistBytes -- Hierarchical Classification at GermEval 2019 walking the fine line (of recall and precision).md"
+      },
+      "distance": 0.40541326999664307
+    },
+    {
+      "content": "Note that there is no overlap between the two datasets. Conversely, for the UD DEP and NLI experiments there is a complete overlap between the datasets of main and auxiliary tasks, i.e., each instance is labeled with both the main task's labels and semantic tags. We use the Stanford POS Tagger BIBREF17 trained on sem-PMB to tag the UD corpus and NLI datasets with semantic tags, and then use those assigned tags for the MTL settings of our dependency parsing and NLI models. We find that this approach leads to better results when the main task is only loosely related to the auxiliary task. The UD DEP experiments use the English UD 2.0 corpus, and the NLI experiments use the SNLI BIBREF18 and SICK-E datasets BIBREF19 . The provided train, development, and test splits are used for all datasets. For sem-PMB, the silver and gold parts are used for training and testing respectively.\n\n## Experiments\n\nWe run four experiments for each of the four tasks (UPOS, UD DEP, SNLI, SICK-E), one using the ST model and one for each of the three MTL settings. Each experiment is run five times, and the average of the five runs is reported. We briefly describe the ST models and refer the reader to the original work for further details due to a lack of space. For reproducibility, detailed diagrams of the MTL models for each task and their hyperparameters can be found in Appendix \"MTL setting Diagrams, Preprocessing, and Hyperparameters\" .\n\n## Universal Dependency POS Tagging\n\nOur tagging model uses a basic contextual one-layer bi-LSTM BIBREF20 that takes in word embeddings and produces a sequence of recurrent states which can be viewed as contextualized representations.",
+      "metadata": {
+        "char_end": 7113,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/What can we learn from Semantic Tagging.md",
+        "start_sentence": 23,
+        "chunk_index": 23,
+        "char_start": 5440,
+        "token_count": 371,
+        "extension": ".md",
+        "filename": "What can we learn from Semantic Tagging.md",
+        "end_sentence": 32
+      },
+      "distance": 0.4091825485229492
+    },
+    {
+      "content": "For dependency parsing, we rely on las and uas scores where punctuation is excluded in order to provide a homogeneous setup for PTB and SPMRL.\n\n## Results\n\nTable TABREF18 compares single-paradigm models against their double-paradigm mtl versions. On average, mtl models with auxiliary losses achieve the best performance for both parsing abstractions. They gain INLINEFORM0 F1 points on average in comparison with the single model for constituency parsing, and INLINEFORM1 uas and INLINEFORM2 las points for dependency parsing. In comparison to the single-paradigm MTL models, the average gain is smaller: 0.05 f1 points for constituency parsing, and 0.09 uas and 0.21 las points for dependency parsing.\n\nmtl models that use auxiliary tasks (d-mtl-aux) consistently outperform the single-task models (s-s) in all datasets, both for constituency parsing and for dependency parsing in terms of uas. However, this does not extend to las. This different behavior between uas and las seems to be originated by the fact that 2-task dependency parsing models, which are the basis for the corresponding auxiliary task and mtl models, improve uas but not las with respect to single-task dependency parsing models. The reason might be that the single-task setup excludes unlikely combinations of dependency labels with PoS tags or dependency directions that are not found in the training set, while in the 2-task setup, both components are treated separately, which may be having a negative influence on dependency labeling accuracy. In general, one can observe different range of gains of the models across languages.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "char_start": 6976,
+        "end_sentence": 45,
+        "start_sentence": 38,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "token_count": 337,
+        "extension": ".md",
+        "chunk_index": 29,
+        "char_end": 8585
+      },
+      "distance": 0.40921449661254883
+    },
+    {
+      "content": "However, this does not extend to las. This different behavior between uas and las seems to be originated by the fact that 2-task dependency parsing models, which are the basis for the corresponding auxiliary task and mtl models, improve uas but not las with respect to single-task dependency parsing models. The reason might be that the single-task setup excludes unlikely combinations of dependency labels with PoS tags or dependency directions that are not found in the training set, while in the 2-task setup, both components are treated separately, which may be having a negative influence on dependency labeling accuracy. In general, one can observe different range of gains of the models across languages. In terms of uas, the differences between single-task and mtl models span between INLINEFORM0 (Basque) and INLINEFORM1 (Hebrew); for las, INLINEFORM2 and INLINEFORM3 (both for Hebrew); and for F1, INLINEFORM4 (Hebrew) and INLINEFORM5 (Korean). Since the sequence labeling encoding used for dependency parsing heavily relies on PoS tags, the result for a given language can be dependent on the degree of the granularity of its PoS tags. In addition, Table TABREF19 provides a comparison of the d-mtl-aux models for dependency and constituency parsing against existing models on the PTB test set. Tables TABREF20 and TABREF21 shows the results for various existing models on the SPMRL test sets. Table TABREF22 shows the speeds (sentences/second) on a single core of a CPU. The d-mtl setup comes at almost no added computational cost, so the very good speed-accuracy tradeoff already provided by the single-task models is improved.\n\n## Conclusion\n\nWe have described a framework to leverage the complementary nature of constituency and dependency parsing. It combines multi-task learning, auxiliary tasks, and sequence labeling parsing, so that constituency and dependency parsing can benefit each other through learning across their representations.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "end_sentence": 52,
+        "token_count": 400,
+        "char_end": 9832,
+        "extension": ".md",
+        "chunk_index": 33,
+        "char_start": 7873,
+        "start_sentence": 42
+      },
+      "distance": 0.4105015993118286
+    },
+    {
+      "content": "We find that while M-BERT is able to outperform the best previously published results on the in-domain test set, it fails to reach the performance of FiNER-tagger on the out-of-domain test set. As for POS tagging, the language-specific FinBERT model again outperforms both M-BERT as well as all previously proposed methods, establishing new state-of-the-art results for Finnish named entity recognition.\n\n## Evaluation ::: Dependency Parsing\n\nDependency parsing involves the prediction of a directed labeled graph over tokens. Finnish dependency parsing has a long history and several established resources are available for the task.\n\n## Evaluation ::: Dependency Parsing ::: Data\n\nThe CoNLL 2018 shared task addressed end-to-end parsing from raw text into dependency structures on 82 different corpora representing 57 languages BIBREF28. We evaluate the pre-trained BERT models on the dependency parsing task using the three Finnish UD corpora introduced in Section SECREF27: the Turku Dependency Treebank (TDT), FinnTreeBank (FTB) and the Parallel UD treebank (PUD). To allow direct comparison with CoNLL 2018 results, we use the same versions of the corpora as used in the shared task (UD version 2.2) and evaluate performance using the official script provided by the task organizers. These corpora are the same used in the part-of-speech tagging experiments, and their key statistics were summarized above in Table TABREF17.\n\n## Evaluation ::: Dependency Parsing ::: Methods\n\nWe evaluate the models using the Udify dependency parser recently introduced by BIBREF1. Udify is a multi-task model that support supporting multi- or monolingual fine-tuning of pre-trained BERT models on UD treebanks. Udify implements a multi-task network where a separate prediction layer for each task is added on top of the pre-trained BERT encoder.",
+      "metadata": {
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "extension": ".md",
+        "chunk_index": 86,
+        "token_count": 390,
+        "char_end": 20366,
+        "start_sentence": 86,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "char_start": 18530,
+        "end_sentence": 93
+      },
+      "distance": 0.4125596284866333
+    },
+    {
+      "content": "They gain INLINEFORM0 F1 points on average in comparison with the single model for constituency parsing, and INLINEFORM1 uas and INLINEFORM2 las points for dependency parsing. In comparison to the single-paradigm MTL models, the average gain is smaller: 0.05 f1 points for constituency parsing, and 0.09 uas and 0.21 las points for dependency parsing.\n\nmtl models that use auxiliary tasks (d-mtl-aux) consistently outperform the single-task models (s-s) in all datasets, both for constituency parsing and for dependency parsing in terms of uas. However, this does not extend to las. This different behavior between uas and las seems to be originated by the fact that 2-task dependency parsing models, which are the basis for the corresponding auxiliary task and mtl models, improve uas but not las with respect to single-task dependency parsing models. The reason might be that the single-task setup excludes unlikely combinations of dependency labels with PoS tags or dependency directions that are not found in the training set, while in the 2-task setup, both components are treated separately, which may be having a negative influence on dependency labeling accuracy. In general, one can observe different range of gains of the models across languages. In terms of uas, the differences between single-task and mtl models span between INLINEFORM0 (Basque) and INLINEFORM1 (Hebrew); for las, INLINEFORM2 and INLINEFORM3 (both for Hebrew); and for F1, INLINEFORM4 (Hebrew) and INLINEFORM5 (Korean). Since the sequence labeling encoding used for dependency parsing heavily relies on PoS tags, the result for a given language can be dependent on the degree of the granularity of its PoS tags.",
+      "metadata": {
+        "char_end": 9020,
+        "chunk_index": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sequence Labeling Parsing by Learning Across Representations.md",
+        "extension": ".md",
+        "char_start": 7328,
+        "filename": "Sequence Labeling Parsing by Learning Across Representations.md",
+        "end_sentence": 47,
+        "token_count": 367,
+        "start_sentence": 40
+      },
+      "distance": 0.4147542715072632
+    },
+    {
+      "content": "For classification tasks, given the input text's contextualized representation $F$, following BIBREF2, we take the first row $C \\in \\mathbb {R}^{2d}$ of $F$ corresponding to the first input token ([CLS]) as the aggregate representation. Let $m$ be the number of labels in the datasets, we pass $C$ through a feed-forward network(FFN):\n\nwith $W_1 \\in \\mathbb {R}^{2d\\times d}$, $W_2 \\in \\mathbb {R}^{d\\times m}$, $b_1\\in \\mathbb {R}^{d}$ and $b_2\\in \\mathbb {R}^{m}$ the only parameters that we introduce in output layer. Finally, the probability distribution of predicted label is computed as:\n\nFor regression task, we obtain $Q$ in the same manner with $m = 1$, and take $Q$ as the predicted value.\n\n## Model and Method ::: Training\n\nFor classification tasks, the training loss to be minimized is defined by the Cross-Entropy:\n\nwhere $\\theta $ is the set of all parameters in the model, $N$ is the number of examples in the dataset, $p_{i,c}$ is the predicted probability of class $c$ for example $i$ and $y$ is the binary indicator defined as below:\n\nFor regression tasks, we define the training loss by mean squared error (MSE):\n\nwhere $Q_i$ is the predicted value for example $i$ and $y_i$ is the ground truth value for example $i$ and $N$, $\\theta $ are same as the ones in equation DISPLAY_FORM19.\n\n## Experiments ::: Dataset\n\nWe conducted the experiments on the General Language Understanding Evaluation (GLUE) benchmark BIBREF14 to evaluate our method's performance.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Deepening Hidden Representations from Pre-trained Language Models for Natural Language Understanding.md",
+        "char_end": 12431,
+        "token_count": 389,
+        "extension": ".md",
+        "start_sentence": 55,
+        "char_start": 10956,
+        "chunk_index": 53,
+        "end_sentence": 57,
+        "filename": "Deepening Hidden Representations from Pre-trained Language Models for Natural Language Understanding.md"
+      },
+      "distance": 0.4156914949417114
+    },
+    {
+      "content": "For example, LMP is the abbreviation of “Le Meilleur Patissier\" which is a tvshow. As shown in Figure 1, the training and the test set have a similar distribution in terms of named entity types. The training set contains 2,902 entities among 1,656 unique entities (i.e. 57,1%). The test set contains 3,660 entities among 2,264 unique entities (i.e. 61,8%). Only 15,7% of named entities are in both datasets (i.e. 307 named entities). Finally we notice that less than 2% of seen entities are ambiguous on the testset.\n\n## Description of the Systems\n\nOverall, the results of 8 systems were submitted for evaluation. Among them, 7 submitted a paper discussing their implementation details. The participants proposed a variety of approaches principally using Deep Neural Networks (DNN) and Conditional Random Fields (CRF). In the rest of the section we provide a short overview for the approaches used by each system and discuss the achieved scores. Submission 1 BIBREF2 The system relies on a recurrent neural network (RNN). More precisely, a bi-directional GRU network is used and a CRF layer is adde on top of the network to improve label prediction given information from the context of a word, that is the previous and next tags. Submission 2 BIBREF3 The system follows a state-of-the-art approach by using a CRF for to tag sentences with NER tags. The authors develop a set of features divided into six families (orthographic, morphosyntactic, lexical, syntactic, polysemic traits, and language-modeling traits). Submission 3 BIBREF4 , ranked first, employ CRF as a learning model.",
+      "metadata": {
+        "token_count": 383,
+        "char_start": 10676,
+        "char_end": 12260,
+        "end_sentence": 80,
+        "chunk_index": 43,
+        "start_sentence": 67,
+        "filename": "CAp 2017 challenge Twitter Named Entity Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/CAp 2017 challenge Twitter Named Entity Recognition.md",
+        "extension": ".md"
+      },
+      "distance": 0.4180678725242615
+    },
+    {
+      "content": "For Natural Language Inference, we evaluate on Multi-Genre Natural Language Inference (MNLI) BIBREF4, QNLI BIBREF20, and Recognizing Textual Entailment (RTE). More specifically, SST-2 is a movie review dataset with binary annotations, where the binary label indicates positive and negative reviews. MRPC contains pairs of sentences and corresponding labels, which indicate the semantic equivalence relationship between each pair. QQP is designed to predict whether a pair of questions is duplicate or not, provided by a popular online question-answering website Quora. MNLI is a multi-domain NLI task for predicting whether a given premise-hypothesis pair is entailment, contradiction or neural. Its test and development datasets are further divided into in-domain (MNLI-m) and cross-domain (MNLI-mm) splits to evaluate the generality of tested models. QNLI is a task for predicting whether a question-answer pair is entailment or not. Finally, RTE is based on a series of textual entailment challenges, created by General Language Understanding Evaluation (GLUE) benchmark BIBREF19. For the Machine Reading Comprehension task, we evaluate on RACE BIBREF5, a large-scale dataset collected from English exams, containing 25,137 passages and 87,866 questions. For each question, four candidate answers are provided, only one of which is correct. The dataset is further divided into RACE-M and RACE-H, containing exam questions for middle school and high school students.\n\n## Experiments ::: Baselines and Training Details\n\nFor experiments on the GLUE benchmark, since all the tasks can be considered as sentence (or sentence-pair) classification, we use the same architecture in the original BERT BIBREF2, and fine-tune each task independently.",
+      "metadata": {
+        "start_sentence": 79,
+        "extension": ".md",
+        "chunk_index": 75,
+        "token_count": 378,
+        "char_end": 17934,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Patient Knowledge Distillation for BERT Model Compression.md",
+        "filename": "Patient Knowledge Distillation for BERT Model Compression.md",
+        "end_sentence": 89,
+        "char_start": 16191
+      },
+      "distance": 0.42147207260131836
+    },
+    {
+      "content": "Multilingual datasets have also been created for a number of NLP tasks, such as named entity recognition or linking BIBREF40, BIBREF41, BIBREF42, BIBREF43, question answering BIBREF44, BIBREF45, semantic role labeling BIBREF46, part-of-speech tagging BIBREF47, dialogue state tracking BIBREF48, and natural language understanding BIBREF49. However, none of these datasets include the multilingual chit-chat task.\n\n## Related Work ::: Cross-lingual\n\nCross-lingual adaptation learns the inter-connections among languages and circumvents the requirement of extensive training data in target languages BIBREF50, BIBREF51, BIBREF52. Cross-lingual transfer learning methods have been applied to multiple NLP tasks, such as named entity recognition BIBREF53, BIBREF54, natural language understanding BIBREF39, dialogue state tracking BIBREF55, part-of-speech tagging BIBREF50, BIBREF51, BIBREF56, and dependency parsing BIBREF57, BIBREF58. Meanwhile, BIBREF59 and BIBREF60 proposed pre-trained cross-lingual language models to align multiple language representations, achieving state-of-the-art results in many cross-lingual classification tasks. The aforementioned tasks focused on classification and sequence labeling, while instead, BIBREF4 proposed to pre-train both the encoder and decoder of a sequence-to-sequence model (XNLG) to conduct cross-lingual generation tasks, namely, question generation and abstractive summarization.",
+      "metadata": {
+        "token_count": 356,
+        "chunk_index": 30,
+        "extension": ".md",
+        "char_start": 6556,
+        "char_end": 7985,
+        "filename": "XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "start_sentence": 35,
+        "end_sentence": 39,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/XPersona Evaluating Multilingual Personalized Chatbot.md"
+      },
+      "distance": 0.42185693979263306
+    }
+  ],
+  "question_id": "9d963d385bd495a7e193f8a498d64c1612e6c20c",
+  "paper_id": "1907.01339",
+  "paper_title": "Sequence Labeling Parsing by Learning Across Representations",
+  "qa": {
+    "question": "Which dataset do they use?",
+    "question_id": "9d963d385bd495a7e193f8a498d64c1612e6c20c",
+    "nlp_background": "infinity",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "2cfd959e433f290bb50b55722370f0d22fe090b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "English Penn Treebank",
+            "spmrl datasets"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "For the evaluation on English language we use the English Penn Treebank BIBREF40 , transformed into Stanford dependencies BIBREF41 with the predicted PoS tags as in BIBREF32 .",
+            "We also use the spmrl datasets, a collection of parallel dependency and constituency treebanks for morphologically rich languages BIBREF42 . In this case, we use the predicted PoS tags provided by the organizers. We observed some differences between the constituency and dependency predicted input features provided with the corpora. For experiments where dependency parsing is the main task, we use the input from the dependency file, and the converse for constituency, for comparability with other work. d-mtl models were trained twice (one for each input), and dependency and constituent scores are reported on the model trained on the corresponding input."
+          ],
+          "highlighted_evidence": [
+            "For the evaluation on English language we use the English Penn Treebank BIBREF40 , transformed into Stanford dependencies BIBREF41 with the predicted PoS tags as in BIBREF32 .",
+            "We also use the spmrl datasets, a collection of parallel dependency and constituency treebanks for morphologically rich languages BIBREF42 . "
+          ]
+        },
+        "annotation_id": "149cc10626117749f8b20f0879f10a36a4ea9746",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            " English Penn Treebank",
+            "spmrl datasets"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "For the evaluation on English language we use the English Penn Treebank BIBREF40 , transformed into Stanford dependencies BIBREF41 with the predicted PoS tags as in BIBREF32 .",
+            "We also use the spmrl datasets, a collection of parallel dependency and constituency treebanks for morphologically rich languages BIBREF42 . In this case, we use the predicted PoS tags provided by the organizers. We observed some differences between the constituency and dependency predicted input features provided with the corpora. For experiments where dependency parsing is the main task, we use the input from the dependency file, and the converse for constituency, for comparability with other work. d-mtl models were trained twice (one for each input), and dependency and constituent scores are reported on the model trained on the corresponding input."
+          ],
+          "highlighted_evidence": [
+            "For the evaluation on English language we use the English Penn Treebank BIBREF40 , transformed into Stanford dependencies BIBREF41 with the predicted PoS tags as in BIBREF32 .\n\nWe also use the spmrl datasets, a collection of parallel dependency and constituency treebanks for morphologically rich languages BIBREF42 . "
+          ]
+        },
+        "annotation_id": "ca1663a6b89cc52e2af9542e1f479a18690788a7",
+        "worker_id": "34c35a1877e453ecaebcf625df3ef788e1953cc4"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "Which datasets are used for evaluating the multitask learning sequence labeling parsing across constituency and dependency representations?",
+      "key_terms_used": [
+        "multitask learning sequence labeling parsing",
+        "constituency and dependency representations"
+      ],
+      "rationale": "The paper focuses on a specific approach: using sequence labeling for parsing combined with multitask learning to jointly learn constituency and dependency parsing. These technical terms distinguish this work from other parsing approaches without using the paper title. The phrase 'across constituency and dependency representations' captures the core innovation of learning across both syntactic abstractions.",
+      "confidence": "high"
+    }
+  }
+}

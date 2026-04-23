@@ -1,0 +1,810 @@
+{
+  "question": "What text preprocessing tasks does the hybrid text normalization system using multi-head self-attention for Mandarin focus on?",
+  "answer": "\n\nBased on the provided context, the hybrid text normalization system using multi-head self-attention for Mandarin focuses specifically on **text normalization (TN)** as its primary text preprocessing task.\n\nThis is clearly stated in multiple sources:\n\nFrom Source 1's abstract: \"We propose a hybrid text normalization system using multi-head self-attention. The system combines the advantages of a rule-based model and a neural model for text preprocessing tasks.\"\n\nFrom Source 2: \"The system combines the advantages of a rule-based model and a neural model for text preprocessing tasks.\"\n\nThe context defines text normalization as \"a process to transform non-standard words (NSW) into spoken-form words (SFW) for disambiguation\" [Source 1, 4, 6]. Specifically, the system handles cases where text needs to be normalized for Text-To-Speech (TTS) applications, such as:\n\n- Transforming \"$20\" to \"twenty dollars\"\n- Transforming \"@\" to \"at\"\n- Determining whether \"2019\" should be read as \"year\" or a \"number\"\n- Determining whether \"10:30\" should be read as \"time\" or \"score of a game\"\n- Handling Mandarin-specific ambiguities like whether \"2\" should be read as \"r\" or \"ling\" and \"1\" as \"y\" or \"yo\"\n\nThe document emphasizes that previous Mandarin text normalization approaches typically used rule-based systems with keywords and regular expressions, but this hybrid system combines those rule-based approaches with neural models using multi-head self-attention to improve performance on general cases. It specifically targets the text normalization task for Mandarin language processing, not other text preprocessing tasks like tokenization or stemming.",
+  "sources": [
+    {
+      "content": "# A hybrid text normalization system using multi-head self-attention for mandarin\n\n## Abstract\n\nIn this paper, we propose a hybrid text normalization system using multi-head self-attention. The system combines the advantages of a rule-based model and a neural model for text preprocessing tasks. Previous studies in Mandarin text normalization usually use a set of hand-written rules, which are hard to improve on general cases. The idea of our proposed system is motivated by the neural models from recent studies and has a better performance on our internal news corpus. This paper also includes different attempts to deal with imbalanced pattern distribution of the dataset. Overall, the performance of the system is improved by over 1.5% on sentence-level and it has a potential to improve further.\n\n## Introduction\n\nText Normalization (TN) is a process to transform non-standard words (NSW) into spoken-form words (SFW) for disambiguation. In Text-To-Speech (TTS), text normalization is an essential procedure to normalize unreadable numbers, symbols or characters, such as transforming “$20” to “twenty dollars” and “@” to “at”, into words that can be used in speech synthesis. The surrounding context is the determinant for ambiguous cases in TN. For example, the context will decide whether to read “2019” as year or a number, and whether to read “10:30” as time or the score of a game. In Mandarin, some cases depend on language habit instead of rules- “2” can either be read as “r” or “ling” and “1” as “y” or “yo”. Currently, based on the traditional taxonomy approach for NSWBIBREF0, the Mandarin TN tasks are generally resolved by rule-based systems which use keywords and regular expressions to determine the SFW of ambiguous wordsBIBREF1, BIBREF2.",
+      "metadata": {
+        "end_sentence": 10,
+        "filename": "A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "extension": ".md",
+        "token_count": 386,
+        "start_sentence": 0,
+        "char_end": 1763,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "chunk_index": 0,
+        "char_start": 0
+      },
+      "distance": 0.23031026124954224
+    },
+    {
+      "content": "The system combines the advantages of a rule-based model and a neural model for text preprocessing tasks. Previous studies in Mandarin text normalization usually use a set of hand-written rules, which are hard to improve on general cases. The idea of our proposed system is motivated by the neural models from recent studies and has a better performance on our internal news corpus. This paper also includes different attempts to deal with imbalanced pattern distribution of the dataset. Overall, the performance of the system is improved by over 1.5% on sentence-level and it has a potential to improve further.\n\n## Introduction\n\nText Normalization (TN) is a process to transform non-standard words (NSW) into spoken-form words (SFW) for disambiguation. In Text-To-Speech (TTS), text normalization is an essential procedure to normalize unreadable numbers, symbols or characters, such as transforming “$20” to “twenty dollars” and “@” to “at”, into words that can be used in speech synthesis. The surrounding context is the determinant for ambiguous cases in TN. For example, the context will decide whether to read “2019” as year or a number, and whether to read “10:30” as time or the score of a game. In Mandarin, some cases depend on language habit instead of rules- “2” can either be read as “r” or “ling” and “1” as “y” or “yo”. Currently, based on the traditional taxonomy approach for NSWBIBREF0, the Mandarin TN tasks are generally resolved by rule-based systems which use keywords and regular expressions to determine the SFW of ambiguous wordsBIBREF1, BIBREF2. These systems typically classify NSW into different pattern groups, such as abbreviations, numbers, etc., and then into sub-groups, such as phone number, year, etc., which has corresponding NSW-SFW transformations.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "start_sentence": 1,
+        "filename": "A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "token_count": 391,
+        "extension": ".md",
+        "end_sentence": 11,
+        "chunk_index": 1,
+        "char_end": 1978,
+        "char_start": 190
+      },
+      "distance": 0.38300299644470215
+    },
+    {
+      "content": "The motivation of this paper is to combine the advantages of a rule-based model for its flexibility and a neural model to enhance the performance on more general cases. To avoid the problems of seq2seq models, we consider the TN task as a multi-class classification problem with carefully designed patterns for the neural model. The contributions of this paper include the following. First, this is the first known TN system for Mandarin which uses a neural model with multi-head self-attention. Second, we propose a hybrid system combining a rule-based model and a neural model. Third, we experiment with different approaches to deal with imbalanced dataset in the TN task. The paper is organized as follows. Section SECREF2 introduces the detailed structure of the proposed hybrid system and its training and inference. In Section SECREF3, the performance of different system configurations is evaluated on different datasets. And the conclusion is given in Section SECREF4.\n\n## Method ::: Rule-based TN model\n\nThe rule-based TN model can handle the TN task alone and is the baseline in our experiments. It has the same idea as in BIBREF8 but has a more complicated system of rules with priorities. The model contains 45 different groups and about 300 patterns as sub-groups, each of which uses a keyword with regular expressions to match the preceding and following texts. Each pattern also has a priority value. During normalization, each sentence is fed as input and the NSW will be matched by the regular expressions. The model tries to match patterns with longer context and slowly decrease the context length until a match is found. If there are multiple pattern matches with the same length, the one with a higher priority will be chosen for the NSW. The model has been developed on abundant test data and bad cases. The advantage of the rule-based system is the flexibility, since one can simply add more special cases when they appear, such as new units. However, improving the performance of this system on more general cases becomes a bottleneck.",
+      "metadata": {
+        "char_start": 4308,
+        "end_sentence": 50,
+        "chunk_index": 13,
+        "start_sentence": 32,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "extension": ".md",
+        "filename": "A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "token_count": 398,
+        "char_end": 6368
+      },
+      "distance": 0.38533109426498413
+    },
+    {
+      "content": "Previous studies in Mandarin text normalization usually use a set of hand-written rules, which are hard to improve on general cases. The idea of our proposed system is motivated by the neural models from recent studies and has a better performance on our internal news corpus. This paper also includes different attempts to deal with imbalanced pattern distribution of the dataset. Overall, the performance of the system is improved by over 1.5% on sentence-level and it has a potential to improve further.\n\n## Introduction\n\nText Normalization (TN) is a process to transform non-standard words (NSW) into spoken-form words (SFW) for disambiguation. In Text-To-Speech (TTS), text normalization is an essential procedure to normalize unreadable numbers, symbols or characters, such as transforming “$20” to “twenty dollars” and “@” to “at”, into words that can be used in speech synthesis. The surrounding context is the determinant for ambiguous cases in TN. For example, the context will decide whether to read “2019” as year or a number, and whether to read “10:30” as time or the score of a game. In Mandarin, some cases depend on language habit instead of rules- “2” can either be read as “r” or “ling” and “1” as “y” or “yo”. Currently, based on the traditional taxonomy approach for NSWBIBREF0, the Mandarin TN tasks are generally resolved by rule-based systems which use keywords and regular expressions to determine the SFW of ambiguous wordsBIBREF1, BIBREF2. These systems typically classify NSW into different pattern groups, such as abbreviations, numbers, etc., and then into sub-groups, such as phone number, year, etc., which has corresponding NSW-SFW transformations.",
+      "metadata": {
+        "chunk_index": 2,
+        "char_start": 296,
+        "filename": "A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "start_sentence": 2,
+        "extension": ".md",
+        "end_sentence": 11,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "token_count": 372,
+        "char_end": 1978
+      },
+      "distance": 0.38587063550949097
+    },
+    {
+      "content": "Finally, all of the normalized SFW are inserted back to the text segmentations to form the output sentences. Multi-head self-attention was proposed by GoogleBIBREF12 in the model of transformer. The model uses self-attention in the encoder and decoder and encoder-decoder attention in between. Motivated by the structure of transformer, multi-head self-attention is adopted in our neural model and the structure is shown in Fig. FIGREF4. Compared with other modules like LSTM and GRU, self-attention can efficiently extract the information of the NSW with all context in parallel and is fast to train. The core part of the neural model is similar to the encoder of a transformer. The inputs of the model are the sentences with their manually labeled NSW. We take a 30-character context window around each NSW and send it to the embedding layer. Padding is used when the window exceeds the sentence range. After 8 heads of self-attention, the model outputs a vector with dimension of the number of patterns. Finally, the highest masked softmax probability is chosen as the classified pattern group. The mask uses a regular expression to check if the NSW contain symbols and filters illegal ones such as classifying “12:00” as pure number, which is like a bi-class classification before softmax is applied. For the loss function, in order to solve the problem of imbalanced dataset, which will be talked about in SECREF7, the final selection of the loss function is motivated by BIBREF13:\n\nwhere $\\alpha _t$ and $\\gamma $ are hyper-parameters, $p$'s are the pattern probabilities after softmax, and $y$ is the correctness of the prediction. In our experiment, we choose $\\alpha _t=0.5$ and $\\gamma =4$.\n\n## Method ::: Training and Inference\n\nThe neural TN model is trained alone with inputs of labeled sentences and outputs of pattern groups.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 17,
+        "end_sentence": 74,
+        "char_start": 7641,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "char_end": 9482,
+        "start_sentence": 61,
+        "token_count": 395,
+        "filename": "A hybrid text normalization system using multi-head self-attention for mandarin.md"
+      },
+      "distance": 0.40389853715896606
+    },
+    {
+      "content": "The idea of our proposed system is motivated by the neural models from recent studies and has a better performance on our internal news corpus. This paper also includes different attempts to deal with imbalanced pattern distribution of the dataset. Overall, the performance of the system is improved by over 1.5% on sentence-level and it has a potential to improve further.\n\n## Introduction\n\nText Normalization (TN) is a process to transform non-standard words (NSW) into spoken-form words (SFW) for disambiguation. In Text-To-Speech (TTS), text normalization is an essential procedure to normalize unreadable numbers, symbols or characters, such as transforming “$20” to “twenty dollars” and “@” to “at”, into words that can be used in speech synthesis. The surrounding context is the determinant for ambiguous cases in TN. For example, the context will decide whether to read “2019” as year or a number, and whether to read “10:30” as time or the score of a game. In Mandarin, some cases depend on language habit instead of rules- “2” can either be read as “r” or “ling” and “1” as “y” or “yo”. Currently, based on the traditional taxonomy approach for NSWBIBREF0, the Mandarin TN tasks are generally resolved by rule-based systems which use keywords and regular expressions to determine the SFW of ambiguous wordsBIBREF1, BIBREF2. These systems typically classify NSW into different pattern groups, such as abbreviations, numbers, etc., and then into sub-groups, such as phone number, year, etc., which has corresponding NSW-SFW transformations. ZhouBIBREF3 and JiaBIBREF4 proposed systems which use maximum entropy (ME) to further disambiguate the NSW with multiple pattern matches. For the NSW given the context constraints, the highest probability corresponds to the highest entropy.",
+      "metadata": {
+        "chunk_index": 3,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "end_sentence": 13,
+        "token_count": 400,
+        "char_start": 429,
+        "start_sentence": 3,
+        "char_end": 2219,
+        "filename": "A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "extension": ".md"
+      },
+      "distance": 0.40926074981689453
+    },
+    {
+      "content": "The test dataset has the same distribution as training data and precision/recall are evaluated on each pattern group. The $F_1$ score is the harmonic mean of precision and recall. The results of the top proportioned patterns are shown in Table TABREF13. The proposed hybrid TN system is tested on our internal golden set of NSW-SFW pairs. It would be considered as an error if any character of the transformed and ground-truth sentences is different. The golden set has 67853 sentences, each of which contains 1-10 NSW strings. The sentence accuracy and pattern accuracy are listed in Table TABREF14. On sentence-level, the accuracy increases by 1.5%, which indicates an improvement of correctness on over 1000 sentences. The improvement is mainly on ambiguous NSW that don't have obvious keywords for rules to match and in long sentences.\n\n## Conclusions & Future Work\n\nIn this paper, we propose a TN system for Mandarin using multi-head self-attention. This system aims to improve the performance of the rule-based model combining with the advantages of a neural model. For a highly developed rule-based model, improving the accuracy on general cases becomes a bottleneck, but a neural model can help overcome this problem. From the results on the test data, the proposed system improves the accuracy on NSW-SFW transformation by over 1.5% on sentence-level and still has a potential to improve further. This is an obvious improvement based on the fully developed rules, which can hardly improve anymore. The future work includes other aspects of model explorations. Mandarin word segmentation methods will be applied to replace the character-wise embedding with word-level embedding. More sequence learning models and attention mechanisms will be experimented. And more labeled dataset in other corpus will be supplemented for training.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "char_start": 13366,
+        "start_sentence": 105,
+        "filename": "A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "token_count": 367,
+        "char_end": 15206,
+        "end_sentence": 121,
+        "chunk_index": 30,
+        "extension": ".md"
+      },
+      "distance": 0.4099138379096985
+    },
+    {
+      "content": "In Text-To-Speech (TTS), text normalization is an essential procedure to normalize unreadable numbers, symbols or characters, such as transforming “$20” to “twenty dollars” and “@” to “at”, into words that can be used in speech synthesis. The surrounding context is the determinant for ambiguous cases in TN. For example, the context will decide whether to read “2019” as year or a number, and whether to read “10:30” as time or the score of a game. In Mandarin, some cases depend on language habit instead of rules- “2” can either be read as “r” or “ling” and “1” as “y” or “yo”. Currently, based on the traditional taxonomy approach for NSWBIBREF0, the Mandarin TN tasks are generally resolved by rule-based systems which use keywords and regular expressions to determine the SFW of ambiguous wordsBIBREF1, BIBREF2. These systems typically classify NSW into different pattern groups, such as abbreviations, numbers, etc., and then into sub-groups, such as phone number, year, etc., which has corresponding NSW-SFW transformations. ZhouBIBREF3 and JiaBIBREF4 proposed systems which use maximum entropy (ME) to further disambiguate the NSW with multiple pattern matches. For the NSW given the context constraints, the highest probability corresponds to the highest entropy. LiouBIBREF5 proposed a system of data-driven models which combines a rule-based and a keyword-based TN module. The second module classifies preceding and following words around the keywords and then trains a CRF model to predict the NSW patterns based on the classification results. There are some other hybrid systemsBIBREF6, BIBREF7 which use NLP models and rules separately to help normalize hard cases in TN.",
+      "metadata": {
+        "chunk_index": 6,
+        "token_count": 380,
+        "end_sentence": 16,
+        "start_sentence": 6,
+        "filename": "A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "extension": ".md",
+        "char_start": 945,
+        "char_end": 2632
+      },
+      "distance": 0.4112192392349243
+    },
+    {
+      "content": "More specifically, for each word during encoding, the multi-head self-attention sub-layer allows the encoder to directly attend to all other words in a sentence in one step. Decoding contains the typical encoder-decoder attention mechanisms as well as self-attention to all previous generated output. The Transformer motivates the elimination of recurrence to allow more direct interaction among words in a sequence.\n\n## MMR\n\nMaximal Marginal Relevance (MMR) is an approach for combining query-relevance with information-novelty in the context of summarization BIBREF14 . MMR produces a ranked list of the candidate sentences based on the relevance and redundancy to the query, which can be used to extract sentences. The score is calculated as follows:\n\nMMR=*argmax D i RS [ Sim 1 (D i ,Q)-(1-) D j S Sim2 (D i ,D j ) ] where INLINEFORM0 is the collection of all candidate sentences, INLINEFORM1 is the query, INLINEFORM2 is the set of sentences that have been selected, and INLINEFORM3 is set of the un-selected ones. In general, each time we want to select a sentence, we have a ranking score for all the candidates that considers relevance and redundancy. A recent work BIBREF11 applied MMR for multi-document summarization by creating an external module and a supervised regression model for sentence importance. Our proposed method, however, incorporates MMR with the pointer-generator network in an end-to-end manner that learns parameters for similarity and redundancy.\n\n## Hi-MAP Model\n\nIn this section, we provide the details of our Hierarchical MMR-Attention Pointer-generator (Hi-MAP) model for multi-document neural abstractive summarization. We expand the existing pointer-generator network model into a hierarchical network, which allows us to calculate sentence-level MMR scores.",
+      "metadata": {
+        "char_end": 15039,
+        "filename": "Multi-News a Large-Scale Multi-Document Summarization Dataset and Abstractive Hierarchical Model.md",
+        "chunk_index": 66,
+        "end_sentence": 77,
+        "char_start": 13243,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multi-News a Large-Scale Multi-Document Summarization Dataset and Abstractive Hierarchical Model.md",
+        "start_sentence": 69,
+        "token_count": 375,
+        "extension": ".md"
+      },
+      "distance": 0.41192126274108887
+    },
+    {
+      "content": "The aim is to pair all accessible documents in the course of the project. Back-translation. In order to augment the training data, back-translated texts will be used. Monolingual Icelandic texts will be selected and translated to English with one of the baseline system (see below). By doing so, more training data can be obtained for the en$\\rightarrow $is direction. An important part of using back-translated texts during training is filtering out translations that may otherwise lead to poor quality of the augmented part. Baseline system. In this part, three baseline MT systems will be developed. First, a statistical phrase-based MT system based on Moses BIBREF41, second, a bidirectional LSTM model using the neural translation system OpenNMT BIBREF42, and, third, a system based on an attention-based neural network BIBREF43 using Tensor2Tensor. All the three systems will be trained on ParIce, and the additional data from tasks 1 and 2 above. Eventually, the goal is to choose the best performing MT-system for further development of MT for Icelandic. MT interface. An API and a web user interface for the three baseline systems, mentioned in item 3 above, will be developed to give interested parties access to the systems under development, and to establish a testing environment in which members of the public can submit their own text. Thus, results from the three systems can be compared directly, as well as to the translations produced by Google Translate. Moreover, in this part, a crowd-sourcing mechanism will be developed, i.e. a functionality to allow users to submit improved translations back to the system for inclusion in the training corpus. Pre- and postprocessing. Preprocessing in MT is the task of changing the training corpus/source text in some manner for the purpose of making the translation task easier or mark particular words/phrases that should not be translated. Postprocessing is then the task of restoring the generated target language to its normal form.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Language Technology Programme for Icelandic 2019-2023.md",
+        "char_end": 36854,
+        "extension": ".md",
+        "end_sentence": 254,
+        "token_count": 400,
+        "chunk_index": 100,
+        "filename": "Language Technology Programme for Icelandic 2019-2023.md",
+        "char_start": 34855,
+        "start_sentence": 237
+      },
+      "distance": 0.41332894563674927
+    },
+    {
+      "content": "The model sometimes changes the context words which should be kept the same. Our experiments produce similar errors. For example, “Podnieks, Andrew 2000” is transformed to “Podncourt, Andrew Two Thousand”, changing “Podnieks” to “Podncourt”. These errors cannot be detected by the model itself. In BIBREF11, rules are applied to two specific categories to resolve silly errors, but this method is hard to apply to all cases. Another challenge in Mandarin is the word segmentation since words are not separated by spaces and the segmentation could depend on the context. Besides, some NSW may have more than one SFW in Mandarin, making the seq2seq model hard to train. For example, “UTF8gbsn两千零八年” and “UTF8gbsn二零零八年” are both acceptable SFW for “2008UTF8gbsn年”. The motivation of this paper is to combine the advantages of a rule-based model for its flexibility and a neural model to enhance the performance on more general cases. To avoid the problems of seq2seq models, we consider the TN task as a multi-class classification problem with carefully designed patterns for the neural model. The contributions of this paper include the following. First, this is the first known TN system for Mandarin which uses a neural model with multi-head self-attention. Second, we propose a hybrid system combining a rule-based model and a neural model. Third, we experiment with different approaches to deal with imbalanced dataset in the TN task. The paper is organized as follows. Section SECREF2 introduces the detailed structure of the proposed hybrid system and its training and inference. In Section SECREF3, the performance of different system configurations is evaluated on different datasets. And the conclusion is given in Section SECREF4.\n\n## Method ::: Rule-based TN model\n\nThe rule-based TN model can handle the TN task alone and is the baseline in our experiments.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 3546,
+        "start_sentence": 24,
+        "token_count": 400,
+        "chunk_index": 12,
+        "end_sentence": 41,
+        "char_end": 5414,
+        "filename": "A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A hybrid text normalization system using multi-head self-attention for mandarin.md"
+      },
+      "distance": 0.4136693477630615
+    },
+    {
+      "content": "Similarly, the translated target words are used to generate the decoder hidden state $\\textbf {s}_i$ at the current time-step $i$. Generally, the self-attention function is further refined as multi-head self-attention to jointly consider information from different representation subspaces at different positions:\n\nwhere the projections are parameter matrices $\\textbf {W}_{h}^{Q}$$\\in $$\\mathbb {R}^{d_{model}\\times d_k}$, $\\textbf {W}_{h}^{K}$$\\in $$\\mathbb {R}^{d_{model}\\times d_k}$, $\\textbf {W}_{h}^{V}$$\\in $$ \\mathbb {R}^{d_{model}\\times d_v}$, and $\\textbf {W}^{O}$$\\in $$\\mathbb {R}^{hd_{v}\\times d_{model}}$. For example, there are $H$=8 heads, $d_{model}$ is 512, and $d_k$=$d_v$=512/8=64.",
+      "metadata": {
+        "end_sentence": 66,
+        "chunk_index": 55,
+        "token_count": 231,
+        "char_end": 13472,
+        "start_sentence": 64,
+        "extension": ".md",
+        "filename": "Explicit Sentence Compression for Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Explicit Sentence Compression for Neural Machine Translation.md",
+        "char_start": 12770
+      },
+      "distance": 0.4157906770706177
+    },
+    {
+      "content": "Given an input sequence (${S}$), the initial vector representations of all the words in the sequence (${H}_0$) are as follows:\n\nwhere ${LN}$ stands for layer normalization BIBREF32.\n\n$N$ multi-head self-attention layers are applied to calculate the context-dependent representations of words (${H}_N$) based on the initial representations (${H}_0$). To solve the problems of gradient vanishing and exploding, ResNet architectureBIBREF33 is applied in the layer. In $N$ multi-head self-attention layers, every layer can produce the output (${H}_{m}$) given the previous output of $(m-1)$-th layer (${H}_{m-1}$):\n\nwhere ${H}_{m}^{\\prime }$ indicates intermediate result in the calculation process of $m$-th layer, ${MHSA}_{h}$ and ${PosFF}$ represent multi-head self-attention and feed-forward that are defined as follows:\n\nwhere $h$ represents the number of self-attention mechanisms in multi-head self-attention layer and ${Att}$ is a single attention mechanism defined as follows:\n\nwhere $Q$, $K$ and $V$ represent “query”, “key” and “value” in the attention calculation process, respectively. Additionally, MASK matrix is used to control the range of attention, which will be analyzed in detail in Section SECREF14. In summary, SA-encoder obtains the corresponding context-dependent representation by inputting the sequence $S$ and the MASK matrix:\n\nFinally, the output of SA-encoder is passed to the corresponding downstream task layer to get the final results. In BERT, SA-encoder can connect several downstream task layers.",
+      "metadata": {
+        "char_start": 11574,
+        "filename": "Fine-tuning BERT for Joint Entity and Relation Extraction in Chinese Medical Text.md",
+        "end_sentence": 76,
+        "token_count": 349,
+        "extension": ".md",
+        "char_end": 13103,
+        "start_sentence": 71,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tuning BERT for Joint Entity and Relation Extraction in Chinese Medical Text.md",
+        "chunk_index": 43
+      },
+      "distance": 0.41663289070129395
+    },
+    {
+      "content": "To see this, the computation of attention scores can be rewritten as follows. With the un-shifted covariance matrix of the projected $\\overrightarrow{H}\\ ||\\ \\overleftarrow{H}$, Att-BiLSTM-CNN correlates past and future context for each token in a dot-product, multiplicative manner. One advantage of the multi-head self-attentive mechanism is that it only needs to be computed once per sequence, and the matrix computations are highly parallelizable, resulting in little computation time overhead. Moreover, in Section SECREF4, the attention weights provide a better understanding of how the model learns to tackle sequence-labeling NER.\n\n## Experiments ::: Datasets\n\nOntoNotes 5.0 Fine-Grained NER – a million-token corpus with diverse sources of newswires, web, broadcast news, broadcast conversations, magazines, and telephone conversations BIBREF20, BIBREF21. Some are transcriptions of talk shows, and some are translations from Chinese or Arabic. The dataset contains 18 fine-grained entity types, including hard ones such as law, event, and work-of-art. All the diversities and noisiness require that models are robust across broad domains and able to capture a multitude of linguistic patterns for complex entities. WNUT 2017 Emerging NER – a dataset providing maximally diverse, noisy, and drifting user-generated text BIBREF22. The training set consists of previously annotated tweets – social media text with non-standard spellings, abbreviations, and unreliable capitalization BIBREF23; the development set consists of newly sampled YouTube comments; the test set includes text newly drawn from Twitter, Reddit, and StackExchange. Besides drawing new samples from diverse topics across different sources, the shared task also filtered out text containing surface forms of entities seen in the training set.",
+      "metadata": {
+        "chunk_index": 71,
+        "char_end": 16155,
+        "char_start": 14335,
+        "filename": "Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "end_sentence": 83,
+        "extension": ".md",
+        "start_sentence": 74,
+        "token_count": 380,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md"
+      },
+      "distance": 0.41728144884109497
+    },
+    {
+      "content": "We benchmark several methods on Multi-News and release our data and code in hope that this work will promote advances in summarization in the multi-document setting.\n\n## Introduction\n\nSummarization is a central problem in Natural Language Processing with increasing applications as the desire to receive content in a concise and easily-understood format increases. Recent advances in neural methods for text summarization have largely been applied in the setting of single-document news summarization and headline generation BIBREF0 , BIBREF1 , BIBREF2 . These works take advantage of large datasets such as the Gigaword Corpus BIBREF3 , the CNN/Daily Mail (CNNDM) dataset BIBREF4 , the New York Times dataset BIBREF5 and the Newsroom corpus BIBREF6 , which contain on the order of hundreds of thousands to millions of article-summary pairs. However, multi-document summarization (MDS), which aims to output summaries from document clusters on the same topic, has largely been performed on datasets with less than 100 document clusters such as the DUC 2004 BIBREF7 and TAC 2011 BIBREF8 datasets, and has benefited less from advances in deep learning methods. Multi-document summarization of news events offers the challenge of outputting a well-organized summary which covers an event comprehensively while simultaneously avoiding redundancy. The input documents may differ in focus and point of view for an event. We present an example of multiple input news documents and their summary in Figure TABREF2 . The three source documents discuss the same event and contain overlaps in content: the fact that Meng Wanzhou was arrested is stated explicitly in Source 1 and 3 and indirectly in Source 2.",
+      "metadata": {
+        "char_end": 2484,
+        "token_count": 353,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multi-News a Large-Scale Multi-Document Summarization Dataset and Abstractive Hierarchical Model.md",
+        "end_sentence": 12,
+        "char_start": 786,
+        "start_sentence": 5,
+        "filename": "Multi-News a Large-Scale Multi-Document Summarization Dataset and Abstractive Hierarchical Model.md",
+        "chunk_index": 5,
+        "extension": ".md"
+      },
+      "distance": 0.41780370473861694
+    },
+    {
+      "content": "Overall, the performance of the system is improved by over 1.5% on sentence-level and it has a potential to improve further.\n\n## Introduction\n\nText Normalization (TN) is a process to transform non-standard words (NSW) into spoken-form words (SFW) for disambiguation. In Text-To-Speech (TTS), text normalization is an essential procedure to normalize unreadable numbers, symbols or characters, such as transforming “$20” to “twenty dollars” and “@” to “at”, into words that can be used in speech synthesis. The surrounding context is the determinant for ambiguous cases in TN. For example, the context will decide whether to read “2019” as year or a number, and whether to read “10:30” as time or the score of a game. In Mandarin, some cases depend on language habit instead of rules- “2” can either be read as “r” or “ling” and “1” as “y” or “yo”. Currently, based on the traditional taxonomy approach for NSWBIBREF0, the Mandarin TN tasks are generally resolved by rule-based systems which use keywords and regular expressions to determine the SFW of ambiguous wordsBIBREF1, BIBREF2. These systems typically classify NSW into different pattern groups, such as abbreviations, numbers, etc., and then into sub-groups, such as phone number, year, etc., which has corresponding NSW-SFW transformations. ZhouBIBREF3 and JiaBIBREF4 proposed systems which use maximum entropy (ME) to further disambiguate the NSW with multiple pattern matches. For the NSW given the context constraints, the highest probability corresponds to the highest entropy. LiouBIBREF5 proposed a system of data-driven models which combines a rule-based and a keyword-based TN module.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 2330,
+        "char_start": 678,
+        "start_sentence": 5,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A hybrid text normalization system using multi-head self-attention for mandarin.md",
+        "end_sentence": 14,
+        "chunk_index": 5,
+        "token_count": 382,
+        "filename": "A hybrid text normalization system using multi-head self-attention for mandarin.md"
+      },
+      "distance": 0.41846340894699097
+    },
+    {
+      "content": "Equation DISPLAY_FORM9 uses an LSTM and projects the composed states into the internal space of memory $M_{t-1}$ to obtain the write states $h_{t}$. Finally, in equation DISPLAY_FORM10, the memory is updated by erasing the retrieved memory as per $z_{t}$ and writing as per the write vector $h_{t}$. This process is performed at each time-step throughout the input sequence. The encoded memories $\\lbrace M\\rbrace _{t=1}^{T}$ are similarly used by the decoder to obtain the write vectors $\\lbrace h\\rbrace _{t=1}^{T}$ that are eventually fed to projection and softmax layers to get the vocabulary distribution.\n\n## Proposed Models ::: Improved NSE\n\nAlthough the vanilla NSE described above performed well for machine translation, just a dot-product attention mechanism is too simplistic for text summarization. In machine translation, it is sufficient to compute the correlation between word-vectors from the semantic spaces of different languages. In contrast, text summarization also needs a word-sentence and sentence-sentence correlation along with the word-word correlation. So, in search of an attention mechanism with a better capacity to model the complex semantic relationships inherent in text summarization, we found that the additive attention mechanism BIBREF11 given by the equation below performs well. Where, $v, W, U, b_{attn}$ are learnable parameters. One other important difference is the compose function: a Multi-layer Perceptron (MLP) is enough for machine translation as the sequences are short in length. However, text summarization consists of longer sequences that have sentence-to-sentence dependencies, and a history of previously composed words is necessary for overcoming repetition BIBREF1 and thereby maintaining novelty.",
+      "metadata": {
+        "start_sentence": 82,
+        "char_start": 13818,
+        "end_sentence": 91,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "token_count": 361,
+        "chunk_index": 63,
+        "char_end": 15573,
+        "extension": ".md"
+      },
+      "distance": 0.4213449954986572
+    },
+    {
+      "content": "While the BiLSTM formulation stays the same as Baseline-BiLSTM-CNN, the computation of attention weights $\\alpha ^i$ and context features $C^i$ models the cross interaction between past and future. To see this, the computation of attention scores can be rewritten as follows. With the un-shifted covariance matrix of the projected $\\overrightarrow{H}\\ ||\\ \\overleftarrow{H}$, Att-BiLSTM-CNN correlates past and future context for each token in a dot-product, multiplicative manner. One advantage of the multi-head self-attentive mechanism is that it only needs to be computed once per sequence, and the matrix computations are highly parallelizable, resulting in little computation time overhead. Moreover, in Section SECREF4, the attention weights provide a better understanding of how the model learns to tackle sequence-labeling NER.\n\n## Experiments ::: Datasets\n\nOntoNotes 5.0 Fine-Grained NER – a million-token corpus with diverse sources of newswires, web, broadcast news, broadcast conversations, magazines, and telephone conversations BIBREF20, BIBREF21. Some are transcriptions of talk shows, and some are translations from Chinese or Arabic. The dataset contains 18 fine-grained entity types, including hard ones such as law, event, and work-of-art. All the diversities and noisiness require that models are robust across broad domains and able to capture a multitude of linguistic patterns for complex entities. WNUT 2017 Emerging NER – a dataset providing maximally diverse, noisy, and drifting user-generated text BIBREF22. The training set consists of previously annotated tweets – social media text with non-standard spellings, abbreviations, and unreliable capitalization BIBREF23; the development set consists of newly sampled YouTube comments; the test set includes text newly drawn from Twitter, Reddit, and StackExchange.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "end_sentence": 82,
+        "start_sentence": 73,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "token_count": 397,
+        "chunk_index": 70,
+        "char_end": 15979,
+        "char_start": 14137
+      },
+      "distance": 0.42206305265426636
+    },
+    {
+      "content": "However, in text summarization a word (sentence) could be a condensation of a group of words (sentences). Therefore, using a complex neural network-based attention mechanism proposed improved the performance. Both dot-product and additive BIBREF11 mechanisms perform similarly for the NMT task, but the difference is more pronounced for the text summarization task simply because of the nature of the problem as described earlier. Replacing Multi-Layered Perceptron (MLP) in the NSE with an LSTM further improved the performance because it remembers what was previously composed and facilitates the composition of novel words. This also eliminates the need for additional mechanisms to penalize repetitions such as coverage BIBREF2 and intra-attention BIBREF18. Finally, using memories for each sentence enriches the corresponding word representation, and the document memory enriches the sentence representation that help the decoder. Please refer to the appendix for a few example outputs. Table TABREF34 shows the results in comparison to the previous methods. Our hierarchical model outperforms BIBREF7 (HIER) by 5 ROUGE points. Our factored model achieves the new state-of-the-art (SoTA) result, outperforming BIBREF4 by almost 4 ROUGE points.\n\n## Conclusion\n\nIn this work, we presented a memory augmented neural network for the text summarization task that addresses the shortcomings of LSTM-based models. We applied a critical pre-processing step by factoring the dataset with inherent linguistic information that outperforms the state-of-the-art by a large margin. In the future, we will explore new sparse functions BIBREF24 to enforce strict sparsity in selecting highlights out of sentences. The general framework of pre-processing, and extracting highlights can also be used with powerful pre-trained models like BERT BIBREF25 and XLNet BIBREF26.\n\n## Appendix\n\nFigure FIGREF38 below shows the self-critical model.",
+      "metadata": {
+        "end_sentence": 170,
+        "token_count": 395,
+        "char_end": 28871,
+        "char_start": 26945,
+        "chunk_index": 126,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "start_sentence": 158,
+        "extension": ".md"
+      },
+      "distance": 0.4243736267089844
+    },
+    {
+      "content": "Multi-head self-attention layers are calculated in parallel facing the computational costs of regular attention layers used by previous seq2seq network architectures. In BIBREF18 the authors presented a model that is founded on findings from various previous studies (e.g., BIBREF83, BIBREF84, BIBREF64, BIBREF49, BIBREF80), which achieved state-of-the-art results on eleven NLP tasks, called BERT - Bidirectional Encoder Representations from Transformers. The BERT training process is split in two phases, the unsupervised pre-training phase and the fine-tuning phase using labelled data for down-streaming tasks. In contrast with previous proposed models (e.g., BIBREF64, BIBREF49), BERT uses masked language models (MLMs) to enable pre-trained deep bidirectional representations. In the pre-training phase the model is trained with a large amount of unlabeled data from Wikipedia, BookCorpus BIBREF85 and WordPiece BIBREF86 embeddings. In this training part, the model was tested on two tasks; on the first task, the model randomly masks 15% of the input tokens aiming to capture conceptual representations of word sequences by predicting masked words inside the corpus, whereas in the second task the model is given two sentences and tries to predict whether the second sentence is the next sentence of the first. In the second phase, BERT is extended with a task-related classifier model that is trained on a supervised manner. During this supervised phase, the pre-trained BERT model receives minimal changes, with the classifier’s parameters trained in order to minimize the loss function.",
+      "metadata": {
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md",
+        "end_sentence": 125,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md",
+        "token_count": 343,
+        "chunk_index": 91,
+        "start_sentence": 118,
+        "char_start": 21110,
+        "char_end": 22707
+      },
+      "distance": 0.4244852066040039
+    },
+    {
+      "content": "Instead of using one group of $W_q$, $W_k$, $W_v$, using several groups will enhance the ability of self-attention. When several groups are used, it is called multi-head self-attention, the calculation can be formulated as follows,\n\n\n\nwhere $n$ is the number of heads, the superscript $h$ represents the head index. $[head^{(1)}; ...; head^{(n)}]$ means concatenation in the last dimension. Usually $d_k \\times n = d$, which means the output of $[head^{(1)}; ...; head^{(n)}]$ will be of size $\\mathbb {R}^{l \\times d}$. $W_o$ is a learnable parameter, which is of size $\\mathbb {R}^{d \\times d}$. The output of the multi-head attention will be further processed by the position-wise feed-forward networks, which can be represented as follows,\n\n\n\nwhere $W_1$, $W_2$, $b_1$, $b_2$ are learnable parameters, and $W_1 \\in \\mathbb {R}^{d \\times d_{ff}}$, $W_2 \\in \\mathbb {R}^{d_{ff} \\times d}$, $b_1 \\in \\mathbb {R}^{d_{ff}}$, $b_2 \\in \\mathbb {R}^{d}$. $d_{ff}$ is a hyper-parameter. Other components of the Transformer encoder includes layer normalization and Residual connection, we use them the same as BIBREF13.\n\n## Related Work ::: Transformer ::: Position Embedding\n\nThe self-attention is not aware of the positions of different tokens, making it unable to capture the sequential characteristic of languages. In order to solve this problem, BIBREF13 suggested to use position embeddings generated by sinusoids of varying frequency.",
+      "metadata": {
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_end": 10569,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "token_count": 399,
+        "chunk_index": 42,
+        "end_sentence": 69,
+        "extension": ".md",
+        "start_sentence": 64,
+        "char_start": 9133
+      },
+      "distance": 0.4246978759765625
+    },
+    {
+      "content": "The author raised the a similar argument that the right context is important to regularize the translation; the difference is that they focused on error correction but we perform a complete new translation. Our approach may avoid the co-correction problem, i.e., correcting one word may impact the correctness of other words. The drafting-and-refinement idea was also used in other tasks. For example in automatic Chinese poetry composition BIBREF11 , a draft poem was firstly produced, and then the output was used as the input of the next iteration, to produce a new poem with better quality. The same approach was used in image generation BIBREF12 , by which an image was drawn step-by-step, and the residual error was minimized at each step.\n\n## Background: Attention-based NMT\n\nOur study is based on the attention-based NMT model BIBREF4 , so we give a brief introduction for the sake of completeness. For simplicity, our introduction is just the basic architecture presented in BIBREF4 . Recent development of the attention-based NMT using different architectures can be found in BIBREF13 , BIBREF14 . This typical attention-based model is shown in Fig. 1, where the encoder and decoders are implemented as two RNNs. Put it in brief, a source sentence INLINEFORM0 is encoded by the encoder RNN into a sequence of annotations INLINEFORM1 . Then the decoder RNN initiates a decoding process from a `start' symbol. At each decoding step INLINEFORM2 , the decoder computes the relevance between the decoder state INLINEFORM3 and each annotation INLINEFORM4 , resulting in the attention weight INLINEFORM5 . The target word is generated by maximizing the conditional probability INLINEFORM6 .\n\n## Encoder\n\nThe encoder adopts the form of a bidirectional RNN (BiRNN) BIBREF9 , in which the hidden units can be either GRUs BIBREF15 or LSTMs BIBREF16 .",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 17,
+        "char_start": 5218,
+        "char_end": 7068,
+        "token_count": 400,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhanced Neural Machine Translation by Learning from Draft.md",
+        "end_sentence": 42,
+        "start_sentence": 31,
+        "filename": "Enhanced Neural Machine Translation by Learning from Draft.md"
+      },
+      "distance": 0.4248923659324646
+    },
+    {
+      "content": "For theoretical analysis, we study a simpler setting. First, we focus on single-head attention instead of the multi-head variant and for all layers, we set the shape of $W^{Q,l}$, $W^{K,l}$, $W^{V,l}$, $W^{1,l}$,$W^{2,l}$ to be $d\\times d$. Second, we initialize the parameter matrices in the self-attention sub-layer $W^{Q,l}$ and $W^{K,l}$ to be zero matrices. In this setting, the attention is a uniform distribution at initialization and $\\text{MultiHeadAtt}(x_{l, i}^1,[ x_{l, 1}^1, x_{l, 2}^1,\\cdots , x_{l, n}^1])$ can be simplified as $\\frac{1}{n}\\sum _{j=1}^{n}x_{l, j} W^{V, l}$. Third, we assume the input vectors are also sampled from the same Gaussian distribution. This is reasonable since the inputs are linear combinations of word embeddings and learnable positional embeddings, both of which are initialized by Gaussian distributions.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Post-LN Transformer v.s. Pre-LN Transformer\n\nWe compare the Post-LN Transformer with another variant of the Transformer architecture, the Transformer with Pre-Layer Normalization (Pre-LN). The Pre-LN Transformer was implemented in several systems BIBREF34, BIBREF38, BIBREF39. BIBREF2 suggested that the Pre-LN Transformer outperforms the Post-LN Transformer when the number of layers increases. Different from the Post-LN Transformer that puts the layer normalization between the residual blocks, the Pre-LN Transformer puts the layer normalization inside the residual connection and places it before all other non-linear transformations.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "end_sentence": 112,
+        "char_end": 20265,
+        "start_sentence": 103,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "char_start": 18680,
+        "chunk_index": 76,
+        "token_count": 392
+      },
+      "distance": 0.42512303590774536
+    },
+    {
+      "content": "In all the experiments, $m=5$ and $d_c=\\frac{d_h}{5}$, so $W_c\\in R^{2d_h\\times d_p}$. While the BiLSTM formulation stays the same as Baseline-BiLSTM-CNN, the computation of attention weights $\\alpha ^i$ and context features $C^i$ models the cross interaction between past and future. To see this, the computation of attention scores can be rewritten as follows. With the un-shifted covariance matrix of the projected $\\overrightarrow{H}\\ ||\\ \\overleftarrow{H}$, Att-BiLSTM-CNN correlates past and future context for each token in a dot-product, multiplicative manner. One advantage of the multi-head self-attentive mechanism is that it only needs to be computed once per sequence, and the matrix computations are highly parallelizable, resulting in little computation time overhead. Moreover, in Section SECREF4, the attention weights provide a better understanding of how the model learns to tackle sequence-labeling NER.\n\n## Experiments ::: Datasets\n\nOntoNotes 5.0 Fine-Grained NER – a million-token corpus with diverse sources of newswires, web, broadcast news, broadcast conversations, magazines, and telephone conversations BIBREF20, BIBREF21. Some are transcriptions of talk shows, and some are translations from Chinese or Arabic. The dataset contains 18 fine-grained entity types, including hard ones such as law, event, and work-of-art. All the diversities and noisiness require that models are robust across broad domains and able to capture a multitude of linguistic patterns for complex entities. WNUT 2017 Emerging NER – a dataset providing maximally diverse, noisy, and drifting user-generated text BIBREF22.",
+      "metadata": {
+        "end_sentence": 81,
+        "char_end": 15674,
+        "token_count": 380,
+        "extension": ".md",
+        "start_sentence": 72,
+        "char_start": 14050,
+        "chunk_index": 69,
+        "filename": "Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md"
+      },
+      "distance": 0.4263004660606384
+    },
+    {
+      "content": "With the un-shifted covariance matrix of the projected $\\overrightarrow{H}\\ ||\\ \\overleftarrow{H}$, Att-BiLSTM-CNN correlates past and future context for each token in a dot-product, multiplicative manner. One advantage of the multi-head self-attentive mechanism is that it only needs to be computed once per sequence, and the matrix computations are highly parallelizable, resulting in little computation time overhead. Moreover, in Section SECREF4, the attention weights provide a better understanding of how the model learns to tackle sequence-labeling NER.\n\n## Experiments ::: Datasets\n\nOntoNotes 5.0 Fine-Grained NER – a million-token corpus with diverse sources of newswires, web, broadcast news, broadcast conversations, magazines, and telephone conversations BIBREF20, BIBREF21. Some are transcriptions of talk shows, and some are translations from Chinese or Arabic. The dataset contains 18 fine-grained entity types, including hard ones such as law, event, and work-of-art. All the diversities and noisiness require that models are robust across broad domains and able to capture a multitude of linguistic patterns for complex entities. WNUT 2017 Emerging NER – a dataset providing maximally diverse, noisy, and drifting user-generated text BIBREF22. The training set consists of previously annotated tweets – social media text with non-standard spellings, abbreviations, and unreliable capitalization BIBREF23; the development set consists of newly sampled YouTube comments; the test set includes text newly drawn from Twitter, Reddit, and StackExchange. Besides drawing new samples from diverse topics across different sources, the shared task also filtered out text containing surface forms of entities seen in the training set.",
+      "metadata": {
+        "char_start": 14413,
+        "char_end": 16155,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "start_sentence": 75,
+        "extension": ".md",
+        "chunk_index": 72,
+        "end_sentence": 83,
+        "filename": "Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "token_count": 365
+      },
+      "distance": 0.42656564712524414
+    },
+    {
+      "content": "In the proposed SFNMT model, we introduce an additional multi-head attention layer to fuse the compressed sentence and the original input sentence for learning a more effective source representation. Specifically, for the multi-head attention-fusion layer, a compressed sentence-specific context representation $H_x^c$ is computed by the multi-head attention on the original sentence representation $H_x$ and the compressed sentence representation $H_c$:\n\n$H_x^c$ and $H_x$ are added to form a fusion source representation $H_{x}^{^{\\prime }}$:\n\nFinally, the $H_{x}^{^{\\prime }}$ instead of $H_{x}$ is input to the Eq. (DISPLAY_FORM17) in turn for predicting the target translations word by word.\n\n## NMT with ESC ::: Backbone Target-side Fusion based NMT\n\nIn the backbone target-side fusion based NMT (BTFNMT) model, both the original sentence and its compressed version are also represented as $H_x$ and $H_c$ respectively by the shared SANs. We then use a tuple ($H_x,H_c$) instead of the source-side fusion representation $H_x^{^{\\prime }}$ as the input to the decoder. Specifically, we introduce an additional “encoder-decoder attention\" module into the decoder to learn the compressed sequence context $b_i$ at the current time-step $i$:\n\nSince we are here to treat the original sentence and the compressed sentence as two independent source contexts when encoding at the source side, we use a context gate $g_c$ for integrating two independent contexts of the source: original context $c_i$ and compressed context $b_i$.",
+      "metadata": {
+        "chunk_index": 60,
+        "extension": ".md",
+        "end_sentence": 72,
+        "token_count": 345,
+        "start_sentence": 69,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Explicit Sentence Compression for Neural Machine Translation.md",
+        "char_start": 14713,
+        "char_end": 16241,
+        "filename": "Explicit Sentence Compression for Neural Machine Translation.md"
+      },
+      "distance": 0.42659616470336914
+    },
+    {
+      "content": "First, we focus on single-head attention instead of the multi-head variant and for all layers, we set the shape of $W^{Q,l}$, $W^{K,l}$, $W^{V,l}$, $W^{1,l}$,$W^{2,l}$ to be $d\\times d$. Second, we initialize the parameter matrices in the self-attention sub-layer $W^{Q,l}$ and $W^{K,l}$ to be zero matrices. In this setting, the attention is a uniform distribution at initialization and $\\text{MultiHeadAtt}(x_{l, i}^1,[ x_{l, 1}^1, x_{l, 2}^1,\\cdots , x_{l, n}^1])$ can be simplified as $\\frac{1}{n}\\sum _{j=1}^{n}x_{l, j} W^{V, l}$. Third, we assume the input vectors are also sampled from the same Gaussian distribution. This is reasonable since the inputs are linear combinations of word embeddings and learnable positional embeddings, both of which are initialized by Gaussian distributions.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Post-LN Transformer v.s. Pre-LN Transformer\n\nWe compare the Post-LN Transformer with another variant of the Transformer architecture, the Transformer with Pre-Layer Normalization (Pre-LN). The Pre-LN Transformer was implemented in several systems BIBREF34, BIBREF38, BIBREF39. BIBREF2 suggested that the Pre-LN Transformer outperforms the Post-LN Transformer when the number of layers increases. Different from the Post-LN Transformer that puts the layer normalization between the residual blocks, the Pre-LN Transformer puts the layer normalization inside the residual connection and places it before all other non-linear transformations. Additionally, the Pre-LN Transformer uses a final layer normalization right before the prediction.",
+      "metadata": {
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "end_sentence": 113,
+        "chunk_index": 77,
+        "char_start": 18734,
+        "token_count": 399,
+        "start_sentence": 104,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "extension": ".md",
+        "char_end": 20364
+      },
+      "distance": 0.4266575574874878
+    },
+    {
+      "content": "To enable dealing with multiple attentions, multi-head attention is proposed, which is formulated as\n\nwhere $d_{head}$ is the number of attention heads. Moreover, residual connection BIBREF10, feed-forward layer and layer normalization BIBREF11 are indispensable parts in Transformer, and their combinations are shown in Figure FIGREF15.\n\n## Model ::: ASR Training and Decoding\n\nFollowing previous work BIBREF6, we employ a multi-task learning strategy to train the E2E model. Formally speaking, both the E2E model decoder and the CTC module predict the frame-wise distribution of $Y$ given corresponding source $X$, denoted as $P_{s2s}(\\mathbf {Y}|\\mathbf {X})$ and $P_{ctc}(\\mathbf {Y}|\\mathbf {X})$. We weighted averaged two negative log likelihoods to train our model\n\nwhere $\\alpha $ is set to 0.7 in our experiment. We combine scores of E2E model $P_{s2s}$, CTC score $P_{ctc}$ and a RNN based language model $P_{rnn}$ in the decoding process, which is formulated as\n\nwhere $\\beta _1$ and $\\beta _2$ are tuned on the development set. Following BIBREF12, we rescore our beam outputs based on another transformer based language model $P_{trans\\_lm}(\\mathbf {Y})$ and the sentence length penalty $\\text{Wordcount}(\\mathbf {Y})$.\n\nwhere $P_{trans\\_lm}$ denotes the sentence generative probability given by a Transformer language model.\n\n## EXPERIMENT\n\nIn this section, we describe our experiments on LibriSpeech BIBREF1 and TedLium2 BIBREF13. We compare our results with state-of-the-art hybrid and E2E systems.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 43,
+        "token_count": 394,
+        "char_end": 10782,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Semantic Mask for Transformer based End-to-End Speech Recognition.md",
+        "char_start": 9268,
+        "start_sentence": 50,
+        "end_sentence": 56,
+        "filename": "Semantic Mask for Transformer based End-to-End Speech Recognition.md"
+      },
+      "distance": 0.4269302487373352
+    },
+    {
+      "content": "Without any confusion, given a sequence of vectors $(x_1,...,x_n)$, we use $\\text{MultiHeadAtt}(x_{i},[ x_{ 1}, x_{2},\\cdots , x_{n}])$ as the multi-head self-attention mechanism on position $i$ which considers the attention from $x_i$ to the entire sequence, i.e., $\\text{MultiHeadAtt}(x_{i},[ x_{ 1}, x_{2},\\cdots , x_{n}])=\\text{Multi-head}(x_i, [x_1, \\dots , x_n], [x_1, \\dots , x_n])$.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Position-wise FFN sub-layer\n\nIn addition to the self-attention sub-layer, each Transformer layer contains a fully connected network, which is applied to each position separately and identically. This sub-layer is a two-layer feed-forward network with a ReLU activation function. Given a sequence of vectors $h_1, ..., h_n$, the computation of a position-wise FFN sub-layer on any $h_i$ is defined as:\n\nwhere $W^1$, $W^2$, $b^1$ and $b^2$ are parameters.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Residual connection and layer normalization\n\nBesides the two sub-layers described above, the residual connection and layer normalization are also key components to the Transformer.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 9562,
+        "char_end": 10762,
+        "start_sentence": 54,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 41,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "token_count": 316,
+        "end_sentence": 56
+      },
+      "distance": 0.4286063313484192
+    },
+    {
+      "content": "The softmax is along the last dimension. Instead of using one group of $W_q$, $W_k$, $W_v$, using several groups will enhance the ability of self-attention. When several groups are used, it is called multi-head self-attention, the calculation can be formulated as follows,\n\n\n\nwhere $n$ is the number of heads, the superscript $h$ represents the head index. $[head^{(1)}; ...; head^{(n)}]$ means concatenation in the last dimension. Usually $d_k \\times n = d$, which means the output of $[head^{(1)}; ...; head^{(n)}]$ will be of size $\\mathbb {R}^{l \\times d}$. $W_o$ is a learnable parameter, which is of size $\\mathbb {R}^{d \\times d}$. The output of the multi-head attention will be further processed by the position-wise feed-forward networks, which can be represented as follows,\n\n\n\nwhere $W_1$, $W_2$, $b_1$, $b_2$ are learnable parameters, and $W_1 \\in \\mathbb {R}^{d \\times d_{ff}}$, $W_2 \\in \\mathbb {R}^{d_{ff} \\times d}$, $b_1 \\in \\mathbb {R}^{d_{ff}}$, $b_2 \\in \\mathbb {R}^{d}$. $d_{ff}$ is a hyper-parameter. Other components of the Transformer encoder includes layer normalization and Residual connection, we use them the same as BIBREF13.\n\n## Related Work ::: Transformer ::: Position Embedding\n\nThe self-attention is not aware of the positions of different tokens, making it unable to capture the sequential characteristic of languages.",
+      "metadata": {
+        "char_start": 9092,
+        "char_end": 10446,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "chunk_index": 41,
+        "extension": ".md",
+        "end_sentence": 68,
+        "start_sentence": 63,
+        "token_count": 382,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.43063265085220337
+    },
+    {
+      "content": "The scale $\\gamma $ in the layer normalization is set to one. For theoretical analysis, we study a simpler setting. First, we focus on single-head attention instead of the multi-head variant and for all layers, we set the shape of $W^{Q,l}$, $W^{K,l}$, $W^{V,l}$, $W^{1,l}$,$W^{2,l}$ to be $d\\times d$. Second, we initialize the parameter matrices in the self-attention sub-layer $W^{Q,l}$ and $W^{K,l}$ to be zero matrices. In this setting, the attention is a uniform distribution at initialization and $\\text{MultiHeadAtt}(x_{l, i}^1,[ x_{l, 1}^1, x_{l, 2}^1,\\cdots , x_{l, n}^1])$ can be simplified as $\\frac{1}{n}\\sum _{j=1}^{n}x_{l, j} W^{V, l}$. Third, we assume the input vectors are also sampled from the same Gaussian distribution. This is reasonable since the inputs are linear combinations of word embeddings and learnable positional embeddings, both of which are initialized by Gaussian distributions.\n\n## Optimization for the Transformer ::: Understanding the Transformer at initialization ::: Post-LN Transformer v.s. Pre-LN Transformer\n\nWe compare the Post-LN Transformer with another variant of the Transformer architecture, the Transformer with Pre-Layer Normalization (Pre-LN). The Pre-LN Transformer was implemented in several systems BIBREF34, BIBREF38, BIBREF39. BIBREF2 suggested that the Pre-LN Transformer outperforms the Post-LN Transformer when the number of layers increases.",
+      "metadata": {
+        "end_sentence": 111,
+        "char_start": 18618,
+        "filename": "On Layer Normalization in the Transformer Architecture.md",
+        "chunk_index": 75,
+        "start_sentence": 102,
+        "token_count": 366,
+        "char_end": 20021,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md"
+      },
+      "distance": 0.43160051107406616
+    },
+    {
+      "content": "First, a statistical phrase-based MT system based on Moses BIBREF41, second, a bidirectional LSTM model using the neural translation system OpenNMT BIBREF42, and, third, a system based on an attention-based neural network BIBREF43 using Tensor2Tensor. All the three systems will be trained on ParIce, and the additional data from tasks 1 and 2 above. Eventually, the goal is to choose the best performing MT-system for further development of MT for Icelandic. MT interface. An API and a web user interface for the three baseline systems, mentioned in item 3 above, will be developed to give interested parties access to the systems under development, and to establish a testing environment in which members of the public can submit their own text. Thus, results from the three systems can be compared directly, as well as to the translations produced by Google Translate. Moreover, in this part, a crowd-sourcing mechanism will be developed, i.e. a functionality to allow users to submit improved translations back to the system for inclusion in the training corpus. Pre- and postprocessing. Preprocessing in MT is the task of changing the training corpus/source text in some manner for the purpose of making the translation task easier or mark particular words/phrases that should not be translated. Postprocessing is then the task of restoring the generated target language to its normal form. An example of pre- and postprocessing in our project is the handling of named entities (NEs). NEs are found and matched within source and target sentence pairs in the training corpus, and replaced by placeholders with information about case and singular/plural number. NE-to-placeholder substitution is implemented in the input and placeholder-to-NE substitution in the output pipelines of the translation system.\n\n## Conclusion\n\nWe have described a five-year, national LT programme for Icelandic. The goal is to make Icelandic useable in communication and interactions in the digital world.",
+      "metadata": {
+        "char_end": 37446,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Language Technology Programme for Icelandic 2019-2023.md",
+        "start_sentence": 245,
+        "token_count": 391,
+        "filename": "Language Technology Programme for Icelandic 2019-2023.md",
+        "char_start": 35458,
+        "end_sentence": 258,
+        "chunk_index": 101,
+        "extension": ".md"
+      },
+      "distance": 0.43166446685791016
+    },
+    {
+      "content": "This process is performed at each time-step throughout the input sequence. The encoded memories $\\lbrace M\\rbrace _{t=1}^{T}$ are similarly used by the decoder to obtain the write vectors $\\lbrace h\\rbrace _{t=1}^{T}$ that are eventually fed to projection and softmax layers to get the vocabulary distribution.\n\n## Proposed Models ::: Improved NSE\n\nAlthough the vanilla NSE described above performed well for machine translation, just a dot-product attention mechanism is too simplistic for text summarization. In machine translation, it is sufficient to compute the correlation between word-vectors from the semantic spaces of different languages. In contrast, text summarization also needs a word-sentence and sentence-sentence correlation along with the word-word correlation. So, in search of an attention mechanism with a better capacity to model the complex semantic relationships inherent in text summarization, we found that the additive attention mechanism BIBREF11 given by the equation below performs well. Where, $v, W, U, b_{attn}$ are learnable parameters. One other important difference is the compose function: a Multi-layer Perceptron (MLP) is enough for machine translation as the sequences are short in length. However, text summarization consists of longer sequences that have sentence-to-sentence dependencies, and a history of previously composed words is necessary for overcoming repetition BIBREF1 and thereby maintaining novelty. A powerful function already at our disposal is the LSTM; we replaced the MLP with an LSTM, as shown below:\n\nIn a standard text summarization task, due to the limited size of word vocabulary, out-of-vocabulary (OOV) words are replaced with [UNK] tokens. pointer-networks BIBREF17 facilitate the ability to copy words from the input sequence to the output via pointing. Later, BIBREF2 proposed a hybrid pointer-generator mechanism to improve upon pointing by retaining the ability to generate new words.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "extension": ".md",
+        "char_start": 14118,
+        "start_sentence": 84,
+        "token_count": 391,
+        "chunk_index": 65,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_end": 16075,
+        "end_sentence": 93
+      },
+      "distance": 0.4319801330566406
+    },
+    {
+      "content": "This paper proposes an two-stage approach to solve the problem. In the first stage, a conventional attention-based NMT system is used to produce a draft translation, and in the second stage, a novel double-attention NMT system is used to refine the translation, by looking at the original input as well as the draft translation. This drafting-and-refinement can obtain the right-context information from the draft, hence producing more consistent translations. We evaluated this approach using two Chinese-English translation tasks, one with 44k pairs and 1M pairs respectively. The experiments showed that our approach achieved positive improvements over the conventional NMT system: the improvements are 2.4 and 0.9 BLEU points on the small-scale and large-scale tasks, respectively.\n\n## Introduction\n\nNeural machine translation (NMT) BIBREF0 BIBREF1 BIBREF2 has continuously gained attention from both academia and industry, and has obtained the state-of-the-art performance on many translation tasks, e.g., English-to-French, English-to-German, Turkish-to-English, and Chinese-to-English BIBREF2 BIBREF3 BIBREF4 BIBREF5 BIBREF6 . The basic NMT model employs a sequence-to-sequence architecture BIBREF2 , where the meaning and intention of the source sentence is encoded into a representation vector with fixed dimensions, by which the translation (target sentence) is produced word by word. This architecture was later extended to an attention-based model BIBREF4 BIBREF5 , which allows the decoder being aware of the location that it should focus on at each decoding step. In a typical implementation of the attention-based NMT architecture, the encoder and decoder are both recurrent neural networks (RNN), where the hidden units are often some kinds of gated memory, e.g., long short-term memory units (LSTM) and gated recurrent units (GRU).",
+      "metadata": {
+        "end_sentence": 9,
+        "token_count": 391,
+        "chunk_index": 2,
+        "char_end": 2152,
+        "char_start": 303,
+        "start_sentence": 2,
+        "filename": "Enhanced Neural Machine Translation by Learning from Draft.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhanced Neural Machine Translation by Learning from Draft.md"
+      },
+      "distance": 0.4336487650871277
+    },
+    {
+      "content": "The three source documents discuss the same event and contain overlaps in content: the fact that Meng Wanzhou was arrested is stated explicitly in Source 1 and 3 and indirectly in Source 2. However, some sources contain information not mentioned in the others which should be included in the summary: Source 3 states that (Wanzhou) is being sought for extradition by the US while only Source 2 mentioned the attitude of the Chinese side. Recent work in tackling this problem with neural models has attempted to exploit the graph structure among discourse relations in text clusters BIBREF9 or through an auxiliary text classification task BIBREF10 . Additionally, a couple of recent papers have attempted to adapt neural encoder decoder models trained on single document summarization datasets to MDS BIBREF11 , BIBREF12 , BIBREF13 . However, data sparsity has largely been the bottleneck of the development of neural MDS systems. The creation of large-scale multi-document summarization dataset for training has been restricted due to the sparsity and cost of human-written summaries. liu18wikisum trains abstractive sequence-to-sequence models on a large corpus of Wikipedia text with citations and search engine results as input documents. However, no analogous dataset exists in the news domain. To bridge the gap, we introduce Multi-News, the first large-scale MDS news dataset, which contains 56,216 articles-summary pairs. We also propose a hierarchical model for neural abstractive multi-document summarization, which consists of a pointer-generator network BIBREF1 and an additional Maximal Marginal Relevance (MMR) BIBREF14 module that calculates sentence ranking scores based on relevancy and redundancy. We integrate sentence-level MMR scores into the pointer-generator model to adapt the attention weights on a word-level.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 375,
+        "filename": "Multi-News a Large-Scale Multi-Document Summarization Dataset and Abstractive Hierarchical Model.md",
+        "chunk_index": 12,
+        "char_start": 2294,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multi-News a Large-Scale Multi-Document Summarization Dataset and Abstractive Hierarchical Model.md",
+        "end_sentence": 21,
+        "start_sentence": 12,
+        "char_end": 4130
+      },
+      "distance": 0.4342344403266907
+    },
+    {
+      "content": "A weighted sum gives the retrieved input memory that is used in equation DISPLAY_FORM8 by a Multi-Layer Perceptron in composing new information. Equation DISPLAY_FORM9 uses an LSTM and projects the composed states into the internal space of memory $M_{t-1}$ to obtain the write states $h_{t}$. Finally, in equation DISPLAY_FORM10, the memory is updated by erasing the retrieved memory as per $z_{t}$ and writing as per the write vector $h_{t}$. This process is performed at each time-step throughout the input sequence. The encoded memories $\\lbrace M\\rbrace _{t=1}^{T}$ are similarly used by the decoder to obtain the write vectors $\\lbrace h\\rbrace _{t=1}^{T}$ that are eventually fed to projection and softmax layers to get the vocabulary distribution.\n\n## Proposed Models ::: Improved NSE\n\nAlthough the vanilla NSE described above performed well for machine translation, just a dot-product attention mechanism is too simplistic for text summarization. In machine translation, it is sufficient to compute the correlation between word-vectors from the semantic spaces of different languages. In contrast, text summarization also needs a word-sentence and sentence-sentence correlation along with the word-word correlation. So, in search of an attention mechanism with a better capacity to model the complex semantic relationships inherent in text summarization, we found that the additive attention mechanism BIBREF11 given by the equation below performs well. Where, $v, W, U, b_{attn}$ are learnable parameters. One other important difference is the compose function: a Multi-layer Perceptron (MLP) is enough for machine translation as the sequences are short in length. However, text summarization consists of longer sequences that have sentence-to-sentence dependencies, and a history of previously composed words is necessary for overcoming repetition BIBREF1 and thereby maintaining novelty.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 390,
+        "char_start": 13673,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "chunk_index": 62,
+        "char_end": 15573,
+        "end_sentence": 91,
+        "start_sentence": 81
+      },
+      "distance": 0.4354371428489685
+    },
+    {
+      "content": "The input documents may differ in focus and point of view for an event. We present an example of multiple input news documents and their summary in Figure TABREF2 . The three source documents discuss the same event and contain overlaps in content: the fact that Meng Wanzhou was arrested is stated explicitly in Source 1 and 3 and indirectly in Source 2. However, some sources contain information not mentioned in the others which should be included in the summary: Source 3 states that (Wanzhou) is being sought for extradition by the US while only Source 2 mentioned the attitude of the Chinese side. Recent work in tackling this problem with neural models has attempted to exploit the graph structure among discourse relations in text clusters BIBREF9 or through an auxiliary text classification task BIBREF10 . Additionally, a couple of recent papers have attempted to adapt neural encoder decoder models trained on single document summarization datasets to MDS BIBREF11 , BIBREF12 , BIBREF13 . However, data sparsity has largely been the bottleneck of the development of neural MDS systems. The creation of large-scale multi-document summarization dataset for training has been restricted due to the sparsity and cost of human-written summaries. liu18wikisum trains abstractive sequence-to-sequence models on a large corpus of Wikipedia text with citations and search engine results as input documents. However, no analogous dataset exists in the news domain. To bridge the gap, we introduce Multi-News, the first large-scale MDS news dataset, which contains 56,216 articles-summary pairs. We also propose a hierarchical model for neural abstractive multi-document summarization, which consists of a pointer-generator network BIBREF1 and an additional Maximal Marginal Relevance (MMR) BIBREF14 module that calculates sentence ranking scores based on relevancy and redundancy.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multi-News a Large-Scale Multi-Document Summarization Dataset and Abstractive Hierarchical Model.md",
+        "char_start": 2129,
+        "extension": ".md",
+        "end_sentence": 20,
+        "char_end": 4010,
+        "filename": "Multi-News a Large-Scale Multi-Document Summarization Dataset and Abstractive Hierarchical Model.md",
+        "start_sentence": 10,
+        "token_count": 386,
+        "chunk_index": 10
+      },
+      "distance": 0.4355323314666748
+    },
+    {
+      "content": "There is a void of hybrid summarizers; there haven't been many studies made in the area.Wong BIBREF13 conducted some preliminary research but there isn't much there on benchmark tests to our knowledge. We use a mixture of statistical and semantic models, assign weights among them by training on field-specific corpora. As there is a significant variation in choices among different fields. We support our proposal with expectations that shortcomings posed by one model can be filled with positives from others. We deploy experimental analysis to test our proposition.\n\n## Proposed Approach\n\nFor Statistical analysis we use Similarity matrices, word co-occurrence/ n-gram model, andTF/IDF matrix. For semantic analysis we use custom Glove based model, WordNet based Model and Facebook InferSent BIBREF4 based Model. For Multi-Document Summarization,after training on corpus, we assign weights among the different techniques .We store the sense vector for documents, along with weights, for future reference. For Single document summarization, firstly we calculate the sense vector for that document and calculate the nearest vector from the stored Vectors, we use the weights of the nearest vector. We will describe the flow for semantic and statistical models separately.\n\n## Prepossessing\n\nWe discuss, in detail, the steps that are common for both statistical and semantic models. We use NLTK sentence tokenizer sent_tokenize(), based on PUNKT tokenizer, pre-trained on a corpus. It can differentiate between Mr. , Mrs. and other abbreviations etc. and the normal sentence boundaries. BIBREF14 \n\nGiven a document INLINEFORM0 we tokenize it into sentences as < INLINEFORM1 >. Replacing all the special characters with spaces for easier word-tagging and Tokenizing. We use NLTK word tokenizer, which is a Penn Treebank–style tokenizer, to tokenize words.We calculate the total unique words in the Document.",
+      "metadata": {
+        "chunk_index": 15,
+        "char_start": 4388,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Using Statistical and Semantic Models for Multi-Document Summarization.md",
+        "start_sentence": 30,
+        "char_end": 6295,
+        "end_sentence": 43,
+        "filename": "Using Statistical and Semantic Models for Multi-Document Summarization.md",
+        "token_count": 384,
+        "extension": ".md"
+      },
+      "distance": 0.43629246950149536
+    },
+    {
+      "content": "When several groups are used, it is called multi-head self-attention, the calculation can be formulated as follows,\n\n\n\nwhere $n$ is the number of heads, the superscript $h$ represents the head index. $[head^{(1)}; ...; head^{(n)}]$ means concatenation in the last dimension. Usually $d_k \\times n = d$, which means the output of $[head^{(1)}; ...; head^{(n)}]$ will be of size $\\mathbb {R}^{l \\times d}$. $W_o$ is a learnable parameter, which is of size $\\mathbb {R}^{d \\times d}$. The output of the multi-head attention will be further processed by the position-wise feed-forward networks, which can be represented as follows,\n\n\n\nwhere $W_1$, $W_2$, $b_1$, $b_2$ are learnable parameters, and $W_1 \\in \\mathbb {R}^{d \\times d_{ff}}$, $W_2 \\in \\mathbb {R}^{d_{ff} \\times d}$, $b_1 \\in \\mathbb {R}^{d_{ff}}$, $b_2 \\in \\mathbb {R}^{d}$. $d_{ff}$ is a hyper-parameter. Other components of the Transformer encoder includes layer normalization and Residual connection, we use them the same as BIBREF13.\n\n## Related Work ::: Transformer ::: Position Embedding\n\nThe self-attention is not aware of the positions of different tokens, making it unable to capture the sequential characteristic of languages. In order to solve this problem, BIBREF13 suggested to use position embeddings generated by sinusoids of varying frequency.",
+      "metadata": {
+        "char_start": 9249,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "extension": ".md",
+        "start_sentence": 65,
+        "chunk_index": 43,
+        "end_sentence": 69,
+        "char_end": 10569,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "token_count": 369
+      },
+      "distance": 0.4365171194076538
+    },
+    {
+      "content": "The multi-head variant of the self-attention sub-layer is popularly used which allows the model to jointly attend to information from different representation sub-spaces, and is defined as\n\nwhere $W_k^Q\\in \\mathbb {R}^{d \\times d_K}, W_k^K\\in \\mathbb {R}^{d \\times d_K}, W_k^V\\in \\mathbb {R}^{d\\times d_V},$ and $W^O\\in \\mathbb {R}^{Hd_V \\times d}$ are project parameter matrices, $H$ is the number of heads. $d_K$ and $d_V$ are the dimensionalities of Key and Value. Without any confusion, given a sequence of vectors $(x_1,...,x_n)$, we use $\\text{MultiHeadAtt}(x_{i},[ x_{ 1}, x_{2},\\cdots , x_{n}])$ as the multi-head self-attention mechanism on position $i$ which considers the attention from $x_i$ to the entire sequence, i.e., $\\text{MultiHeadAtt}(x_{i},[ x_{ 1}, x_{2},\\cdots , x_{n}])=\\text{Multi-head}(x_i, [x_1, \\dots , x_n], [x_1, \\dots , x_n])$.\n\n## Optimization for the Transformer ::: Transformer with Post-Layer Normalization ::: Position-wise FFN sub-layer\n\nIn addition to the self-attention sub-layer, each Transformer layer contains a fully connected network, which is applied to each position separately and identically. This sub-layer is a two-layer feed-forward network with a ReLU activation function.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 55,
+        "chunk_index": 40,
+        "token_count": 361,
+        "char_start": 9094,
+        "char_end": 10319,
+        "start_sentence": 53,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On Layer Normalization in the Transformer Architecture.md",
+        "filename": "On Layer Normalization in the Transformer Architecture.md"
+      },
+      "distance": 0.4366030693054199
+    },
+    {
+      "content": "One advantage of the multi-head self-attentive mechanism is that it only needs to be computed once per sequence, and the matrix computations are highly parallelizable, resulting in little computation time overhead. Moreover, in Section SECREF4, the attention weights provide a better understanding of how the model learns to tackle sequence-labeling NER.\n\n## Experiments ::: Datasets\n\nOntoNotes 5.0 Fine-Grained NER – a million-token corpus with diverse sources of newswires, web, broadcast news, broadcast conversations, magazines, and telephone conversations BIBREF20, BIBREF21. Some are transcriptions of talk shows, and some are translations from Chinese or Arabic. The dataset contains 18 fine-grained entity types, including hard ones such as law, event, and work-of-art. All the diversities and noisiness require that models are robust across broad domains and able to capture a multitude of linguistic patterns for complex entities. WNUT 2017 Emerging NER – a dataset providing maximally diverse, noisy, and drifting user-generated text BIBREF22. The training set consists of previously annotated tweets – social media text with non-standard spellings, abbreviations, and unreliable capitalization BIBREF23; the development set consists of newly sampled YouTube comments; the test set includes text newly drawn from Twitter, Reddit, and StackExchange. Besides drawing new samples from diverse topics across different sources, the shared task also filtered out text containing surface forms of entities seen in the training set. The resulting dataset requires models to generalize to emerging contexts and entities instead of relying on familiar surface cues.\n\n## Experiments ::: Implementation and Baselines\n\nAll experiments for Baseline-, Cross-, and Att-BiLSTM-CNN used the same model parameters given in Section SECREF3.",
+      "metadata": {
+        "chunk_index": 73,
+        "extension": ".md",
+        "filename": "Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "token_count": 372,
+        "start_sentence": 76,
+        "char_end": 16451,
+        "end_sentence": 84,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "char_start": 14619
+      },
+      "distance": 0.43725836277008057
+    },
+    {
+      "content": "To address these drawbacks, Vaswani et al. in BIBREF80 introduced a novel network architecture, called Transformer, relying entirely on self-attention units to map input sequences to output sequences without the use of RNNs. The Transformer’s decoder unit architecture contains a masked multi-head attention layer followed by a multi-head attention unit and a feed forward network whereas the decoder unit is almost identical without the masked attention unit. Multi-head self-attention layers are calculated in parallel facing the computational costs of regular attention layers used by previous seq2seq network architectures. In BIBREF18 the authors presented a model that is founded on findings from various previous studies (e.g., BIBREF83, BIBREF84, BIBREF64, BIBREF49, BIBREF80), which achieved state-of-the-art results on eleven NLP tasks, called BERT - Bidirectional Encoder Representations from Transformers. The BERT training process is split in two phases, the unsupervised pre-training phase and the fine-tuning phase using labelled data for down-streaming tasks. In contrast with previous proposed models (e.g., BIBREF64, BIBREF49), BERT uses masked language models (MLMs) to enable pre-trained deep bidirectional representations. In the pre-training phase the model is trained with a large amount of unlabeled data from Wikipedia, BookCorpus BIBREF85 and WordPiece BIBREF86 embeddings. In this training part, the model was tested on two tasks; on the first task, the model randomly masks 15% of the input tokens aiming to capture conceptual representations of word sequences by predicting masked words inside the corpus, whereas in the second task the model is given two sentences and tries to predict whether the second sentence is the next sentence of the first. In the second phase, BERT is extended with a task-related classifier model that is trained on a supervised manner.",
+      "metadata": {
+        "char_start": 20649,
+        "token_count": 400,
+        "chunk_index": 89,
+        "extension": ".md",
+        "start_sentence": 116,
+        "end_sentence": 124,
+        "char_end": 22543,
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md"
+      },
+      "distance": 0.4373108148574829
+    },
+    {
+      "content": "Previous work mainly relies on machine translation (MT) systems to map texts to different languages. The first strand of research directly uses MT in a pipeline manner BIBREF6. For example, the input written in other languages is first translated to English, and fed into the NLG model that is trained by English data. Then the generated English text is translated back to the target language. Another strand of work employs MT to generate pseudo training data for other language pairs that are lack of annotations BIBREF7, BIBREF8. However, such methods have to use multiple MT systems, which renders them suffering from error propagation. Moreover, because the pipeline-based methods do not explicitly share the same parameter space across the languages, we can not directly transfer the task-specific supervision to other low-resource languages. In this paper, we propose a cross-lingual pre-trained model (named as Xnlg) in order to transfer monolingual NLG supervision to other pre-trained languages by fine-tuning. Specifically, Xnlg shares the same sequence-to-sequence model across languages, and is pre-trained with both monolingual and cross-lingual objectives. The model not only learns to understand multilingual input, but also is able to generate specific languages by conditioning on the encoded semantics. Figure FIGREF2 demonstrates how to use Xnlg to perform cross-lingual transfer for downstream tasks. The proposed model enables us to fine-tune the pre-trained model on monolingual NLG training data, and then evaluate it beyond a single language, including zero-shot cross-lingual generation. Besides, we explore several fine-tuning strategies to make a compromise between cross-lingual ability and task ability. In addition, we introduce two cross-lingual NLG datasets (i.e., question generation, and abstractive summarization) for evaluation, which includes three languages, namely English, Chinese, and French.",
+      "metadata": {
+        "end_sentence": 30,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_start": 2580,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "start_sentence": 17,
+        "extension": ".md",
+        "token_count": 388,
+        "char_end": 4515,
+        "chunk_index": 5
+      },
+      "distance": 0.4374310374259949
+    },
+    {
+      "content": "We present an example of multiple input news documents and their summary in Figure TABREF2 . The three source documents discuss the same event and contain overlaps in content: the fact that Meng Wanzhou was arrested is stated explicitly in Source 1 and 3 and indirectly in Source 2. However, some sources contain information not mentioned in the others which should be included in the summary: Source 3 states that (Wanzhou) is being sought for extradition by the US while only Source 2 mentioned the attitude of the Chinese side. Recent work in tackling this problem with neural models has attempted to exploit the graph structure among discourse relations in text clusters BIBREF9 or through an auxiliary text classification task BIBREF10 . Additionally, a couple of recent papers have attempted to adapt neural encoder decoder models trained on single document summarization datasets to MDS BIBREF11 , BIBREF12 , BIBREF13 . However, data sparsity has largely been the bottleneck of the development of neural MDS systems. The creation of large-scale multi-document summarization dataset for training has been restricted due to the sparsity and cost of human-written summaries. liu18wikisum trains abstractive sequence-to-sequence models on a large corpus of Wikipedia text with citations and search engine results as input documents. However, no analogous dataset exists in the news domain. To bridge the gap, we introduce Multi-News, the first large-scale MDS news dataset, which contains 56,216 articles-summary pairs. We also propose a hierarchical model for neural abstractive multi-document summarization, which consists of a pointer-generator network BIBREF1 and an additional Maximal Marginal Relevance (MMR) BIBREF14 module that calculates sentence ranking scores based on relevancy and redundancy. We integrate sentence-level MMR scores into the pointer-generator model to adapt the attention weights on a word-level.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multi-News a Large-Scale Multi-Document Summarization Dataset and Abstractive Hierarchical Model.md",
+        "extension": ".md",
+        "filename": "Multi-News a Large-Scale Multi-Document Summarization Dataset and Abstractive Hierarchical Model.md",
+        "end_sentence": 21,
+        "start_sentence": 11,
+        "char_start": 2201,
+        "char_end": 4130,
+        "chunk_index": 11,
+        "token_count": 393
+      },
+      "distance": 0.4377564787864685
+    },
+    {
+      "content": "In the first stage, a conventional attention-based NMT system is used to produce a draft translation, and in the second stage, a novel double-attention NMT system is used to refine the translation, by looking at the original input as well as the draft translation. This drafting-and-refinement can obtain the right-context information from the draft, hence producing more consistent translations. We evaluated this approach using two Chinese-English translation tasks, one with 44k pairs and 1M pairs respectively. The experiments showed that our approach achieved positive improvements over the conventional NMT system: the improvements are 2.4 and 0.9 BLEU points on the small-scale and large-scale tasks, respectively.\n\n## Introduction\n\nNeural machine translation (NMT) BIBREF0 BIBREF1 BIBREF2 has continuously gained attention from both academia and industry, and has obtained the state-of-the-art performance on many translation tasks, e.g., English-to-French, English-to-German, Turkish-to-English, and Chinese-to-English BIBREF2 BIBREF3 BIBREF4 BIBREF5 BIBREF6 . The basic NMT model employs a sequence-to-sequence architecture BIBREF2 , where the meaning and intention of the source sentence is encoded into a representation vector with fixed dimensions, by which the translation (target sentence) is produced word by word. This architecture was later extended to an attention-based model BIBREF4 BIBREF5 , which allows the decoder being aware of the location that it should focus on at each decoding step. In a typical implementation of the attention-based NMT architecture, the encoder and decoder are both recurrent neural networks (RNN), where the hidden units are often some kinds of gated memory, e.g., long short-term memory units (LSTM) and gated recurrent units (GRU). The encoder turns the source sentence into a sequence of semantic representations, or hidden states.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhanced Neural Machine Translation by Learning from Draft.md",
+        "token_count": 396,
+        "end_sentence": 10,
+        "char_end": 2253,
+        "filename": "Enhanced Neural Machine Translation by Learning from Draft.md",
+        "chunk_index": 3,
+        "start_sentence": 3,
+        "char_start": 367
+      },
+      "distance": 0.43779128789901733
+    },
+    {
+      "content": "In $N$ multi-head self-attention layers, every layer can produce the output (${H}_{m}$) given the previous output of $(m-1)$-th layer (${H}_{m-1}$):\n\nwhere ${H}_{m}^{\\prime }$ indicates intermediate result in the calculation process of $m$-th layer, ${MHSA}_{h}$ and ${PosFF}$ represent multi-head self-attention and feed-forward that are defined as follows:\n\nwhere $h$ represents the number of self-attention mechanisms in multi-head self-attention layer and ${Att}$ is a single attention mechanism defined as follows:\n\nwhere $Q$, $K$ and $V$ represent “query”, “key” and “value” in the attention calculation process, respectively. Additionally, MASK matrix is used to control the range of attention, which will be analyzed in detail in Section SECREF14. In summary, SA-encoder obtains the corresponding context-dependent representation by inputting the sequence $S$ and the MASK matrix:\n\nFinally, the output of SA-encoder is passed to the corresponding downstream task layer to get the final results. In BERT, SA-encoder can connect several downstream task layers. In terms of the content in the paper, the tasks are NER and RC, which will be further detailed in Section SECREF25 and SECREF32.\n\n## Proposed Method ::: Dynamic Range Attention Mechanism\n\nIn BERT, MASK matrix is originally used to mask the padding portion of the text. However, we found that by designing a specific MASK matrix, we can directly control the attention range of each word, thus obtaining specific context-sensitive representations. Specially, when calculating the attention (i.e., Equation (DISPLAY_FORM12)), the parameter matrix $MASK\\in {\\lbrace 0,1\\rbrace }^{T\\times T}$, where $T$ is the length of the sequence.",
+      "metadata": {
+        "char_end": 13733,
+        "filename": "Fine-tuning BERT for Joint Entity and Relation Extraction in Chinese Medical Text.md",
+        "end_sentence": 79,
+        "char_start": 12036,
+        "start_sentence": 73,
+        "token_count": 389,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tuning BERT for Joint Entity and Relation Extraction in Chinese Medical Text.md",
+        "extension": ".md",
+        "chunk_index": 45
+      },
+      "distance": 0.43779420852661133
+    },
+    {
+      "content": "While this resembles an auto-encoder which can be combined with translation BIBREF16 , BIBREF17 , it is not necessary to minimize the auto-encoder likelihood as in the multi-task approach BIBREF18 , but only the decoder-level similarity between the true target sentence and the auto-encoded source sentence. Due to the lack of true parallel data, this method serves as a bridge between the different languages. An important feature of the NMT attention mechanism is that it extracts relevant information in encoded memory (the keys and queries, in this case they are the source sentence hidden states) and compresses them into one single state. More importantly, in the decoder operation this operator dynamically repeats every timestep. By using the encoder to encode both (source and target) sentences and operate the attentive decoder on top of both encoded sentences, we obtain two attentive representations of the two sentences which are equally long. This is the key to enabling forced-length representations in our model. Given the described model, the question is about where in the model we can apply our representation-forcing from Equation EQREF7 . Due to the nature of many translation models being multi-layered, it is not as straightforward as in the pooled encoder models. Hence, we investigate three different locations where this regularization method can be applied. Their illustration is depicted in Figure FIGREF8 .\n\n## Related Work\n\nZero-shot translation is of considerable concern among the multilingual translation community. By sharing network parameters across languages, ZS was proven feasible for universal multilingual MT BIBREF4 , BIBREF3 . There are many variations of multilingual models geared towards zero-shot translation. BIBREF20 proposed to explicitly define a recurrent layer with a fixed number of states as “Interlingua” which resembles our attention-pooling models. However, they compromise the model compactness by having separate encoder-decoder per language, which linearly increases the model size across languages.",
+      "metadata": {
+        "chunk_index": 29,
+        "start_sentence": 57,
+        "char_start": 9970,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "char_end": 12031,
+        "extension": ".md",
+        "end_sentence": 70,
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "token_count": 392
+      },
+      "distance": 0.4379849433898926
+    },
+    {
+      "content": "Multi-Objective Classification datasets with different objectives, including IMDB, RN BIBREF17 and QC BIBREF18 .\n\n## Hyperparameters and Training\n\nThe whole network is trained through back propagation with stochastic gradient descent BIBREF19 . We obtain a pre-trained lookup table by applying Word2Vec BIBREF20 on the Google News corpus, which contains more than 100B words with a vocabulary size of about 3M. All involved parameters are randomly initialized from a truncated normal distribution with zero mean and standard deviation. For each task INLINEFORM0 , we conduct TOS with INLINEFORM1 to improve its performance. After training our model on the generated sample collections, we evaluate the performance of task INLINEFORM2 by comparing INLINEFORM3 and INLINEFORM4 on the test set. We apply 10-fold cross-validation and different combinations of hyperparameters are investigated, of which the best one, as shown in Table TABREF41 , is reserved for comparisons with state-of-the-art models.\n\n## Results\n\nWe compare performances of our model with the implementation of BIBREF13 and the results are shown in Table TABREF43 . Our model obtains better performances in Multi-Domain scenario with an average improvement of 4.5%, where datasets are product reviews on different domains with similar sequence lengths and the same class number, thus producing stronger correlations. Multi-Cardinality scenario also achieves significant improvements of 2.77% on average, where datasets are movie reviews with different cardinalities. However, Multi-Objective scenario benefits less from multi-task learning due to lacks of salient correlation among sentiment, topic and question type. The QC dataset aims to classify each question into six categories and its performance even gets worse, which may be caused by potential noises introduced by other tasks. In practice, the structure of our model is flexible, as couplings and fusions between some empirically unrelated tasks can be removed to alleviate computation costs.",
+      "metadata": {
+        "token_count": 398,
+        "char_start": 15342,
+        "char_end": 17362,
+        "extension": ".md",
+        "chunk_index": 51,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "start_sentence": 83,
+        "end_sentence": 93
+      },
+      "distance": 0.4383775591850281
+    },
+    {
+      "content": "This compressed sequence is also input to the SAN shared with the original encoder with word vectors $v_c = \\lbrace v^c_i, \\cdots , v^c_K\\rbrace $ in shared vocabulary to learn its final representation $H_{c}$=$\\lbrace H^{c}_1, \\cdots , H^{c}_K\\rbrace $. In the proposed SFNMT model, we introduce an additional multi-head attention layer to fuse the compressed sentence and the original input sentence for learning a more effective source representation. Specifically, for the multi-head attention-fusion layer, a compressed sentence-specific context representation $H_x^c$ is computed by the multi-head attention on the original sentence representation $H_x$ and the compressed sentence representation $H_c$:\n\n$H_x^c$ and $H_x$ are added to form a fusion source representation $H_{x}^{^{\\prime }}$:\n\nFinally, the $H_{x}^{^{\\prime }}$ instead of $H_{x}$ is input to the Eq. (DISPLAY_FORM17) in turn for predicting the target translations word by word.\n\n## NMT with ESC ::: Backbone Target-side Fusion based NMT\n\nIn the backbone target-side fusion based NMT (BTFNMT) model, both the original sentence and its compressed version are also represented as $H_x$ and $H_c$ respectively by the shared SANs. We then use a tuple ($H_x,H_c$) instead of the source-side fusion representation $H_x^{^{\\prime }}$ as the input to the decoder.",
+      "metadata": {
+        "end_sentence": 71,
+        "char_end": 15787,
+        "chunk_index": 59,
+        "token_count": 326,
+        "char_start": 14458,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Explicit Sentence Compression for Neural Machine Translation.md",
+        "start_sentence": 68,
+        "extension": ".md",
+        "filename": "Explicit Sentence Compression for Neural Machine Translation.md"
+      },
+      "distance": 0.43854719400405884
+    },
+    {
+      "content": "The encoded memories $\\lbrace M\\rbrace _{t=1}^{T}$ are similarly used by the decoder to obtain the write vectors $\\lbrace h\\rbrace _{t=1}^{T}$ that are eventually fed to projection and softmax layers to get the vocabulary distribution.\n\n## Proposed Models ::: Improved NSE\n\nAlthough the vanilla NSE described above performed well for machine translation, just a dot-product attention mechanism is too simplistic for text summarization. In machine translation, it is sufficient to compute the correlation between word-vectors from the semantic spaces of different languages. In contrast, text summarization also needs a word-sentence and sentence-sentence correlation along with the word-word correlation. So, in search of an attention mechanism with a better capacity to model the complex semantic relationships inherent in text summarization, we found that the additive attention mechanism BIBREF11 given by the equation below performs well. Where, $v, W, U, b_{attn}$ are learnable parameters. One other important difference is the compose function: a Multi-layer Perceptron (MLP) is enough for machine translation as the sequences are short in length. However, text summarization consists of longer sequences that have sentence-to-sentence dependencies, and a history of previously composed words is necessary for overcoming repetition BIBREF1 and thereby maintaining novelty. A powerful function already at our disposal is the LSTM; we replaced the MLP with an LSTM, as shown below:\n\nIn a standard text summarization task, due to the limited size of word vocabulary, out-of-vocabulary (OOV) words are replaced with [UNK] tokens. pointer-networks BIBREF17 facilitate the ability to copy words from the input sequence to the output via pointing. Later, BIBREF2 proposed a hybrid pointer-generator mechanism to improve upon pointing by retaining the ability to generate new words. It points to the words from the input sequence and generates new words from the vocabulary.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_start": 14193,
+        "token_count": 395,
+        "start_sentence": 85,
+        "end_sentence": 94,
+        "char_end": 16167,
+        "extension": ".md",
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "chunk_index": 66
+      },
+      "distance": 0.43886852264404297
+    }
+  ],
+  "question_id": "9b3371dcd855f1d3342edb212efa39dfc9142ae3",
+  "paper_id": "1911.04128",
+  "paper_title": "A hybrid text normalization system using multi-head self-attention for mandarin",
+  "qa": {
+    "question": "What text preprocessing tasks do they focus on?",
+    "question_id": "9b3371dcd855f1d3342edb212efa39dfc9142ae3",
+    "nlp_background": "two",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "c1fbdd7a261021041f75fbe00a55b4c386ebbbb4",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "normalize unreadable numbers, symbols or characters"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "Text Normalization (TN) is a process to transform non-standard words (NSW) into spoken-form words (SFW) for disambiguation. In Text-To-Speech (TTS), text normalization is an essential procedure to normalize unreadable numbers, symbols or characters, such as transforming “$20” to “twenty dollars” and “@” to “at”, into words that can be used in speech synthesis. The surrounding context is the determinant for ambiguous cases in TN. For example, the context will decide whether to read “2019” as year or a number, and whether to read “10:30” as time or the score of a game. In Mandarin, some cases depend on language habit instead of rules- “2” can either be read as “r” or “ling” and “1” as “y” or “yo”."
+          ],
+          "highlighted_evidence": [
+            "In Text-To-Speech (TTS), text normalization is an essential procedure to normalize unreadable numbers, symbols or characters, such as transforming “$20” to “twenty dollars” and “@” to “at”, into words that can be used in speech synthesis."
+          ]
+        },
+        "annotation_id": "84fb292a40bb823f701d4535f09873cae70ef7d0",
+        "worker_id": "486a870694ba60f1a1e7e4ec13e328164cd4b43c"
+      },
+      {
+        "answer": {
+          "unanswerable": true,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [],
+          "highlighted_evidence": []
+        },
+        "annotation_id": "9284edaa566767f04b73e2f9c756e7659c01b054",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What text preprocessing tasks does the hybrid text normalization system using multi-head self-attention for Mandarin focus on?",
+      "key_terms_used": [
+        "hybrid text normalization system",
+        "multi-head self-attention",
+        "Mandarin"
+      ],
+      "rationale": "The question originally used 'they' which is vague. Replaced with 'hybrid text normalization system using multi-head self-attention for Mandarin' which are the core technical identifiers of the work. These terms uniquely identify the system without using the paper title directly - 'hybrid text normalization' describes the approach, 'multi-head self-attention' identifies the neural architecture component, and 'Mandarin' specifies the language domain.",
+      "confidence": "high"
+    }
+  }
+}

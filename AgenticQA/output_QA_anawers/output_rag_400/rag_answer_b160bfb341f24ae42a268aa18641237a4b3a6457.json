@@ -1,0 +1,816 @@
+{
+  "question": "In the multi-label domain classification approach using negative feedback learning, how do they decide by how much to decrease confidences of incorrectly predicted domains?",
+  "answer": "\n\nBased on the provided context, the approach uses a hyperparameter β to control how much to decrease the confidences of incorrectly predicted domains (negative ground-truths). Specifically:\n\n1. In Source 48, it states: \"β is a hyperparameter for utilizing negative ground-truths, which is set to 0.00025 showing the best dev set performance.\"\n\n2. They only apply this confidence demotion to domains that are the highest-ranked (top predictions), as stated in multiple sources: \"We demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming\" [Sources 16, 20, 24, 27].\n\n3. The actual demotion is formulated as part of their combined loss function, which is designed to balance multiple components (baseline loss, pseudo labels, self-distillation, and negative ground-truths).\n\nThe key detail is that the value of β=0.00025 was empirically determined to produce the best dev set performance, rather than being set based on a mathematical formula or theoretical calculation. This hyperparameter was chosen after experimentation to optimize the model's performance.",
+  "sources": [
+    {
+      "content": "Domains predicted with the highest confidences for $r$ times consecutively so that consistent top predictions are used as pseudo labels. For the experiments in Section SECREF5, we use $p$=2 and $r$=4, which show the best dev set performance. Those derived pseudo labels are used in the model training as follows:\n\n\n\nwhere $\\tilde{y}$ denotes an $n$-hot vector such that the elements corresponding to the original ground-truth and the additional pseudo labels are set to 1.\n\n## Shortlister Model ::: Leveraging Negative Feedback\n\nDuring the model training, irrelevant domains could be top predicted, and regarding them as additional target labels results in wrong confirmation bias BIBREF19, which causes incorrect model training. To reduce the side effect, we leverage utterances with negative responses in order to discourage the utterances' incorrect predictions. This setting can be considered as a multi-label variant of Positive, Unlabeled, and Biased Negative Data (PUbN) learning BIBREF20. We obtain training utterances from log data, where utterances with positive system responses are used as the positive train set in Equation DISPLAY_FORM6 and DISPLAY_FORM10 while the utterances with negative responses are used as the negative train set in Equation DISPLAY_FORM14. For example, AnimalSounds is a (positive) ground-truth domain for “a monkey sound” because the system response to the utterance is “Here comes a monkey sound” while it is a negative ground-truth for “a dragon sound” as the response is “I don't know what sound a dragon makes”. Previous work BIBREF21, BIBREF22 excludes such negative utterances from the training set. We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked.",
+      "metadata": {
+        "start_sentence": 33,
+        "token_count": 382,
+        "end_sentence": 41,
+        "char_end": 8481,
+        "chunk_index": 32,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 6684
+      },
+      "distance": 0.3292924165725708
+    },
+    {
+      "content": "# Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification\n\n## Abstract\n\nIn large-scale domain classification, an utterance can be handled by multiple domains with overlapped capabilities. However, only a limited number of ground-truth domains are provided for each training utterance in practice while knowing as many as correct target labels is helpful for improving the model performance. In this paper, given one ground-truth domain for each training utterance, we regard domains consistently predicted with the highest confidences as additional pseudo labels for the training. In order to reduce prediction errors due to incorrect pseudo labels, we leverage utterances with negative system responses to decrease the confidences of the incorrectly predicted domains. Evaluating on user utterances from an intelligent conversational system, we show that the proposed approach significantly improves the performance of domain classification with hypothesis reranking.\n\n## Introduction\n\nDomain classification is a task that predicts the most relevant domain given an input utterance BIBREF0. It is becoming more challenging since recent conversational interaction systems such as Amazon Alexa, Google Assistant, and Microsoft Cortana support more than thousands of domains developed by external developers BIBREF3, BIBREF2, BIBREF4. As they are independently and rapidly developed without a centralized ontology, multiple domains have overlapped capabilities that can process the same utterances. For example, “make an elephant sound” can be processed by AnimalSounds, AnimalNoises, and ZooKeeper domains. Since there are a large number of domains, which are even frequently added or removed, it is infeasible to obtain all the ground-truth domains of the training utterances, and domain classifiers for conversational interaction systems are usually trained given only a small number (usually one) of ground-truths in the training utterances.",
+      "metadata": {
+        "chunk_index": 0,
+        "start_sentence": 0,
+        "token_count": 363,
+        "char_end": 1985,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 0,
+        "end_sentence": 8,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "extension": ".md"
+      },
+      "distance": 0.3416171669960022
+    },
+    {
+      "content": "For the experiments in Section SECREF5, we use $p$=2 and $r$=4, which show the best dev set performance. Those derived pseudo labels are used in the model training as follows:\n\n\n\nwhere $\\tilde{y}$ denotes an $n$-hot vector such that the elements corresponding to the original ground-truth and the additional pseudo labels are set to 1.\n\n## Shortlister Model ::: Leveraging Negative Feedback\n\nDuring the model training, irrelevant domains could be top predicted, and regarding them as additional target labels results in wrong confirmation bias BIBREF19, which causes incorrect model training. To reduce the side effect, we leverage utterances with negative responses in order to discourage the utterances' incorrect predictions. This setting can be considered as a multi-label variant of Positive, Unlabeled, and Biased Negative Data (PUbN) learning BIBREF20. We obtain training utterances from log data, where utterances with positive system responses are used as the positive train set in Equation DISPLAY_FORM6 and DISPLAY_FORM10 while the utterances with negative responses are used as the negative train set in Equation DISPLAY_FORM14. For example, AnimalSounds is a (positive) ground-truth domain for “a monkey sound” because the system response to the utterance is “Here comes a monkey sound” while it is a negative ground-truth for “a dragon sound” as the response is “I don't know what sound a dragon makes”. Previous work BIBREF21, BIBREF22 excludes such negative utterances from the training set. We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked. It is formulated as a loss function:\n\nwhere $j$ denotes the index corresponding to the negative ground-truth domain.",
+      "metadata": {
+        "end_sentence": 42,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 33,
+        "char_end": 8598,
+        "char_start": 6821,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "start_sentence": 34,
+        "token_count": 380,
+        "extension": ".md"
+      },
+      "distance": 0.34402400255203247
+    },
+    {
+      "content": "Those derived pseudo labels are used in the model training as follows:\n\n\n\nwhere $\\tilde{y}$ denotes an $n$-hot vector such that the elements corresponding to the original ground-truth and the additional pseudo labels are set to 1.\n\n## Shortlister Model ::: Leveraging Negative Feedback\n\nDuring the model training, irrelevant domains could be top predicted, and regarding them as additional target labels results in wrong confirmation bias BIBREF19, which causes incorrect model training. To reduce the side effect, we leverage utterances with negative responses in order to discourage the utterances' incorrect predictions. This setting can be considered as a multi-label variant of Positive, Unlabeled, and Biased Negative Data (PUbN) learning BIBREF20. We obtain training utterances from log data, where utterances with positive system responses are used as the positive train set in Equation DISPLAY_FORM6 and DISPLAY_FORM10 while the utterances with negative responses are used as the negative train set in Equation DISPLAY_FORM14. For example, AnimalSounds is a (positive) ground-truth domain for “a monkey sound” because the system response to the utterance is “Here comes a monkey sound” while it is a negative ground-truth for “a dragon sound” as the response is “I don't know what sound a dragon makes”. Previous work BIBREF21, BIBREF22 excludes such negative utterances from the training set. We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked. It is formulated as a loss function:\n\nwhere $j$ denotes the index corresponding to the negative ground-truth domain.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 42,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 6926,
+        "token_count": 349,
+        "start_sentence": 35,
+        "char_end": 8598,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 34
+      },
+      "distance": 0.3443482518196106
+    },
+    {
+      "content": "Pseudo labels can be wrongly derived when irrelevant domains are top predicted, which can lead the model training with wrong supervision. To mitigate this issue, we leverage utterances with negative system responses to lower the prediction confidences of the failing domains. For example, if a system response of a domain for an input utterance is “I don't know that one”, the domain is regarded as a negative ground-truth since it fails to handle the utterance. Evaluating on an annotated dataset from the user logs of a large-scale conversation interaction system, we show that the proposed approach significantly improves the domain classification especially when hypothesis reranking is used BIBREF13, BIBREF4.\n\n## Model Overview\n\nWe take a hypothesis reranking approach, which is widely used in large-scale domain classification for higher scalability BIBREF13, BIBREF4. Within the approach, a shortlister, which is a light-weighted domain classifier, suggests the most promising $k$ domains as the hypotheses. We train the shortlister along with the added pseudo labels, leveraging negative system responses, and self-distillation, which are described in Section SECREF3. Then a hypothesis reranker selects the final prediction from the $k$ hypotheses enriched with additional input features, which is described in Section SECREF4.\n\n## Shortlister Model\n\nOur shortlister architecture is shown in Figure FIGREF3. The words of an input utterance are represented as contextualized word vectors by bidirectional long short-term memory (BiLSTM) on top of the word embedding layer BIBREF14. Then, the concatenation of the last outputs of the forward LSTM and the backward LSTM is used to represent the utterance as a vector.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 26,
+        "token_count": 352,
+        "start_sentence": 18,
+        "char_start": 3393,
+        "char_end": 5118,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 17,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md"
+      },
+      "distance": 0.3463418483734131
+    },
+    {
+      "content": "In order to reduce prediction errors due to incorrect pseudo labels, we leverage utterances with negative system responses to decrease the confidences of the incorrectly predicted domains. Evaluating on user utterances from an intelligent conversational system, we show that the proposed approach significantly improves the performance of domain classification with hypothesis reranking.\n\n## Introduction\n\nDomain classification is a task that predicts the most relevant domain given an input utterance BIBREF0. It is becoming more challenging since recent conversational interaction systems such as Amazon Alexa, Google Assistant, and Microsoft Cortana support more than thousands of domains developed by external developers BIBREF3, BIBREF2, BIBREF4. As they are independently and rapidly developed without a centralized ontology, multiple domains have overlapped capabilities that can process the same utterances. For example, “make an elephant sound” can be processed by AnimalSounds, AnimalNoises, and ZooKeeper domains. Since there are a large number of domains, which are even frequently added or removed, it is infeasible to obtain all the ground-truth domains of the training utterances, and domain classifiers for conversational interaction systems are usually trained given only a small number (usually one) of ground-truths in the training utterances. This setting corresponds to multi-label positive and unlabeled (PU) learning, where assigned labels are positive, unassigned labels are not necessarily negative, and one or more labels are assigned for an instance BIBREF5, BIBREF6. In this paper, we utilize user log data, which contain triples of an utterance, the predicted domain, and the response, for the model training. Therefore, we are given only one ground-truth for each training utterance. In order to improve the classification performance in this setting, if certain domains are repeatedly predicted with the highest confidences even though they are not the ground-truths of an utterance, we regard the domains as additional pseudo labels.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 2688,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 395,
+        "chunk_index": 3,
+        "end_sentence": 12,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "start_sentence": 3,
+        "char_start": 622
+      },
+      "distance": 0.34825921058654785
+    },
+    {
+      "content": "Also, the approach is related to self-distillation, which leverages the confidence scores of the non-target outputs to improve the model performance BIBREF11, BIBREF12. While distillation methods utilize the confidence scores as the soft targets, pseudo labeling regards high confident outputs as the hard targets to further boost their confidences. We use both pseudo labeling and self-distillation in our work. Pseudo labels can be wrongly derived when irrelevant domains are top predicted, which can lead the model training with wrong supervision. To mitigate this issue, we leverage utterances with negative system responses to lower the prediction confidences of the failing domains. For example, if a system response of a domain for an input utterance is “I don't know that one”, the domain is regarded as a negative ground-truth since it fails to handle the utterance. Evaluating on an annotated dataset from the user logs of a large-scale conversation interaction system, we show that the proposed approach significantly improves the domain classification especially when hypothesis reranking is used BIBREF13, BIBREF4.\n\n## Model Overview\n\nWe take a hypothesis reranking approach, which is widely used in large-scale domain classification for higher scalability BIBREF13, BIBREF4. Within the approach, a shortlister, which is a light-weighted domain classifier, suggests the most promising $k$ domains as the hypotheses. We train the shortlister along with the added pseudo labels, leveraging negative system responses, and self-distillation, which are described in Section SECREF3. Then a hypothesis reranker selects the final prediction from the $k$ hypotheses enriched with additional input features, which is described in Section SECREF4.\n\n## Shortlister Model\n\nOur shortlister architecture is shown in Figure FIGREF3.",
+      "metadata": {
+        "char_start": 2980,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "extension": ".md",
+        "end_sentence": 24,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 367,
+        "start_sentence": 15,
+        "chunk_index": 14,
+        "char_end": 4811
+      },
+      "distance": 0.35500478744506836
+    },
+    {
+      "content": "This setting corresponds to multi-label positive and unlabeled (PU) learning, where assigned labels are positive, unassigned labels are not necessarily negative, and one or more labels are assigned for an instance BIBREF5, BIBREF6. In this paper, we utilize user log data, which contain triples of an utterance, the predicted domain, and the response, for the model training. Therefore, we are given only one ground-truth for each training utterance. In order to improve the classification performance in this setting, if certain domains are repeatedly predicted with the highest confidences even though they are not the ground-truths of an utterance, we regard the domains as additional pseudo labels. This is closely related to pseudo labeling BIBREF7 or self-training BIBREF8, BIBREF9, BIBREF10. While the conventional pseudo labeling is used to derive target labels for unlabeled data, our approach adds pseudo labels to singly labeled data so that the data can have multiple target labels. Also, the approach is related to self-distillation, which leverages the confidence scores of the non-target outputs to improve the model performance BIBREF11, BIBREF12. While distillation methods utilize the confidence scores as the soft targets, pseudo labeling regards high confident outputs as the hard targets to further boost their confidences. We use both pseudo labeling and self-distillation in our work. Pseudo labels can be wrongly derived when irrelevant domains are top predicted, which can lead the model training with wrong supervision. To mitigate this issue, we leverage utterances with negative system responses to lower the prediction confidences of the failing domains. For example, if a system response of a domain for an input utterance is “I don't know that one”, the domain is regarded as a negative ground-truth since it fails to handle the utterance.",
+      "metadata": {
+        "char_end": 3856,
+        "start_sentence": 9,
+        "chunk_index": 9,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 1985,
+        "end_sentence": 20,
+        "token_count": 380,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md"
+      },
+      "distance": 0.35781657695770264
+    },
+    {
+      "content": "We derive the pseudo labels when the following conditions are met:\n\nMaximally $p$ domains predicted with the highest confidences that are higher than the confidence of the known ground-truth. Domains predicted with the highest confidences for $r$ times consecutively so that consistent top predictions are used as pseudo labels. For the experiments in Section SECREF5, we use $p$=2 and $r$=4, which show the best dev set performance. Those derived pseudo labels are used in the model training as follows:\n\n\n\nwhere $\\tilde{y}$ denotes an $n$-hot vector such that the elements corresponding to the original ground-truth and the additional pseudo labels are set to 1.\n\n## Shortlister Model ::: Leveraging Negative Feedback\n\nDuring the model training, irrelevant domains could be top predicted, and regarding them as additional target labels results in wrong confirmation bias BIBREF19, which causes incorrect model training. To reduce the side effect, we leverage utterances with negative responses in order to discourage the utterances' incorrect predictions. This setting can be considered as a multi-label variant of Positive, Unlabeled, and Biased Negative Data (PUbN) learning BIBREF20. We obtain training utterances from log data, where utterances with positive system responses are used as the positive train set in Equation DISPLAY_FORM6 and DISPLAY_FORM10 while the utterances with negative responses are used as the negative train set in Equation DISPLAY_FORM14. For example, AnimalSounds is a (positive) ground-truth domain for “a monkey sound” because the system response to the utterance is “Here comes a monkey sound” while it is a negative ground-truth for “a dragon sound” as the response is “I don't know what sound a dragon makes”. Previous work BIBREF21, BIBREF22 excludes such negative utterances from the training set.",
+      "metadata": {
+        "chunk_index": 31,
+        "start_sentence": 32,
+        "end_sentence": 40,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 392,
+        "char_start": 6492,
+        "char_end": 8329,
+        "extension": ".md"
+      },
+      "distance": 0.36035865545272827
+    },
+    {
+      "content": "We describe other proposed loss functions in the following subsections.\n\n## Shortlister Model ::: Deriving Pseudo Labels\n\nWe hypothesize that the outputs repeatedly predicted with the highest confidences are indeed correct labels in many cases in multi-label PU learning setting. This approach is closely related to pseudo labeling BIBREF7 or self-training BIBREF8, BIBREF9, BIBREF10 in semi-supervised learning since our model is supervised with additional pseudo labels, but differs in that our approach assigns pseudo labels to singly labeled train sets rather than unlabeled data sets. We derive the pseudo labels when the following conditions are met:\n\nMaximally $p$ domains predicted with the highest confidences that are higher than the confidence of the known ground-truth. Domains predicted with the highest confidences for $r$ times consecutively so that consistent top predictions are used as pseudo labels. For the experiments in Section SECREF5, we use $p$=2 and $r$=4, which show the best dev set performance. Those derived pseudo labels are used in the model training as follows:\n\n\n\nwhere $\\tilde{y}$ denotes an $n$-hot vector such that the elements corresponding to the original ground-truth and the additional pseudo labels are set to 1.\n\n## Shortlister Model ::: Leveraging Negative Feedback\n\nDuring the model training, irrelevant domains could be top predicted, and regarding them as additional target labels results in wrong confirmation bias BIBREF19, which causes incorrect model training. To reduce the side effect, we leverage utterances with negative responses in order to discourage the utterances' incorrect predictions. This setting can be considered as a multi-label variant of Positive, Unlabeled, and Biased Negative Data (PUbN) learning BIBREF20.",
+      "metadata": {
+        "end_sentence": 37,
+        "extension": ".md",
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 5902,
+        "token_count": 367,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 29,
+        "start_sentence": 30,
+        "char_end": 7681
+      },
+      "distance": 0.36362022161483765
+    },
+    {
+      "content": "However, only a limited number of ground-truth domains are provided for each training utterance in practice while knowing as many as correct target labels is helpful for improving the model performance. In this paper, given one ground-truth domain for each training utterance, we regard domains consistently predicted with the highest confidences as additional pseudo labels for the training. In order to reduce prediction errors due to incorrect pseudo labels, we leverage utterances with negative system responses to decrease the confidences of the incorrectly predicted domains. Evaluating on user utterances from an intelligent conversational system, we show that the proposed approach significantly improves the performance of domain classification with hypothesis reranking.\n\n## Introduction\n\nDomain classification is a task that predicts the most relevant domain given an input utterance BIBREF0. It is becoming more challenging since recent conversational interaction systems such as Amazon Alexa, Google Assistant, and Microsoft Cortana support more than thousands of domains developed by external developers BIBREF3, BIBREF2, BIBREF4. As they are independently and rapidly developed without a centralized ontology, multiple domains have overlapped capabilities that can process the same utterances. For example, “make an elephant sound” can be processed by AnimalSounds, AnimalNoises, and ZooKeeper domains. Since there are a large number of domains, which are even frequently added or removed, it is infeasible to obtain all the ground-truth domains of the training utterances, and domain classifiers for conversational interaction systems are usually trained given only a small number (usually one) of ground-truths in the training utterances. This setting corresponds to multi-label positive and unlabeled (PU) learning, where assigned labels are positive, unassigned labels are not necessarily negative, and one or more labels are assigned for an instance BIBREF5, BIBREF6.",
+      "metadata": {
+        "start_sentence": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "end_sentence": 9,
+        "char_start": 229,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "extension": ".md",
+        "chunk_index": 1,
+        "token_count": 372,
+        "char_end": 2217
+      },
+      "distance": 0.3673359155654907
+    },
+    {
+      "content": "Since there are a large number of domains, which are even frequently added or removed, it is infeasible to obtain all the ground-truth domains of the training utterances, and domain classifiers for conversational interaction systems are usually trained given only a small number (usually one) of ground-truths in the training utterances. This setting corresponds to multi-label positive and unlabeled (PU) learning, where assigned labels are positive, unassigned labels are not necessarily negative, and one or more labels are assigned for an instance BIBREF5, BIBREF6. In this paper, we utilize user log data, which contain triples of an utterance, the predicted domain, and the response, for the model training. Therefore, we are given only one ground-truth for each training utterance. In order to improve the classification performance in this setting, if certain domains are repeatedly predicted with the highest confidences even though they are not the ground-truths of an utterance, we regard the domains as additional pseudo labels. This is closely related to pseudo labeling BIBREF7 or self-training BIBREF8, BIBREF9, BIBREF10. While the conventional pseudo labeling is used to derive target labels for unlabeled data, our approach adds pseudo labels to singly labeled data so that the data can have multiple target labels. Also, the approach is related to self-distillation, which leverages the confidence scores of the non-target outputs to improve the model performance BIBREF11, BIBREF12. While distillation methods utilize the confidence scores as the soft targets, pseudo labeling regards high confident outputs as the hard targets to further boost their confidences. We use both pseudo labeling and self-distillation in our work. Pseudo labels can be wrongly derived when irrelevant domains are top predicted, which can lead the model training with wrong supervision.",
+      "metadata": {
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 8,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "end_sentence": 18,
+        "extension": ".md",
+        "token_count": 380,
+        "start_sentence": 8,
+        "char_end": 3531,
+        "char_start": 1647
+      },
+      "distance": 0.36850082874298096
+    },
+    {
+      "content": "We use both pseudo labeling and self-distillation in our work. Pseudo labels can be wrongly derived when irrelevant domains are top predicted, which can lead the model training with wrong supervision. To mitigate this issue, we leverage utterances with negative system responses to lower the prediction confidences of the failing domains. For example, if a system response of a domain for an input utterance is “I don't know that one”, the domain is regarded as a negative ground-truth since it fails to handle the utterance. Evaluating on an annotated dataset from the user logs of a large-scale conversation interaction system, we show that the proposed approach significantly improves the domain classification especially when hypothesis reranking is used BIBREF13, BIBREF4.\n\n## Model Overview\n\nWe take a hypothesis reranking approach, which is widely used in large-scale domain classification for higher scalability BIBREF13, BIBREF4. Within the approach, a shortlister, which is a light-weighted domain classifier, suggests the most promising $k$ domains as the hypotheses. We train the shortlister along with the added pseudo labels, leveraging negative system responses, and self-distillation, which are described in Section SECREF3. Then a hypothesis reranker selects the final prediction from the $k$ hypotheses enriched with additional input features, which is described in Section SECREF4.\n\n## Shortlister Model\n\nOur shortlister architecture is shown in Figure FIGREF3. The words of an input utterance are represented as contextualized word vectors by bidirectional long short-term memory (BiLSTM) on top of the word embedding layer BIBREF14. Then, the concatenation of the last outputs of the forward LSTM and the backward LSTM is used to represent the utterance as a vector.",
+      "metadata": {
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 365,
+        "extension": ".md",
+        "char_start": 3330,
+        "start_sentence": 17,
+        "char_end": 5118,
+        "end_sentence": 26,
+        "chunk_index": 16
+      },
+      "distance": 0.37013280391693115
+    },
+    {
+      "content": "To mitigate this issue, we leverage utterances with negative system responses to lower the prediction confidences of the failing domains. For example, if a system response of a domain for an input utterance is “I don't know that one”, the domain is regarded as a negative ground-truth since it fails to handle the utterance. Evaluating on an annotated dataset from the user logs of a large-scale conversation interaction system, we show that the proposed approach significantly improves the domain classification especially when hypothesis reranking is used BIBREF13, BIBREF4.\n\n## Model Overview\n\nWe take a hypothesis reranking approach, which is widely used in large-scale domain classification for higher scalability BIBREF13, BIBREF4. Within the approach, a shortlister, which is a light-weighted domain classifier, suggests the most promising $k$ domains as the hypotheses. We train the shortlister along with the added pseudo labels, leveraging negative system responses, and self-distillation, which are described in Section SECREF3. Then a hypothesis reranker selects the final prediction from the $k$ hypotheses enriched with additional input features, which is described in Section SECREF4.\n\n## Shortlister Model\n\nOur shortlister architecture is shown in Figure FIGREF3. The words of an input utterance are represented as contextualized word vectors by bidirectional long short-term memory (BiLSTM) on top of the word embedding layer BIBREF14. Then, the concatenation of the last outputs of the forward LSTM and the backward LSTM is used to represent the utterance as a vector. Following BIBREF2 and BIBREF17, we leverage the domain enablement information through attention mechanism BIBREF18, where the weighted sum of enabled domain vectors followed by sigmoid activation is concatenated to the utterance vector for representing a personalized utterance.",
+      "metadata": {
+        "char_end": 5397,
+        "chunk_index": 18,
+        "end_sentence": 27,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "extension": ".md",
+        "char_start": 3531,
+        "start_sentence": 19,
+        "token_count": 382
+      },
+      "distance": 0.37048816680908203
+    },
+    {
+      "content": "We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked. It is formulated as a loss function:\n\nwhere $j$ denotes the index corresponding to the negative ground-truth domain. We demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming.\n\n## Shortlister Model ::: Self-distillation\n\nKnowledge distillation has been shown to improve the model performance by leveraging the prediction confidence scores from another model or from previous epochs BIBREF11, BIBREF12, BIBREF17. Inspired by BIBREF17, we utilize the model at the epoch showing the best dev set performance before the current epoch to obtain the prediction confidence scores as the soft target. The self-distillation in our work can be formulated as follows:\n\n\n\nwhere $\\tilde{o_i}$ denotes the model output at the epoch showing the best dev set performance so far.",
+      "metadata": {
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 212,
+        "char_end": 9351,
+        "chunk_index": 40,
+        "end_sentence": 45,
+        "char_start": 8329,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "start_sentence": 41,
+        "extension": ".md"
+      },
+      "distance": 0.3705431818962097
+    },
+    {
+      "content": "To reduce the side effect, we leverage utterances with negative responses in order to discourage the utterances' incorrect predictions. This setting can be considered as a multi-label variant of Positive, Unlabeled, and Biased Negative Data (PUbN) learning BIBREF20. We obtain training utterances from log data, where utterances with positive system responses are used as the positive train set in Equation DISPLAY_FORM6 and DISPLAY_FORM10 while the utterances with negative responses are used as the negative train set in Equation DISPLAY_FORM14. For example, AnimalSounds is a (positive) ground-truth domain for “a monkey sound” because the system response to the utterance is “Here comes a monkey sound” while it is a negative ground-truth for “a dragon sound” as the response is “I don't know what sound a dragon makes”. Previous work BIBREF21, BIBREF22 excludes such negative utterances from the training set. We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked. It is formulated as a loss function:\n\nwhere $j$ denotes the index corresponding to the negative ground-truth domain. We demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming.\n\n## Shortlister Model ::: Self-distillation\n\nKnowledge distillation has been shown to improve the model performance by leveraging the prediction confidence scores from another model or from previous epochs BIBREF11, BIBREF12, BIBREF17. Inspired by BIBREF17, we utilize the model at the epoch showing the best dev set performance before the current epoch to obtain the prediction confidence scores as the soft target.",
+      "metadata": {
+        "start_sentence": 36,
+        "token_count": 376,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 35,
+        "end_sentence": 44,
+        "char_start": 7414,
+        "extension": ".md",
+        "char_end": 9181
+      },
+      "distance": 0.3736646771430969
+    },
+    {
+      "content": "This approach is closely related to pseudo labeling BIBREF7 or self-training BIBREF8, BIBREF9, BIBREF10 in semi-supervised learning since our model is supervised with additional pseudo labels, but differs in that our approach assigns pseudo labels to singly labeled train sets rather than unlabeled data sets. We derive the pseudo labels when the following conditions are met:\n\nMaximally $p$ domains predicted with the highest confidences that are higher than the confidence of the known ground-truth. Domains predicted with the highest confidences for $r$ times consecutively so that consistent top predictions are used as pseudo labels. For the experiments in Section SECREF5, we use $p$=2 and $r$=4, which show the best dev set performance. Those derived pseudo labels are used in the model training as follows:\n\n\n\nwhere $\\tilde{y}$ denotes an $n$-hot vector such that the elements corresponding to the original ground-truth and the additional pseudo labels are set to 1.\n\n## Shortlister Model ::: Leveraging Negative Feedback\n\nDuring the model training, irrelevant domains could be top predicted, and regarding them as additional target labels results in wrong confirmation bias BIBREF19, which causes incorrect model training. To reduce the side effect, we leverage utterances with negative responses in order to discourage the utterances' incorrect predictions. This setting can be considered as a multi-label variant of Positive, Unlabeled, and Biased Negative Data (PUbN) learning BIBREF20. We obtain training utterances from log data, where utterances with positive system responses are used as the positive train set in Equation DISPLAY_FORM6 and DISPLAY_FORM10 while the utterances with negative responses are used as the negative train set in Equation DISPLAY_FORM14.",
+      "metadata": {
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 6182,
+        "token_count": 370,
+        "end_sentence": 38,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "extension": ".md",
+        "start_sentence": 31,
+        "char_end": 7962,
+        "chunk_index": 30
+      },
+      "distance": 0.37441587448120117
+    },
+    {
+      "content": "In this paper, given one ground-truth domain for each training utterance, we regard domains consistently predicted with the highest confidences as additional pseudo labels for the training. In order to reduce prediction errors due to incorrect pseudo labels, we leverage utterances with negative system responses to decrease the confidences of the incorrectly predicted domains. Evaluating on user utterances from an intelligent conversational system, we show that the proposed approach significantly improves the performance of domain classification with hypothesis reranking.\n\n## Introduction\n\nDomain classification is a task that predicts the most relevant domain given an input utterance BIBREF0. It is becoming more challenging since recent conversational interaction systems such as Amazon Alexa, Google Assistant, and Microsoft Cortana support more than thousands of domains developed by external developers BIBREF3, BIBREF2, BIBREF4. As they are independently and rapidly developed without a centralized ontology, multiple domains have overlapped capabilities that can process the same utterances. For example, “make an elephant sound” can be processed by AnimalSounds, AnimalNoises, and ZooKeeper domains. Since there are a large number of domains, which are even frequently added or removed, it is infeasible to obtain all the ground-truth domains of the training utterances, and domain classifiers for conversational interaction systems are usually trained given only a small number (usually one) of ground-truths in the training utterances. This setting corresponds to multi-label positive and unlabeled (PU) learning, where assigned labels are positive, unassigned labels are not necessarily negative, and one or more labels are assigned for an instance BIBREF5, BIBREF6. In this paper, we utilize user log data, which contain triples of an utterance, the predicted domain, and the response, for the model training. Therefore, we are given only one ground-truth for each training utterance.",
+      "metadata": {
+        "char_start": 432,
+        "chunk_index": 2,
+        "token_count": 383,
+        "extension": ".md",
+        "char_end": 2436,
+        "end_sentence": 11,
+        "start_sentence": 2,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md"
+      },
+      "distance": 0.37613803148269653
+    },
+    {
+      "content": "While the conventional pseudo labeling is used to derive target labels for unlabeled data, our approach adds pseudo labels to singly labeled data so that the data can have multiple target labels. Also, the approach is related to self-distillation, which leverages the confidence scores of the non-target outputs to improve the model performance BIBREF11, BIBREF12. While distillation methods utilize the confidence scores as the soft targets, pseudo labeling regards high confident outputs as the hard targets to further boost their confidences. We use both pseudo labeling and self-distillation in our work. Pseudo labels can be wrongly derived when irrelevant domains are top predicted, which can lead the model training with wrong supervision. To mitigate this issue, we leverage utterances with negative system responses to lower the prediction confidences of the failing domains. For example, if a system response of a domain for an input utterance is “I don't know that one”, the domain is regarded as a negative ground-truth since it fails to handle the utterance. Evaluating on an annotated dataset from the user logs of a large-scale conversation interaction system, we show that the proposed approach significantly improves the domain classification especially when hypothesis reranking is used BIBREF13, BIBREF4.\n\n## Model Overview\n\nWe take a hypothesis reranking approach, which is widely used in large-scale domain classification for higher scalability BIBREF13, BIBREF4. Within the approach, a shortlister, which is a light-weighted domain classifier, suggests the most promising $k$ domains as the hypotheses. We train the shortlister along with the added pseudo labels, leveraging negative system responses, and self-distillation, which are described in Section SECREF3.",
+      "metadata": {
+        "token_count": 353,
+        "end_sentence": 23,
+        "start_sentence": 14,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_end": 4571,
+        "extension": ".md",
+        "char_start": 2784,
+        "chunk_index": 13
+      },
+      "distance": 0.3773794174194336
+    },
+    {
+      "content": "For example, AnimalSounds is a (positive) ground-truth domain for “a monkey sound” because the system response to the utterance is “Here comes a monkey sound” while it is a negative ground-truth for “a dragon sound” as the response is “I don't know what sound a dragon makes”. Previous work BIBREF21, BIBREF22 excludes such negative utterances from the training set. We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked. It is formulated as a loss function:\n\nwhere $j$ denotes the index corresponding to the negative ground-truth domain. We demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming.\n\n## Shortlister Model ::: Self-distillation\n\nKnowledge distillation has been shown to improve the model performance by leveraging the prediction confidence scores from another model or from previous epochs BIBREF11, BIBREF12, BIBREF17. Inspired by BIBREF17, we utilize the model at the epoch showing the best dev set performance before the current epoch to obtain the prediction confidence scores as the soft target. The self-distillation in our work can be formulated as follows:\n\n\n\nwhere $\\tilde{o_i}$ denotes the model output at the epoch showing the best dev set performance so far.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 300,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 7962,
+        "chunk_index": 38,
+        "char_end": 9351,
+        "start_sentence": 39,
+        "end_sentence": 45
+      },
+      "distance": 0.3838878870010376
+    },
+    {
+      "content": "Therefore, we are given only one ground-truth for each training utterance. In order to improve the classification performance in this setting, if certain domains are repeatedly predicted with the highest confidences even though they are not the ground-truths of an utterance, we regard the domains as additional pseudo labels. This is closely related to pseudo labeling BIBREF7 or self-training BIBREF8, BIBREF9, BIBREF10. While the conventional pseudo labeling is used to derive target labels for unlabeled data, our approach adds pseudo labels to singly labeled data so that the data can have multiple target labels. Also, the approach is related to self-distillation, which leverages the confidence scores of the non-target outputs to improve the model performance BIBREF11, BIBREF12. While distillation methods utilize the confidence scores as the soft targets, pseudo labeling regards high confident outputs as the hard targets to further boost their confidences. We use both pseudo labeling and self-distillation in our work. Pseudo labels can be wrongly derived when irrelevant domains are top predicted, which can lead the model training with wrong supervision. To mitigate this issue, we leverage utterances with negative system responses to lower the prediction confidences of the failing domains. For example, if a system response of a domain for an input utterance is “I don't know that one”, the domain is regarded as a negative ground-truth since it fails to handle the utterance. Evaluating on an annotated dataset from the user logs of a large-scale conversation interaction system, we show that the proposed approach significantly improves the domain classification especially when hypothesis reranking is used BIBREF13, BIBREF4.\n\n## Model Overview\n\nWe take a hypothesis reranking approach, which is widely used in large-scale domain classification for higher scalability BIBREF13, BIBREF4.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "start_sentence": 11,
+        "chunk_index": 10,
+        "char_start": 2361,
+        "token_count": 383,
+        "char_end": 4269,
+        "end_sentence": 21,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md"
+      },
+      "distance": 0.38531994819641113
+    },
+    {
+      "content": "Given an input utterance and its target label, binary cross entropy is used as the baseline loss function as follows:\n\n\n\nwhere $o$, $y$, and $n$ denote the model output vector, the one-hot vector of the target label, and the number of total labels. We describe other proposed loss functions in the following subsections.\n\n## Shortlister Model ::: Deriving Pseudo Labels\n\nWe hypothesize that the outputs repeatedly predicted with the highest confidences are indeed correct labels in many cases in multi-label PU learning setting. This approach is closely related to pseudo labeling BIBREF7 or self-training BIBREF8, BIBREF9, BIBREF10 in semi-supervised learning since our model is supervised with additional pseudo labels, but differs in that our approach assigns pseudo labels to singly labeled train sets rather than unlabeled data sets. We derive the pseudo labels when the following conditions are met:\n\nMaximally $p$ domains predicted with the highest confidences that are higher than the confidence of the known ground-truth. Domains predicted with the highest confidences for $r$ times consecutively so that consistent top predictions are used as pseudo labels. For the experiments in Section SECREF5, we use $p$=2 and $r$=4, which show the best dev set performance. Those derived pseudo labels are used in the model training as follows:\n\n\n\nwhere $\\tilde{y}$ denotes an $n$-hot vector such that the elements corresponding to the original ground-truth and the additional pseudo labels are set to 1.\n\n## Shortlister Model ::: Leveraging Negative Feedback\n\nDuring the model training, irrelevant domains could be top predicted, and regarding them as additional target labels results in wrong confirmation bias BIBREF19, which causes incorrect model training. To reduce the side effect, we leverage utterances with negative responses in order to discourage the utterances' incorrect predictions.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 389,
+        "end_sentence": 36,
+        "chunk_index": 28,
+        "char_start": 5653,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "start_sentence": 29,
+        "extension": ".md",
+        "char_end": 7550
+      },
+      "distance": 0.38579851388931274
+    },
+    {
+      "content": "In order to improve the classification performance in this setting, if certain domains are repeatedly predicted with the highest confidences even though they are not the ground-truths of an utterance, we regard the domains as additional pseudo labels. This is closely related to pseudo labeling BIBREF7 or self-training BIBREF8, BIBREF9, BIBREF10. While the conventional pseudo labeling is used to derive target labels for unlabeled data, our approach adds pseudo labels to singly labeled data so that the data can have multiple target labels. Also, the approach is related to self-distillation, which leverages the confidence scores of the non-target outputs to improve the model performance BIBREF11, BIBREF12. While distillation methods utilize the confidence scores as the soft targets, pseudo labeling regards high confident outputs as the hard targets to further boost their confidences. We use both pseudo labeling and self-distillation in our work. Pseudo labels can be wrongly derived when irrelevant domains are top predicted, which can lead the model training with wrong supervision. To mitigate this issue, we leverage utterances with negative system responses to lower the prediction confidences of the failing domains. For example, if a system response of a domain for an input utterance is “I don't know that one”, the domain is regarded as a negative ground-truth since it fails to handle the utterance. Evaluating on an annotated dataset from the user logs of a large-scale conversation interaction system, we show that the proposed approach significantly improves the domain classification especially when hypothesis reranking is used BIBREF13, BIBREF4.\n\n## Model Overview\n\nWe take a hypothesis reranking approach, which is widely used in large-scale domain classification for higher scalability BIBREF13, BIBREF4. Within the approach, a shortlister, which is a light-weighted domain classifier, suggests the most promising $k$ domains as the hypotheses.",
+      "metadata": {
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "start_sentence": 12,
+        "end_sentence": 22,
+        "extension": ".md",
+        "char_end": 4409,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 11,
+        "token_count": 397,
+        "char_start": 2436
+      },
+      "distance": 0.38582974672317505
+    },
+    {
+      "content": "Previous work BIBREF21, BIBREF22 excludes such negative utterances from the training set. We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked. It is formulated as a loss function:\n\nwhere $j$ denotes the index corresponding to the negative ground-truth domain. We demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming.\n\n## Shortlister Model ::: Self-distillation\n\nKnowledge distillation has been shown to improve the model performance by leveraging the prediction confidence scores from another model or from previous epochs BIBREF11, BIBREF12, BIBREF17. Inspired by BIBREF17, we utilize the model at the epoch showing the best dev set performance before the current epoch to obtain the prediction confidence scores as the soft target. The self-distillation in our work can be formulated as follows:\n\n\n\nwhere $\\tilde{o_i}$ denotes the model output at the epoch showing the best dev set performance so far.",
+      "metadata": {
+        "end_sentence": 45,
+        "start_sentence": 40,
+        "char_start": 8239,
+        "char_end": 9351,
+        "extension": ".md",
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 39,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 235
+      },
+      "distance": 0.3877963423728943
+    },
+    {
+      "content": "This is closely related to pseudo labeling BIBREF7 or self-training BIBREF8, BIBREF9, BIBREF10. While the conventional pseudo labeling is used to derive target labels for unlabeled data, our approach adds pseudo labels to singly labeled data so that the data can have multiple target labels. Also, the approach is related to self-distillation, which leverages the confidence scores of the non-target outputs to improve the model performance BIBREF11, BIBREF12. While distillation methods utilize the confidence scores as the soft targets, pseudo labeling regards high confident outputs as the hard targets to further boost their confidences. We use both pseudo labeling and self-distillation in our work. Pseudo labels can be wrongly derived when irrelevant domains are top predicted, which can lead the model training with wrong supervision. To mitigate this issue, we leverage utterances with negative system responses to lower the prediction confidences of the failing domains. For example, if a system response of a domain for an input utterance is “I don't know that one”, the domain is regarded as a negative ground-truth since it fails to handle the utterance. Evaluating on an annotated dataset from the user logs of a large-scale conversation interaction system, we show that the proposed approach significantly improves the domain classification especially when hypothesis reranking is used BIBREF13, BIBREF4.\n\n## Model Overview\n\nWe take a hypothesis reranking approach, which is widely used in large-scale domain classification for higher scalability BIBREF13, BIBREF4. Within the approach, a shortlister, which is a light-weighted domain classifier, suggests the most promising $k$ domains as the hypotheses. We train the shortlister along with the added pseudo labels, leveraging negative system responses, and self-distillation, which are described in Section SECREF3.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_end": 4571,
+        "start_sentence": 13,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 383,
+        "chunk_index": 12,
+        "char_start": 2688,
+        "end_sentence": 23
+      },
+      "distance": 0.3918464183807373
+    },
+    {
+      "content": "For example, if a system response of a domain for an input utterance is “I don't know that one”, the domain is regarded as a negative ground-truth since it fails to handle the utterance. Evaluating on an annotated dataset from the user logs of a large-scale conversation interaction system, we show that the proposed approach significantly improves the domain classification especially when hypothesis reranking is used BIBREF13, BIBREF4.\n\n## Model Overview\n\nWe take a hypothesis reranking approach, which is widely used in large-scale domain classification for higher scalability BIBREF13, BIBREF4. Within the approach, a shortlister, which is a light-weighted domain classifier, suggests the most promising $k$ domains as the hypotheses. We train the shortlister along with the added pseudo labels, leveraging negative system responses, and self-distillation, which are described in Section SECREF3. Then a hypothesis reranker selects the final prediction from the $k$ hypotheses enriched with additional input features, which is described in Section SECREF4.\n\n## Shortlister Model\n\nOur shortlister architecture is shown in Figure FIGREF3. The words of an input utterance are represented as contextualized word vectors by bidirectional long short-term memory (BiLSTM) on top of the word embedding layer BIBREF14. Then, the concatenation of the last outputs of the forward LSTM and the backward LSTM is used to represent the utterance as a vector. Following BIBREF2 and BIBREF17, we leverage the domain enablement information through attention mechanism BIBREF18, where the weighted sum of enabled domain vectors followed by sigmoid activation is concatenated to the utterance vector for representing a personalized utterance.",
+      "metadata": {
+        "end_sentence": 27,
+        "extension": ".md",
+        "char_end": 5397,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "start_sentence": 20,
+        "token_count": 358,
+        "char_start": 3669,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 19
+      },
+      "distance": 0.3924582600593567
+    },
+    {
+      "content": "This setting can be considered as a multi-label variant of Positive, Unlabeled, and Biased Negative Data (PUbN) learning BIBREF20. We obtain training utterances from log data, where utterances with positive system responses are used as the positive train set in Equation DISPLAY_FORM6 and DISPLAY_FORM10 while the utterances with negative responses are used as the negative train set in Equation DISPLAY_FORM14. For example, AnimalSounds is a (positive) ground-truth domain for “a monkey sound” because the system response to the utterance is “Here comes a monkey sound” while it is a negative ground-truth for “a dragon sound” as the response is “I don't know what sound a dragon makes”. Previous work BIBREF21, BIBREF22 excludes such negative utterances from the training set. We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked. It is formulated as a loss function:\n\nwhere $j$ denotes the index corresponding to the negative ground-truth domain. We demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming.\n\n## Shortlister Model ::: Self-distillation\n\nKnowledge distillation has been shown to improve the model performance by leveraging the prediction confidence scores from another model or from previous epochs BIBREF11, BIBREF12, BIBREF17. Inspired by BIBREF17, we utilize the model at the epoch showing the best dev set performance before the current epoch to obtain the prediction confidence scores as the soft target. The self-distillation in our work can be formulated as follows:\n\n\n\nwhere $\\tilde{o_i}$ denotes the model output at the epoch showing the best dev set performance so far.",
+      "metadata": {
+        "char_start": 7550,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 388,
+        "start_sentence": 37,
+        "extension": ".md",
+        "chunk_index": 36,
+        "char_end": 9351,
+        "end_sentence": 45
+      },
+      "distance": 0.39502471685409546
+    },
+    {
+      "content": "We have extracted 3M positive train, 400K negative train, and 600K dev sets from 4M log data with 2,500 most frequent domains as the ground-truths. Pseudo labels are added to 53K out of 3M in the positive train set as described in Section SECREF7. For the evaluation, we have extracted 10K random utterances from the user log data and independent annotators labeled the top three predictions of all the evaluated models for each utterance so that we can correctly compute nDCG at rank position 3.\n\n## Experiments ::: Experiment Results\n\nTable TABREF21 shows the evaluation results of the shortlister and the hypothesis reranker with the proposed approaches. For the shortlisters, we show nDCG$_3$ scores, which are highly correlated with the F1 scores of the rerankers than other metrics since the second and third top shortlister predictions contribute the metric. We find that just using the pseudo labels as the additional targets degrades the performance (2). However, when both the pseudo labels and the negative ground-truths are utilized, we observe significant improvements for both precision and recall (5). In addition, recall is increased when self-distillation is used, which achieves the best F1 score (6). Each of utilizing the negative feedback $((1)\\rightarrow (3) \\;\\text{and}\\; (2)\\rightarrow (5))$ and then additional pseudo labels $((3)\\rightarrow (5) \\;\\text{and}\\; (4)\\rightarrow (6))$ show statistically significant improvements with McNemar test for p=0.05 for the final reranker results.",
+      "metadata": {
+        "end_sentence": 67,
+        "char_start": 12385,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_end": 13898,
+        "extension": ".md",
+        "start_sentence": 60,
+        "token_count": 357,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 59
+      },
+      "distance": 0.39622360467910767
+    },
+    {
+      "content": "This is problematic in the multi-label PU setting since correct domains can indeed exist in the top $k$ list but unknown, which makes the training utterance less useful in the reranking. Our pseudo labeling method can address this issue. If correct pseudo labels are derived from the shortlister's top predictions for such utterances, we can use them properly in the reranker training, which was unavailable without them. This allows our approach make more improvement in hypothesis reranking than shortlisting.\n\n## Experiments\n\nIn this section, we show training and evaluation sets, and experiment results.\n\n## Experiments ::: Datasets\n\nWe utilize utterances with explicit invocation patterns from an intelligent conversational system for the model training similarly to BIBREF4 and BIBREF17. For example, given “ask {AmbientSounds} to {play thunderstorm sound}”, we extract “play thunderstorm” as the input utterance and Ambient\n\nSounds as the ground-truth. One difference from the previous work is that we utilize utterances with positive system responses as the positive train set and the dev set, and use those with the negative responses as the negative train set as described in Section SECREF11. We have extracted 3M positive train, 400K negative train, and 600K dev sets from 4M log data with 2,500 most frequent domains as the ground-truths. Pseudo labels are added to 53K out of 3M in the positive train set as described in Section SECREF7.",
+      "metadata": {
+        "char_end": 12633,
+        "start_sentence": 54,
+        "extension": ".md",
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 53,
+        "end_sentence": 61,
+        "char_start": 11181,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 319
+      },
+      "distance": 0.39653223752975464
+    },
+    {
+      "content": "For example, “make an elephant sound” can be processed by AnimalSounds, AnimalNoises, and ZooKeeper domains. Since there are a large number of domains, which are even frequently added or removed, it is infeasible to obtain all the ground-truth domains of the training utterances, and domain classifiers for conversational interaction systems are usually trained given only a small number (usually one) of ground-truths in the training utterances. This setting corresponds to multi-label positive and unlabeled (PU) learning, where assigned labels are positive, unassigned labels are not necessarily negative, and one or more labels are assigned for an instance BIBREF5, BIBREF6. In this paper, we utilize user log data, which contain triples of an utterance, the predicted domain, and the response, for the model training. Therefore, we are given only one ground-truth for each training utterance. In order to improve the classification performance in this setting, if certain domains are repeatedly predicted with the highest confidences even though they are not the ground-truths of an utterance, we regard the domains as additional pseudo labels. This is closely related to pseudo labeling BIBREF7 or self-training BIBREF8, BIBREF9, BIBREF10. While the conventional pseudo labeling is used to derive target labels for unlabeled data, our approach adds pseudo labels to singly labeled data so that the data can have multiple target labels. Also, the approach is related to self-distillation, which leverages the confidence scores of the non-target outputs to improve the model performance BIBREF11, BIBREF12. While distillation methods utilize the confidence scores as the soft targets, pseudo labeling regards high confident outputs as the hard targets to further boost their confidences. We use both pseudo labeling and self-distillation in our work.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 7,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 1538,
+        "start_sentence": 7,
+        "char_end": 3393,
+        "token_count": 381,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "end_sentence": 17
+      },
+      "distance": 0.39660364389419556
+    },
+    {
+      "content": "We find that just using the pseudo labels as the additional targets degrades the performance (2). However, when both the pseudo labels and the negative ground-truths are utilized, we observe significant improvements for both precision and recall (5). In addition, recall is increased when self-distillation is used, which achieves the best F1 score (6). Each of utilizing the negative feedback $((1)\\rightarrow (3) \\;\\text{and}\\; (2)\\rightarrow (5))$ and then additional pseudo labels $((3)\\rightarrow (5) \\;\\text{and}\\; (4)\\rightarrow (6))$ show statistically significant improvements with McNemar test for p=0.05 for the final reranker results. Using self-distillation $((3)\\rightarrow (4) \\;\\text{and}\\; (5)\\rightarrow (6))$ shows increased F-1 score by increasing recall and decreasing precision, but the improvements are not significant. One issue is that pseudo labeling and self-distillation are contrary since the former encourages entropy minimization BIBREF25, BIBREF7 while the latter can increase entropy by soft targeting the non-target labels. More investigation of self-distillation along with the proposed pseudo labeling would be future work. Table TABREF22 shows examples of derived pseudo labels from model (6). It demonstrates that the domains capable of processing the utterances can be derived, which helps more correct model training.\n\n## Conclusion\n\nWe have proposed deriving pseudo labels along with leveraging utterances with negative system responses and self-distillation to improve the performance of domain classification when multiple domains are ground-truths even if only one ground-truth is known in large-scale domain classification. Evaluating on the test utterances with multiple ground-truths from an intelligent conversational system, we have showed that the proposed approach significantly improves the performance of domain classification with hypothesis reranking.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "end_sentence": 73,
+        "start_sentence": 64,
+        "char_end": 15158,
+        "char_start": 13251,
+        "token_count": 388,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 63
+      },
+      "distance": 0.39911848306655884
+    },
+    {
+      "content": "This can be seen as an instance of positive-unlabeled learning for document-set expansion; see BIBREF42 for a recent discussion and methodology for this task. Negative Sampling with Pre-ranking One problem that may rise when randomly sampling negative examples is that unlabeled in-domain sentences from the general-domain data may be sampled as negative examples – deteriorating the classifier performance. To alleviate this issue, we perform a biased sampling of negative examples. We first rank the general-domain data using the Domain-Cosine method, and then sample negative examples under a certain threshold in the ranking (in our experiments we sampled from the bottom two-thirds). Table TABREF31 shows an ablation for such pre-ranking, measuring precision, recall and F1 for binary classification on a held-out set for each domain. When not using pre-ranking, as the training data for the domain is larger, the precision is lower – since more in-domain examples are drawn as negative samples. Using pre-ranking indeed alleviates this issue, achieving higher F1 scores in all cases. Given the results in Table TABREF31 we always use pre-ranking in the following experiments.\n\n## Domain Data Selection with Pretrained Language Models ::: Experimental Setup\n\nWe perform data selection experiments for each domain in the multi-domain dataset. As the small set of monolingual in-domain data we take the 2000 development sentences from each domain. For the general-domain corpus we concatenate the training data from all domains, resulting in 1,456,317 sentences. To enable faster experimentation we used DistilBERT BIBREF18 for the Domain-Cosine and Domain-Finetune methods. More technical details are available in the supplementary material.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 24817,
+        "start_sentence": 118,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "token_count": 346,
+        "end_sentence": 129,
+        "chunk_index": 103,
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "char_start": 23071
+      },
+      "distance": 0.3997948169708252
+    },
+    {
+      "content": "One difference from the previous work is that we utilize utterances with positive system responses as the positive train set and the dev set, and use those with the negative responses as the negative train set as described in Section SECREF11. We have extracted 3M positive train, 400K negative train, and 600K dev sets from 4M log data with 2,500 most frequent domains as the ground-truths. Pseudo labels are added to 53K out of 3M in the positive train set as described in Section SECREF7. For the evaluation, we have extracted 10K random utterances from the user log data and independent annotators labeled the top three predictions of all the evaluated models for each utterance so that we can correctly compute nDCG at rank position 3.\n\n## Experiments ::: Experiment Results\n\nTable TABREF21 shows the evaluation results of the shortlister and the hypothesis reranker with the proposed approaches. For the shortlisters, we show nDCG$_3$ scores, which are highly correlated with the F1 scores of the rerankers than other metrics since the second and third top shortlister predictions contribute the metric. We find that just using the pseudo labels as the additional targets degrades the performance (2). However, when both the pseudo labels and the negative ground-truths are utilized, we observe significant improvements for both precision and recall (5). In addition, recall is increased when self-distillation is used, which achieves the best F1 score (6).",
+      "metadata": {
+        "start_sentence": 59,
+        "end_sentence": 66,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "extension": ".md",
+        "char_end": 13605,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 324,
+        "chunk_index": 58,
+        "char_start": 12141
+      },
+      "distance": 0.40010249614715576
+    },
+    {
+      "content": "We train our model by maximizing equation DISPLAY_FORM10 using batch stochastic gradient descent.\n\n## The Proposed Framework ::: Negative Sampling\n\nIt is well known BIBREF18, BIBREF0, BIBREF19 that using negative sampling, a version of noise contrastive estimation, significantly decreases the amount of time required to train a classifier with a large number of possible classes. In the case of recommendation, there is typically a large inventory of items available to recommend to the user, and thus we train our skip-gram model using negative sampling. However, it is not uncommon that users frequently search exclusively within a particular subdomain. For example, in hotel search, a customer looking to stay in Miami will focus on that market and rarely across different markets. This motivates a more targeted strategy when selecting negative samples: we select half of our negative samples following the schema in BIBREF20, i.e., from the complete set of all hotels, and the other half uniformly at random from the same market as the clicked hotel. Throughout this paper, a market is defined as a set of similar hotels in the same geographic region. It's worth noting that there may be multiple markets in the same city or other geo region. In the experimental section, we show that this improves the model's within-market similarities and its predictions.\n\n## The Proposed Framework ::: Cold Start Problem\n\nIn practice, many hotels/items appear infrequently or never in historical data. Recommender systems typically have difficulty handling these items effectively due to the lack of relevant training data. Apart from the obvious negative impacts on searchability and sales, neglecting these items can introduce a feedback loop. That is, the less these items are recommended, or the more they are recommended in inappropriate circumstances, the more the data reinforces their apparent lack of popularity.",
+      "metadata": {
+        "char_start": 13530,
+        "end_sentence": 90,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hotel2vec Learning Attribute-Aware Hotel Embeddings with Self-Supervision.md",
+        "extension": ".md",
+        "start_sentence": 80,
+        "filename": "Hotel2vec Learning Attribute-Aware Hotel Embeddings with Self-Supervision.md",
+        "token_count": 365,
+        "char_end": 15446,
+        "chunk_index": 43
+      },
+      "distance": 0.40232014656066895
+    },
+    {
+      "content": "We leverage the given ground-truth and the derived pseudo labels from the shortlister at the epoch showing the best dev set performance as target labels for training the reranker. We use hinge loss with margin 0.4 as the loss function. One issue of the hypothesis reranking is that a training utterance cannot be used if no ground-truth exist in the top $k$ predictions of the shortlister. This is problematic in the multi-label PU setting since correct domains can indeed exist in the top $k$ list but unknown, which makes the training utterance less useful in the reranking. Our pseudo labeling method can address this issue. If correct pseudo labels are derived from the shortlister's top predictions for such utterances, we can use them properly in the reranker training, which was unavailable without them. This allows our approach make more improvement in hypothesis reranking than shortlisting.\n\n## Experiments\n\nIn this section, we show training and evaluation sets, and experiment results.\n\n## Experiments ::: Datasets\n\nWe utilize utterances with explicit invocation patterns from an intelligent conversational system for the model training similarly to BIBREF4 and BIBREF17. For example, given “ask {AmbientSounds} to {play thunderstorm sound}”, we extract “play thunderstorm” as the input utterance and Ambient\n\nSounds as the ground-truth. One difference from the previous work is that we utilize utterances with positive system responses as the positive train set and the dev set, and use those with the negative responses as the negative train set as described in Section SECREF11. We have extracted 3M positive train, 400K negative train, and 600K dev sets from 4M log data with 2,500 most frequent domains as the ground-truths.",
+      "metadata": {
+        "token_count": 376,
+        "start_sentence": 51,
+        "char_start": 10791,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "extension": ".md",
+        "end_sentence": 60,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_end": 12533,
+        "chunk_index": 50
+      },
+      "distance": 0.4056335687637329
+    },
+    {
+      "content": "In the experiment, this improves the performance on both source domains and target domains. Analysis: This domain-aware model makes it possible to learn domain-specific features, while it still suffers from the negative transfer problem since private and shared features are entangled in shared space BIBREF31, BIBREF32. Specifically, each domain has permission to modify shared parameters, which makes it easier to update parameters along different directions.\n\n-0.7cm\n\n## Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{IV}_{Meta}$@!END@\n\nIn order to overcome the above limitations, we try to bridge the communication gap between different domains when updating shared parameters via meta-learning BIBREF33, BIBREF34, BIBREF35. Here, the introduced communicating protocol claims that each domain should tell others what its updating details (gradients) are. Through its different updating behaviors of different domains can be more consistent. Formally, given a main domain $A$ and an auxiliary domain $B$, the model will first compute the gradients of A $\\nabla _{\\theta } \\mathcal {L}^{A}$ with regard to the model parameters $\\theta $. Then the model will be updated with the gradients and calculate the gradients of B. Our objective is to produce maximal performance on sample $(S^{(B)},Y^{(B)})$:\n\nSo, the loss function for each domain can be finally written as:\n\nwhere $\\gamma $ $(0 \\le \\gamma \\le 1)$ is the weight coefficient and $\\mathcal {L}$ can be instantiated as $\\mathcal {L}_{I}$ (Eqn. DISPLAY_FORM19), $\\mathcal {L}_{II}$ or $\\mathcal {L}_{III}$ (Eqn. DISPLAY_FORM23).",
+      "metadata": {
+        "char_end": 17092,
+        "chunk_index": 69,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 78,
+        "char_start": 15477,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md",
+        "end_sentence": 87,
+        "extension": ".md",
+        "token_count": 373
+      },
+      "distance": 0.4060644507408142
+    },
+    {
+      "content": "In this method we fine-tune the pretrained LM for binary classification, where we use the in-domain sentences as positive examples, and randomly sampled general-domain sentences as negative examples. We then apply this classifier on the general-domain data and pick the sentences that are classified as positive as in-domain, or choose the top-k sentences as ranked by the classifier output distribution. This can be seen as an instance of positive-unlabeled learning for document-set expansion; see BIBREF42 for a recent discussion and methodology for this task. Negative Sampling with Pre-ranking One problem that may rise when randomly sampling negative examples is that unlabeled in-domain sentences from the general-domain data may be sampled as negative examples – deteriorating the classifier performance. To alleviate this issue, we perform a biased sampling of negative examples. We first rank the general-domain data using the Domain-Cosine method, and then sample negative examples under a certain threshold in the ranking (in our experiments we sampled from the bottom two-thirds). Table TABREF31 shows an ablation for such pre-ranking, measuring precision, recall and F1 for binary classification on a held-out set for each domain. When not using pre-ranking, as the training data for the domain is larger, the precision is lower – since more in-domain examples are drawn as negative samples. Using pre-ranking indeed alleviates this issue, achieving higher F1 scores in all cases. Given the results in Table TABREF31 we always use pre-ranking in the following experiments.\n\n## Domain Data Selection with Pretrained Language Models ::: Experimental Setup\n\nWe perform data selection experiments for each domain in the multi-domain dataset. As the small set of monolingual in-domain data we take the 2000 development sentences from each domain. For the general-domain corpus we concatenate the training data from all domains, resulting in 1,456,317 sentences.",
+      "metadata": {
+        "char_start": 22666,
+        "start_sentence": 116,
+        "extension": ".md",
+        "token_count": 381,
+        "end_sentence": 127,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "chunk_index": 102,
+        "char_end": 24637
+      },
+      "distance": 0.4062579870223999
+    },
+    {
+      "content": "We set $k$=3 in our experiments following BIBREF4. We leverage the given ground-truth and the derived pseudo labels from the shortlister at the epoch showing the best dev set performance as target labels for training the reranker. We use hinge loss with margin 0.4 as the loss function. One issue of the hypothesis reranking is that a training utterance cannot be used if no ground-truth exist in the top $k$ predictions of the shortlister. This is problematic in the multi-label PU setting since correct domains can indeed exist in the top $k$ list but unknown, which makes the training utterance less useful in the reranking. Our pseudo labeling method can address this issue. If correct pseudo labels are derived from the shortlister's top predictions for such utterances, we can use them properly in the reranker training, which was unavailable without them. This allows our approach make more improvement in hypothesis reranking than shortlisting.\n\n## Experiments\n\nIn this section, we show training and evaluation sets, and experiment results.\n\n## Experiments ::: Datasets\n\nWe utilize utterances with explicit invocation patterns from an intelligent conversational system for the model training similarly to BIBREF4 and BIBREF17. For example, given “ask {AmbientSounds} to {play thunderstorm sound}”, we extract “play thunderstorm” as the input utterance and Ambient\n\nSounds as the ground-truth. One difference from the previous work is that we utilize utterances with positive system responses as the positive train set and the dev set, and use those with the negative responses as the negative train set as described in Section SECREF11. We have extracted 3M positive train, 400K negative train, and 600K dev sets from 4M log data with 2,500 most frequent domains as the ground-truths.",
+      "metadata": {
+        "char_end": 12533,
+        "chunk_index": 49,
+        "start_sentence": 50,
+        "extension": ".md",
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "end_sentence": 60,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 392,
+        "char_start": 10740
+      },
+      "distance": 0.40636390447616577
+    },
+    {
+      "content": "However, when both the pseudo labels and the negative ground-truths are utilized, we observe significant improvements for both precision and recall (5). In addition, recall is increased when self-distillation is used, which achieves the best F1 score (6). Each of utilizing the negative feedback $((1)\\rightarrow (3) \\;\\text{and}\\; (2)\\rightarrow (5))$ and then additional pseudo labels $((3)\\rightarrow (5) \\;\\text{and}\\; (4)\\rightarrow (6))$ show statistically significant improvements with McNemar test for p=0.05 for the final reranker results. Using self-distillation $((3)\\rightarrow (4) \\;\\text{and}\\; (5)\\rightarrow (6))$ shows increased F-1 score by increasing recall and decreasing precision, but the improvements are not significant. One issue is that pseudo labeling and self-distillation are contrary since the former encourages entropy minimization BIBREF25, BIBREF7 while the latter can increase entropy by soft targeting the non-target labels. More investigation of self-distillation along with the proposed pseudo labeling would be future work. Table TABREF22 shows examples of derived pseudo labels from model (6). It demonstrates that the domains capable of processing the utterances can be derived, which helps more correct model training.\n\n## Conclusion\n\nWe have proposed deriving pseudo labels along with leveraging utterances with negative system responses and self-distillation to improve the performance of domain classification when multiple domains are ground-truths even if only one ground-truth is known in large-scale domain classification. Evaluating on the test utterances with multiple ground-truths from an intelligent conversational system, we have showed that the proposed approach significantly improves the performance of domain classification with hypothesis reranking. As future work, combining our approach with pure semi-supervised learning, and the relation between pseudo labeling and distillation should be further studied.",
+      "metadata": {
+        "char_start": 13349,
+        "start_sentence": 65,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "end_sentence": 74,
+        "token_count": 397,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "extension": ".md",
+        "chunk_index": 64,
+        "char_end": 15318
+      },
+      "distance": 0.40696215629577637
+    },
+    {
+      "content": "We use hinge loss with margin 0.4 as the loss function. One issue of the hypothesis reranking is that a training utterance cannot be used if no ground-truth exist in the top $k$ predictions of the shortlister. This is problematic in the multi-label PU setting since correct domains can indeed exist in the top $k$ list but unknown, which makes the training utterance less useful in the reranking. Our pseudo labeling method can address this issue. If correct pseudo labels are derived from the shortlister's top predictions for such utterances, we can use them properly in the reranker training, which was unavailable without them. This allows our approach make more improvement in hypothesis reranking than shortlisting.\n\n## Experiments\n\nIn this section, we show training and evaluation sets, and experiment results.\n\n## Experiments ::: Datasets\n\nWe utilize utterances with explicit invocation patterns from an intelligent conversational system for the model training similarly to BIBREF4 and BIBREF17. For example, given “ask {AmbientSounds} to {play thunderstorm sound}”, we extract “play thunderstorm” as the input utterance and Ambient\n\nSounds as the ground-truth. One difference from the previous work is that we utilize utterances with positive system responses as the positive train set and the dev set, and use those with the negative responses as the negative train set as described in Section SECREF11. We have extracted 3M positive train, 400K negative train, and 600K dev sets from 4M log data with 2,500 most frequent domains as the ground-truths. Pseudo labels are added to 53K out of 3M in the positive train set as described in Section SECREF7.",
+      "metadata": {
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 10971,
+        "end_sentence": 61,
+        "token_count": 369,
+        "char_end": 12633,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 51,
+        "extension": ".md",
+        "start_sentence": 52
+      },
+      "distance": 0.4076821804046631
+    },
+    {
+      "content": "Pseudo labels are added to 53K out of 3M in the positive train set as described in Section SECREF7. For the evaluation, we have extracted 10K random utterances from the user log data and independent annotators labeled the top three predictions of all the evaluated models for each utterance so that we can correctly compute nDCG at rank position 3.\n\n## Experiments ::: Experiment Results\n\nTable TABREF21 shows the evaluation results of the shortlister and the hypothesis reranker with the proposed approaches. For the shortlisters, we show nDCG$_3$ scores, which are highly correlated with the F1 scores of the rerankers than other metrics since the second and third top shortlister predictions contribute the metric. We find that just using the pseudo labels as the additional targets degrades the performance (2). However, when both the pseudo labels and the negative ground-truths are utilized, we observe significant improvements for both precision and recall (5). In addition, recall is increased when self-distillation is used, which achieves the best F1 score (6). Each of utilizing the negative feedback $((1)\\rightarrow (3) \\;\\text{and}\\; (2)\\rightarrow (5))$ and then additional pseudo labels $((3)\\rightarrow (5) \\;\\text{and}\\; (4)\\rightarrow (6))$ show statistically significant improvements with McNemar test for p=0.05 for the final reranker results. Using self-distillation $((3)\\rightarrow (4) \\;\\text{and}\\; (5)\\rightarrow (6))$ shows increased F-1 score by increasing recall and decreasing precision, but the improvements are not significant. One issue is that pseudo labeling and self-distillation are contrary since the former encourages entropy minimization BIBREF25, BIBREF7 while the latter can increase entropy by soft targeting the non-target labels.",
+      "metadata": {
+        "char_end": 14309,
+        "end_sentence": 69,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 60,
+        "extension": ".md",
+        "token_count": 399,
+        "char_start": 12533,
+        "start_sentence": 61,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md"
+      },
+      "distance": 0.40991002321243286
+    },
+    {
+      "content": "For the shortlisters, we show nDCG$_3$ scores, which are highly correlated with the F1 scores of the rerankers than other metrics since the second and third top shortlister predictions contribute the metric. We find that just using the pseudo labels as the additional targets degrades the performance (2). However, when both the pseudo labels and the negative ground-truths are utilized, we observe significant improvements for both precision and recall (5). In addition, recall is increased when self-distillation is used, which achieves the best F1 score (6). Each of utilizing the negative feedback $((1)\\rightarrow (3) \\;\\text{and}\\; (2)\\rightarrow (5))$ and then additional pseudo labels $((3)\\rightarrow (5) \\;\\text{and}\\; (4)\\rightarrow (6))$ show statistically significant improvements with McNemar test for p=0.05 for the final reranker results. Using self-distillation $((3)\\rightarrow (4) \\;\\text{and}\\; (5)\\rightarrow (6))$ shows increased F-1 score by increasing recall and decreasing precision, but the improvements are not significant. One issue is that pseudo labeling and self-distillation are contrary since the former encourages entropy minimization BIBREF25, BIBREF7 while the latter can increase entropy by soft targeting the non-target labels. More investigation of self-distillation along with the proposed pseudo labeling would be future work. Table TABREF22 shows examples of derived pseudo labels from model (6). It demonstrates that the domains capable of processing the utterances can be derived, which helps more correct model training.\n\n## Conclusion\n\nWe have proposed deriving pseudo labels along with leveraging utterances with negative system responses and self-distillation to improve the performance of domain classification when multiple domains are ground-truths even if only one ground-truth is known in large-scale domain classification.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "start_sentence": 63,
+        "extension": ".md",
+        "token_count": 395,
+        "char_end": 14920,
+        "chunk_index": 62,
+        "char_start": 13043,
+        "end_sentence": 72
+      },
+      "distance": 0.4111543893814087
+    },
+    {
+      "content": "We train the model using backpropagation and minimizing the following loss function:\n\n\n\nwhere $\\mathbf {V}_{e_{\\scriptstyle {t}}}$ is the enriched embedding of $h_t$, $\\mathbf {W}_{i,:}$ is $i^{\\text{th}}$ row of $W_{\\scriptstyle _{NCE}}$ matrix, $\\mathcal {N}_c = \\lbrace h_i| 1 \\le i \\le N, h_i \\sim P_n(h_c)\\rbrace $ is the set of negative examples, and $P_n(h_c)$ is the distribution which we use to pick the negative samples. We train our model by maximizing equation DISPLAY_FORM10 using batch stochastic gradient descent.\n\n## The Proposed Framework ::: Negative Sampling\n\nIt is well known BIBREF18, BIBREF0, BIBREF19 that using negative sampling, a version of noise contrastive estimation, significantly decreases the amount of time required to train a classifier with a large number of possible classes. In the case of recommendation, there is typically a large inventory of items available to recommend to the user, and thus we train our skip-gram model using negative sampling. However, it is not uncommon that users frequently search exclusively within a particular subdomain. For example, in hotel search, a customer looking to stay in Miami will focus on that market and rarely across different markets. This motivates a more targeted strategy when selecting negative samples: we select half of our negative samples following the schema in BIBREF20, i.e., from the complete set of all hotels, and the other half uniformly at random from the same market as the clicked hotel. Throughout this paper, a market is defined as a set of similar hotels in the same geographic region. It's worth noting that there may be multiple markets in the same city or other geo region.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 86,
+        "start_sentence": 79,
+        "char_start": 13099,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Hotel2vec Learning Attribute-Aware Hotel Embeddings with Self-Supervision.md",
+        "char_end": 14779,
+        "chunk_index": 42,
+        "token_count": 382,
+        "filename": "Hotel2vec Learning Attribute-Aware Hotel Embeddings with Self-Supervision.md"
+      },
+      "distance": 0.41248154640197754
+    },
+    {
+      "content": "Analysis: This domain-aware model makes it possible to learn domain-specific features, while it still suffers from the negative transfer problem since private and shared features are entangled in shared space BIBREF31, BIBREF32. Specifically, each domain has permission to modify shared parameters, which makes it easier to update parameters along different directions.\n\n-0.7cm\n\n## Multi-domain Summarization ::: Four Learning Strategies ::: Model@!START@$^{IV}_{Meta}$@!END@\n\nIn order to overcome the above limitations, we try to bridge the communication gap between different domains when updating shared parameters via meta-learning BIBREF33, BIBREF34, BIBREF35. Here, the introduced communicating protocol claims that each domain should tell others what its updating details (gradients) are. Through its different updating behaviors of different domains can be more consistent. Formally, given a main domain $A$ and an auxiliary domain $B$, the model will first compute the gradients of A $\\nabla _{\\theta } \\mathcal {L}^{A}$ with regard to the model parameters $\\theta $. Then the model will be updated with the gradients and calculate the gradients of B. Our objective is to produce maximal performance on sample $(S^{(B)},Y^{(B)})$:\n\nSo, the loss function for each domain can be finally written as:\n\nwhere $\\gamma $ $(0 \\le \\gamma \\le 1)$ is the weight coefficient and $\\mathcal {L}$ can be instantiated as $\\mathcal {L}_{I}$ (Eqn. DISPLAY_FORM19), $\\mathcal {L}_{II}$ or $\\mathcal {L}_{III}$ (Eqn. DISPLAY_FORM23). Analysis: To address the multi-domain learning task and the adaptation to new domains, Model$^{II}_{BERT}$, Model$^{III}_{Tag}$, Model$^{IV}_{Meta}$ take different angles.",
+      "metadata": {
+        "chunk_index": 70,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Exploring Domain Shift in Extractive Text Summarization.md",
+        "start_sentence": 79,
+        "end_sentence": 88,
+        "token_count": 400,
+        "extension": ".md",
+        "char_start": 15569,
+        "char_end": 17264,
+        "filename": "Exploring Domain Shift in Extractive Text Summarization.md"
+      },
+      "distance": 0.41558730602264404
+    },
+    {
+      "content": "For the evaluation, we have extracted 10K random utterances from the user log data and independent annotators labeled the top three predictions of all the evaluated models for each utterance so that we can correctly compute nDCG at rank position 3.\n\n## Experiments ::: Experiment Results\n\nTable TABREF21 shows the evaluation results of the shortlister and the hypothesis reranker with the proposed approaches. For the shortlisters, we show nDCG$_3$ scores, which are highly correlated with the F1 scores of the rerankers than other metrics since the second and third top shortlister predictions contribute the metric. We find that just using the pseudo labels as the additional targets degrades the performance (2). However, when both the pseudo labels and the negative ground-truths are utilized, we observe significant improvements for both precision and recall (5). In addition, recall is increased when self-distillation is used, which achieves the best F1 score (6). Each of utilizing the negative feedback $((1)\\rightarrow (3) \\;\\text{and}\\; (2)\\rightarrow (5))$ and then additional pseudo labels $((3)\\rightarrow (5) \\;\\text{and}\\; (4)\\rightarrow (6))$ show statistically significant improvements with McNemar test for p=0.05 for the final reranker results. Using self-distillation $((3)\\rightarrow (4) \\;\\text{and}\\; (5)\\rightarrow (6))$ shows increased F-1 score by increasing recall and decreasing precision, but the improvements are not significant. One issue is that pseudo labeling and self-distillation are contrary since the former encourages entropy minimization BIBREF25, BIBREF7 while the latter can increase entropy by soft targeting the non-target labels. More investigation of self-distillation along with the proposed pseudo labeling would be future work.",
+      "metadata": {
+        "char_end": 14411,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "extension": ".md",
+        "chunk_index": 61,
+        "char_start": 12633,
+        "end_sentence": 70,
+        "token_count": 388,
+        "start_sentence": 62
+      },
+      "distance": 0.4160873293876648
+    },
+    {
+      "content": "Upon careful analysis of results, we concluded that the imbalance in the number of polar words being shared across domain-pairs is a reason for poor performance. To mitigate this, we compute a confidence term for a domain-pair $(D_1,D_2)$ using the Jaccard Similarity Coefficient which is calculated as follows:\n\nwhere $C$ is the number of common polar words and $W_1$ and $W_2$ are number of polar words in $D_1$ and $D_2$ respectively. The intuition behind this being that the domain-pairs having higher percentage of polar words overlap should be ranked higher compared to those having relatively higher number of polar words. For example, we prefer $(C:40,W_1 :50,W_2 :50)$ over $(C:200,W_1 :500,W_2 :500)$ even though 200 is greater than 40. To compute the final similarity value, we add the reciprocal of $J$ to the SKLD value since a larger value of $J$ will add a smaller fraction to SLKD value. For a smaller SKLD value, the domains would be relatively more similar. This is computed as follows:\n\nDomain pairs are ranked in increasing order of this similarity value. After the introduction of the confidence term, a significant improvement in the results is observed.\n\n## Similarity Metrics ::: Metrics: Labelled Data ::: LM3: Chameleon Words Similarity\n\nThis metric is our novel contribution for domain adaptability evaluation. It helps in detection of `Chameleon Word(s)' which change their polarity across domains BIBREF11. The motivation comes from the fact that chameleon words directly affect the CDSA accuracy. For example, poignant is positive in movie domain whereas negative in many other domains viz.",
+      "metadata": {
+        "chunk_index": 45,
+        "char_end": 14341,
+        "start_sentence": 85,
+        "token_count": 376,
+        "filename": "Recommendation Chart of Domains for Cross-Domain Sentiment AnalysisFindings of A 20 Domain Study.md",
+        "extension": ".md",
+        "end_sentence": 95,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Recommendation Chart of Domains for Cross-Domain Sentiment AnalysisFindings of A 20 Domain Study.md",
+        "char_start": 12720
+      },
+      "distance": 0.4170188903808594
+    },
+    {
+      "content": "One issue of the hypothesis reranking is that a training utterance cannot be used if no ground-truth exist in the top $k$ predictions of the shortlister. This is problematic in the multi-label PU setting since correct domains can indeed exist in the top $k$ list but unknown, which makes the training utterance less useful in the reranking. Our pseudo labeling method can address this issue. If correct pseudo labels are derived from the shortlister's top predictions for such utterances, we can use them properly in the reranker training, which was unavailable without them. This allows our approach make more improvement in hypothesis reranking than shortlisting.\n\n## Experiments\n\nIn this section, we show training and evaluation sets, and experiment results.\n\n## Experiments ::: Datasets\n\nWe utilize utterances with explicit invocation patterns from an intelligent conversational system for the model training similarly to BIBREF4 and BIBREF17. For example, given “ask {AmbientSounds} to {play thunderstorm sound}”, we extract “play thunderstorm” as the input utterance and Ambient\n\nSounds as the ground-truth. One difference from the previous work is that we utilize utterances with positive system responses as the positive train set and the dev set, and use those with the negative responses as the negative train set as described in Section SECREF11. We have extracted 3M positive train, 400K negative train, and 600K dev sets from 4M log data with 2,500 most frequent domains as the ground-truths. Pseudo labels are added to 53K out of 3M in the positive train set as described in Section SECREF7.",
+      "metadata": {
+        "end_sentence": 61,
+        "extension": ".md",
+        "token_count": 354,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 11027,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 52,
+        "char_end": 12633,
+        "start_sentence": 53
+      },
+      "distance": 0.4174184203147888
+    },
+    {
+      "content": "It is formulated as a loss function:\n\nwhere $j$ denotes the index corresponding to the negative ground-truth domain. We demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming.\n\n## Shortlister Model ::: Self-distillation\n\nKnowledge distillation has been shown to improve the model performance by leveraging the prediction confidence scores from another model or from previous epochs BIBREF11, BIBREF12, BIBREF17. Inspired by BIBREF17, we utilize the model at the epoch showing the best dev set performance before the current epoch to obtain the prediction confidence scores as the soft target. The self-distillation in our work can be formulated as follows:\n\n\n\nwhere $\\tilde{o_i}$ denotes the model output at the epoch showing the best dev set performance so far. Before taking sigmoid to obtain $\\tilde{o_i}$, we use 16 as the temperature to increase the influence of distillation BIBREF11, which shows the best dev set performance following BIBREF17.\n\n## Shortlister Model ::: Combined Loss\n\nThe model is optimized with a combined loss function as follows:\n\n\n\nwhere $\\alpha ^t=1-0.95^t$ and $t$ is the current epoch so that the baseline loss is mainly used in the earlier epochs while the pseudo labels and self-distillation are more contributing in the later epochs following BIBREF23. $\\beta $ is a hyperparameter for utilizing negative ground-truths, which is set to 0.00025 showing the best dev set performance.\n\n## Hypothesis Reranking Model\n\nFigure FIGREF20 shows the overall architecture of the hypothesis reranker that is similar to BIBREF4.",
+      "metadata": {
+        "char_end": 10139,
+        "chunk_index": 41,
+        "start_sentence": 42,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "token_count": 375,
+        "extension": ".md",
+        "end_sentence": 46,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 8481
+      },
+      "distance": 0.419241726398468
+    },
+    {
+      "content": "For example, given “ask {AmbientSounds} to {play thunderstorm sound}”, we extract “play thunderstorm” as the input utterance and Ambient\n\nSounds as the ground-truth. One difference from the previous work is that we utilize utterances with positive system responses as the positive train set and the dev set, and use those with the negative responses as the negative train set as described in Section SECREF11. We have extracted 3M positive train, 400K negative train, and 600K dev sets from 4M log data with 2,500 most frequent domains as the ground-truths. Pseudo labels are added to 53K out of 3M in the positive train set as described in Section SECREF7. For the evaluation, we have extracted 10K random utterances from the user log data and independent annotators labeled the top three predictions of all the evaluated models for each utterance so that we can correctly compute nDCG at rank position 3.\n\n## Experiments ::: Experiment Results\n\nTable TABREF21 shows the evaluation results of the shortlister and the hypothesis reranker with the proposed approaches. For the shortlisters, we show nDCG$_3$ scores, which are highly correlated with the F1 scores of the rerankers than other metrics since the second and third top shortlister predictions contribute the metric. We find that just using the pseudo labels as the additional targets degrades the performance (2). However, when both the pseudo labels and the negative ground-truths are utilized, we observe significant improvements for both precision and recall (5). In addition, recall is increased when self-distillation is used, which achieves the best F1 score (6).",
+      "metadata": {
+        "end_sentence": 66,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "char_start": 11975,
+        "extension": ".md",
+        "chunk_index": 57,
+        "char_end": 13605,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "start_sentence": 58,
+        "token_count": 365
+      },
+      "distance": 0.4201467037200928
+    },
+    {
+      "content": "We chose -0.25 in the expectation that the test set would not be exactly as the development set and based on our previous experience with other multi-label datasets (such as the RCv1-v2) which have an optimal threshold at -0.3. Also as we will see, the results proved us right achieving the best recall, yet not surpassing the precision score. This is a crucial aspect of the F-1 measure, as it is the harmonic mean it will push stronger and not linearly the result towards the lower end, so if decreasing the threshold, increases the recall linearly and decreases also the precision linearly, balancing both will consequently yield a better F-1 score. Although in Fig. FIGREF26, the curve fitted is parabolic, in the interval between -0.2 and 0, the score is almost linear (and strongly monotone decreasing) giving a good indication that at least -0.2 should be a good threshold to produce a higher F-1 score without any loss. Even with such a low threshold as -0.25, there were samples without any prediction. We did not assign any labels to them, as such post-process could be hurtful in the test set, although in the development it yielded the best result (fixing null). In Table TABREF27, the results of the one-vs-all approach regarding the true negative, false positives, false negatives and true positives for the different threshold 0, -0.25 and LCA are shown. Applying other threshold than 0 caused the number of true positives to increase without much hurting the number of true negatives. In fact, the number of false positives and false negatives became much more similar for -0.25 and LCA than for 0. This results in the score of recall and precision being also similar, in a way that the micro F-1 is increased.",
+      "metadata": {
+        "token_count": 390,
+        "char_start": 13335,
+        "extension": ".md",
+        "chunk_index": 58,
+        "filename": "TwistBytes -- Hierarchical Classification at GermEval 2019 walking the fine line (of recall and precision).md",
+        "start_sentence": 87,
+        "char_end": 15062,
+        "end_sentence": 96,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TwistBytes -- Hierarchical Classification at GermEval 2019 walking the fine line (of recall and precision).md"
+      },
+      "distance": 0.4207536578178406
+    }
+  ],
+  "question_id": "b160bfb341f24ae42a268aa18641237a4b3a6457",
+  "paper_id": "2003.03728",
+  "paper_title": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification",
+  "qa": {
+    "question": "How do they decide by how much to decrease confidences of incorrectly predicted domains?",
+    "question_id": "b160bfb341f24ae42a268aa18641237a4b3a6457",
+    "nlp_background": "infinity",
+    "topic_background": "unfamiliar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "2cfd959e433f290bb50b55722370f0d22fe090b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "The confidence of the incorrectly predicted domain is decreased only when it is highest among all predictions.",
+          "evidence": [
+            "Previous work BIBREF21, BIBREF22 excludes such negative utterances from the training set. We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked. It is formulated as a loss function:",
+            "where $j$ denotes the index corresponding to the negative ground-truth domain. We demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming."
+          ],
+          "highlighted_evidence": [
+            "We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked. It is formulated as a loss function:\n\nwhere $j$ denotes the index corresponding to the negative ground-truth domain. We demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming."
+          ]
+        },
+        "annotation_id": "ceb6304bb650e17e71f99b83b1ebe3cbb1dcc3a0",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "Previous work BIBREF21, BIBREF22 excludes such negative utterances from the training set. We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked. It is formulated as a loss function:",
+            "where $j$ denotes the index corresponding to the negative ground-truth domain. We demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming."
+          ],
+          "highlighted_evidence": [
+            "We find that it is more effective to explicitly demote the prediction confidences of the domains resulted in negative responses if they are top ranked.",
+            "We demote the confidences of the negative ground-truths only when they are the highest so that the influence of using the negative ground-truths is not overwhelming."
+          ]
+        },
+        "annotation_id": "fc9e960bdeaf6e95e432900e662d53cbca64711a",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "In the multi-label domain classification approach using negative feedback learning, how do they decide by how much to decrease confidences of incorrectly predicted domains?",
+      "key_terms_used": [
+        "multi-label domain classification",
+        "negative feedback learning"
+      ],
+      "rationale": "The question asks about the mechanism for decreasing confidence scores in the context of this paper's approach. 'Multi-label domain classification' specifies the task domain, and 'negative feedback learning' is a key technical innovation mentioned in the title and throughout the paper that directly relates to using negative system responses to reduce incorrect predictions. These terms together uniquely identify the paper's approach without using the title directly.",
+      "confidence": "high"
+    }
+  }
+}

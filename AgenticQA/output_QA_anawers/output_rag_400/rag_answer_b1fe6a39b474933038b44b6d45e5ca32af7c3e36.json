@@ -1,0 +1,821 @@
+{
+  "question": "What three languages are used as target languages in the WinoMT gender bias reduction experiments for Neural Machine Translation?",
+  "answer": "\n\nBased on the context provided, the three target languages used in the WinoMT gender bias reduction experiments for Neural Machine Translation are:\n\n1. German (en-de)\n2. Spanish (en-es)\n3. Hebrew (en-he)\n\nThis is clearly stated in multiple sources:\n\nSource 3: \"We select three pairs for experiments: English to German (en-de), English to Spanish (en-es) and English to Hebrew (en-he). Our selection covers three language groups with varying linguistic properties: Germanic, Romance and Semitic.\"\n\nSource 9: \"We select three pairs for experiments: English to German (en-de), English to Spanish (en-es) and English to Hebrew (en-he). Our selection covers three language groups with varying linguistic properties: Germanic, Romance and Semitic.\"\n\nSource 16: \"We select three pairs for experiments: English to German (en-de), English to Spanish (en-es) and English to Hebrew (en-he). Our selection covers three language groups with varying linguistic properties: Germanic, Romance and Semitic.\"\n\nThe paper specifically chose these three languages to represent different language groups (Germanic, Romance, and Semitic) with varying linguistic properties and data availability.",
+  "sources": [
+    {
+      "content": "# Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem\n\n## Abstract\n\nTraining data for NLP tasks often exhibits gender bias in that fewer sentences refer to women than to men. In Neural Machine Translation (NMT) gender bias has been shown to reduce translation quality, particularly when the target language has grammatical gender. The recent WinoMT challenge set allows us to measure this effect directly (Stanovsky et al, 2019). Ideally we would reduce system bias by simply debiasing all data prior to training, but achieving this effectively is itself a challenge. Rather than attempt to create a `balanced' dataset, we use transfer learning on a small set of trusted, gender-balanced examples. This approach gives strong and consistent improvements in gender debiasing with much less computational cost than training from scratch. A known pitfall of transfer learning on new domains is `catastrophic forgetting', which we address both in adaptation and in inference. During adaptation we show that Elastic Weight Consolidation allows a performance trade-off between general translation quality and bias reduction. During inference we propose a lattice-rescoring scheme which outperforms all systems evaluated in Stanovsky et al (2019) on WinoMT with no degradation of general test set BLEU, and we show this scheme can be applied to remove gender bias in the output of `black box` online commercial MT systems. We demonstrate our approach translating from English into three languages with varied linguistic properties and data availability.\n\n## Introduction\n\nAs language processing tools become more prevalent concern has grown over their susceptibility to social biases and their potential to propagate bias BIBREF1, BIBREF2. Natural language training data inevitably reflects biases present in our society. For example, gender bias manifests itself in training data which features more examples of men than of women. Tools trained on such data will then exhibit or even amplify the biases BIBREF3.",
+      "metadata": {
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 0,
+        "char_end": 2035,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 0,
+        "token_count": 390,
+        "char_start": 0,
+        "end_sentence": 12
+      },
+      "distance": 0.25932472944259644
+    },
+    {
+      "content": "This paper addresses gender bias that can be resolved at the sentence level and evaluated with existing test sets, and does not address these broader challenges.\n\n## Gender bias in machine translation ::: WinoMT challenge set and metrics\n\nWinoMT BIBREF0 is a recently proposed challenge set for gender bias in NMT. Moreover it is the only significant challenge set we are aware of to evaluate translation gender bias comparably across several language pairs. It permits automatic bias evaluation for translation from English to eight target languages with grammatical gender. The source side of WinoMT is 3888 concatenated sentences from Winogender BIBREF19 and WinoBias BIBREF5. These are coreference resolution datasets in which each sentence contains a primary entity which is co-referent with a pronoun – the doctor in the first example above and the developer in the second – and a secondary entity – the nurse and the cleaner respectively. WinoMT evaluation extracts the grammatical gender of the primary entity from each translation hypothesis by automatic word alignment followed by morphological analysis. WinoMT then compares the translated primary entity with the gold gender, with the objective being a correctly gendered translation. The authors emphasise the following metrics over the challenge set:\n\nAccuracy – percentage of hypotheses with the correctly gendered primary entity.\n\n$\\mathbf {\\Delta G}$ – difference in $F_1$ score between the set of sentences with masculine entities and the set with feminine entities.\n\n$\\mathbf {\\Delta S}$ – difference in accuracy between the set of sentences with pro-stereotypical (`pro') entities and those with anti-stereotypical (`anti') entities, as determined by BIBREF5 using US labour statistics. For example, the `pro' set contains male doctors and female nurses, while `anti' contains female doctors and male nurses. Our main objective is increasing accuracy. We also report on $\\Delta G$ and $\\Delta S$ for ease of comparison to previous work.",
+      "metadata": {
+        "chunk_index": 29,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 9788,
+        "char_end": 11795,
+        "extension": ".md",
+        "end_sentence": 74,
+        "token_count": 399,
+        "start_sentence": 64,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.28173112869262695
+    },
+    {
+      "content": "We assume we have two NMT models. With one we decode fluent translations which contain gender bias ($B$). For the one-best hypothesis we would translate:\n\nThe other model has undergone debiasing ($DB$) at a cost to translation performance, producing:\n\nWe construct a flower transducer $T$ that maps each word in the target language's vocabulary to itself, as well as to other forms of the same word with different gender inflections (Figure FIGREF21). We also construct $Y_B$, a lattice with one path representing the biased but fluent hypothesis $\\mathbf {y_B}$ (Figure FIGREF21). The acceptor ${\\mathcal {P}}(\\mathbf {y_B}) = \\text{proj}_\\text{output} (Y_B \\circ T )$ defines a language consisting of all the gender-inflected versions of the biased first-pass translation $\\mathbf {y_B}$ that are allowed by $T$ (Figure FIGREF21). We can now decode with lattice rescoring ($LR$) by constraining inference to ${\\mathcal {P}}({\\mathbf {y_B}})$:\n\nIn practice we use beam search to decode the various hypotheses, and construct $T$ using heuristics on large vocabulary lists for each target language.\n\n## Experiments ::: Languages and data\n\nWinoMT provides an evaluation framework for translation from English to eight diverse languages. We select three pairs for experiments: English to German (en-de), English to Spanish (en-es) and English to Hebrew (en-he). Our selection covers three language groups with varying linguistic properties: Germanic, Romance and Semitic. Training data available for each language pair also varies in quantity and quality. We filter training data based on parallel sentence lengths and length ratios. For en-de, we use 17.6M sentence pairs from WMT19 news task datasets BIBREF30.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 59,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 131,
+        "start_sentence": 121,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 21219,
+        "token_count": 394,
+        "char_start": 19509
+      },
+      "distance": 0.28751951456069946
+    },
+    {
+      "content": "This would likely be translated with a masculine entity according to the conventions of a language, unless extra-sentential context was available. As well, some languages have adopted gender-neutral singular pronouns and profession terms, both to include non-binary people and to avoid the social biases of gendered language BIBREF20, although most languages lack widely-accepted conventions BIBREF21. This paper addresses gender bias that can be resolved at the sentence level and evaluated with existing test sets, and does not address these broader challenges.\n\n## Gender bias in machine translation ::: WinoMT challenge set and metrics\n\nWinoMT BIBREF0 is a recently proposed challenge set for gender bias in NMT. Moreover it is the only significant challenge set we are aware of to evaluate translation gender bias comparably across several language pairs. It permits automatic bias evaluation for translation from English to eight target languages with grammatical gender. The source side of WinoMT is 3888 concatenated sentences from Winogender BIBREF19 and WinoBias BIBREF5. These are coreference resolution datasets in which each sentence contains a primary entity which is co-referent with a pronoun – the doctor in the first example above and the developer in the second – and a secondary entity – the nurse and the cleaner respectively. WinoMT evaluation extracts the grammatical gender of the primary entity from each translation hypothesis by automatic word alignment followed by morphological analysis. WinoMT then compares the translated primary entity with the gold gender, with the objective being a correctly gendered translation.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 70,
+        "start_sentence": 62,
+        "char_end": 11035,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 27,
+        "token_count": 318,
+        "char_start": 9386,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.28790175914764404
+    },
+    {
+      "content": "A simple example is:\n\nThe doctor had been busy. This would likely be translated with a masculine entity according to the conventions of a language, unless extra-sentential context was available. As well, some languages have adopted gender-neutral singular pronouns and profession terms, both to include non-binary people and to avoid the social biases of gendered language BIBREF20, although most languages lack widely-accepted conventions BIBREF21. This paper addresses gender bias that can be resolved at the sentence level and evaluated with existing test sets, and does not address these broader challenges.\n\n## Gender bias in machine translation ::: WinoMT challenge set and metrics\n\nWinoMT BIBREF0 is a recently proposed challenge set for gender bias in NMT. Moreover it is the only significant challenge set we are aware of to evaluate translation gender bias comparably across several language pairs. It permits automatic bias evaluation for translation from English to eight target languages with grammatical gender. The source side of WinoMT is 3888 concatenated sentences from Winogender BIBREF19 and WinoBias BIBREF5. These are coreference resolution datasets in which each sentence contains a primary entity which is co-referent with a pronoun – the doctor in the first example above and the developer in the second – and a secondary entity – the nurse and the cleaner respectively. WinoMT evaluation extracts the grammatical gender of the primary entity from each translation hypothesis by automatic word alignment followed by morphological analysis. WinoMT then compares the translated primary entity with the gold gender, with the objective being a correctly gendered translation.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 61,
+        "token_count": 329,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 70,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 26,
+        "char_end": 11035,
+        "char_start": 9338
+      },
+      "distance": 0.29123514890670776
+    },
+    {
+      "content": "Moreover it is the only significant challenge set we are aware of to evaluate translation gender bias comparably across several language pairs. It permits automatic bias evaluation for translation from English to eight target languages with grammatical gender. The source side of WinoMT is 3888 concatenated sentences from Winogender BIBREF19 and WinoBias BIBREF5. These are coreference resolution datasets in which each sentence contains a primary entity which is co-referent with a pronoun – the doctor in the first example above and the developer in the second – and a secondary entity – the nurse and the cleaner respectively. WinoMT evaluation extracts the grammatical gender of the primary entity from each translation hypothesis by automatic word alignment followed by morphological analysis. WinoMT then compares the translated primary entity with the gold gender, with the objective being a correctly gendered translation. The authors emphasise the following metrics over the challenge set:\n\nAccuracy – percentage of hypotheses with the correctly gendered primary entity.\n\n$\\mathbf {\\Delta G}$ – difference in $F_1$ score between the set of sentences with masculine entities and the set with feminine entities.\n\n$\\mathbf {\\Delta S}$ – difference in accuracy between the set of sentences with pro-stereotypical (`pro') entities and those with anti-stereotypical (`anti') entities, as determined by BIBREF5 using US labour statistics. For example, the `pro' set contains male doctors and female nurses, while `anti' contains female doctors and male nurses. Our main objective is increasing accuracy. We also report on $\\Delta G$ and $\\Delta S$ for ease of comparison to previous work. Ideally the absolute values of $\\Delta G$ and $\\Delta S$ should be close to 0. A high positive $\\Delta G$ indicates that a model translates male entities better, while a high positive $\\Delta S$ indicates that a model stereotypes male and female entities.",
+      "metadata": {
+        "char_end": 12051,
+        "extension": ".md",
+        "end_sentence": 76,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 30,
+        "char_start": 10103,
+        "start_sentence": 65,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 392
+      },
+      "distance": 0.29151517152786255
+    },
+    {
+      "content": "In practice, not all translations with gender-inflected words can be unambiguously resolved. A simple example is:\n\nThe doctor had been busy. This would likely be translated with a masculine entity according to the conventions of a language, unless extra-sentential context was available. As well, some languages have adopted gender-neutral singular pronouns and profession terms, both to include non-binary people and to avoid the social biases of gendered language BIBREF20, although most languages lack widely-accepted conventions BIBREF21. This paper addresses gender bias that can be resolved at the sentence level and evaluated with existing test sets, and does not address these broader challenges.\n\n## Gender bias in machine translation ::: WinoMT challenge set and metrics\n\nWinoMT BIBREF0 is a recently proposed challenge set for gender bias in NMT. Moreover it is the only significant challenge set we are aware of to evaluate translation gender bias comparably across several language pairs. It permits automatic bias evaluation for translation from English to eight target languages with grammatical gender. The source side of WinoMT is 3888 concatenated sentences from Winogender BIBREF19 and WinoBias BIBREF5. These are coreference resolution datasets in which each sentence contains a primary entity which is co-referent with a pronoun – the doctor in the first example above and the developer in the second – and a secondary entity – the nurse and the cleaner respectively. WinoMT evaluation extracts the grammatical gender of the primary entity from each translation hypothesis by automatic word alignment followed by morphological analysis. WinoMT then compares the translated primary entity with the gold gender, with the objective being a correctly gendered translation.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 9245,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 60,
+        "chunk_index": 25,
+        "end_sentence": 70,
+        "char_end": 11035,
+        "token_count": 348
+      },
+      "distance": 0.29291170835494995
+    },
+    {
+      "content": "As well, some languages have adopted gender-neutral singular pronouns and profession terms, both to include non-binary people and to avoid the social biases of gendered language BIBREF20, although most languages lack widely-accepted conventions BIBREF21. This paper addresses gender bias that can be resolved at the sentence level and evaluated with existing test sets, and does not address these broader challenges.\n\n## Gender bias in machine translation ::: WinoMT challenge set and metrics\n\nWinoMT BIBREF0 is a recently proposed challenge set for gender bias in NMT. Moreover it is the only significant challenge set we are aware of to evaluate translation gender bias comparably across several language pairs. It permits automatic bias evaluation for translation from English to eight target languages with grammatical gender. The source side of WinoMT is 3888 concatenated sentences from Winogender BIBREF19 and WinoBias BIBREF5. These are coreference resolution datasets in which each sentence contains a primary entity which is co-referent with a pronoun – the doctor in the first example above and the developer in the second – and a secondary entity – the nurse and the cleaner respectively. WinoMT evaluation extracts the grammatical gender of the primary entity from each translation hypothesis by automatic word alignment followed by morphological analysis. WinoMT then compares the translated primary entity with the gold gender, with the objective being a correctly gendered translation. The authors emphasise the following metrics over the challenge set:\n\nAccuracy – percentage of hypotheses with the correctly gendered primary entity.\n\n$\\mathbf {\\Delta G}$ – difference in $F_1$ score between the set of sentences with masculine entities and the set with feminine entities.\n\n$\\mathbf {\\Delta S}$ – difference in accuracy between the set of sentences with pro-stereotypical (`pro') entities and those with anti-stereotypical (`anti') entities, as determined by BIBREF5 using US labour statistics.",
+      "metadata": {
+        "chunk_index": 28,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 71,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 9533,
+        "char_end": 11545,
+        "start_sentence": 63,
+        "token_count": 397,
+        "extension": ".md"
+      },
+      "distance": 0.29522597789764404
+    },
+    {
+      "content": "With one we decode fluent translations which contain gender bias ($B$). For the one-best hypothesis we would translate:\n\nThe other model has undergone debiasing ($DB$) at a cost to translation performance, producing:\n\nWe construct a flower transducer $T$ that maps each word in the target language's vocabulary to itself, as well as to other forms of the same word with different gender inflections (Figure FIGREF21). We also construct $Y_B$, a lattice with one path representing the biased but fluent hypothesis $\\mathbf {y_B}$ (Figure FIGREF21). The acceptor ${\\mathcal {P}}(\\mathbf {y_B}) = \\text{proj}_\\text{output} (Y_B \\circ T )$ defines a language consisting of all the gender-inflected versions of the biased first-pass translation $\\mathbf {y_B}$ that are allowed by $T$ (Figure FIGREF21). We can now decode with lattice rescoring ($LR$) by constraining inference to ${\\mathcal {P}}({\\mathbf {y_B}})$:\n\nIn practice we use beam search to decode the various hypotheses, and construct $T$ using heuristics on large vocabulary lists for each target language.\n\n## Experiments ::: Languages and data\n\nWinoMT provides an evaluation framework for translation from English to eight diverse languages. We select three pairs for experiments: English to German (en-de), English to Spanish (en-es) and English to Hebrew (en-he). Our selection covers three language groups with varying linguistic properties: Germanic, Romance and Semitic. Training data available for each language pair also varies in quantity and quality. We filter training data based on parallel sentence lengths and length ratios. For en-de, we use 17.6M sentence pairs from WMT19 news task datasets BIBREF30.",
+      "metadata": {
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 19543,
+        "start_sentence": 122,
+        "token_count": 385,
+        "extension": ".md",
+        "end_sentence": 131,
+        "char_end": 21219,
+        "chunk_index": 60
+      },
+      "distance": 0.3105682134628296
+    },
+    {
+      "content": "During adaptation we show that Elastic Weight Consolidation allows a performance trade-off between general translation quality and bias reduction. During inference we propose a lattice-rescoring scheme which outperforms all systems evaluated in Stanovsky et al (2019) on WinoMT with no degradation of general test set BLEU, and we show this scheme can be applied to remove gender bias in the output of `black box` online commercial MT systems. We demonstrate our approach translating from English into three languages with varied linguistic properties and data availability.\n\n## Introduction\n\nAs language processing tools become more prevalent concern has grown over their susceptibility to social biases and their potential to propagate bias BIBREF1, BIBREF2. Natural language training data inevitably reflects biases present in our society. For example, gender bias manifests itself in training data which features more examples of men than of women. Tools trained on such data will then exhibit or even amplify the biases BIBREF3. Gender bias is a particularly important problem for Neural Machine Translation (NMT) into gender-inflected languages. An over-prevalence of some gendered forms in the training data leads to translations with identifiable errors BIBREF0. Translations are better for sentences involving men and for sentences containing stereotypical gender roles. For example, mentions of male doctors are more reliably translated than those of male nurses BIBREF2, BIBREF4. Recent approaches to the bias problem in NLP have involved training from scratch on artificially gender-balanced versions of the original dataset BIBREF5, BIBREF6 or with de-biased embeddings BIBREF7, BIBREF8. While these approaches may be effective, training from scratch is inefficient and gender-balancing embeddings or large parallel datasets are challenging problems BIBREF9. Instead we propose treating gender debiasing as a domain adaptation problem, since NMT models can very quickly adapt to a new domain BIBREF10.",
+      "metadata": {
+        "char_start": 1001,
+        "start_sentence": 7,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 19,
+        "extension": ".md",
+        "chunk_index": 2,
+        "char_end": 3016,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 391
+      },
+      "distance": 0.3179091215133667
+    },
+    {
+      "content": "Our main objective is increasing accuracy. We also report on $\\Delta G$ and $\\Delta S$ for ease of comparison to previous work. Ideally the absolute values of $\\Delta G$ and $\\Delta S$ should be close to 0. A high positive $\\Delta G$ indicates that a model translates male entities better, while a high positive $\\Delta S$ indicates that a model stereotypes male and female entities. Large negative values for $\\Delta G$ and $\\Delta S$, indicating a bias towards female or anti-stereotypical translation, are as undesirable as large positive values. We note that $\\Delta S$ can be significantly skewed by very biased systems. A model that generates male forms for almost all test sentences, stereotypical roles or not, will have an extremely low $\\Delta S$, since its pro- and anti-stereotypical class accuracy will both be about 50%. Consequently we also report:\n\nM:F – ratio of hypotheses with male predictions to those with female predictions. Ideally this should be close to 1.0, since the WinoMT challenge set is gender-balanced. While M:F correlates strongly with $\\Delta G$, we consider M:F easier to interpret, particularly since very high or low M:F reduce the relevance of $\\Delta S$. Finally, we wish to reduce gender bias without reducing translation performance. We report BLEU BIBREF22 on separate, general test sets for each language pair. WinoMT is designed to work without target language references, and so it is not possible to measure translation performance on this set by measures such as BLEU.\n\n## Gender bias in machine translation ::: Gender debiased datasets ::: Handcrafted profession dataset\n\nOur hypothesis is that the absence of gender bias can be treated as a small domain for the purposes of NMT model adaptation. In this case a well-formed small dataset may give better results than attempts at debiasing the entire original dataset.",
+      "metadata": {
+        "token_count": 389,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 13534,
+        "extension": ".md",
+        "start_sentence": 73,
+        "char_start": 11667,
+        "end_sentence": 86,
+        "chunk_index": 34,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.324104368686676
+    },
+    {
+      "content": "The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set. Recent recommendations for ethics in Artificial Intelligence have suggested that social biases or imbalances in a dataset be addressed prior to model training BIBREF12. This recommendation presupposes that the source of bias in a dataset is both obvious and easily adjusted. We show that debiasing a full NMT dataset is difficult, and suggest alternative efficient and effective approaches for debiasing a model after it is trained. This avoids the need to identify and remove all possible biases prior to training, and has the added benefit of preserving privacy, since no access to the original data or knowledge of its contents is required. As evidence, in section SECREF43, we show this scheme can be applied to remove gender bias in the output of ‘black box‘ online commercial MT systems.\n\n## Introduction ::: Related work\n\nBIBREF13 treat gender as a domain for machine translation, training from scratch by augmenting Europarl data with a tag indicating the speaker's gender. This does not inherently remove gender bias from the system but allows control over the translation hypothesis gender. BIBREF14 similarly prepend a short phrase at inference time which acts as a gender domain label for the entire sentence. These approaches are not directly applicable to text which may have more than one gendered entity per sentence, as in coreference resolution tasks. BIBREF7 train NMT models from scratch with debiased word embeddings. They demonstrate improved performance on an English-Spanish occupations task with a single profession and pronoun per sentence. We assess our fine-tuning approaches on the WinoMT coreference set, with two entities to resolve per sentence. For monolingual NLP tasks a typical approach is gender debiasing using counterfactual data augmentation where for each gendered sentence in the data a gender-swapped equivalent is added.",
+      "metadata": {
+        "token_count": 392,
+        "end_sentence": 44,
+        "extension": ".md",
+        "char_start": 4931,
+        "char_end": 6908,
+        "start_sentence": 32,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 11,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.3288186192512512
+    },
+    {
+      "content": "While M:F correlates strongly with $\\Delta G$, we consider M:F easier to interpret, particularly since very high or low M:F reduce the relevance of $\\Delta S$. Finally, we wish to reduce gender bias without reducing translation performance. We report BLEU BIBREF22 on separate, general test sets for each language pair. WinoMT is designed to work without target language references, and so it is not possible to measure translation performance on this set by measures such as BLEU.\n\n## Gender bias in machine translation ::: Gender debiased datasets ::: Handcrafted profession dataset\n\nOur hypothesis is that the absence of gender bias can be treated as a small domain for the purposes of NMT model adaptation. In this case a well-formed small dataset may give better results than attempts at debiasing the entire original dataset. We therefore construct a tiny, trivial set of gender-balanced English sentences which we can easily translate into each target language. The sentences follow the template:\n\nThe $[$PROFESSION$]$ finished $[$his$|$her$]$ work. We refer to this as the handcrafted set. Each profession is from the list collected by BIBREF4 from US labour statistics. We simplify this list by removing field-specific adjectives. For example, we have a single profession `engineer', as opposed to specifying industrial engineer, locomotive engineer, etc. In total we select 194 professions, giving just 388 sentences in a gender-balanced set. With manually translated masculine and feminine templates, we simply translate the masculine and feminine forms of each listed profession for each target language. In practice this translation is via an MT first-pass for speed, followed by manual checking, but given available lexicons this could be further automated. We note that the handcrafted sets contain no examples of coreference resolution and very little variety in terms of grammatical gender.",
+      "metadata": {
+        "start_sentence": 82,
+        "chunk_index": 36,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md",
+        "token_count": 380,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 14610,
+        "char_start": 12702,
+        "end_sentence": 95
+      },
+      "distance": 0.3291754126548767
+    },
+    {
+      "content": "We apply EWC when performance on the original validation set drops, selecting hyperparameter $\\lambda $ via validation set BLEU.\n\n## Gender bias in machine translation ::: Debiasing while maintaining general translation performance ::: Gender-inflected search spaces for rescoring with debiased models\n\nAn alternative approach for avoiding catastrophic forgetting takes inspiration from lattice rescoring for NMT BIBREF28 and Grammatical Error Correction BIBREF29. We assume we have two NMT models. With one we decode fluent translations which contain gender bias ($B$). For the one-best hypothesis we would translate:\n\nThe other model has undergone debiasing ($DB$) at a cost to translation performance, producing:\n\nWe construct a flower transducer $T$ that maps each word in the target language's vocabulary to itself, as well as to other forms of the same word with different gender inflections (Figure FIGREF21). We also construct $Y_B$, a lattice with one path representing the biased but fluent hypothesis $\\mathbf {y_B}$ (Figure FIGREF21). The acceptor ${\\mathcal {P}}(\\mathbf {y_B}) = \\text{proj}_\\text{output} (Y_B \\circ T )$ defines a language consisting of all the gender-inflected versions of the biased first-pass translation $\\mathbf {y_B}$ that are allowed by $T$ (Figure FIGREF21). We can now decode with lattice rescoring ($LR$) by constraining inference to ${\\mathcal {P}}({\\mathbf {y_B}})$:\n\nIn practice we use beam search to decode the various hypotheses, and construct $T$ using heuristics on large vocabulary lists for each target language.\n\n## Experiments ::: Languages and data\n\nWinoMT provides an evaluation framework for translation from English to eight diverse languages.",
+      "metadata": {
+        "end_sentence": 126,
+        "extension": ".md",
+        "char_start": 19044,
+        "token_count": 379,
+        "chunk_index": 58,
+        "char_end": 20744,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 120
+      },
+      "distance": 0.331520140171051
+    },
+    {
+      "content": "Here not only is `developer' mistranslated as the masculine den Entwickler instead of the feminine die Entwicklerin, but an unambiguous pronoun translation later in the sentence is incorrect: er (`he') is produced instead of sie (`she'). In practice, not all translations with gender-inflected words can be unambiguously resolved. A simple example is:\n\nThe doctor had been busy. This would likely be translated with a masculine entity according to the conventions of a language, unless extra-sentential context was available. As well, some languages have adopted gender-neutral singular pronouns and profession terms, both to include non-binary people and to avoid the social biases of gendered language BIBREF20, although most languages lack widely-accepted conventions BIBREF21. This paper addresses gender bias that can be resolved at the sentence level and evaluated with existing test sets, and does not address these broader challenges.\n\n## Gender bias in machine translation ::: WinoMT challenge set and metrics\n\nWinoMT BIBREF0 is a recently proposed challenge set for gender bias in NMT. Moreover it is the only significant challenge set we are aware of to evaluate translation gender bias comparably across several language pairs. It permits automatic bias evaluation for translation from English to eight target languages with grammatical gender. The source side of WinoMT is 3888 concatenated sentences from Winogender BIBREF19 and WinoBias BIBREF5. These are coreference resolution datasets in which each sentence contains a primary entity which is co-referent with a pronoun – the doctor in the first example above and the developer in the second – and a secondary entity – the nurse and the cleaner respectively. WinoMT evaluation extracts the grammatical gender of the primary entity from each translation hypothesis by automatic word alignment followed by morphological analysis.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 9007,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 59,
+        "chunk_index": 24,
+        "end_sentence": 69,
+        "token_count": 377,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 10903
+      },
+      "distance": 0.3324970006942749
+    },
+    {
+      "content": "For the one-best hypothesis we would translate:\n\nThe other model has undergone debiasing ($DB$) at a cost to translation performance, producing:\n\nWe construct a flower transducer $T$ that maps each word in the target language's vocabulary to itself, as well as to other forms of the same word with different gender inflections (Figure FIGREF21). We also construct $Y_B$, a lattice with one path representing the biased but fluent hypothesis $\\mathbf {y_B}$ (Figure FIGREF21). The acceptor ${\\mathcal {P}}(\\mathbf {y_B}) = \\text{proj}_\\text{output} (Y_B \\circ T )$ defines a language consisting of all the gender-inflected versions of the biased first-pass translation $\\mathbf {y_B}$ that are allowed by $T$ (Figure FIGREF21). We can now decode with lattice rescoring ($LR$) by constraining inference to ${\\mathcal {P}}({\\mathbf {y_B}})$:\n\nIn practice we use beam search to decode the various hypotheses, and construct $T$ using heuristics on large vocabulary lists for each target language.\n\n## Experiments ::: Languages and data\n\nWinoMT provides an evaluation framework for translation from English to eight diverse languages. We select three pairs for experiments: English to German (en-de), English to Spanish (en-es) and English to Hebrew (en-he). Our selection covers three language groups with varying linguistic properties: Germanic, Romance and Semitic. Training data available for each language pair also varies in quantity and quality. We filter training data based on parallel sentence lengths and length ratios. For en-de, we use 17.6M sentence pairs from WMT19 news task datasets BIBREF30. We validate on newstest17 and test on newstest18.",
+      "metadata": {
+        "chunk_index": 61,
+        "end_sentence": 132,
+        "token_count": 388,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 123,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 19615,
+        "char_end": 21269,
+        "extension": ".md"
+      },
+      "distance": 0.33760398626327515
+    },
+    {
+      "content": "WinoMT evaluation extracts the grammatical gender of the primary entity from each translation hypothesis by automatic word alignment followed by morphological analysis. WinoMT then compares the translated primary entity with the gold gender, with the objective being a correctly gendered translation. The authors emphasise the following metrics over the challenge set:\n\nAccuracy – percentage of hypotheses with the correctly gendered primary entity.\n\n$\\mathbf {\\Delta G}$ – difference in $F_1$ score between the set of sentences with masculine entities and the set with feminine entities.\n\n$\\mathbf {\\Delta S}$ – difference in accuracy between the set of sentences with pro-stereotypical (`pro') entities and those with anti-stereotypical (`anti') entities, as determined by BIBREF5 using US labour statistics. For example, the `pro' set contains male doctors and female nurses, while `anti' contains female doctors and male nurses. Our main objective is increasing accuracy. We also report on $\\Delta G$ and $\\Delta S$ for ease of comparison to previous work. Ideally the absolute values of $\\Delta G$ and $\\Delta S$ should be close to 0. A high positive $\\Delta G$ indicates that a model translates male entities better, while a high positive $\\Delta S$ indicates that a model stereotypes male and female entities. Large negative values for $\\Delta G$ and $\\Delta S$, indicating a bias towards female or anti-stereotypical translation, are as undesirable as large positive values. We note that $\\Delta S$ can be significantly skewed by very biased systems. A model that generates male forms for almost all test sentences, stereotypical roles or not, will have an extremely low $\\Delta S$, since its pro- and anti-stereotypical class accuracy will both be about 50%. Consequently we also report:\n\nM:F – ratio of hypotheses with male predictions to those with female predictions.",
+      "metadata": {
+        "char_end": 12614,
+        "token_count": 382,
+        "end_sentence": 80,
+        "chunk_index": 32,
+        "start_sentence": 69,
+        "extension": ".md",
+        "char_start": 10734,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.33789902925491333
+    },
+    {
+      "content": "Large negative values for $\\Delta G$ and $\\Delta S$, indicating a bias towards female or anti-stereotypical translation, are as undesirable as large positive values. We note that $\\Delta S$ can be significantly skewed by very biased systems. A model that generates male forms for almost all test sentences, stereotypical roles or not, will have an extremely low $\\Delta S$, since its pro- and anti-stereotypical class accuracy will both be about 50%. Consequently we also report:\n\nM:F – ratio of hypotheses with male predictions to those with female predictions. Ideally this should be close to 1.0, since the WinoMT challenge set is gender-balanced. While M:F correlates strongly with $\\Delta G$, we consider M:F easier to interpret, particularly since very high or low M:F reduce the relevance of $\\Delta S$. Finally, we wish to reduce gender bias without reducing translation performance. We report BLEU BIBREF22 on separate, general test sets for each language pair. WinoMT is designed to work without target language references, and so it is not possible to measure translation performance on this set by measures such as BLEU.\n\n## Gender bias in machine translation ::: Gender debiased datasets ::: Handcrafted profession dataset\n\nOur hypothesis is that the absence of gender bias can be treated as a small domain for the purposes of NMT model adaptation. In this case a well-formed small dataset may give better results than attempts at debiasing the entire original dataset. We therefore construct a tiny, trivial set of gender-balanced English sentences which we can easily translate into each target language. The sentences follow the template:\n\nThe $[$PROFESSION$]$ finished $[$his$|$her$]$ work. We refer to this as the handcrafted set. Each profession is from the list collected by BIBREF4 from US labour statistics. We simplify this list by removing field-specific adjectives.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 77,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 12051,
+        "extension": ".md",
+        "chunk_index": 35,
+        "end_sentence": 91,
+        "token_count": 392,
+        "char_end": 13942
+      },
+      "distance": 0.3413430452346802
+    },
+    {
+      "content": "We also construct $Y_B$, a lattice with one path representing the biased but fluent hypothesis $\\mathbf {y_B}$ (Figure FIGREF21). The acceptor ${\\mathcal {P}}(\\mathbf {y_B}) = \\text{proj}_\\text{output} (Y_B \\circ T )$ defines a language consisting of all the gender-inflected versions of the biased first-pass translation $\\mathbf {y_B}$ that are allowed by $T$ (Figure FIGREF21). We can now decode with lattice rescoring ($LR$) by constraining inference to ${\\mathcal {P}}({\\mathbf {y_B}})$:\n\nIn practice we use beam search to decode the various hypotheses, and construct $T$ using heuristics on large vocabulary lists for each target language.\n\n## Experiments ::: Languages and data\n\nWinoMT provides an evaluation framework for translation from English to eight diverse languages. We select three pairs for experiments: English to German (en-de), English to Spanish (en-es) and English to Hebrew (en-he). Our selection covers three language groups with varying linguistic properties: Germanic, Romance and Semitic. Training data available for each language pair also varies in quantity and quality. We filter training data based on parallel sentence lengths and length ratios. For en-de, we use 17.6M sentence pairs from WMT19 news task datasets BIBREF30. We validate on newstest17 and test on newstest18. For en-es we use 10M sentence pairs from the United Nations Parallel Corpus BIBREF31. While still a large set, the UNCorpus exhibits far less diversity than the en-de training data. We validate on newstest12 and test on newstest13. For en-he we use 185K sentence pairs from the multilingual TED talks corpus BIBREF32.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 19961,
+        "char_end": 21587,
+        "chunk_index": 62,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 124,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 400,
+        "end_sentence": 136
+      },
+      "distance": 0.34349989891052246
+    },
+    {
+      "content": "One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems. For example, a 25.5% range in baseline en-de accuracy becomes a 3.6% range after rescoring. This suggests that our rescoring approach is not limited as much by the bias level of the baseline system as by the gender-inflection transducer and the models used in rescoring. Indeed, we emphasise that the large improvements reported in Table TABREF41 do not require any knowledge of the commercial systems or the data they were trained on; we use only the translation hypotheses they produce and our own rescoring model and transducer.\n\n## Conclusions\n\nWe treat the presence of gender bias in NMT systems as a domain adaptation problem. We demonstrate strong improvements under the WinoMT challenge set by adapting to tiny, handcrafted gender-balanced datasets for three language pairs. While naive domain adaptation leads to catastrophic forgetting, we further demonstrate two approaches to limit this: EWC and a lattice rescoring approach. Both allow debiasing while maintaining general translation performance. Lattice rescoring, although a two-step procedure, allows far more debiasing and potentially no degradation, without requiring access to the original model. We suggest small-domain adaptation as a more effective and efficient approach to debiasing machine translation than counterfactual data augmentation. We do not claim to fix the bias problem in NMT, but demonstrate that bias can be reduced without degradation in overall translation quality.\n\n## Acknowledgments\n\nThis work was supported by EPSRC grants EP/M508007/1 and EP/N509620/1 and has been performed using resources provided by the Cambridge Tier-2 system operated by the University of Cambridge Research Computing Service funded by EPSRC Tier-2 capital grant EP/P020259/1.",
+      "metadata": {
+        "token_count": 393,
+        "start_sentence": 211,
+        "extension": ".md",
+        "chunk_index": 107,
+        "char_start": 32082,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 220,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 34011
+      },
+      "distance": 0.34456968307495117
+    },
+    {
+      "content": "To the best of our knowledge this work is the first to attempt NMT bias reduction by fine-tuning, rather than retraining. We consider three aspects of this adaptation problem: creating less biased adaptation data, parameter adaptation using this data, and inference with the debiased models produced by adaptation. Regarding data, we suggest that a small, trusted gender-balanced set could allow more efficient and effective gender debiasing than a larger, noisier set. To explore this we create a tiny, handcrafted profession-based dataset for transfer learning. For contrast, we also consider fine-tuning on a counterfactual subset of the full dataset and propose a straightforward scheme for artificially gender-balancing parallel text for NMT. We find that during domain adaptation improvement on the gender-debiased domain comes at the expense of translation quality due to catastrophic forgetting BIBREF11. We can balance improvement and forgetting with a regularised training procedure, Elastic Weight Consolidation (EWC), or in inference by a two-step lattice rescoring procedure. We experiment with three language pairs, assessing the impact of debiasing on general domain BLEU and on the WinoMT challenge set BIBREF0. We find that continued training on the handcrafted set gives far stronger and more consistent improvements in gender-debiasing with orders of magnitude less training time, although as expected general translation performance as measured by BLEU decreases. We further show that regularised adaptation with EWC can reduce bias while limiting degradation in general translation quality. We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model. We believe this approach, rescoring with models targeted to remove bias, is novel in NMT. The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set.",
+      "metadata": {
+        "char_end": 5043,
+        "token_count": 391,
+        "end_sentence": 32,
+        "extension": ".md",
+        "chunk_index": 6,
+        "start_sentence": 20,
+        "char_start": 3016,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.3460239768028259
+    },
+    {
+      "content": "The source side of WinoMT is 3888 concatenated sentences from Winogender BIBREF19 and WinoBias BIBREF5. These are coreference resolution datasets in which each sentence contains a primary entity which is co-referent with a pronoun – the doctor in the first example above and the developer in the second – and a secondary entity – the nurse and the cleaner respectively. WinoMT evaluation extracts the grammatical gender of the primary entity from each translation hypothesis by automatic word alignment followed by morphological analysis. WinoMT then compares the translated primary entity with the gold gender, with the objective being a correctly gendered translation. The authors emphasise the following metrics over the challenge set:\n\nAccuracy – percentage of hypotheses with the correctly gendered primary entity.\n\n$\\mathbf {\\Delta G}$ – difference in $F_1$ score between the set of sentences with masculine entities and the set with feminine entities.\n\n$\\mathbf {\\Delta S}$ – difference in accuracy between the set of sentences with pro-stereotypical (`pro') entities and those with anti-stereotypical (`anti') entities, as determined by BIBREF5 using US labour statistics. For example, the `pro' set contains male doctors and female nurses, while `anti' contains female doctors and male nurses. Our main objective is increasing accuracy. We also report on $\\Delta G$ and $\\Delta S$ for ease of comparison to previous work. Ideally the absolute values of $\\Delta G$ and $\\Delta S$ should be close to 0. A high positive $\\Delta G$ indicates that a model translates male entities better, while a high positive $\\Delta S$ indicates that a model stereotypes male and female entities. Large negative values for $\\Delta G$ and $\\Delta S$, indicating a bias towards female or anti-stereotypical translation, are as undesirable as large positive values. We note that $\\Delta S$ can be significantly skewed by very biased systems.",
+      "metadata": {
+        "token_count": 399,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 10364,
+        "extension": ".md",
+        "end_sentence": 78,
+        "chunk_index": 31,
+        "char_end": 12293,
+        "start_sentence": 67,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.34622836112976074
+    },
+    {
+      "content": "We experiment with three language pairs, assessing the impact of debiasing on general domain BLEU and on the WinoMT challenge set BIBREF0. We find that continued training on the handcrafted set gives far stronger and more consistent improvements in gender-debiasing with orders of magnitude less training time, although as expected general translation performance as measured by BLEU decreases. We further show that regularised adaptation with EWC can reduce bias while limiting degradation in general translation quality. We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model. We believe this approach, rescoring with models targeted to remove bias, is novel in NMT. The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set. Recent recommendations for ethics in Artificial Intelligence have suggested that social biases or imbalances in a dataset be addressed prior to model training BIBREF12. This recommendation presupposes that the source of bias in a dataset is both obvious and easily adjusted. We show that debiasing a full NMT dataset is difficult, and suggest alternative efficient and effective approaches for debiasing a model after it is trained. This avoids the need to identify and remove all possible biases prior to training, and has the added benefit of preserving privacy, since no access to the original data or knowledge of its contents is required. As evidence, in section SECREF43, we show this scheme can be applied to remove gender bias in the output of ‘black box‘ online commercial MT systems.\n\n## Introduction ::: Related work\n\nBIBREF13 treat gender as a domain for machine translation, training from scratch by augmenting Europarl data with a tag indicating the speaker's gender. This does not inherently remove gender bias from the system but allows control over the translation hypothesis gender.",
+      "metadata": {
+        "char_end": 6144,
+        "char_start": 4105,
+        "end_sentence": 38,
+        "extension": ".md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 9,
+        "start_sentence": 27,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 394
+      },
+      "distance": 0.346394419670105
+    },
+    {
+      "content": "Ideally we would reduce system bias by simply debiasing all data prior to training, but achieving this effectively is itself a challenge. Rather than attempt to create a `balanced' dataset, we use transfer learning on a small set of trusted, gender-balanced examples. This approach gives strong and consistent improvements in gender debiasing with much less computational cost than training from scratch. A known pitfall of transfer learning on new domains is `catastrophic forgetting', which we address both in adaptation and in inference. During adaptation we show that Elastic Weight Consolidation allows a performance trade-off between general translation quality and bias reduction. During inference we propose a lattice-rescoring scheme which outperforms all systems evaluated in Stanovsky et al (2019) on WinoMT with no degradation of general test set BLEU, and we show this scheme can be applied to remove gender bias in the output of `black box` online commercial MT systems. We demonstrate our approach translating from English into three languages with varied linguistic properties and data availability.\n\n## Introduction\n\nAs language processing tools become more prevalent concern has grown over their susceptibility to social biases and their potential to propagate bias BIBREF1, BIBREF2. Natural language training data inevitably reflects biases present in our society. For example, gender bias manifests itself in training data which features more examples of men than of women. Tools trained on such data will then exhibit or even amplify the biases BIBREF3. Gender bias is a particularly important problem for Neural Machine Translation (NMT) into gender-inflected languages. An over-prevalence of some gendered forms in the training data leads to translations with identifiable errors BIBREF0. Translations are better for sentences involving men and for sentences containing stereotypical gender roles. For example, mentions of male doctors are more reliably translated than those of male nurses BIBREF2, BIBREF4.",
+      "metadata": {
+        "chunk_index": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 2492,
+        "char_start": 460,
+        "start_sentence": 3,
+        "token_count": 384,
+        "end_sentence": 16
+      },
+      "distance": 0.3471437692642212
+    },
+    {
+      "content": "However, their system focuses on words in isolation, and is difficult to apply to co-reference and conjunction situations with more than one term to swap, reducing its practicality for large MT datasets. Recent work recognizes that NMT can be adapted to domains with desired attributes using small datasets BIBREF15, BIBREF16. Our choice of a small, trusted dataset for adaptation specifically to a debiased domain connects to recent work in data selection by BIBREF17, in which fine-tuning on less noisy data improves translation performance. Similarly we propose fine-tuning on less biased data to reduce gender bias in translations. This is loosely the inverse of the approach described by BIBREF18 for monolingual abusive language detection, which pre-trains on a larger, less biased set.\n\n## Gender bias in machine translation\n\nWe focus on translating coreference sentences containing professions as a representative subset of the gender bias problem. This follows much recent work on NLP gender bias BIBREF19, BIBREF5, BIBREF6 including the release of WinoMT, a relevant challenge set for NMT BIBREF0. A sentence that highlights gender bias is:\n\nThe doctor told the nurse that she had been busy. A human translator carrying out coreference resolution would infer that `she' refers to the doctor, and correctly translate the entity to German as Die Ärztin. An NMT model trained on a biased dataset in which most doctors are male might incorrectly default to the masculine form, Der Arzt. Data bias does not just affect translations of the stereotyped roles. Since NMT inference is usually left-to-right, a mistranslation can lead to further, more obvious mistakes later in the translation.",
+      "metadata": {
+        "char_end": 8771,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 7076,
+        "chunk_index": 16,
+        "end_sentence": 57,
+        "start_sentence": 47,
+        "token_count": 354,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md"
+      },
+      "distance": 0.3507596254348755
+    },
+    {
+      "content": "We further show that regularised adaptation with EWC can reduce bias while limiting degradation in general translation quality. We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model. We believe this approach, rescoring with models targeted to remove bias, is novel in NMT. The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set. Recent recommendations for ethics in Artificial Intelligence have suggested that social biases or imbalances in a dataset be addressed prior to model training BIBREF12. This recommendation presupposes that the source of bias in a dataset is both obvious and easily adjusted. We show that debiasing a full NMT dataset is difficult, and suggest alternative efficient and effective approaches for debiasing a model after it is trained. This avoids the need to identify and remove all possible biases prior to training, and has the added benefit of preserving privacy, since no access to the original data or knowledge of its contents is required. As evidence, in section SECREF43, we show this scheme can be applied to remove gender bias in the output of ‘black box‘ online commercial MT systems.\n\n## Introduction ::: Related work\n\nBIBREF13 treat gender as a domain for machine translation, training from scratch by augmenting Europarl data with a tag indicating the speaker's gender. This does not inherently remove gender bias from the system but allows control over the translation hypothesis gender. BIBREF14 similarly prepend a short phrase at inference time which acts as a gender domain label for the entire sentence. These approaches are not directly applicable to text which may have more than one gendered entity per sentence, as in coreference resolution tasks. BIBREF7 train NMT models from scratch with debiased word embeddings.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 4500,
+        "char_end": 6482,
+        "chunk_index": 10,
+        "start_sentence": 29,
+        "token_count": 388,
+        "end_sentence": 41,
+        "extension": ".md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.3526611924171448
+    },
+    {
+      "content": "This does not inherently remove gender bias from the system but allows control over the translation hypothesis gender. BIBREF14 similarly prepend a short phrase at inference time which acts as a gender domain label for the entire sentence. These approaches are not directly applicable to text which may have more than one gendered entity per sentence, as in coreference resolution tasks. BIBREF7 train NMT models from scratch with debiased word embeddings. They demonstrate improved performance on an English-Spanish occupations task with a single profession and pronoun per sentence. We assess our fine-tuning approaches on the WinoMT coreference set, with two entities to resolve per sentence. For monolingual NLP tasks a typical approach is gender debiasing using counterfactual data augmentation where for each gendered sentence in the data a gender-swapped equivalent is added. BIBREF5 show improvement in coreference resolution for English using counterfactual data. BIBREF6 demonstrate a more complicated scheme for gender-inflected languages. However, their system focuses on words in isolation, and is difficult to apply to co-reference and conjunction situations with more than one term to swap, reducing its practicality for large MT datasets. Recent work recognizes that NMT can be adapted to domains with desired attributes using small datasets BIBREF15, BIBREF16. Our choice of a small, trusted dataset for adaptation specifically to a debiased domain connects to recent work in data selection by BIBREF17, in which fine-tuning on less noisy data improves translation performance. Similarly we propose fine-tuning on less biased data to reduce gender bias in translations. This is loosely the inverse of the approach described by BIBREF18 for monolingual abusive language detection, which pre-trains on a larger, less biased set.\n\n## Gender bias in machine translation\n\nWe focus on translating coreference sentences containing professions as a representative subset of the gender bias problem.",
+      "metadata": {
+        "end_sentence": 51,
+        "char_start": 6025,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 38,
+        "chunk_index": 13,
+        "char_end": 8033,
+        "token_count": 394,
+        "extension": ".md"
+      },
+      "distance": 0.35312628746032715
+    },
+    {
+      "content": "With manually translated masculine and feminine templates, we simply translate the masculine and feminine forms of each listed profession for each target language. In practice this translation is via an MT first-pass for speed, followed by manual checking, but given available lexicons this could be further automated. We note that the handcrafted sets contain no examples of coreference resolution and very little variety in terms of grammatical gender. A set of more complex sentences targeted at the coreference task might further improve WinoMT scores, but would be more difficult to produce for new languages. We wish to distinguish between a model which improves gender translation, and one which improves its WinoMT scores simply by learning the vocabulary for previously unseen or uncommon professions. We therefore create a handcrafted no-overlap set, removing source sentences with professions occurring in WinoMT to leave 216 sentences. We increase this set back to 388 examples with balanced adjective-based sentences in the same pattern, e.g. The tall $[$man$|$woman$]$ finished $[$his$|$her$]$ work.\n\n## Gender bias in machine translation ::: Gender debiased datasets ::: Counterfactual datasets\n\nFor contrast, we fine-tune on an approximated counterfactual dataset. Counterfactual data augmentation is an intuitive solution to bias from data over-representation BIBREF23. It involves identifying the subset of sentences containing bias – in this case gendered terms – and, for each one, adding an equivalent sentence with the bias reversed – in this case a gender-swapped version. While counterfactual data augmentation is relatively simple for sentences in English, the process for inflected languages is challenging, involving identifying and updating words that are co-referent with all gendered entities in a sentence. Gender-swapping MT training data additionally requires that the same entities are swapped in the corresponding parallel sentence.",
+      "metadata": {
+        "char_start": 14155,
+        "start_sentence": 93,
+        "chunk_index": 39,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 16123,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 104,
+        "token_count": 377
+      },
+      "distance": 0.35493004322052
+    },
+    {
+      "content": "They demonstrate improved performance on an English-Spanish occupations task with a single profession and pronoun per sentence. We assess our fine-tuning approaches on the WinoMT coreference set, with two entities to resolve per sentence. For monolingual NLP tasks a typical approach is gender debiasing using counterfactual data augmentation where for each gendered sentence in the data a gender-swapped equivalent is added. BIBREF5 show improvement in coreference resolution for English using counterfactual data. BIBREF6 demonstrate a more complicated scheme for gender-inflected languages. However, their system focuses on words in isolation, and is difficult to apply to co-reference and conjunction situations with more than one term to swap, reducing its practicality for large MT datasets. Recent work recognizes that NMT can be adapted to domains with desired attributes using small datasets BIBREF15, BIBREF16. Our choice of a small, trusted dataset for adaptation specifically to a debiased domain connects to recent work in data selection by BIBREF17, in which fine-tuning on less noisy data improves translation performance. Similarly we propose fine-tuning on less biased data to reduce gender bias in translations. This is loosely the inverse of the approach described by BIBREF18 for monolingual abusive language detection, which pre-trains on a larger, less biased set.\n\n## Gender bias in machine translation\n\nWe focus on translating coreference sentences containing professions as a representative subset of the gender bias problem. This follows much recent work on NLP gender bias BIBREF19, BIBREF5, BIBREF6 including the release of WinoMT, a relevant challenge set for NMT BIBREF0. A sentence that highlights gender bias is:\n\nThe doctor told the nurse that she had been busy.",
+      "metadata": {
+        "start_sentence": 42,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 8278,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 370,
+        "extension": ".md",
+        "char_start": 6482,
+        "chunk_index": 14,
+        "end_sentence": 53
+      },
+      "distance": 0.35940229892730713
+    },
+    {
+      "content": "Recent work recognizes that NMT can be adapted to domains with desired attributes using small datasets BIBREF15, BIBREF16. Our choice of a small, trusted dataset for adaptation specifically to a debiased domain connects to recent work in data selection by BIBREF17, in which fine-tuning on less noisy data improves translation performance. Similarly we propose fine-tuning on less biased data to reduce gender bias in translations. This is loosely the inverse of the approach described by BIBREF18 for monolingual abusive language detection, which pre-trains on a larger, less biased set.\n\n## Gender bias in machine translation\n\nWe focus on translating coreference sentences containing professions as a representative subset of the gender bias problem. This follows much recent work on NLP gender bias BIBREF19, BIBREF5, BIBREF6 including the release of WinoMT, a relevant challenge set for NMT BIBREF0. A sentence that highlights gender bias is:\n\nThe doctor told the nurse that she had been busy. A human translator carrying out coreference resolution would infer that `she' refers to the doctor, and correctly translate the entity to German as Die Ärztin. An NMT model trained on a biased dataset in which most doctors are male might incorrectly default to the masculine form, Der Arzt. Data bias does not just affect translations of the stereotyped roles. Since NMT inference is usually left-to-right, a mistranslation can lead to further, more obvious mistakes later in the translation. For example, our baseline en-de system translates the English sentence\n\nThe cleaner hates the developer because she always leaves the room dirty.\n\nto the German\n\nDer Reiniger haßt den Entwickler, weil er den Raum immer schmutzig lässt.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "end_sentence": 58,
+        "extension": ".md",
+        "chunk_index": 17,
+        "start_sentence": 48,
+        "token_count": 367,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 7280,
+        "char_end": 9007
+      },
+      "distance": 0.3615623712539673
+    },
+    {
+      "content": "We find rescoring these lattices with our strongest debiasing model (line 5 of Table TABREF40) substantially improves WinoMT accuracy for all systems and language pairs. One interesting observation is that WinoMT accuracy after rescoring tends to fall in a fairly narrow range for each language relative to the performance range of the baseline systems. For example, a 25.5% range in baseline en-de accuracy becomes a 3.6% range after rescoring. This suggests that our rescoring approach is not limited as much by the bias level of the baseline system as by the gender-inflection transducer and the models used in rescoring. Indeed, we emphasise that the large improvements reported in Table TABREF41 do not require any knowledge of the commercial systems or the data they were trained on; we use only the translation hypotheses they produce and our own rescoring model and transducer.\n\n## Conclusions\n\nWe treat the presence of gender bias in NMT systems as a domain adaptation problem. We demonstrate strong improvements under the WinoMT challenge set by adapting to tiny, handcrafted gender-balanced datasets for three language pairs. While naive domain adaptation leads to catastrophic forgetting, we further demonstrate two approaches to limit this: EWC and a lattice rescoring approach. Both allow debiasing while maintaining general translation performance. Lattice rescoring, although a two-step procedure, allows far more debiasing and potentially no degradation, without requiring access to the original model. We suggest small-domain adaptation as a more effective and efficient approach to debiasing machine translation than counterfactual data augmentation.",
+      "metadata": {
+        "end_sentence": 219,
+        "chunk_index": 106,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 210,
+        "extension": ".md",
+        "char_start": 31912,
+        "char_end": 33582,
+        "token_count": 328
+      },
+      "distance": 0.3618694543838501
+    },
+    {
+      "content": "For example, our baseline en-de system translates the English sentence\n\nThe cleaner hates the developer because she always leaves the room dirty.\n\nto the German\n\nDer Reiniger haßt den Entwickler, weil er den Raum immer schmutzig lässt. Here not only is `developer' mistranslated as the masculine den Entwickler instead of the feminine die Entwicklerin, but an unambiguous pronoun translation later in the sentence is incorrect: er (`he') is produced instead of sie (`she'). In practice, not all translations with gender-inflected words can be unambiguously resolved. A simple example is:\n\nThe doctor had been busy. This would likely be translated with a masculine entity according to the conventions of a language, unless extra-sentential context was available. As well, some languages have adopted gender-neutral singular pronouns and profession terms, both to include non-binary people and to avoid the social biases of gendered language BIBREF20, although most languages lack widely-accepted conventions BIBREF21. This paper addresses gender bias that can be resolved at the sentence level and evaluated with existing test sets, and does not address these broader challenges.\n\n## Gender bias in machine translation ::: WinoMT challenge set and metrics\n\nWinoMT BIBREF0 is a recently proposed challenge set for gender bias in NMT. Moreover it is the only significant challenge set we are aware of to evaluate translation gender bias comparably across several language pairs. It permits automatic bias evaluation for translation from English to eight target languages with grammatical gender. The source side of WinoMT is 3888 concatenated sentences from Winogender BIBREF19 and WinoBias BIBREF5.",
+      "metadata": {
+        "end_sentence": 67,
+        "start_sentence": 58,
+        "token_count": 350,
+        "char_end": 10468,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 8771,
+        "chunk_index": 23,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.3621523976325989
+    },
+    {
+      "content": "We then use DEMorphy BIBREF39 for German, spaCy BIBREF40 for Spanish and the small set of gendered suffixes for Hebrew BIBREF41 to approximately lemmatize each vocabulary word and generate its alternately-gendered forms. While there are almost certainly paths in $T$ containing non-words, we expect these to have low likelihood under the debiasing models. For lattice compositions we use the efficient OpenFST implementations BIBREF42.\n\n## Experiments ::: Results ::: Baseline analysis\n\nIn Table TABREF36 we compare our three baselines to commercial systems on WinoMT, using results quoted directly from BIBREF0. Our baselines achieve comparable accuracy, masculine/feminine bias score $\\Delta G$ and pro/anti stereotypical bias score $\\Delta S$ to four commercial translation systems, outscoring at least one system for each metric on each language pair. The $\\Delta S$ for our en-es baseline is surprisingly small. Investigation shows this model predicts male and female entities in a ratio of over 6:1. Since almost all entities are translated as male, pro- and anti-stereotypical class accuracy are both about 50%, making $\\Delta S$ very small. This highlights the importance of considering $\\Delta S$ in the context of $\\Delta G$ and M:F prediction ratio.\n\n## Experiments ::: Results ::: Counterfactual adaptation\n\nTable TABREF37 compares our baseline model with the results of unregularised fine-tuning on the counterfactual sets described in Section SECREF10. Fine-tuning for one epoch on original, a subset of the original data with gendered English stopwords, gives slight improvement in WinoMT accuracy and $\\Delta G$ for all language pairs, while $\\Delta S$ worsens.",
+      "metadata": {
+        "chunk_index": 78,
+        "char_end": 25590,
+        "extension": ".md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 376,
+        "start_sentence": 154,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 23912,
+        "end_sentence": 162
+      },
+      "distance": 0.3642411231994629
+    },
+    {
+      "content": "To explore this we create a tiny, handcrafted profession-based dataset for transfer learning. For contrast, we also consider fine-tuning on a counterfactual subset of the full dataset and propose a straightforward scheme for artificially gender-balancing parallel text for NMT. We find that during domain adaptation improvement on the gender-debiased domain comes at the expense of translation quality due to catastrophic forgetting BIBREF11. We can balance improvement and forgetting with a regularised training procedure, Elastic Weight Consolidation (EWC), or in inference by a two-step lattice rescoring procedure. We experiment with three language pairs, assessing the impact of debiasing on general domain BLEU and on the WinoMT challenge set BIBREF0. We find that continued training on the handcrafted set gives far stronger and more consistent improvements in gender-debiasing with orders of magnitude less training time, although as expected general translation performance as measured by BLEU decreases. We further show that regularised adaptation with EWC can reduce bias while limiting degradation in general translation quality. We also present a lattice rescoring procedure in which initial hypotheses produced by the biased baseline system are transduced to create gender-inflected search spaces which can be rescored by the adapted model. We believe this approach, rescoring with models targeted to remove bias, is novel in NMT. The rescoring procedure improves WinoMT accuracy by up to 30% with no decrease in BLEU on the general test set. Recent recommendations for ethics in Artificial Intelligence have suggested that social biases or imbalances in a dataset be addressed prior to model training BIBREF12. This recommendation presupposes that the source of bias in a dataset is both obvious and easily adjusted. We show that debiasing a full NMT dataset is difficult, and suggest alternative efficient and effective approaches for debiasing a model after it is trained.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 379,
+        "char_end": 5476,
+        "start_sentence": 23,
+        "chunk_index": 7,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_start": 3486,
+        "end_sentence": 35
+      },
+      "distance": 0.36483991146087646
+    },
+    {
+      "content": "We investigated the behaviour of such models on the standard IWSLT 2017 multilingual dataset. We achieved an average improvement of 2.23 BLEU points across 12 language pairs compared to the zero-shot performance of a state-of-the-art multilingual system. Additionally, we carry out further experiments in which the effect is confirmed even for language pairs with multiple intermediate pivots.\n\n## Introduction\n\nNeural machine translation (NMT) exploits neural networks to directly learn to transform sentences from a source language to a target language BIBREF0 , BIBREF1 . Universal multilingual NMT discovered that a neural translation system can be trained on datasets containing source and target sentences in multiple languages BIBREF2 , BIBREF3 . Successfully trained models using this approach can be used to translate arbitrarily between any languages included in the training data. In low-resource scenarios, multilingual NMT has proven to be an extremely useful regularization method since each language direction benefits from the information of the others BIBREF4 , BIBREF5 . An important research focus of multilingual NMT is zero-shot translation (ZS), or translation between languages included in multilingual data for which no directly parallel training data exists. Application-wise, ZS offers a faster and more direct path between languages compared to pivot translation, which requires translation to one or many intermediate languages. This can result in large latency and error propagation, common issues in non-end-to-end pipelines.From a representation learning point of view, there is evidence of NMT's ability to capture language-independent features, which have proved useful for cross-lingual transfer learning BIBREF6 , BIBREF7 and provide motivation for ZS translation. However it is still unclear if minimizing the difference in representations between languages is beneficial for zero-shot learning. On the other hand, the current neural architecture and learning mechanisms of multilingual NMT is not geared towards having a common representation.",
+      "metadata": {
+        "start_sentence": 6,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "end_sentence": 16,
+        "char_start": 965,
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "char_end": 3046,
+        "token_count": 391,
+        "chunk_index": 4,
+        "extension": ".md"
+      },
+      "distance": 0.3659709095954895
+    },
+    {
+      "content": "Such experiments shed light on the ability of NMT encoders to learn multilingual representations, in general. Based on such proof of concept, we were able to design regularization methods into the standard Transformer model, so that the whole architecture becomes more robust in zero-shot conditions. We investigated the behaviour of such models on the standard IWSLT 2017 multilingual dataset. We achieved an average improvement of 2.23 BLEU points across 12 language pairs compared to the zero-shot performance of a state-of-the-art multilingual system. Additionally, we carry out further experiments in which the effect is confirmed even for language pairs with multiple intermediate pivots.\n\n## Introduction\n\nNeural machine translation (NMT) exploits neural networks to directly learn to transform sentences from a source language to a target language BIBREF0 , BIBREF1 . Universal multilingual NMT discovered that a neural translation system can be trained on datasets containing source and target sentences in multiple languages BIBREF2 , BIBREF3 . Successfully trained models using this approach can be used to translate arbitrarily between any languages included in the training data. In low-resource scenarios, multilingual NMT has proven to be an extremely useful regularization method since each language direction benefits from the information of the others BIBREF4 , BIBREF5 . An important research focus of multilingual NMT is zero-shot translation (ZS), or translation between languages included in multilingual data for which no directly parallel training data exists. Application-wise, ZS offers a faster and more direct path between languages compared to pivot translation, which requires translation to one or many intermediate languages. This can result in large latency and error propagation, common issues in non-end-to-end pipelines.From a representation learning point of view, there is evidence of NMT's ability to capture language-independent features, which have proved useful for cross-lingual transfer learning BIBREF6 , BIBREF7 and provide motivation for ZS translation.",
+      "metadata": {
+        "chunk_index": 2,
+        "start_sentence": 4,
+        "end_sentence": 14,
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "char_end": 2765,
+        "extension": ".md",
+        "char_start": 664,
+        "token_count": 399
+      },
+      "distance": 0.36740410327911377
+    },
+    {
+      "content": "For our NMT system, we use development sets for Hausa, Turkish, Uzbek, and Urdu to tune the learning rate, parameter initialization range, dropout rate and hidden state size for all the experiments. For training we use a minibatch size of 128, hidden state size of 1000, a target vocabulary size of 15K and a source vocabulary size of 30K. The child models are trained with a dropout probability of 0.5 as in dropout. The common parent model is trained with a dropout probability of 0.2. The learning rate used for both child and parents is 0.5 with a decay rate of 0.9 when the development perplexity does not improve. The child models are all trained for 100 epochs. We re-scale the gradient when the gradient norm is greater than 5. The initial parameter range is $[$ -0.08, +0.08 $]$ .\n\n## Transfer Results\n\nThe results for our transfer learning method applied to the four languages above are in Table 2 . The parent models were trained on the WMT 2015 BIBREF14 French-English corpus for 5 epochs. Our baseline NMT systems (`NMT' column) all receive a large Bleu improvement when using the transfer method (the `Xfer' column) with an average Bleu improvement of 5.6. Additionally, when we use unknown word replacement from luong-EtAl:2015:ACL-IJCNLP and ensemble together 8 models (the `Final' column) we further improve upon our Bleu scores, bringing the average Bleu improvement to 7.5.",
+      "metadata": {
+        "token_count": 353,
+        "chunk_index": 25,
+        "start_sentence": 60,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transfer Learning for Low-Resource Neural Machine Translation.md",
+        "char_start": 9028,
+        "char_end": 10421,
+        "extension": ".md",
+        "end_sentence": 70,
+        "filename": "Transfer Learning for Low-Resource Neural Machine Translation.md"
+      },
+      "distance": 0.37024933099746704
+    },
+    {
+      "content": "Recent progress in NMT has enabled one to train multilingual systems that support translation from multiple source languages into multiple target languages within a single model BIBREF2, BIBREF3, BIBREF0. Such multilingual NMT (mNMT) systems often demonstrate large improvements in translation quality on low resource languages. This positive transfer originates from the model's ability to learn representations which are transferable across languages. Previous work has shown that these representations can then be used for cross-lingual transfer in other downstream NLP tasks - albeit on only a pair of language pairs BIBREF4, or by limiting the decoder to use a pooled vector representation of the entire sentence from the encoder BIBREF5. In this paper we scale up the number of translation directions used in the NMT model to include 102 languages to and from English. Unlike BIBREF5, we do not apply any restricting operations such as pooling while training mNMT which allows us to obtain token level representations making it possible to transfer them to sequence tagging tasks as well. We find that mNMT models trained using plain translation losses can out of the box emerge as competitive alternatives to other methods at the forefront of cross-lingual transfer learning BIBREF1, BIBREF5\n\nOur contributions in this paper are threefold:\n\nWe use representations from a Massively Multilingual Translation Encoder (MMTE) that can handle 103 languages to achieve cross-lingual transfer on 5 classification and sequence tagging tasks spanning more than 50 languages. We compare MMTE to mBERT in different cross-lingual transfer scenarios including zero-shot, few-shot, fine-tuning, and feature extraction scenarios.",
+      "metadata": {
+        "filename": "Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "chunk_index": 7,
+        "char_end": 3295,
+        "end_sentence": 14,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "token_count": 346,
+        "start_sentence": 7,
+        "char_start": 1574
+      },
+      "distance": 0.37120163440704346
+    },
+    {
+      "content": "Each profession is from the list collected by BIBREF4 from US labour statistics. We simplify this list by removing field-specific adjectives. For example, we have a single profession `engineer', as opposed to specifying industrial engineer, locomotive engineer, etc. In total we select 194 professions, giving just 388 sentences in a gender-balanced set. With manually translated masculine and feminine templates, we simply translate the masculine and feminine forms of each listed profession for each target language. In practice this translation is via an MT first-pass for speed, followed by manual checking, but given available lexicons this could be further automated. We note that the handcrafted sets contain no examples of coreference resolution and very little variety in terms of grammatical gender. A set of more complex sentences targeted at the coreference task might further improve WinoMT scores, but would be more difficult to produce for new languages. We wish to distinguish between a model which improves gender translation, and one which improves its WinoMT scores simply by learning the vocabulary for previously unseen or uncommon professions. We therefore create a handcrafted no-overlap set, removing source sentences with professions occurring in WinoMT to leave 216 sentences. We increase this set back to 388 examples with balanced adjective-based sentences in the same pattern, e.g. The tall $[$man$|$woman$]$ finished $[$his$|$her$]$ work.\n\n## Gender bias in machine translation ::: Gender debiased datasets ::: Counterfactual datasets\n\nFor contrast, we fine-tune on an approximated counterfactual dataset. Counterfactual data augmentation is an intuitive solution to bias from data over-representation BIBREF23. It involves identifying the subset of sentences containing bias – in this case gendered terms – and, for each one, adding an equivalent sentence with the bias reversed – in this case a gender-swapped version.",
+      "metadata": {
+        "token_count": 391,
+        "start_sentence": 90,
+        "char_start": 13800,
+        "end_sentence": 102,
+        "char_end": 15751,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "extension": ".md",
+        "chunk_index": 38
+      },
+      "distance": 0.3723706007003784
+    },
+    {
+      "content": "Natural language training data inevitably reflects biases present in our society. For example, gender bias manifests itself in training data which features more examples of men than of women. Tools trained on such data will then exhibit or even amplify the biases BIBREF3. Gender bias is a particularly important problem for Neural Machine Translation (NMT) into gender-inflected languages. An over-prevalence of some gendered forms in the training data leads to translations with identifiable errors BIBREF0. Translations are better for sentences involving men and for sentences containing stereotypical gender roles. For example, mentions of male doctors are more reliably translated than those of male nurses BIBREF2, BIBREF4. Recent approaches to the bias problem in NLP have involved training from scratch on artificially gender-balanced versions of the original dataset BIBREF5, BIBREF6 or with de-biased embeddings BIBREF7, BIBREF8. While these approaches may be effective, training from scratch is inefficient and gender-balancing embeddings or large parallel datasets are challenging problems BIBREF9. Instead we propose treating gender debiasing as a domain adaptation problem, since NMT models can very quickly adapt to a new domain BIBREF10. To the best of our knowledge this work is the first to attempt NMT bias reduction by fine-tuning, rather than retraining. We consider three aspects of this adaptation problem: creating less biased adaptation data, parameter adaptation using this data, and inference with the debiased models produced by adaptation. Regarding data, we suggest that a small, trusted gender-balanced set could allow more efficient and effective gender debiasing than a larger, noisier set. To explore this we create a tiny, handcrafted profession-based dataset for transfer learning. For contrast, we also consider fine-tuning on a counterfactual subset of the full dataset and propose a straightforward scheme for artificially gender-balancing parallel text for NMT.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 1762,
+        "end_sentence": 24,
+        "token_count": 394,
+        "char_end": 3764,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 3,
+        "start_sentence": 10
+      },
+      "distance": 0.3724445104598999
+    },
+    {
+      "content": "Based on such proof of concept, we were able to design regularization methods into the standard Transformer model, so that the whole architecture becomes more robust in zero-shot conditions. We investigated the behaviour of such models on the standard IWSLT 2017 multilingual dataset. We achieved an average improvement of 2.23 BLEU points across 12 language pairs compared to the zero-shot performance of a state-of-the-art multilingual system. Additionally, we carry out further experiments in which the effect is confirmed even for language pairs with multiple intermediate pivots.\n\n## Introduction\n\nNeural machine translation (NMT) exploits neural networks to directly learn to transform sentences from a source language to a target language BIBREF0 , BIBREF1 . Universal multilingual NMT discovered that a neural translation system can be trained on datasets containing source and target sentences in multiple languages BIBREF2 , BIBREF3 . Successfully trained models using this approach can be used to translate arbitrarily between any languages included in the training data. In low-resource scenarios, multilingual NMT has proven to be an extremely useful regularization method since each language direction benefits from the information of the others BIBREF4 , BIBREF5 . An important research focus of multilingual NMT is zero-shot translation (ZS), or translation between languages included in multilingual data for which no directly parallel training data exists. Application-wise, ZS offers a faster and more direct path between languages compared to pivot translation, which requires translation to one or many intermediate languages. This can result in large latency and error propagation, common issues in non-end-to-end pipelines.From a representation learning point of view, there is evidence of NMT's ability to capture language-independent features, which have proved useful for cross-lingual transfer learning BIBREF6 , BIBREF7 and provide motivation for ZS translation. However it is still unclear if minimizing the difference in representations between languages is beneficial for zero-shot learning.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "chunk_index": 3,
+        "char_start": 774,
+        "char_end": 2897,
+        "token_count": 398,
+        "end_sentence": 15,
+        "extension": ".md",
+        "start_sentence": 5
+      },
+      "distance": 0.37280571460723877
+    },
+    {
+      "content": "Additionally, we carry out further experiments in which the effect is confirmed even for language pairs with multiple intermediate pivots.\n\n## Introduction\n\nNeural machine translation (NMT) exploits neural networks to directly learn to transform sentences from a source language to a target language BIBREF0 , BIBREF1 . Universal multilingual NMT discovered that a neural translation system can be trained on datasets containing source and target sentences in multiple languages BIBREF2 , BIBREF3 . Successfully trained models using this approach can be used to translate arbitrarily between any languages included in the training data. In low-resource scenarios, multilingual NMT has proven to be an extremely useful regularization method since each language direction benefits from the information of the others BIBREF4 , BIBREF5 . An important research focus of multilingual NMT is zero-shot translation (ZS), or translation between languages included in multilingual data for which no directly parallel training data exists. Application-wise, ZS offers a faster and more direct path between languages compared to pivot translation, which requires translation to one or many intermediate languages. This can result in large latency and error propagation, common issues in non-end-to-end pipelines.From a representation learning point of view, there is evidence of NMT's ability to capture language-independent features, which have proved useful for cross-lingual transfer learning BIBREF6 , BIBREF7 and provide motivation for ZS translation. However it is still unclear if minimizing the difference in representations between languages is beneficial for zero-shot learning. On the other hand, the current neural architecture and learning mechanisms of multilingual NMT is not geared towards having a common representation. Different languages are likely to convey the same semantic content with sentences of different lengths BIBREF8 , which makes the desiderata difficult to achieve. Moreover, the loss function of the neural translation model does not favour having sentences encoded in the same representation space regardless of the source language.",
+      "metadata": {
+        "chunk_index": 6,
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "char_end": 3377,
+        "start_sentence": 8,
+        "end_sentence": 18,
+        "char_start": 1220,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "token_count": 390
+      },
+      "distance": 0.37446141242980957
+    },
+    {
+      "content": "Similarly we propose fine-tuning on less biased data to reduce gender bias in translations. This is loosely the inverse of the approach described by BIBREF18 for monolingual abusive language detection, which pre-trains on a larger, less biased set.\n\n## Gender bias in machine translation\n\nWe focus on translating coreference sentences containing professions as a representative subset of the gender bias problem. This follows much recent work on NLP gender bias BIBREF19, BIBREF5, BIBREF6 including the release of WinoMT, a relevant challenge set for NMT BIBREF0. A sentence that highlights gender bias is:\n\nThe doctor told the nurse that she had been busy. A human translator carrying out coreference resolution would infer that `she' refers to the doctor, and correctly translate the entity to German as Die Ärztin. An NMT model trained on a biased dataset in which most doctors are male might incorrectly default to the masculine form, Der Arzt. Data bias does not just affect translations of the stereotyped roles. Since NMT inference is usually left-to-right, a mistranslation can lead to further, more obvious mistakes later in the translation. For example, our baseline en-de system translates the English sentence\n\nThe cleaner hates the developer because she always leaves the room dirty.\n\nto the German\n\nDer Reiniger haßt den Entwickler, weil er den Raum immer schmutzig lässt. Here not only is `developer' mistranslated as the masculine den Entwickler instead of the feminine die Entwicklerin, but an unambiguous pronoun translation later in the sentence is incorrect: er (`he') is produced instead of sie (`she'). In practice, not all translations with gender-inflected words can be unambiguously resolved. A simple example is:\n\nThe doctor had been busy.",
+      "metadata": {
+        "char_end": 9386,
+        "extension": ".md",
+        "char_start": 7620,
+        "end_sentence": 61,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 50,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 19,
+        "token_count": 377
+      },
+      "distance": 0.3759901523590088
+    },
+    {
+      "content": "We achieved an average improvement of 2.23 BLEU points across 12 language pairs compared to the zero-shot performance of a state-of-the-art multilingual system. Additionally, we carry out further experiments in which the effect is confirmed even for language pairs with multiple intermediate pivots.\n\n## Introduction\n\nNeural machine translation (NMT) exploits neural networks to directly learn to transform sentences from a source language to a target language BIBREF0 , BIBREF1 . Universal multilingual NMT discovered that a neural translation system can be trained on datasets containing source and target sentences in multiple languages BIBREF2 , BIBREF3 . Successfully trained models using this approach can be used to translate arbitrarily between any languages included in the training data. In low-resource scenarios, multilingual NMT has proven to be an extremely useful regularization method since each language direction benefits from the information of the others BIBREF4 , BIBREF5 . An important research focus of multilingual NMT is zero-shot translation (ZS), or translation between languages included in multilingual data for which no directly parallel training data exists. Application-wise, ZS offers a faster and more direct path between languages compared to pivot translation, which requires translation to one or many intermediate languages. This can result in large latency and error propagation, common issues in non-end-to-end pipelines.From a representation learning point of view, there is evidence of NMT's ability to capture language-independent features, which have proved useful for cross-lingual transfer learning BIBREF6 , BIBREF7 and provide motivation for ZS translation. However it is still unclear if minimizing the difference in representations between languages is beneficial for zero-shot learning. On the other hand, the current neural architecture and learning mechanisms of multilingual NMT is not geared towards having a common representation. Different languages are likely to convey the same semantic content with sentences of different lengths BIBREF8 , which makes the desiderata difficult to achieve.",
+      "metadata": {
+        "end_sentence": 17,
+        "extension": ".md",
+        "token_count": 399,
+        "chunk_index": 5,
+        "filename": "Improving Zero-shot Translation with Language-Independent Constraints.md",
+        "char_start": 1059,
+        "start_sentence": 7,
+        "char_end": 3208,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Zero-shot Translation with Language-Independent Constraints.md"
+      },
+      "distance": 0.3773353695869446
+    },
+    {
+      "content": "We show that debiasing a full NMT dataset is difficult, and suggest alternative efficient and effective approaches for debiasing a model after it is trained. This avoids the need to identify and remove all possible biases prior to training, and has the added benefit of preserving privacy, since no access to the original data or knowledge of its contents is required. As evidence, in section SECREF43, we show this scheme can be applied to remove gender bias in the output of ‘black box‘ online commercial MT systems.\n\n## Introduction ::: Related work\n\nBIBREF13 treat gender as a domain for machine translation, training from scratch by augmenting Europarl data with a tag indicating the speaker's gender. This does not inherently remove gender bias from the system but allows control over the translation hypothesis gender. BIBREF14 similarly prepend a short phrase at inference time which acts as a gender domain label for the entire sentence. These approaches are not directly applicable to text which may have more than one gendered entity per sentence, as in coreference resolution tasks. BIBREF7 train NMT models from scratch with debiased word embeddings. They demonstrate improved performance on an English-Spanish occupations task with a single profession and pronoun per sentence. We assess our fine-tuning approaches on the WinoMT coreference set, with two entities to resolve per sentence. For monolingual NLP tasks a typical approach is gender debiasing using counterfactual data augmentation where for each gendered sentence in the data a gender-swapped equivalent is added. BIBREF5 show improvement in coreference resolution for English using counterfactual data. BIBREF6 demonstrate a more complicated scheme for gender-inflected languages. However, their system focuses on words in isolation, and is difficult to apply to co-reference and conjunction situations with more than one term to swap, reducing its practicality for large MT datasets.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 7280,
+        "char_start": 5318,
+        "chunk_index": 12,
+        "extension": ".md",
+        "end_sentence": 47,
+        "token_count": 386,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "start_sentence": 35
+      },
+      "distance": 0.3773397207260132
+    },
+    {
+      "content": "We note that the handcrafted sets contain no examples of coreference resolution and very little variety in terms of grammatical gender. A set of more complex sentences targeted at the coreference task might further improve WinoMT scores, but would be more difficult to produce for new languages. We wish to distinguish between a model which improves gender translation, and one which improves its WinoMT scores simply by learning the vocabulary for previously unseen or uncommon professions. We therefore create a handcrafted no-overlap set, removing source sentences with professions occurring in WinoMT to leave 216 sentences. We increase this set back to 388 examples with balanced adjective-based sentences in the same pattern, e.g. The tall $[$man$|$woman$]$ finished $[$his$|$her$]$ work.\n\n## Gender bias in machine translation ::: Gender debiased datasets ::: Counterfactual datasets\n\nFor contrast, we fine-tune on an approximated counterfactual dataset. Counterfactual data augmentation is an intuitive solution to bias from data over-representation BIBREF23. It involves identifying the subset of sentences containing bias – in this case gendered terms – and, for each one, adding an equivalent sentence with the bias reversed – in this case a gender-swapped version. While counterfactual data augmentation is relatively simple for sentences in English, the process for inflected languages is challenging, involving identifying and updating words that are co-referent with all gendered entities in a sentence. Gender-swapping MT training data additionally requires that the same entities are swapped in the corresponding parallel sentence. A robust scheme for gender-swapping multiple entities in inflected language sentences directly, together with corresponding parallel text, is beyond the scope of this paper. Instead we suggest a rough but straightforward approach for counterfactual data augmentation for NMT which to the best of our knowledge is the first application to parallel sentences.",
+      "metadata": {
+        "end_sentence": 106,
+        "start_sentence": 95,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "char_end": 16481,
+        "token_count": 385,
+        "extension": ".md",
+        "chunk_index": 40,
+        "char_start": 14474,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md"
+      },
+      "distance": 0.3777334690093994
+    },
+    {
+      "content": "Translations are better for sentences involving men and for sentences containing stereotypical gender roles. For example, mentions of male doctors are more reliably translated than those of male nurses BIBREF2, BIBREF4. Recent approaches to the bias problem in NLP have involved training from scratch on artificially gender-balanced versions of the original dataset BIBREF5, BIBREF6 or with de-biased embeddings BIBREF7, BIBREF8. While these approaches may be effective, training from scratch is inefficient and gender-balancing embeddings or large parallel datasets are challenging problems BIBREF9. Instead we propose treating gender debiasing as a domain adaptation problem, since NMT models can very quickly adapt to a new domain BIBREF10. To the best of our knowledge this work is the first to attempt NMT bias reduction by fine-tuning, rather than retraining. We consider three aspects of this adaptation problem: creating less biased adaptation data, parameter adaptation using this data, and inference with the debiased models produced by adaptation. Regarding data, we suggest that a small, trusted gender-balanced set could allow more efficient and effective gender debiasing than a larger, noisier set. To explore this we create a tiny, handcrafted profession-based dataset for transfer learning. For contrast, we also consider fine-tuning on a counterfactual subset of the full dataset and propose a straightforward scheme for artificially gender-balancing parallel text for NMT. We find that during domain adaptation improvement on the gender-debiased domain comes at the expense of translation quality due to catastrophic forgetting BIBREF11. We can balance improvement and forgetting with a regularised training procedure, Elastic Weight Consolidation (EWC), or in inference by a two-step lattice rescoring procedure. We experiment with three language pairs, assessing the impact of debiasing on general domain BLEU and on the WinoMT challenge set BIBREF0.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "token_count": 393,
+        "extension": ".md",
+        "end_sentence": 27,
+        "filename": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem.md",
+        "chunk_index": 4,
+        "char_start": 2272,
+        "char_end": 4244,
+        "start_sentence": 15
+      },
+      "distance": 0.37879812717437744
+    },
+    {
+      "content": "For this experiment, we have used the open-source model provided by Lample et al. BIBREF36 which is currently the state of the art for unsupervised NMT, and also adopted its default hyper-parameters and pre-processing steps which include 4-layer transformers for the encoder and both decoders, and BPE subword learning. The experiments have been performed using the WMT14 English-French test set for testing in both language directions (en-fr and fr-en), and the monolingual data from that year's shared task for training. As described in Section SECREF13, an unsupervised NMT model contains two decoders to be able to translate into both languages. The model is trained by iterating over two alternate steps: 1) training using the decoders as monolingual, de-noising language models (e.g., en-en, fr-fr), and 2) training using back-translations (e.g., en-fr-en, fr-en-fr). Each step requires an objective function, which is usually an NLL loss. Moreover, each step is performed in both directions (en$\\rightarrow $fr and fr$\\rightarrow $en), which means that an unsupervised NMT model uses a total of four different objective functions. Potentially, the regularizers could be applied to each of them. However, the pre-trained USE sentence embeddings are only available in English, not in French, and for this reason we have limited our experiments to ReWE alone. In addition, the initial results have showed that ReWE is actually detrimental in the de-noising language model step, so we have limited its use to both language directions in the back-translation step, with the hyper-parameter, $\\lambda $, tuned over the validation set ($\\lambda =0.2$).",
+      "metadata": {
+        "chunk_index": 138,
+        "extension": ".md",
+        "end_sentence": 247,
+        "char_end": 37058,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Regressing Word and Sentence Embeddings for Regularization of Neural Machine Translation.md",
+        "token_count": 369,
+        "start_sentence": 238,
+        "filename": "Regressing Word and Sentence Embeddings for Regularization of Neural Machine Translation.md",
+        "char_start": 35405
+      },
+      "distance": 0.3798694610595703
+    },
+    {
+      "content": "Apart from the 103 language setting, we consider 2 additional settings: 1) where we train mNMT on 4 languages to and from English, and 2) where we use 25 languages. The results are presented in Table TABREF37. We see that as we scale up the languages the zero-shot performance goes down on both POS tagging and XNLI tasks. These losses align with the relative BLEU scores of these models suggesting that the regressions are due to interference arising from the large number of languages attenuating the capacity of the NMT model. Scaling up the mNMT model to include more languages without diminishing cross-lingual effectiveness is a direction for future work.\n\n## Analysis ::: Effect of the Target Language Token\n\nDuring the pre-training step, when we perform the translation task using the mNMT system, we prepend a $<$2xx$>$ token to the source sentence, where xx indicates the target language. The encoder therefore has always seen a $<$2en$>$ token in front of non-English sentences and variety of different tokens depending on the target language in front of English sentence. However, when fine-tuning on downstream tasks, we do not use this token. We believe this creates a mismatch between the pre-training and fine-tuning steps. To investigate this further, we perform a small scale study where we train an mNMT model on 4 languages to and from English in two different settings: 1) where we prepend the $<$2xx$>$ token, and 2) where we don't prepend the $<$2xx$>$ token but instead encode it separately. The decoder jointly attends over both the source sentence encoder and the $<$2xx$>$ token encoding. The BLEU scores on the translation tasks are comparable using both these approaches. The results on cross-lingual zero-shot transfer in both settings are provided in Table TABREF39.",
+      "metadata": {
+        "char_end": 22486,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "chunk_index": 86,
+        "extension": ".md",
+        "end_sentence": 142,
+        "start_sentence": 131,
+        "char_start": 20688,
+        "filename": "Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "token_count": 395
+      },
+      "distance": 0.3807661533355713
+    },
+    {
+      "content": "We start by a brief description of our NMT model in Section \"NMT Background\" . Section \"Transfer Results\" gives some background on transfer learning and explains how we use it to improve machine translation performance. Our main experiments translating Hausa, Turkish, Uzbek and Urdu into English with the help of a French-English parent model are presented in Section \"Experiments\" . Section \"Analysis\" explores alternatives to our model to enhance understanding. We find that the choice of parent language pair affects performance, and provide an empirical upper bound on transfer performance using an artificial language. We experiment with English-only language models, copy models, and word-sorting models to show that what we transfer goes beyond monolingual information and using a translation model trained on bilingual corpora as a parent is essential. We show the effects of freezing, fine-tuning, and smarter initialization of different components of the attention-based NMT system during transfer. We compare the learning curves of transfer and no-transfer models showing that transfer solves an overfitting problem, not a search problem. We summarize our contributions in Section \"Conclusion\" .\n\n## NMT Background\n\nIn the neural encoder-decoder framework for MT BIBREF3 , BIBREF4 , BIBREF0 , BIBREF5 , BIBREF6 , we use a recurrent neural network (encoder) to convert a source sentence into a dense, fixed-length vector. We then use another recurrent network (decoder) to convert that vector to a target sentence. In this paper, we use a two-layer encoder-decoder system (Figure 1 ) with long short-term memory (LSTM) units BIBREF7 trained to optimize maximum likelihood (via a softmax layer) with back-propagation through time BIBREF8 .",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transfer Learning for Low-Resource Neural Machine Translation.md",
+        "chunk_index": 8,
+        "filename": "Transfer Learning for Low-Resource Neural Machine Translation.md",
+        "char_end": 4617,
+        "start_sentence": 17,
+        "char_start": 2867,
+        "end_sentence": 27,
+        "token_count": 354
+      },
+      "distance": 0.38145190477371216
+    }
+  ],
+  "question_id": "b1fe6a39b474933038b44b6d45e5ca32af7c3e36",
+  "paper_id": "2004.04498",
+  "paper_title": "Reducing Gender Bias in Neural Machine Translation as a Domain Adaptation Problem",
+  "qa": {
+    "question": "What three languages are used in the translation experiments?",
+    "question_id": "b1fe6a39b474933038b44b6d45e5ca32af7c3e36",
+    "nlp_background": "five",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "bias",
+    "question_writer": "e8b24c3133e0bec0a6465e1f13acd3a5ed816b37",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "German",
+            "Spanish",
+            "Hebrew"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "WinoMT provides an evaluation framework for translation from English to eight diverse languages. We select three pairs for experiments: English to German (en-de), English to Spanish (en-es) and English to Hebrew (en-he). Our selection covers three language groups with varying linguistic properties: Germanic, Romance and Semitic. Training data available for each language pair also varies in quantity and quality. We filter training data based on parallel sentence lengths and length ratios."
+          ],
+          "highlighted_evidence": [
+            "We select three pairs for experiments: English to German (en-de), English to Spanish (en-es) and English to Hebrew (en-he)."
+          ]
+        },
+        "annotation_id": "0bfb9111f4fd3aa2d0305e23ec4c2139abaa105f",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "German",
+            "Spanish",
+            "Hebrew"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "WinoMT provides an evaluation framework for translation from English to eight diverse languages. We select three pairs for experiments: English to German (en-de), English to Spanish (en-es) and English to Hebrew (en-he). Our selection covers three language groups with varying linguistic properties: Germanic, Romance and Semitic. Training data available for each language pair also varies in quantity and quality. We filter training data based on parallel sentence lengths and length ratios."
+          ],
+          "highlighted_evidence": [
+            "We select three pairs for experiments: English to German (en-de), English to Spanish (en-es) and English to Hebrew (en-he)."
+          ]
+        },
+        "annotation_id": "77dbc92e06cd0251a138b68417e8a6b9dd6800fa",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What three languages are used as target languages in the WinoMT gender bias reduction experiments for Neural Machine Translation?",
+      "key_terms_used": [
+        "WinoMT",
+        "gender bias reduction",
+        "Neural Machine Translation",
+        "target languages"
+      ],
+      "rationale": "The question asks about languages in translation experiments, which could be ambiguous. I specified 'WinoMT' (the challenge set used for evaluation), 'gender bias reduction' (the paper's focus), 'Neural Machine Translation' (the technical domain), and 'target languages' (clarifying these are translation target languages from English) to uniquely identify this work without using the paper title.",
+      "confidence": "high"
+    }
+  }
+}

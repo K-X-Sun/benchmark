@@ -1,0 +1,817 @@
+{
+  "question": "What language pairs are affected by systematic deficiencies in Multilingual BERT's cross-lingual representations?",
+  "answer": "\n\nBased on the context provided, Multilingual BERT (M-BERT) exhibits systematic deficiencies in its cross-lingual representations, primarily affecting language pairs that are typologically dissimilar, particularly when there are differences in grammatical structure.\n\nThe context specifically identifies that transfer works best between typologically similar languages, while showing deficiencies for typologically divergent language pairs. According to Source 16 and Source 24:\n\n\"cross-script transfer is less accurate for other pairs, such as English and Japanese, indicating that M-Bert's multilingual representation is not able to generalize equally well in all cases. A possible explanation for this, as we will see in section SECREF18, is typological similarity. English and Japanese have a different order of subject, verb and object, while English and Bulgarian have the same, and M-Bert may be having trouble generalizing across different orderings.\"\n\nSource 46 further elaborates: \"We can see that performance is best when transferring between languages that share word order features, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order.\"\n\nThe context also mentions that M-BERT is able to transfer between languages written in different scripts (with zero lexical overlap) but the accuracy is lower for typologically divergent language pairs like English-Japanese compared to typologically similar pairs like English-Bulgarian.\n\nTherefore, the systematic deficiencies in M-BERT's cross-lingual representations primarily affect language pairs with significant typological differences, especially differences in grammatical structure such as word order (subject-verb-object ordering).",
+  "sources": [
+    {
+      "content": "# How multilingual is Multilingual BERT?\n\n## Abstract\n\nIn this paper, we show that Multilingual BERT (M-BERT), released by Devlin et al. (2018) as a single language model pre-trained from monolingual corpora in 104 languages, is surprisingly good at zero-shot cross-lingual model transfer, in which task-specific annotations in one language are used to fine-tune the model for evaluation in another language. To understand why, we present a large number of probing experiments, showing that transfer is possible even to languages in different scripts, that transfer works best between typologically similar languages, that monolingual corpora can train models for code-switching, and that the model can find translation pairs. From these results, we can conclude that M-BERT does create multilingual representations, but that these representations exhibit systematic deficiencies affecting certain language pairs.\n\n## Introduction\n\nDeep, contextualized language models provide powerful, general-purpose linguistic representations that have enabled significant advances among a wide range of natural language processing tasks BIBREF1 , BIBREF0 . These models can be pre-trained on large corpora of readily available unannotated text, and then fine-tuned for specific tasks on smaller amounts of supervised data, relying on the induced language model structure to facilitate generalization beyond the annotations. Previous work on model probing has shown that these representations are able to encode, among other things, syntactic and named entity information, but they have heretofore focused on what models trained on English capture about English BIBREF2 , BIBREF3 , BIBREF4 . In this paper, we empirically investigate the degree to which these representations generalize across languages. We explore this question using Multilingual BERT (henceforth, M-Bert), released by BIBREF0 as a single language model pre-trained on the concatenation of monolingual Wikipedia corpora from 104 languages.",
+      "metadata": {
+        "char_end": 1996,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "end_sentence": 6,
+        "start_sentence": 0,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "token_count": 397,
+        "chunk_index": 0,
+        "char_start": 0
+      },
+      "distance": 0.31717443466186523
+    },
+    {
+      "content": "From these results, we can conclude that M-BERT does create multilingual representations, but that these representations exhibit systematic deficiencies affecting certain language pairs.\n\n## Introduction\n\nDeep, contextualized language models provide powerful, general-purpose linguistic representations that have enabled significant advances among a wide range of natural language processing tasks BIBREF1 , BIBREF0 . These models can be pre-trained on large corpora of readily available unannotated text, and then fine-tuned for specific tasks on smaller amounts of supervised data, relying on the induced language model structure to facilitate generalization beyond the annotations. Previous work on model probing has shown that these representations are able to encode, among other things, syntactic and named entity information, but they have heretofore focused on what models trained on English capture about English BIBREF2 , BIBREF3 , BIBREF4 . In this paper, we empirically investigate the degree to which these representations generalize across languages. We explore this question using Multilingual BERT (henceforth, M-Bert), released by BIBREF0 as a single language model pre-trained on the concatenation of monolingual Wikipedia corpora from 104 languages. M-Bert is particularly well suited to this probing study because it enables a very straightforward approach to zero-shot cross-lingual model transfer: we fine-tune the model using task-specific supervised training data from one language, and evaluate that task in a different language, thus allowing us to observe the ways in which the model generalizes information across languages. Our results show that M-Bert is able to perform cross-lingual generalization surprisingly well. More importantly, we present the results of a number of probing experiments designed to test various hypotheses about how the model is able to perform this transfer.",
+      "metadata": {
+        "filename": "How multilingual is Multilingual BERT.md",
+        "char_end": 2642,
+        "token_count": 361,
+        "chunk_index": 2,
+        "char_start": 727,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "start_sentence": 2,
+        "end_sentence": 9
+      },
+      "distance": 0.3220179080963135
+    },
+    {
+      "content": "In this paper, we empirically investigate the degree to which these representations generalize across languages. We explore this question using Multilingual BERT (henceforth, M-Bert), released by BIBREF0 as a single language model pre-trained on the concatenation of monolingual Wikipedia corpora from 104 languages. M-Bert is particularly well suited to this probing study because it enables a very straightforward approach to zero-shot cross-lingual model transfer: we fine-tune the model using task-specific supervised training data from one language, and evaluate that task in a different language, thus allowing us to observe the ways in which the model generalizes information across languages. Our results show that M-Bert is able to perform cross-lingual generalization surprisingly well. More importantly, we present the results of a number of probing experiments designed to test various hypotheses about how the model is able to perform this transfer. Our experiments show that while high lexical overlap between languages improves transfer, M-Bert is also able to transfer between languages written in different scripts—thus having zero lexical overlap—indicating that it captures multilingual representations. We further show that transfer works best for typologically similar languages, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order.\n\n## Models and Data\n\nLike the original English BERT model (henceforth, En-Bert), M-Bert is a 12 layer transformer BIBREF0 , but instead of being trained only on monolingual English data with an English-derived vocabulary, it is trained on the Wikipedia pages of 104 languages with a shared word piece vocabulary. It does not use any marker denoting the input language, and does not have any explicit mechanism to encourage translation-equivalent pairs to have similar representations.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "char_end": 3714,
+        "chunk_index": 5,
+        "token_count": 389,
+        "char_start": 1679,
+        "extension": ".md",
+        "end_sentence": 12,
+        "start_sentence": 5,
+        "filename": "How multilingual is Multilingual BERT.md"
+      },
+      "distance": 0.3453027009963989
+    },
+    {
+      "content": "To understand why, we present a large number of probing experiments, showing that transfer is possible even to languages in different scripts, that transfer works best between typologically similar languages, that monolingual corpora can train models for code-switching, and that the model can find translation pairs. From these results, we can conclude that M-BERT does create multilingual representations, but that these representations exhibit systematic deficiencies affecting certain language pairs.\n\n## Introduction\n\nDeep, contextualized language models provide powerful, general-purpose linguistic representations that have enabled significant advances among a wide range of natural language processing tasks BIBREF1 , BIBREF0 . These models can be pre-trained on large corpora of readily available unannotated text, and then fine-tuned for specific tasks on smaller amounts of supervised data, relying on the induced language model structure to facilitate generalization beyond the annotations. Previous work on model probing has shown that these representations are able to encode, among other things, syntactic and named entity information, but they have heretofore focused on what models trained on English capture about English BIBREF2 , BIBREF3 , BIBREF4 . In this paper, we empirically investigate the degree to which these representations generalize across languages. We explore this question using Multilingual BERT (henceforth, M-Bert), released by BIBREF0 as a single language model pre-trained on the concatenation of monolingual Wikipedia corpora from 104 languages. M-Bert is particularly well suited to this probing study because it enables a very straightforward approach to zero-shot cross-lingual model transfer: we fine-tune the model using task-specific supervised training data from one language, and evaluate that task in a different language, thus allowing us to observe the ways in which the model generalizes information across languages. Our results show that M-Bert is able to perform cross-lingual generalization surprisingly well.",
+      "metadata": {
+        "char_end": 2476,
+        "start_sentence": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "filename": "How multilingual is Multilingual BERT.md",
+        "char_start": 409,
+        "token_count": 390,
+        "end_sentence": 8,
+        "chunk_index": 1,
+        "extension": ".md"
+      },
+      "distance": 0.3486701250076294
+    },
+    {
+      "content": "For most languages, the only currently available BERT model is the multilingual model (M-BERT) trained on pooled data from 104 languages. While M-BERT has been shown to have a remarkable ability to generalize across languages BIBREF3, several studies have also demonstrated that monolingual BERT models, where available, can notably outperform M-BERT. Such results include the evaluation of the recently released French BERT model BIBREF4, the preliminary results accompanying the release of a German BERT model, and the evaluation of ronnqvist-etal-2019-multilingual comparing M-BERT with English and German monolingual models. In this paper, we study the application of language-specific and multilingual BERT models to Finnish NLP. We introduce a new Finnish BERT model trained from scratch and perform a comprehensive evaluation comparing its performance to M-BERT on established datasets for POS tagging, NER, and dependency parsing as well as a range of diagnostic text classification tasks. The results show that 1) on most tasks the multilingual model does not represent an advance over previous state of the art, indicating that multilingual models may fail to deliver on the promise of deep transfer learning for lower-resourced languages, and 2) the custom Finnish BERT model systematically outperforms the multilingual as well as all previously proposed methods on all benchmark tasks, showing that language-specific deep transfer learning models can provide comparable advances to those reported for much higher-resourced languages.\n\n## Related Work\n\nThe current transfer learning methods have evolved from word embedding techniques, such as word2vec BIBREF5, GLoVe BIBREF6 and fastText BIBREF7, to take into account the textual context of words. Crucially, incorporating the context avoids the obvious limitations stemming from the one-vector-per-unique-word assumption inherent to the previous word embedding methods.",
+      "metadata": {
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "end_sentence": 15,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "token_count": 386,
+        "char_start": 2122,
+        "char_end": 4055,
+        "start_sentence": 9,
+        "extension": ".md",
+        "chunk_index": 9
+      },
+      "distance": 0.3530714511871338
+    },
+    {
+      "content": "We explore this question using Multilingual BERT (henceforth, M-Bert), released by BIBREF0 as a single language model pre-trained on the concatenation of monolingual Wikipedia corpora from 104 languages. M-Bert is particularly well suited to this probing study because it enables a very straightforward approach to zero-shot cross-lingual model transfer: we fine-tune the model using task-specific supervised training data from one language, and evaluate that task in a different language, thus allowing us to observe the ways in which the model generalizes information across languages. Our results show that M-Bert is able to perform cross-lingual generalization surprisingly well. More importantly, we present the results of a number of probing experiments designed to test various hypotheses about how the model is able to perform this transfer. Our experiments show that while high lexical overlap between languages improves transfer, M-Bert is also able to transfer between languages written in different scripts—thus having zero lexical overlap—indicating that it captures multilingual representations. We further show that transfer works best for typologically similar languages, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order.\n\n## Models and Data\n\nLike the original English BERT model (henceforth, En-Bert), M-Bert is a 12 layer transformer BIBREF0 , but instead of being trained only on monolingual English data with an English-derived vocabulary, it is trained on the Wikipedia pages of 104 languages with a shared word piece vocabulary. It does not use any marker denoting the input language, and does not have any explicit mechanism to encourage translation-equivalent pairs to have similar representations. For ner and pos, we use the same sequence tagging architecture as BIBREF0 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "end_sentence": 13,
+        "start_sentence": 6,
+        "chunk_index": 6,
+        "char_start": 1792,
+        "char_end": 3790,
+        "token_count": 389,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "extension": ".md"
+      },
+      "distance": 0.35609304904937744
+    },
+    {
+      "content": "The new language-specific model is shown to systematically and clearly outperform the multilingual. While the multilingual model largely fails to reach the performance of previously proposed methods, the custom Finnish BERT model establishes new state-of-the-art results on all corpora for all reference tasks: part-of-speech tagging, named entity recognition, and dependency parsing. We release the model and all related resources created for this study with open licenses at this https URL .\n\n## Introduction\n\nTransfer learning approaches using deep neural network architectures have recently achieved substantial advances in a range of natural language processing (NLP) tasks ranging from sequence labeling tasks such as part-of-speech (POS) tagging and named entity recognition (NER) BIBREF0 to dependency parsing BIBREF1 and natural language understanding (NLU) tasks BIBREF2. While the great majority of this work has focused primarily on English, a number of studies have also targeted other languages, typically through multilingual models. The BERT model of devlin2018bert has been particularly influential, establishing state-of-the-art results for English for a range of NLU tasks and NER when it was released. For most languages, the only currently available BERT model is the multilingual model (M-BERT) trained on pooled data from 104 languages. While M-BERT has been shown to have a remarkable ability to generalize across languages BIBREF3, several studies have also demonstrated that monolingual BERT models, where available, can notably outperform M-BERT. Such results include the evaluation of the recently released French BERT model BIBREF4, the preliminary results accompanying the release of a German BERT model, and the evaluation of ronnqvist-etal-2019-multilingual comparing M-BERT with English and German monolingual models. In this paper, we study the application of language-specific and multilingual BERT models to Finnish NLP.",
+      "metadata": {
+        "char_start": 900,
+        "extension": ".md",
+        "token_count": 393,
+        "end_sentence": 12,
+        "char_end": 2857,
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "chunk_index": 4,
+        "start_sentence": 4,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md"
+      },
+      "distance": 0.35883277654647827
+    },
+    {
+      "content": "This provides clear evidence of M-Bert's multilingual representation ability, mapping structures onto new vocabularies based on a shared representation induced solely from monolingual language model training data. However, cross-script transfer is less accurate for other pairs, such as English and Japanese, indicating that M-Bert's multilingual representation is not able to generalize equally well in all cases. A possible explanation for this, as we will see in section SECREF18 , is typological similarity. English and Japanese have a different order of subject, verb and object, while English and Bulgarian have the same, and M-Bert may be having trouble generalizing across different orderings.\n\n## Encoding Linguistic Structure \n\nIn the previous section, we showed that M-Bert's ability to generalize cannot be attributed solely to vocabulary memorization, and that it must be learning a deeper multilingual representation. In this section, we present probing experiments that investigate the nature of that representation: How does typological similarity affect M-Bert's ability to generalize? Can M-Bert generalize from monolingual inputs to code-switching text? Can the model generalize to transliterated text without transliterated language model pretraining?\n\n## Effect of language similarity\n\nFollowing BIBREF10 , we compare languages on a subset of the WALS features BIBREF11 relevant to grammatical ordering. Figure FIGREF17 plots pos zero-shot accuracy against the number of common WALS features. As expected, performance improves with similarity, showing that it is easier for M-Bert to map linguistic structures when they are more similar, although it still does a decent job for low similarity languages when compared to En-Bert.\n\n## Generalizing across typological features \n\nTable TABREF20 shows macro-averaged pos accuracies for transfer between languages grouped according to two typological features: subject/object/verb order, and adjective/noun order BIBREF11 .",
+      "metadata": {
+        "char_start": 7610,
+        "char_end": 9599,
+        "token_count": 387,
+        "start_sentence": 30,
+        "extension": ".md",
+        "end_sentence": 38,
+        "chunk_index": 30,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "filename": "How multilingual is Multilingual BERT.md"
+      },
+      "distance": 0.35903775691986084
+    },
+    {
+      "content": "While the multilingual model largely fails to reach the performance of previously proposed methods, the custom Finnish BERT model establishes new state-of-the-art results on all corpora for all reference tasks: part-of-speech tagging, named entity recognition, and dependency parsing. We release the model and all related resources created for this study with open licenses at this https URL .\n\n## Introduction\n\nTransfer learning approaches using deep neural network architectures have recently achieved substantial advances in a range of natural language processing (NLP) tasks ranging from sequence labeling tasks such as part-of-speech (POS) tagging and named entity recognition (NER) BIBREF0 to dependency parsing BIBREF1 and natural language understanding (NLU) tasks BIBREF2. While the great majority of this work has focused primarily on English, a number of studies have also targeted other languages, typically through multilingual models. The BERT model of devlin2018bert has been particularly influential, establishing state-of-the-art results for English for a range of NLU tasks and NER when it was released. For most languages, the only currently available BERT model is the multilingual model (M-BERT) trained on pooled data from 104 languages. While M-BERT has been shown to have a remarkable ability to generalize across languages BIBREF3, several studies have also demonstrated that monolingual BERT models, where available, can notably outperform M-BERT. Such results include the evaluation of the recently released French BERT model BIBREF4, the preliminary results accompanying the release of a German BERT model, and the evaluation of ronnqvist-etal-2019-multilingual comparing M-BERT with English and German monolingual models. In this paper, we study the application of language-specific and multilingual BERT models to Finnish NLP.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 2857,
+        "end_sentence": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "char_start": 1000,
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "start_sentence": 5,
+        "chunk_index": 5,
+        "token_count": 376
+      },
+      "distance": 0.3603193163871765
+    },
+    {
+      "content": "The BERT model of devlin2018bert has been particularly influential, establishing state-of-the-art results for English for a range of NLU tasks and NER when it was released. For most languages, the only currently available BERT model is the multilingual model (M-BERT) trained on pooled data from 104 languages. While M-BERT has been shown to have a remarkable ability to generalize across languages BIBREF3, several studies have also demonstrated that monolingual BERT models, where available, can notably outperform M-BERT. Such results include the evaluation of the recently released French BERT model BIBREF4, the preliminary results accompanying the release of a German BERT model, and the evaluation of ronnqvist-etal-2019-multilingual comparing M-BERT with English and German monolingual models. In this paper, we study the application of language-specific and multilingual BERT models to Finnish NLP. We introduce a new Finnish BERT model trained from scratch and perform a comprehensive evaluation comparing its performance to M-BERT on established datasets for POS tagging, NER, and dependency parsing as well as a range of diagnostic text classification tasks. The results show that 1) on most tasks the multilingual model does not represent an advance over previous state of the art, indicating that multilingual models may fail to deliver on the promise of deep transfer learning for lower-resourced languages, and 2) the custom Finnish BERT model systematically outperforms the multilingual as well as all previously proposed methods on all benchmark tasks, showing that language-specific deep transfer learning models can provide comparable advances to those reported for much higher-resourced languages.\n\n## Related Work\n\nThe current transfer learning methods have evolved from word embedding techniques, such as word2vec BIBREF5, GLoVe BIBREF6 and fastText BIBREF7, to take into account the textual context of words.",
+      "metadata": {
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "token_count": 397,
+        "char_end": 3882,
+        "chunk_index": 8,
+        "extension": ".md",
+        "char_start": 1949,
+        "end_sentence": 14,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "start_sentence": 8
+      },
+      "distance": 0.3605589270591736
+    },
+    {
+      "content": "While the great majority of this work has focused primarily on English, a number of studies have also targeted other languages, typically through multilingual models. The BERT model of devlin2018bert has been particularly influential, establishing state-of-the-art results for English for a range of NLU tasks and NER when it was released. For most languages, the only currently available BERT model is the multilingual model (M-BERT) trained on pooled data from 104 languages. While M-BERT has been shown to have a remarkable ability to generalize across languages BIBREF3, several studies have also demonstrated that monolingual BERT models, where available, can notably outperform M-BERT. Such results include the evaluation of the recently released French BERT model BIBREF4, the preliminary results accompanying the release of a German BERT model, and the evaluation of ronnqvist-etal-2019-multilingual comparing M-BERT with English and German monolingual models. In this paper, we study the application of language-specific and multilingual BERT models to Finnish NLP. We introduce a new Finnish BERT model trained from scratch and perform a comprehensive evaluation comparing its performance to M-BERT on established datasets for POS tagging, NER, and dependency parsing as well as a range of diagnostic text classification tasks.",
+      "metadata": {
+        "char_end": 3120,
+        "extension": ".md",
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "end_sentence": 13,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "chunk_index": 7,
+        "token_count": 276,
+        "char_start": 1782,
+        "start_sentence": 7
+      },
+      "distance": 0.36408841609954834
+    },
+    {
+      "content": "BERT performs well for the majority of languages, although some fare much worse than others. It is important to note that it is an unfair comparison because even though the datasets were curated using the same methodology, each language's dataset is different. It is possible, for example, that the examples we have for Basque are simply harder than they are for Portuguese. Finally, we ask how BERT's performance is affected by distance between the controller and the target, as well as the number of distractors. Figure FIGREF15 shows BERT's performance, aggregated over all languages and types, as a function of the distance involved in the agreement, while figure FIGREF16 shows the same for number of distractors. There is a slight but consistent decrease in performance as the distance and the number of distractors increase. The decline in performance begins later in figure FIGREF16 but drops more rapidly once it does.\n\n## Related work\n\nGiven the success of large pre-trained language representation models on downstream tasks, it is not surprising that that the field wants to understand the extent of their linguistic knowledge. In our work, we looked exclusively at the predictions BERT makes at the word level. BIBREF24 and BIBREF26 examined the internal representations of BERT to find that syntactic concepts are learned at lower levels than semantic concepts. BIBREF23 are also interested in syntactic knowledge and propose a method to evaluate whether entire syntax trees are embedded in a linear transformation of a model's word representation space, finding that BERT does capture such information. As a complementary approach, BIBREF27 studied the attention mechanism of BERT, finding clear correlates with interpretable linguistic structures such as direct objects, and suggest that BERT's success is due in part to its syntactic awareness. However, by subjecting it to existing psycholinguistic tasks, BIBREF32 found that BERT fails in its ability to understand negation.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Does BERT agree Evaluating knowledge of structure dependence through agreement relations.md",
+        "token_count": 396,
+        "end_sentence": 108,
+        "start_sentence": 97,
+        "filename": "Does BERT agree Evaluating knowledge of structure dependence through agreement relations.md",
+        "char_end": 15880,
+        "chunk_index": 42,
+        "extension": ".md",
+        "char_start": 13886
+      },
+      "distance": 0.3649756908416748
+    },
+    {
+      "content": "Previous work on model probing has shown that these representations are able to encode, among other things, syntactic and named entity information, but they have heretofore focused on what models trained on English capture about English BIBREF2 , BIBREF3 , BIBREF4 . In this paper, we empirically investigate the degree to which these representations generalize across languages. We explore this question using Multilingual BERT (henceforth, M-Bert), released by BIBREF0 as a single language model pre-trained on the concatenation of monolingual Wikipedia corpora from 104 languages. M-Bert is particularly well suited to this probing study because it enables a very straightforward approach to zero-shot cross-lingual model transfer: we fine-tune the model using task-specific supervised training data from one language, and evaluate that task in a different language, thus allowing us to observe the ways in which the model generalizes information across languages. Our results show that M-Bert is able to perform cross-lingual generalization surprisingly well. More importantly, we present the results of a number of probing experiments designed to test various hypotheses about how the model is able to perform this transfer. Our experiments show that while high lexical overlap between languages improves transfer, M-Bert is also able to transfer between languages written in different scripts—thus having zero lexical overlap—indicating that it captures multilingual representations.",
+      "metadata": {
+        "chunk_index": 4,
+        "extension": ".md",
+        "start_sentence": 4,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "end_sentence": 10,
+        "token_count": 287,
+        "char_start": 1412,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "char_end": 2902
+      },
+      "distance": 0.3664681911468506
+    },
+    {
+      "content": "Multilingual deep contextualized model such as Multilingual BERT (M-BERT) BIBREF5 have been commonly used to represent multiple languages and elevate the performance in many NLP applications, such as classification tasks BIBREF37, textual entailment, named entity recognition BIBREF38, and natural language understanding BIBREF39. Multilingual datasets have also been created for a number of NLP tasks, such as named entity recognition or linking BIBREF40, BIBREF41, BIBREF42, BIBREF43, question answering BIBREF44, BIBREF45, semantic role labeling BIBREF46, part-of-speech tagging BIBREF47, dialogue state tracking BIBREF48, and natural language understanding BIBREF49. However, none of these datasets include the multilingual chit-chat task.\n\n## Related Work ::: Cross-lingual\n\nCross-lingual adaptation learns the inter-connections among languages and circumvents the requirement of extensive training data in target languages BIBREF50, BIBREF51, BIBREF52. Cross-lingual transfer learning methods have been applied to multiple NLP tasks, such as named entity recognition BIBREF53, BIBREF54, natural language understanding BIBREF39, dialogue state tracking BIBREF55, part-of-speech tagging BIBREF50, BIBREF51, BIBREF56, and dependency parsing BIBREF57, BIBREF58. Meanwhile, BIBREF59 and BIBREF60 proposed pre-trained cross-lingual language models to align multiple language representations, achieving state-of-the-art results in many cross-lingual classification tasks.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "end_sentence": 38,
+        "start_sentence": 34,
+        "char_end": 7696,
+        "char_start": 6225,
+        "chunk_index": 29,
+        "filename": "XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "token_count": 369,
+        "extension": ".md"
+      },
+      "distance": 0.3665810823440552
+    },
+    {
+      "content": "Our experiments show that while high lexical overlap between languages improves transfer, M-Bert is also able to transfer between languages written in different scripts—thus having zero lexical overlap—indicating that it captures multilingual representations. We further show that transfer works best for typologically similar languages, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order.\n\n## Models and Data\n\nLike the original English BERT model (henceforth, En-Bert), M-Bert is a 12 layer transformer BIBREF0 , but instead of being trained only on monolingual English data with an English-derived vocabulary, it is trained on the Wikipedia pages of 104 languages with a shared word piece vocabulary. It does not use any marker denoting the input language, and does not have any explicit mechanism to encourage translation-equivalent pairs to have similar representations. For ner and pos, we use the same sequence tagging architecture as BIBREF0 . We tokenize the input sentence, feed it to Bert, get the last layer's activations, and pass them through a final layer to make the tag predictions. The whole model is then fine-tuned to minimize the cross entropy loss for the task. When tokenization splits words into multiple pieces, we take the prediction for the first piece as the prediction for the word.\n\n## Named entity recognition experiments\n\nWe perform ner experiments on two datasets: the publicly available CoNLL-2002 and -2003 sets, containing Dutch, Spanish, English, and German BIBREF5 , BIBREF6 ; and an in-house dataset with 16 languages, using the same CoNLL categories.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "filename": "How multilingual is Multilingual BERT.md",
+        "extension": ".md",
+        "token_count": 365,
+        "char_end": 4429,
+        "char_start": 2642,
+        "start_sentence": 10,
+        "end_sentence": 16,
+        "chunk_index": 10
+      },
+      "distance": 0.36685729026794434
+    },
+    {
+      "content": "However, cross-script transfer is less accurate for other pairs, such as English and Japanese, indicating that M-Bert's multilingual representation is not able to generalize equally well in all cases. A possible explanation for this, as we will see in section SECREF18 , is typological similarity. English and Japanese have a different order of subject, verb and object, while English and Bulgarian have the same, and M-Bert may be having trouble generalizing across different orderings.\n\n## Encoding Linguistic Structure \n\nIn the previous section, we showed that M-Bert's ability to generalize cannot be attributed solely to vocabulary memorization, and that it must be learning a deeper multilingual representation. In this section, we present probing experiments that investigate the nature of that representation: How does typological similarity affect M-Bert's ability to generalize? Can M-Bert generalize from monolingual inputs to code-switching text? Can the model generalize to transliterated text without transliterated language model pretraining?\n\n## Effect of language similarity\n\nFollowing BIBREF10 , we compare languages on a subset of the WALS features BIBREF11 relevant to grammatical ordering. Figure FIGREF17 plots pos zero-shot accuracy against the number of common WALS features. As expected, performance improves with similarity, showing that it is easier for M-Bert to map linguistic structures when they are more similar, although it still does a decent job for low similarity languages when compared to En-Bert.\n\n## Generalizing across typological features \n\nTable TABREF20 shows macro-averaged pos accuracies for transfer between languages grouped according to two typological features: subject/object/verb order, and adjective/noun order BIBREF11 . The results reported include only zero-shot transfer, i.e. they do not include cases training and testing on the same language.",
+      "metadata": {
+        "start_sentence": 31,
+        "chunk_index": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "token_count": 375,
+        "end_sentence": 39,
+        "char_start": 7824,
+        "extension": ".md",
+        "char_end": 9727,
+        "filename": "How multilingual is Multilingual BERT.md"
+      },
+      "distance": 0.36918962001800537
+    },
+    {
+      "content": "However, we still lack a thorough understanding of the capabilities of these models, in particular for lower-resourced languages. In this paper, we focus on Finnish and thoroughly evaluate the multilingual BERT model on a range of tasks, comparing it with a new Finnish BERT model trained from scratch. The new language-specific model is shown to systematically and clearly outperform the multilingual. While the multilingual model largely fails to reach the performance of previously proposed methods, the custom Finnish BERT model establishes new state-of-the-art results on all corpora for all reference tasks: part-of-speech tagging, named entity recognition, and dependency parsing. We release the model and all related resources created for this study with open licenses at this https URL .\n\n## Introduction\n\nTransfer learning approaches using deep neural network architectures have recently achieved substantial advances in a range of natural language processing (NLP) tasks ranging from sequence labeling tasks such as part-of-speech (POS) tagging and named entity recognition (NER) BIBREF0 to dependency parsing BIBREF1 and natural language understanding (NLU) tasks BIBREF2. While the great majority of this work has focused primarily on English, a number of studies have also targeted other languages, typically through multilingual models. The BERT model of devlin2018bert has been particularly influential, establishing state-of-the-art results for English for a range of NLU tasks and NER when it was released. For most languages, the only currently available BERT model is the multilingual model (M-BERT) trained on pooled data from 104 languages. While M-BERT has been shown to have a remarkable ability to generalize across languages BIBREF3, several studies have also demonstrated that monolingual BERT models, where available, can notably outperform M-BERT.",
+      "metadata": {
+        "char_end": 2474,
+        "extension": ".md",
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "end_sentence": 10,
+        "chunk_index": 2,
+        "token_count": 369,
+        "start_sentence": 2,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "char_start": 597
+      },
+      "distance": 0.36987513303756714
+    },
+    {
+      "content": "In concurrent work, BIBREF33 show that BERT does not consistently outperform LSTM-based models on English subject-verb agreement tasks.\n\n## Conclusions & future work\n\nCore linguistic phenomena depend on syntactic structure. Yet current state-of-the-art models in language representations, such as BERT, do not have explicit syntactic structural representations. Previous work by BIBREF17 showed that BERT captures English subject-verb number agreement well despite this lack of explicit structural representation. We replicated this result using a different evaluation methodology that addresses shortcomings in the original methodology and expanded the study to 26 languages. Our study further broadened existing work by considering the most cross-linguistically common agreement types as well as the most common morphosyntactic features. The main result of this expansion into more languages, types and features is that BERT, without explicit syntactic structure, is still able to capture syntax-sensitive agreement patterns well. However, our analysis highlights an important qualification of this result. We showed that BERT's ability to model syntax-sensitive agreement relations decreases slightly as the dependency becomes longer range, and as the number of distractors increases. We release our new curated cross-linguistic datasets and code in the hope that it is useful to future research that may probe why this pattern appears. The experimental setup we used has some known limitations. First, in certain languages some of the cloze examples we studied contain redundant information. Even when one word from an agreement relation is masked out, other cues remain in the sentence (e.g. when masking out the noun for a French attributive adjective agreement relation, number information is still available from the determiner). To counter this in future work, we plan to run our experiment twice, masking out the controller and then the target. Second, we used a different evaluation scheme than previous work BIBREF17 by averaging BERT's predictions over many word types and plan to compare both schemes in future work.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 109,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Does BERT agree Evaluating knowledge of structure dependence through agreement relations.md",
+        "token_count": 398,
+        "char_start": 15880,
+        "chunk_index": 50,
+        "filename": "Does BERT agree Evaluating knowledge of structure dependence through agreement relations.md",
+        "char_end": 18011,
+        "end_sentence": 122
+      },
+      "distance": 0.36995309591293335
+    },
+    {
+      "content": "These models can be pre-trained on large corpora of readily available unannotated text, and then fine-tuned for specific tasks on smaller amounts of supervised data, relying on the induced language model structure to facilitate generalization beyond the annotations. Previous work on model probing has shown that these representations are able to encode, among other things, syntactic and named entity information, but they have heretofore focused on what models trained on English capture about English BIBREF2 , BIBREF3 , BIBREF4 . In this paper, we empirically investigate the degree to which these representations generalize across languages. We explore this question using Multilingual BERT (henceforth, M-Bert), released by BIBREF0 as a single language model pre-trained on the concatenation of monolingual Wikipedia corpora from 104 languages. M-Bert is particularly well suited to this probing study because it enables a very straightforward approach to zero-shot cross-lingual model transfer: we fine-tune the model using task-specific supervised training data from one language, and evaluate that task in a different language, thus allowing us to observe the ways in which the model generalizes information across languages. Our results show that M-Bert is able to perform cross-lingual generalization surprisingly well. More importantly, we present the results of a number of probing experiments designed to test various hypotheses about how the model is able to perform this transfer. Our experiments show that while high lexical overlap between languages improves transfer, M-Bert is also able to transfer between languages written in different scripts—thus having zero lexical overlap—indicating that it captures multilingual representations.",
+      "metadata": {
+        "end_sentence": 10,
+        "start_sentence": 3,
+        "char_start": 1145,
+        "chunk_index": 3,
+        "char_end": 2902,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "token_count": 335,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "extension": ".md"
+      },
+      "distance": 0.37064582109451294
+    },
+    {
+      "content": "In this paper, we focus on Finnish and thoroughly evaluate the multilingual BERT model on a range of tasks, comparing it with a new Finnish BERT model trained from scratch. The new language-specific model is shown to systematically and clearly outperform the multilingual. While the multilingual model largely fails to reach the performance of previously proposed methods, the custom Finnish BERT model establishes new state-of-the-art results on all corpora for all reference tasks: part-of-speech tagging, named entity recognition, and dependency parsing. We release the model and all related resources created for this study with open licenses at this https URL .\n\n## Introduction\n\nTransfer learning approaches using deep neural network architectures have recently achieved substantial advances in a range of natural language processing (NLP) tasks ranging from sequence labeling tasks such as part-of-speech (POS) tagging and named entity recognition (NER) BIBREF0 to dependency parsing BIBREF1 and natural language understanding (NLU) tasks BIBREF2. While the great majority of this work has focused primarily on English, a number of studies have also targeted other languages, typically through multilingual models. The BERT model of devlin2018bert has been particularly influential, establishing state-of-the-art results for English for a range of NLU tasks and NER when it was released. For most languages, the only currently available BERT model is the multilingual model (M-BERT) trained on pooled data from 104 languages. While M-BERT has been shown to have a remarkable ability to generalize across languages BIBREF3, several studies have also demonstrated that monolingual BERT models, where available, can notably outperform M-BERT.",
+      "metadata": {
+        "token_count": 346,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "extension": ".md",
+        "chunk_index": 3,
+        "end_sentence": 10,
+        "char_start": 727,
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "char_end": 2474,
+        "start_sentence": 3
+      },
+      "distance": 0.3713153004646301
+    },
+    {
+      "content": "We release the model and all related resources created for this study with open licenses at this https URL .\n\n## Introduction\n\nTransfer learning approaches using deep neural network architectures have recently achieved substantial advances in a range of natural language processing (NLP) tasks ranging from sequence labeling tasks such as part-of-speech (POS) tagging and named entity recognition (NER) BIBREF0 to dependency parsing BIBREF1 and natural language understanding (NLU) tasks BIBREF2. While the great majority of this work has focused primarily on English, a number of studies have also targeted other languages, typically through multilingual models. The BERT model of devlin2018bert has been particularly influential, establishing state-of-the-art results for English for a range of NLU tasks and NER when it was released. For most languages, the only currently available BERT model is the multilingual model (M-BERT) trained on pooled data from 104 languages. While M-BERT has been shown to have a remarkable ability to generalize across languages BIBREF3, several studies have also demonstrated that monolingual BERT models, where available, can notably outperform M-BERT. Such results include the evaluation of the recently released French BERT model BIBREF4, the preliminary results accompanying the release of a German BERT model, and the evaluation of ronnqvist-etal-2019-multilingual comparing M-BERT with English and German monolingual models. In this paper, we study the application of language-specific and multilingual BERT models to Finnish NLP. We introduce a new Finnish BERT model trained from scratch and perform a comprehensive evaluation comparing its performance to M-BERT on established datasets for POS tagging, NER, and dependency parsing as well as a range of diagnostic text classification tasks.",
+      "metadata": {
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "token_count": 371,
+        "chunk_index": 6,
+        "end_sentence": 13,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "extension": ".md",
+        "start_sentence": 6,
+        "char_end": 3120,
+        "char_start": 1285
+      },
+      "distance": 0.3715263605117798
+    },
+    {
+      "content": "For English, we use the model trained only on English data, whereas for all other languages we use the multilingual model.\n\n## Results\n\nOverall, BERT performs well on our experimental task, suggesting that it is able to model syntactic structure. BERT was correct in 94.3% of all cloze examples. This high performance is found across all four types of agreement relations. Figure FIGREF13 shows that BERT performed above 90% accuracy in each type. Performance is best on determiner and attributive agreement relations, while worst on subject-verb and predicate adjective. In figure FIGREF14, we see BERT's performance for each language. BERT performs well for the majority of languages, although some fare much worse than others. It is important to note that it is an unfair comparison because even though the datasets were curated using the same methodology, each language's dataset is different. It is possible, for example, that the examples we have for Basque are simply harder than they are for Portuguese. Finally, we ask how BERT's performance is affected by distance between the controller and the target, as well as the number of distractors. Figure FIGREF15 shows BERT's performance, aggregated over all languages and types, as a function of the distance involved in the agreement, while figure FIGREF16 shows the same for number of distractors. There is a slight but consistent decrease in performance as the distance and the number of distractors increase. The decline in performance begins later in figure FIGREF16 but drops more rapidly once it does.\n\n## Related work\n\nGiven the success of large pre-trained language representation models on downstream tasks, it is not surprising that that the field wants to understand the extent of their linguistic knowledge. In our work, we looked exclusively at the predictions BERT makes at the word level.",
+      "metadata": {
+        "filename": "Does BERT agree Evaluating knowledge of structure dependence through agreement relations.md",
+        "extension": ".md",
+        "start_sentence": 91,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Does BERT agree Evaluating knowledge of structure dependence through agreement relations.md",
+        "char_end": 15110,
+        "token_count": 376,
+        "char_start": 13249,
+        "end_sentence": 104,
+        "chunk_index": 40
+      },
+      "distance": 0.3721298575401306
+    },
+    {
+      "content": "While M-BERT has been shown to have a remarkable ability to generalize across languages BIBREF3, several studies have also demonstrated that monolingual BERT models, where available, can notably outperform M-BERT. Such results include the evaluation of the recently released French BERT model BIBREF4, the preliminary results accompanying the release of a German BERT model, and the evaluation of ronnqvist-etal-2019-multilingual comparing M-BERT with English and German monolingual models. In this paper, we study the application of language-specific and multilingual BERT models to Finnish NLP. We introduce a new Finnish BERT model trained from scratch and perform a comprehensive evaluation comparing its performance to M-BERT on established datasets for POS tagging, NER, and dependency parsing as well as a range of diagnostic text classification tasks. The results show that 1) on most tasks the multilingual model does not represent an advance over previous state of the art, indicating that multilingual models may fail to deliver on the promise of deep transfer learning for lower-resourced languages, and 2) the custom Finnish BERT model systematically outperforms the multilingual as well as all previously proposed methods on all benchmark tasks, showing that language-specific deep transfer learning models can provide comparable advances to those reported for much higher-resourced languages.\n\n## Related Work\n\nThe current transfer learning methods have evolved from word embedding techniques, such as word2vec BIBREF5, GLoVe BIBREF6 and fastText BIBREF7, to take into account the textual context of words. Crucially, incorporating the context avoids the obvious limitations stemming from the one-vector-per-unique-word assumption inherent to the previous word embedding methods. The current successful wave of work proposing and applying different contextualized word embeddings was launched with ELMo BIBREF0, a context embedding method based on bidirectional LSTM networks.",
+      "metadata": {
+        "token_count": 390,
+        "char_start": 2260,
+        "start_sentence": 10,
+        "chunk_index": 10,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "end_sentence": 16,
+        "char_end": 4252,
+        "extension": ".md"
+      },
+      "distance": 0.3731725215911865
+    },
+    {
+      "content": "Among the most surprising results, an M-Bert model that has been fine-tuned using only pos-labeled Urdu (written in Arabic script), achieves 91% accuracy on Hindi (written in Devanagari script), even though it has never seen a single pos-tagged Devanagari word. This provides clear evidence of M-Bert's multilingual representation ability, mapping structures onto new vocabularies based on a shared representation induced solely from monolingual language model training data. However, cross-script transfer is less accurate for other pairs, such as English and Japanese, indicating that M-Bert's multilingual representation is not able to generalize equally well in all cases. A possible explanation for this, as we will see in section SECREF18 , is typological similarity. English and Japanese have a different order of subject, verb and object, while English and Bulgarian have the same, and M-Bert may be having trouble generalizing across different orderings.\n\n## Encoding Linguistic Structure \n\nIn the previous section, we showed that M-Bert's ability to generalize cannot be attributed solely to vocabulary memorization, and that it must be learning a deeper multilingual representation. In this section, we present probing experiments that investigate the nature of that representation: How does typological similarity affect M-Bert's ability to generalize? Can M-Bert generalize from monolingual inputs to code-switching text? Can the model generalize to transliterated text without transliterated language model pretraining?\n\n## Effect of language similarity\n\nFollowing BIBREF10 , we compare languages on a subset of the WALS features BIBREF11 relevant to grammatical ordering. Figure FIGREF17 plots pos zero-shot accuracy against the number of common WALS features.",
+      "metadata": {
+        "token_count": 355,
+        "chunk_index": 29,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "end_sentence": 37,
+        "char_end": 9124,
+        "char_start": 7348,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "start_sentence": 29
+      },
+      "distance": 0.3737400770187378
+    },
+    {
+      "content": "We compare against a strong baseline, multilingual BERT (mBERT), in different cross-lingual transfer learning scenarios and show gains in zero-shot transfer in 4 out of these 5 tasks.\n\n## Introduction\n\nEnglish has an abundance of labeled data that can be used for various Natural Language Processing (NLP) tasks, such as part-of-speech tagging (POS), named entity recognition (NER), and natural language inference (NLI). This richness of labeled data manifests itself as a boost in accuracy in the current era of data-hungry deep learning algorithms. However, the same is not true for many other languages where task specific data is scarce and expensive to acquire. This motivates the need for cross-lingual transfer learning – the ability to leverage the knowledge from task specific data available in one or more languages to solve that task in languages with little or no task-specific data. Recent progress in NMT has enabled one to train multilingual systems that support translation from multiple source languages into multiple target languages within a single model BIBREF2, BIBREF3, BIBREF0. Such multilingual NMT (mNMT) systems often demonstrate large improvements in translation quality on low resource languages. This positive transfer originates from the model's ability to learn representations which are transferable across languages. Previous work has shown that these representations can then be used for cross-lingual transfer in other downstream NLP tasks - albeit on only a pair of language pairs BIBREF4, or by limiting the decoder to use a pooled vector representation of the entire sentence from the encoder BIBREF5. In this paper we scale up the number of translation directions used in the NMT model to include 102 languages to and from English. Unlike BIBREF5, we do not apply any restricting operations such as pooling while training mNMT which allows us to obtain token level representations making it possible to transfer them to sequence tagging tasks as well.",
+      "metadata": {
+        "char_end": 2669,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "token_count": 396,
+        "char_start": 678,
+        "chunk_index": 3,
+        "start_sentence": 3,
+        "filename": "Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "extension": ".md",
+        "end_sentence": 12
+      },
+      "distance": 0.3745170831680298
+    },
+    {
+      "content": "In this paper, we evaluate the cross-lingual effectiveness of representations from the encoder of a massively multilingual NMT model on 5 downstream classification and sequence labeling tasks covering a diverse set of over 50 languages. We compare against a strong baseline, multilingual BERT (mBERT), in different cross-lingual transfer learning scenarios and show gains in zero-shot transfer in 4 out of these 5 tasks.\n\n## Introduction\n\nEnglish has an abundance of labeled data that can be used for various Natural Language Processing (NLP) tasks, such as part-of-speech tagging (POS), named entity recognition (NER), and natural language inference (NLI). This richness of labeled data manifests itself as a boost in accuracy in the current era of data-hungry deep learning algorithms. However, the same is not true for many other languages where task specific data is scarce and expensive to acquire. This motivates the need for cross-lingual transfer learning – the ability to leverage the knowledge from task specific data available in one or more languages to solve that task in languages with little or no task-specific data. Recent progress in NMT has enabled one to train multilingual systems that support translation from multiple source languages into multiple target languages within a single model BIBREF2, BIBREF3, BIBREF0. Such multilingual NMT (mNMT) systems often demonstrate large improvements in translation quality on low resource languages. This positive transfer originates from the model's ability to learn representations which are transferable across languages. Previous work has shown that these representations can then be used for cross-lingual transfer in other downstream NLP tasks - albeit on only a pair of language pairs BIBREF4, or by limiting the decoder to use a pooled vector representation of the entire sentence from the encoder BIBREF5. In this paper we scale up the number of translation directions used in the NMT model to include 102 languages to and from English.",
+      "metadata": {
+        "end_sentence": 11,
+        "char_start": 441,
+        "extension": ".md",
+        "token_count": 399,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "filename": "Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "start_sentence": 2,
+        "char_end": 2449,
+        "chunk_index": 2
+      },
+      "distance": 0.3747428059577942
+    },
+    {
+      "content": "This provides further evidence that M-Bert uses a representation that is able to incorporate information from multiple languages. However, M-Bert is not able to effectively transfer to a transliterated target, suggesting that it is the language model pre-training on a particular language that allows transfer to that language. M-Bert is outperformed by previous work in both the monolingual-only and code-switched supervision scenarios. Neither BIBREF13 nor BIBREF12 use contextualized word embeddings, but both incorporate explicit transliteration signals into their approaches.\n\n## Multilingual characterization of the feature space \n\nIn this section, we study the structure of M-Bert's feature space. If it is multilingual, then the transformation mapping between the same sentence in 2 languages should not depend on the sentence itself, just on the language pair.\n\n## Experimental Setup\n\nWe sample 5000 pairs of sentences from WMT16 BIBREF14 and feed each sentence (separately) to M-Bert with no fine-tuning. We then extract the hidden feature activations at each layer for each of the sentences, and average the representations for the input tokens except [cls] and [sep], to get a vector for each sentence, at each layer INLINEFORM0 , INLINEFORM1 . For each pair of sentences, e.g. INLINEFORM2 , we compute the vector pointing from one to the other and average it over all pairs: INLINEFORM3 , where INLINEFORM4 is the number of pairs. Finally, we translate each sentence, INLINEFORM5 , by INLINEFORM6 , find the closest German sentence vector, and measure the fraction of times the nearest neighbour is the correct pair, which we call the “nearest neighbor accuracy”.\n\n## Results\n\nIn Figure FIGREF27 , we plot the nearest neighbor accuracy for en-de (solid line).",
+      "metadata": {
+        "filename": "How multilingual is Multilingual BERT.md",
+        "char_start": 11512,
+        "end_sentence": 54,
+        "char_end": 13285,
+        "token_count": 375,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "start_sentence": 46,
+        "chunk_index": 46
+      },
+      "distance": 0.3754224181175232
+    },
+    {
+      "content": "Compared to Bert2Bert and M-Bert2Bert, CausalBert and M-CausalBert can generate more on-topic responses but sometimes repeat through turns. CausalBert and M-CausalBert are on par with each other in monolingual conversational tasks, while M-CausalBert shows the advantage of handling a mixed-language context. For multilingual speakers, the conversation may involve multiple languages. Therefore, we experiment on M-CausalBert with two settings: 1) many-to-one, in which users converse with the model in 6 languages, and the model generate responses in English, 2) one-to-many, in which users converse with the model using English, and the model generates responses in 6 languages using language embedding and corresponding persona sentences. Table TABREF42 and table TABREF43 illustrate the generation examples under these settings (more examples reported in Appendix C.1). Most of the time, M-CausalBert can understand the mixed-language context, and decode coherent response in different languages. Understanding the mixed-language dialogue context is a desirable skill for end-to-end chit-chat systems, and a systematic study of this research question is needed in future.\n\n## Experiments ::: Results and Discussion ::: Qualitative Analysis and Discussion ::: Cross-lingual. The current state-of-the-art cross-lingual generation approach XNLG BIBREF4 shows inferior performance on multi-turn dialogue tasks, and generates repetitive responses. Although cross-lingual dialogue generation is challenging, it reduces the human effort for data annotation in different languages. Therefore, the cross-language transfer is an important direction to investigate.\n\n## Conclusion\n\nIn this paper, we studied both cross-lingual and multilingual approaches in end-to-end personalized dialogue modeling. We presented the XPersona dataset, a multilingual extension of Persona-Chat, for evaluating the multilingual personalized chatbots.",
+      "metadata": {
+        "filename": "XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "chunk_index": 113,
+        "end_sentence": 138,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "extension": ".md",
+        "token_count": 387,
+        "char_end": 26799,
+        "char_start": 24873,
+        "start_sentence": 128
+      },
+      "distance": 0.3767474889755249
+    },
+    {
+      "content": "For each comparison, we sample 60–100 conversations from both models. In Appendix C, we report the exact questions and instructions given to the annotators, and the user interface used in the evaluation. We hired native speakers annotators for all six considered languages. The annotators were different from the dataset collection annotators to avoid any possible bias.\n\n## Experiments ::: Implementation Details ::: Multilingual Models\n\nWe use the \"BERT-Base, Multilingual Cased\" checkpoint, and we denote the multilingual encoder-decoder model as M-Bert2Bert ($\\sim $220M parameters) and causal decoder model as M-CausalBert ($\\sim $110M parameters). We fine-tune both models in the combined training set (English in Persona-chat BIBREF0, six languages in Xpersona) for five epochs with AdamW optimizer and a learning rate of $6.25e$-5.\n\n## Experiments ::: Implementation Details ::: Monolingual Models\n\nTo verify whether the multilingual agent will under-perform the monolingual agent in the monolingual conversational task, we build a monolingual encoder-decoder model and causal decoder model for each language. For a fair comparison, we initialize the monolingual models with a pre-trained monolingual BERT BIBREF5, BIBREF73, BIBREF74. We denote the monolingual encoder-decoder model as Bert2Bert ($\\sim $220M parameters) and causal decoder model as CausalBert ($\\sim $110M parameters).",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "filename": "XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "chunk_index": 88,
+        "char_end": 20920,
+        "char_start": 19526,
+        "extension": ".md",
+        "start_sentence": 103,
+        "token_count": 332,
+        "end_sentence": 109
+      },
+      "distance": 0.3773832321166992
+    },
+    {
+      "content": "Performance is best on determiner and attributive agreement relations, while worst on subject-verb and predicate adjective. In figure FIGREF14, we see BERT's performance for each language. BERT performs well for the majority of languages, although some fare much worse than others. It is important to note that it is an unfair comparison because even though the datasets were curated using the same methodology, each language's dataset is different. It is possible, for example, that the examples we have for Basque are simply harder than they are for Portuguese. Finally, we ask how BERT's performance is affected by distance between the controller and the target, as well as the number of distractors. Figure FIGREF15 shows BERT's performance, aggregated over all languages and types, as a function of the distance involved in the agreement, while figure FIGREF16 shows the same for number of distractors. There is a slight but consistent decrease in performance as the distance and the number of distractors increase. The decline in performance begins later in figure FIGREF16 but drops more rapidly once it does.\n\n## Related work\n\nGiven the success of large pre-trained language representation models on downstream tasks, it is not surprising that that the field wants to understand the extent of their linguistic knowledge. In our work, we looked exclusively at the predictions BERT makes at the word level. BIBREF24 and BIBREF26 examined the internal representations of BERT to find that syntactic concepts are learned at lower levels than semantic concepts. BIBREF23 are also interested in syntactic knowledge and propose a method to evaluate whether entire syntax trees are embedded in a linear transformation of a model's word representation space, finding that BERT does capture such information.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 355,
+        "chunk_index": 41,
+        "end_sentence": 106,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Does BERT agree Evaluating knowledge of structure dependence through agreement relations.md",
+        "char_start": 13697,
+        "filename": "Does BERT agree Evaluating knowledge of structure dependence through agreement relations.md",
+        "start_sentence": 95,
+        "char_end": 15504
+      },
+      "distance": 0.3781625032424927
+    },
+    {
+      "content": "For script-corrected inputs, i.e., when Hindi is written in Devanagari, M-Bert's performance when trained only on monolingual corpora is comparable to performance when training on code-switched data, and it is likely that some of the remaining difference is due to domain mismatch. This provides further evidence that M-Bert uses a representation that is able to incorporate information from multiple languages. However, M-Bert is not able to effectively transfer to a transliterated target, suggesting that it is the language model pre-training on a particular language that allows transfer to that language. M-Bert is outperformed by previous work in both the monolingual-only and code-switched supervision scenarios. Neither BIBREF13 nor BIBREF12 use contextualized word embeddings, but both incorporate explicit transliteration signals into their approaches.\n\n## Multilingual characterization of the feature space \n\nIn this section, we study the structure of M-Bert's feature space. If it is multilingual, then the transformation mapping between the same sentence in 2 languages should not depend on the sentence itself, just on the language pair.\n\n## Experimental Setup\n\nWe sample 5000 pairs of sentences from WMT16 BIBREF14 and feed each sentence (separately) to M-Bert with no fine-tuning. We then extract the hidden feature activations at each layer for each of the sentences, and average the representations for the input tokens except [cls] and [sep], to get a vector for each sentence, at each layer INLINEFORM0 , INLINEFORM1 . For each pair of sentences, e.g. INLINEFORM2 , we compute the vector pointing from one to the other and average it over all pairs: INLINEFORM3 , where INLINEFORM4 is the number of pairs.",
+      "metadata": {
+        "start_sentence": 45,
+        "extension": ".md",
+        "char_end": 12956,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "end_sentence": 53,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "token_count": 368,
+        "chunk_index": 45,
+        "char_start": 11230
+      },
+      "distance": 0.37846285104751587
+    },
+    {
+      "content": "More importantly, we present the results of a number of probing experiments designed to test various hypotheses about how the model is able to perform this transfer. Our experiments show that while high lexical overlap between languages improves transfer, M-Bert is also able to transfer between languages written in different scripts—thus having zero lexical overlap—indicating that it captures multilingual representations. We further show that transfer works best for typologically similar languages, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order.\n\n## Models and Data\n\nLike the original English BERT model (henceforth, En-Bert), M-Bert is a 12 layer transformer BIBREF0 , but instead of being trained only on monolingual English data with an English-derived vocabulary, it is trained on the Wikipedia pages of 104 languages with a shared word piece vocabulary. It does not use any marker denoting the input language, and does not have any explicit mechanism to encourage translation-equivalent pairs to have similar representations. For ner and pos, we use the same sequence tagging architecture as BIBREF0 . We tokenize the input sentence, feed it to Bert, get the last layer's activations, and pass them through a final layer to make the tag predictions. The whole model is then fine-tuned to minimize the cross entropy loss for the task. When tokenization splits words into multiple pieces, we take the prediction for the first piece as the prediction for the word.\n\n## Named entity recognition experiments\n\nWe perform ner experiments on two datasets: the publicly available CoNLL-2002 and -2003 sets, containing Dutch, Spanish, English, and German BIBREF5 , BIBREF6 ; and an in-house dataset with 16 languages, using the same CoNLL categories.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 4429,
+        "token_count": 394,
+        "end_sentence": 16,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "char_start": 2476,
+        "chunk_index": 9,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "start_sentence": 9
+      },
+      "distance": 0.37857353687286377
+    },
+    {
+      "content": "Then, we follow the second pre-training stage of XNLG BIBREF4 for pre-training Italian, Japanese, Korean, Indonesia cross-lingual transferable models. For Chinese and French, we directly apply the pre-trained XNLG BIBREF4 weights. Then, the pre-trained models are fine-tune on English PersonaChat training set and early stop based on the perplexity on target language validation set.\n\n## Experiments ::: Results and Discussion ::: Quantitative Analysis\n\nTable TABREF20 compares monolingual, multilingual, and cross-lingual models in terms of BLEU and perplexity in the human-translated test set. On both evaluation matrices, the causal decoder models outperform the encoder-decoder models. We observe that the encoder-decoder model tends to overlook dialogue context and generate digressive responses. (Generated samples are available in Appendix D) We hypothesize that this is because the one-to-many problem BIBREF76 in open-domain conversation weakens the relation between encoder and decoder; thus the well pre-trained decoder (Bert) easily converges to a locally-optimal, and learns to ignore the dialogue context from the encoder and generate the response in an unconditional language model way. We leave the investigation of this problem to future work. On the other hand, M-CausalBert achieves a comparable or slightly better performance compared to CausalBert, which suggests that M-CausalBert leverages the data from other languages. As expected, we observe a significant gap between the cross-lingual model and other models, which indicates that cross-lingual zero-shot conversation modeling is very challenging. Table TABREF28 shows the human evaluation result of comparing M-CausalBert (Multi) against the human, translation-based Poly-encoder (Poly), and monolingual CausalBert (Mono). The results illustrate that Multi outperforms Mono in English and Chinese, and is on par with Mono in other languages.",
+      "metadata": {
+        "filename": "XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "end_sentence": 124,
+        "char_end": 23804,
+        "start_sentence": 115,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "token_count": 399,
+        "char_start": 21885,
+        "extension": ".md",
+        "chunk_index": 100
+      },
+      "distance": 0.3793202042579651
+    },
+    {
+      "content": "Figure FIGREF9 plots ner F1 score versus entity overlap for zero-shot transfer between every language pair in an in-house dataset of 16 languages, for both M-Bert and En-Bert. We can see that performance using En-Bert depends directly on word piece overlap: the ability to transfer deteriorates as word piece overlap diminishes, and F1 scores are near zero for languages written in different scripts. M-Bert's performance, on the other hand, is flat for a wide range of overlaps, and even for language pairs with almost no lexical overlap, scores vary between INLINEFORM0 and INLINEFORM1 , showing that M-Bert's pretraining on multiple languages has enabled a representational capacity deeper than simple vocabulary memorization. To further verify that En-Bert's inability to generalize is due to its lack of a multilingual representation and not an inability of its English-specific word piece vocabulary to represent data in other languages, we evaluate on non-cross-lingual ner and see that it performs comparably to a previous state of the art model (see Table TABREF12 ).\n\n## Generalization across scripts\n\nM-Bert's ability to transfer between languages that are written in different scripts, and thus have effectively zero lexical overlap, is surprising given that it was trained on separate monolingual corpora and not with a multilingual objective. To probe deeper into how the model is able to perform this generalization, Table TABREF14 shows a sample of pos results for transfer across scripts. Among the most surprising results, an M-Bert model that has been fine-tuned using only pos-labeled Urdu (written in Arabic script), achieves 91% accuracy on Hindi (written in Devanagari script), even though it has never seen a single pos-tagged Devanagari word.",
+      "metadata": {
+        "char_start": 5842,
+        "end_sentence": 29,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "token_count": 367,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "start_sentence": 24,
+        "extension": ".md",
+        "char_end": 7610,
+        "chunk_index": 24
+      },
+      "distance": 0.3802297115325928
+    },
+    {
+      "content": "We hired native speakers annotators for all six considered languages. The annotators were different from the dataset collection annotators to avoid any possible bias.\n\n## Experiments ::: Implementation Details ::: Multilingual Models\n\nWe use the \"BERT-Base, Multilingual Cased\" checkpoint, and we denote the multilingual encoder-decoder model as M-Bert2Bert ($\\sim $220M parameters) and causal decoder model as M-CausalBert ($\\sim $110M parameters). We fine-tune both models in the combined training set (English in Persona-chat BIBREF0, six languages in Xpersona) for five epochs with AdamW optimizer and a learning rate of $6.25e$-5.\n\n## Experiments ::: Implementation Details ::: Monolingual Models\n\nTo verify whether the multilingual agent will under-perform the monolingual agent in the monolingual conversational task, we build a monolingual encoder-decoder model and causal decoder model for each language. For a fair comparison, we initialize the monolingual models with a pre-trained monolingual BERT BIBREF5, BIBREF73, BIBREF74. We denote the monolingual encoder-decoder model as Bert2Bert ($\\sim $220M parameters) and causal decoder model as CausalBert ($\\sim $110M parameters). Then we fine-tune each model in each language independently for the same number of epoch and optimizer as the multilingual model.\n\n## Experiments ::: Implementation Details ::: Translation-based Models\n\nAnother strong baseline we compare with is Poly-encoder BIBREF75, a large-scale pre-trained retrieval model that has shown state-of-the-art performance in the English Persona-chat dataset BIBREF6.",
+      "metadata": {
+        "char_end": 21320,
+        "end_sentence": 110,
+        "filename": "XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "start_sentence": 105,
+        "char_start": 19730,
+        "chunk_index": 90,
+        "token_count": 366,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "extension": ".md"
+      },
+      "distance": 0.3809223771095276
+    },
+    {
+      "content": "Our results show that M-Bert is able to perform cross-lingual generalization surprisingly well. More importantly, we present the results of a number of probing experiments designed to test various hypotheses about how the model is able to perform this transfer. Our experiments show that while high lexical overlap between languages improves transfer, M-Bert is also able to transfer between languages written in different scripts—thus having zero lexical overlap—indicating that it captures multilingual representations. We further show that transfer works best for typologically similar languages, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order.\n\n## Models and Data\n\nLike the original English BERT model (henceforth, En-Bert), M-Bert is a 12 layer transformer BIBREF0 , but instead of being trained only on monolingual English data with an English-derived vocabulary, it is trained on the Wikipedia pages of 104 languages with a shared word piece vocabulary. It does not use any marker denoting the input language, and does not have any explicit mechanism to encourage translation-equivalent pairs to have similar representations. For ner and pos, we use the same sequence tagging architecture as BIBREF0 . We tokenize the input sentence, feed it to Bert, get the last layer's activations, and pass them through a final layer to make the tag predictions. The whole model is then fine-tuned to minimize the cross entropy loss for the task.",
+      "metadata": {
+        "char_end": 4022,
+        "extension": ".md",
+        "start_sentence": 8,
+        "token_count": 319,
+        "char_start": 2380,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "end_sentence": 15,
+        "chunk_index": 8,
+        "filename": "How multilingual is Multilingual BERT.md"
+      },
+      "distance": 0.3812999129295349
+    },
+    {
+      "content": "We find that, compared to GPT, the BERT generations are of worse quality, but are more diverse. Particularly telling is that the outside language model, which was trained on Wikipedia, is less perplexed by the GPT generations than the BERT generations. GPT was only trained on romance novels, whereas BERT was trained on romance novels and Wikipedia. However, we do see that the perplexity on BERT samples is not absurdly high, and in reading the samples, we find that many are fairly coherent. We find that BERT generations are more diverse than GPT generations. GPT has high $n$ -gram overlap (smaller percent of unique $n$ -grams) with TBC, but surprisingly also with WikiText-103, despite being trained on different data. BERT has lower $n$ -gram overlap with both corpora, perhaps because of worse quality generations, but also has lower self-BLEU.\n\n## Conclusion\n\nWe show that BERT is a Markov random field language model. We give a practical algorithm for generating from BERT without any additional training and verify in experiments that the algorithm produces diverse and fairly fluent generations. Further work might explore sampling methods that do not need to run the model over the entire sequence each iteration and that enable conditional generation. To facilitate further investigation, we release our code on GitHub at https://github.com/kyunghyuncho/bert-gen and a demo as a Colab notebook at https://colab.research.google.com/drive/1MxKZGtQ9SSBjTK5ArsZ5LKhkztzg52RV.\n\n## Acknowledgements\n\nAW is supported by an NSF Graduate Research Fellowship.",
+      "metadata": {
+        "char_end": 6241,
+        "start_sentence": 26,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/BERT has a Mouth, and It Must Speak BERT as a Markov Random Field Language Model.md",
+        "extension": ".md",
+        "chunk_index": 18,
+        "end_sentence": 35,
+        "char_start": 4676,
+        "filename": "BERT has a Mouth, and It Must Speak BERT as a Markov Random Field Language Model.md",
+        "token_count": 353
+      },
+      "distance": 0.3816846013069153
+    },
+    {
+      "content": "The annotators were different from the dataset collection annotators to avoid any possible bias.\n\n## Experiments ::: Implementation Details ::: Multilingual Models\n\nWe use the \"BERT-Base, Multilingual Cased\" checkpoint, and we denote the multilingual encoder-decoder model as M-Bert2Bert ($\\sim $220M parameters) and causal decoder model as M-CausalBert ($\\sim $110M parameters). We fine-tune both models in the combined training set (English in Persona-chat BIBREF0, six languages in Xpersona) for five epochs with AdamW optimizer and a learning rate of $6.25e$-5.\n\n## Experiments ::: Implementation Details ::: Monolingual Models\n\nTo verify whether the multilingual agent will under-perform the monolingual agent in the monolingual conversational task, we build a monolingual encoder-decoder model and causal decoder model for each language. For a fair comparison, we initialize the monolingual models with a pre-trained monolingual BERT BIBREF5, BIBREF73, BIBREF74. We denote the monolingual encoder-decoder model as Bert2Bert ($\\sim $220M parameters) and causal decoder model as CausalBert ($\\sim $110M parameters). Then we fine-tune each model in each language independently for the same number of epoch and optimizer as the multilingual model.\n\n## Experiments ::: Implementation Details ::: Translation-based Models\n\nAnother strong baseline we compare with is Poly-encoder BIBREF75, a large-scale pre-trained retrieval model that has shown state-of-the-art performance in the English Persona-chat dataset BIBREF6. We adapt this model to the other languages by using the Google Translate API to translate target languages (e.g., Chinese) query to English as the input to the model, then translate the English response back to the target language.",
+      "metadata": {
+        "char_end": 21552,
+        "chunk_index": 91,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "filename": "XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "extension": ".md",
+        "char_start": 19800,
+        "start_sentence": 106,
+        "token_count": 399,
+        "end_sentence": 111
+      },
+      "distance": 0.3822132349014282
+    },
+    {
+      "content": "However, in the other six languages, some of the retrieved responses are digressive due to translation error.\n\n## Experiments ::: Results and Discussion ::: Qualitative Analysis and Discussion ::: Monolingual & Multilingual\n\nWe observe that both the monolingual and multilingual models can generate fluent responses. Compared to Bert2Bert and M-Bert2Bert, CausalBert and M-CausalBert can generate more on-topic responses but sometimes repeat through turns. CausalBert and M-CausalBert are on par with each other in monolingual conversational tasks, while M-CausalBert shows the advantage of handling a mixed-language context. For multilingual speakers, the conversation may involve multiple languages. Therefore, we experiment on M-CausalBert with two settings: 1) many-to-one, in which users converse with the model in 6 languages, and the model generate responses in English, 2) one-to-many, in which users converse with the model using English, and the model generates responses in 6 languages using language embedding and corresponding persona sentences. Table TABREF42 and table TABREF43 illustrate the generation examples under these settings (more examples reported in Appendix C.1). Most of the time, M-CausalBert can understand the mixed-language context, and decode coherent response in different languages. Understanding the mixed-language dialogue context is a desirable skill for end-to-end chit-chat systems, and a systematic study of this research question is needed in future.\n\n## Experiments ::: Results and Discussion ::: Qualitative Analysis and Discussion ::: Cross-lingual. The current state-of-the-art cross-lingual generation approach XNLG BIBREF4 shows inferior performance on multi-turn dialogue tasks, and generates repetitive responses. Although cross-lingual dialogue generation is challenging, it reduces the human effort for data annotation in different languages.",
+      "metadata": {
+        "char_end": 26451,
+        "token_count": 382,
+        "chunk_index": 112,
+        "start_sentence": 127,
+        "char_start": 24556,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "end_sentence": 136,
+        "filename": "XPersona Evaluating Multilingual Personalized Chatbot.md"
+      },
+      "distance": 0.38239628076553345
+    },
+    {
+      "content": "The model handles transfer across scripts and to code-switching fairly well, but effective transfer to typologically divergent and transliterated targets will likely require the model to incorporate an explicit multilingual training objective, such as that used by BIBREF15 or BIBREF16 . As to why M-Bert generalizes across languages, we hypothesize that having word pieces used in all languages (numbers, URLs, etc) which have to be mapped to a shared space forces the co-occurring pieces to also be mapped to a shared space, thus spreading the effect to other word pieces, until different languages are close to a shared space. It is our hope that these kinds of probing experiments will help steer researchers toward the most promising lines of inquiry by encouraging them to focus on the places where current contextualized word representation approaches fall short.\n\n## Acknowledgements\n\nWe would like to thank Mark Omernick, Livio Baldini Soares, Emily Pitler, Jason Riesa, and Slav Petrov for the valuable discussions and feedback.\n\n## Model Parameters\n\nAll models were fine-tuned with a batch size of 32, and a maximum sequence length of 128 for 3 epochs. We used a learning rate of INLINEFORM0 with learning rate warmup during the first INLINEFORM1 of steps, and linear decay afterwards. We also applied INLINEFORM2 dropout on the last layer. No parameter tuning was performed. We used the BERT-Base, Multilingual Cased checkpoint from https://github.com/google-research/bert.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "extension": ".md",
+        "start_sentence": 58,
+        "chunk_index": 58,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "char_end": 15586,
+        "token_count": 316,
+        "end_sentence": 64,
+        "char_start": 14100
+      },
+      "distance": 0.3842315077781677
+    },
+    {
+      "content": "Its improved translation performance on low resource languages hints at potential cross-lingual transfer capability for downstream tasks. In this paper, we evaluate the cross-lingual effectiveness of representations from the encoder of a massively multilingual NMT model on 5 downstream classification and sequence labeling tasks covering a diverse set of over 50 languages. We compare against a strong baseline, multilingual BERT (mBERT), in different cross-lingual transfer learning scenarios and show gains in zero-shot transfer in 4 out of these 5 tasks.\n\n## Introduction\n\nEnglish has an abundance of labeled data that can be used for various Natural Language Processing (NLP) tasks, such as part-of-speech tagging (POS), named entity recognition (NER), and natural language inference (NLI). This richness of labeled data manifests itself as a boost in accuracy in the current era of data-hungry deep learning algorithms. However, the same is not true for many other languages where task specific data is scarce and expensive to acquire. This motivates the need for cross-lingual transfer learning – the ability to leverage the knowledge from task specific data available in one or more languages to solve that task in languages with little or no task-specific data. Recent progress in NMT has enabled one to train multilingual systems that support translation from multiple source languages into multiple target languages within a single model BIBREF2, BIBREF3, BIBREF0. Such multilingual NMT (mNMT) systems often demonstrate large improvements in translation quality on low resource languages. This positive transfer originates from the model's ability to learn representations which are transferable across languages. Previous work has shown that these representations can then be used for cross-lingual transfer in other downstream NLP tasks - albeit on only a pair of language pairs BIBREF4, or by limiting the decoder to use a pooled vector representation of the entire sentence from the encoder BIBREF5.",
+      "metadata": {
+        "char_end": 2318,
+        "extension": ".md",
+        "char_start": 303,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "token_count": 391,
+        "end_sentence": 10,
+        "filename": "Evaluating the Cross-Lingual Effectiveness of Massively Multilingual Neural Machine Translation.md",
+        "chunk_index": 1,
+        "start_sentence": 1
+      },
+      "distance": 0.38486045598983765
+    },
+    {
+      "content": "Given that language-specific BERT models have been shown to outperform multilingual ones also for high-resource languages such as French BIBREF4 – ranked 3rd by Wikipedia article count – it is further likely that the benefits of a language-specific model observed here extend at least to languages with more resources than Finnish. (We are not aware of efforts to establish the minimum amount of unannotated text required to train high-quality models of this type.)\n\nThe methods we applied to collect and filter texts for training FinBERT have only few language dependencies, such as the use of UD parsing results for filtering. As UD resources are already available for over 70 languages, the specific approach and tools introduced in this work could be readily applied to a large number of languages. To facilitate such efforts, we also make all of the supporting tools developed in this work available under open licenses.\n\n## Conclusions\n\nIn this work, we compiled and carefully filtered a large unannotated corpus of Finnish, trained language-specific FinBERT models, and presented evaluations comparing these to multilingual BERT models at a broad range of natural language processing tasks. The results indicate that the multilingual models fail to deliver on the promises of deep transfer learning for lower-resourced languages, falling behind the performance of previously proposed methods for most tasks. By contrast, the newly introduced FinBERT model was shown not only to outperform multilingual BERT for all downstream tasks, but also to establish new state-of-the art results for three different Finnish corpora for part-of-speech tagging and dependency parsing as well as for named entity recognition.",
+      "metadata": {
+        "end_sentence": 164,
+        "char_end": 35777,
+        "token_count": 319,
+        "extension": ".md",
+        "start_sentence": 160,
+        "chunk_index": 155,
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "char_start": 34059,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md"
+      },
+      "distance": 0.3848860263824463
+    },
+    {
+      "content": "If it is multilingual, then the transformation mapping between the same sentence in 2 languages should not depend on the sentence itself, just on the language pair.\n\n## Experimental Setup\n\nWe sample 5000 pairs of sentences from WMT16 BIBREF14 and feed each sentence (separately) to M-Bert with no fine-tuning. We then extract the hidden feature activations at each layer for each of the sentences, and average the representations for the input tokens except [cls] and [sep], to get a vector for each sentence, at each layer INLINEFORM0 , INLINEFORM1 . For each pair of sentences, e.g. INLINEFORM2 , we compute the vector pointing from one to the other and average it over all pairs: INLINEFORM3 , where INLINEFORM4 is the number of pairs. Finally, we translate each sentence, INLINEFORM5 , by INLINEFORM6 , find the closest German sentence vector, and measure the fraction of times the nearest neighbour is the correct pair, which we call the “nearest neighbor accuracy”.\n\n## Results\n\nIn Figure FIGREF27 , we plot the nearest neighbor accuracy for en-de (solid line). It achieves over INLINEFORM0 accuracy for all but the bottom layers, which seems to imply that the hidden representations, although separated in space, share a common subspace that represents useful linguistic information, in a language-agnostic way. Similar curves are obtained for en-ru, and ur-hi (in-house dataset), showing this works for multiple languages. As to the reason why the accuracy goes down in the last few layers, one possible explanation is that since the model was pre-trained for language modeling, it might need more language-specific information to correctly predict the missing word.\n\n## Conclusion\n\nIn this work, we showed that M-Bert's robust, often surprising, ability to generalize cross-lingually is underpinned by a multilingual representation, without being explicitly trained for it.",
+      "metadata": {
+        "end_sentence": 57,
+        "char_start": 12217,
+        "chunk_index": 50,
+        "token_count": 397,
+        "char_end": 14100,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "start_sentence": 50,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md"
+      },
+      "distance": 0.3852057456970215
+    },
+    {
+      "content": "For all models, we generate 1000 uncased sequences of length 40.\n\n## Results\n\nWe present sample generations, quality results, and diversity results respectively in Tables 1 , 2 , 3 . We find that, compared to GPT, the BERT generations are of worse quality, but are more diverse. Particularly telling is that the outside language model, which was trained on Wikipedia, is less perplexed by the GPT generations than the BERT generations. GPT was only trained on romance novels, whereas BERT was trained on romance novels and Wikipedia. However, we do see that the perplexity on BERT samples is not absurdly high, and in reading the samples, we find that many are fairly coherent. We find that BERT generations are more diverse than GPT generations. GPT has high $n$ -gram overlap (smaller percent of unique $n$ -grams) with TBC, but surprisingly also with WikiText-103, despite being trained on different data. BERT has lower $n$ -gram overlap with both corpora, perhaps because of worse quality generations, but also has lower self-BLEU.\n\n## Conclusion\n\nWe show that BERT is a Markov random field language model. We give a practical algorithm for generating from BERT without any additional training and verify in experiments that the algorithm produces diverse and fairly fluent generations. Further work might explore sampling methods that do not need to run the model over the entire sequence each iteration and that enable conditional generation. To facilitate further investigation, we release our code on GitHub at https://github.com/kyunghyuncho/bert-gen and a demo as a Colab notebook at https://colab.research.google.com/drive/1MxKZGtQ9SSBjTK5ArsZ5LKhkztzg52RV.\n\n## Acknowledgements\n\nAW is supported by an NSF Graduate Research Fellowship.",
+      "metadata": {
+        "char_end": 6241,
+        "end_sentence": 35,
+        "char_start": 4493,
+        "start_sentence": 25,
+        "extension": ".md",
+        "filename": "BERT has a Mouth, and It Must Speak BERT as a Markov Random Field Language Model.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/BERT has a Mouth, and It Must Speak BERT as a Markov Random Field Language Model.md",
+        "token_count": 399,
+        "chunk_index": 17
+      },
+      "distance": 0.3852686882019043
+    },
+    {
+      "content": "As to the reason why the accuracy goes down in the last few layers, one possible explanation is that since the model was pre-trained for language modeling, it might need more language-specific information to correctly predict the missing word.\n\n## Conclusion\n\nIn this work, we showed that M-Bert's robust, often surprising, ability to generalize cross-lingually is underpinned by a multilingual representation, without being explicitly trained for it. The model handles transfer across scripts and to code-switching fairly well, but effective transfer to typologically divergent and transliterated targets will likely require the model to incorporate an explicit multilingual training objective, such as that used by BIBREF15 or BIBREF16 . As to why M-Bert generalizes across languages, we hypothesize that having word pieces used in all languages (numbers, URLs, etc) which have to be mapped to a shared space forces the co-occurring pieces to also be mapped to a shared space, thus spreading the effect to other word pieces, until different languages are close to a shared space. It is our hope that these kinds of probing experiments will help steer researchers toward the most promising lines of inquiry by encouraging them to focus on the places where current contextualized word representation approaches fall short.\n\n## Acknowledgements\n\nWe would like to thank Mark Omernick, Livio Baldini Soares, Emily Pitler, Jason Riesa, and Slav Petrov for the valuable discussions and feedback.\n\n## Model Parameters\n\nAll models were fine-tuned with a batch size of 32, and a maximum sequence length of 128 for 3 epochs. We used a learning rate of INLINEFORM0 with learning rate warmup during the first INLINEFORM1 of steps, and linear decay afterwards. We also applied INLINEFORM2 dropout on the last layer. No parameter tuning was performed.",
+      "metadata": {
+        "start_sentence": 57,
+        "token_count": 379,
+        "end_sentence": 63,
+        "chunk_index": 57,
+        "char_start": 13648,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "char_end": 15487,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "extension": ".md"
+      },
+      "distance": 0.38527846336364746
+    },
+    {
+      "content": "We can see that performance is best when transferring between languages that share word order features, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order.\n\n## Code switching and transliteration\n\nCode-switching (CS)—the mixing of multiple languages within a single utterance—and transliteration—writing that is not in the language's standard script—present unique test cases for M-Bert, which is pre-trained on monolingual, standard-script corpora. Generalizing to code-switching is similar to other cross-lingual transfer scenarios, but would benefit to an even larger degree from a shared multilingual representation. Likewise, generalizing to transliterated text is similar to other cross-script transfer experiments, but has the additional caveat that M-Bert was not pre-trained on text that looks like the target. We test M-Bert on the CS Hindi/English UD corpus from BIBREF12 , which provides texts in two formats: transliterated, where Hindi words are written in Latin script, and corrected, where annotators have converted them back to Devanagari script. Table TABREF22 shows the results for models fine-tuned using a combination of monolingual Hindi and English, and using the CS training set (both fine-tuning on the script-corrected version of the corpus as well as the transliterated version). For script-corrected inputs, i.e., when Hindi is written in Devanagari, M-Bert's performance when trained only on monolingual corpora is comparable to performance when training on code-switched data, and it is likely that some of the remaining difference is due to domain mismatch. This provides further evidence that M-Bert uses a representation that is able to incorporate information from multiple languages.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "extension": ".md",
+        "char_start": 9727,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "token_count": 384,
+        "char_end": 11642,
+        "chunk_index": 40,
+        "start_sentence": 40,
+        "end_sentence": 46
+      },
+      "distance": 0.3855423927307129
+    },
+    {
+      "content": "M-Bert is particularly well suited to this probing study because it enables a very straightforward approach to zero-shot cross-lingual model transfer: we fine-tune the model using task-specific supervised training data from one language, and evaluate that task in a different language, thus allowing us to observe the ways in which the model generalizes information across languages. Our results show that M-Bert is able to perform cross-lingual generalization surprisingly well. More importantly, we present the results of a number of probing experiments designed to test various hypotheses about how the model is able to perform this transfer. Our experiments show that while high lexical overlap between languages improves transfer, M-Bert is also able to transfer between languages written in different scripts—thus having zero lexical overlap—indicating that it captures multilingual representations. We further show that transfer works best for typologically similar languages, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order.\n\n## Models and Data\n\nLike the original English BERT model (henceforth, En-Bert), M-Bert is a 12 layer transformer BIBREF0 , but instead of being trained only on monolingual English data with an English-derived vocabulary, it is trained on the Wikipedia pages of 104 languages with a shared word piece vocabulary. It does not use any marker denoting the input language, and does not have any explicit mechanism to encourage translation-equivalent pairs to have similar representations. For ner and pos, we use the same sequence tagging architecture as BIBREF0 . We tokenize the input sentence, feed it to Bert, get the last layer's activations, and pass them through a final layer to make the tag predictions. The whole model is then fine-tuned to minimize the cross entropy loss for the task.",
+      "metadata": {
+        "end_sentence": 15,
+        "chunk_index": 7,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "extension": ".md",
+        "char_start": 1996,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "start_sentence": 7,
+        "token_count": 389,
+        "char_end": 4022
+      },
+      "distance": 0.38592004776000977
+    },
+    {
+      "content": "To solve the problem that one entity belongs to multiple triplets, a multi-sigmoid layer is applied. We find that adding an auxiliary global relation prediction task also improve the performance.\n\n## Model Description ::: BERT for Feature Extraction\n\nBERT (Bidirectional Encoder Representations from Transformers) BIBREF14 is a new language representation model, which uses bidirectional transformers to pre-train a large unlabeled corpus, and fine-tunes the pre-trained model on other tasks. BERT has been widely used and shows great improvement on various natural language processing tasks, e.g., word segmentation, named entity recognition, sentiment analysis, and question answering. We use BERT to extract contextual feature for each character instead of BiLSTM in the original work BIBREF13. To further improve the performance, we optimize the pre-training process of BERT by introducing a semantic-enhanced task.\n\n## Model Description ::: BERT for Feature Extraction ::: Enhanced BERT\n\nOriginal google BERT is pre-trained using two unsupervised tasks, masked language model (MLM) and next sentence prediction (NSP). MLM task enables the model to capture the discriminative contextual feature. NSP task makes it possible to understand the relationship between sentence pairs, which is not directly captured by language modeling. We further design a semantic-enhanced task to enhance the performance of BERT. It incorporate previous sentence prediction and document level prediction. We pre-train BERT by combining MLM, NSP and the semantic-enhanced task together.\n\n## Model Description ::: Named Entity Recognition\n\nNER (Named Entity Recognition) is the first task in the joint multi-head selection model. It is usually formulated as a sequence labeling problem using the BIO (Beginning, Inside, Outside) encoding scheme. Since there are different entity types, the tags are extended to B-type, I-type and O. Linear-chain CRF BIBREF15 is widely used for sequence labeling in deep models.",
+      "metadata": {
+        "token_count": 390,
+        "char_end": 10041,
+        "char_start": 8047,
+        "start_sentence": 47,
+        "extension": ".md",
+        "end_sentence": 59,
+        "chunk_index": 31,
+        "filename": "BERT-Based Multi-Head Selection for Joint Entity-Relation Extraction.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/BERT-Based Multi-Head Selection for Joint Entity-Relation Extraction.md"
+      },
+      "distance": 0.3862825632095337
+    },
+    {
+      "content": "However, M-Bert is not able to effectively transfer to a transliterated target, suggesting that it is the language model pre-training on a particular language that allows transfer to that language. M-Bert is outperformed by previous work in both the monolingual-only and code-switched supervision scenarios. Neither BIBREF13 nor BIBREF12 use contextualized word embeddings, but both incorporate explicit transliteration signals into their approaches.\n\n## Multilingual characterization of the feature space \n\nIn this section, we study the structure of M-Bert's feature space. If it is multilingual, then the transformation mapping between the same sentence in 2 languages should not depend on the sentence itself, just on the language pair.\n\n## Experimental Setup\n\nWe sample 5000 pairs of sentences from WMT16 BIBREF14 and feed each sentence (separately) to M-Bert with no fine-tuning. We then extract the hidden feature activations at each layer for each of the sentences, and average the representations for the input tokens except [cls] and [sep], to get a vector for each sentence, at each layer INLINEFORM0 , INLINEFORM1 . For each pair of sentences, e.g. INLINEFORM2 , we compute the vector pointing from one to the other and average it over all pairs: INLINEFORM3 , where INLINEFORM4 is the number of pairs. Finally, we translate each sentence, INLINEFORM5 , by INLINEFORM6 , find the closest German sentence vector, and measure the fraction of times the nearest neighbour is the correct pair, which we call the “nearest neighbor accuracy”.\n\n## Results\n\nIn Figure FIGREF27 , we plot the nearest neighbor accuracy for en-de (solid line). It achieves over INLINEFORM0 accuracy for all but the bottom layers, which seems to imply that the hidden representations, although separated in space, share a common subspace that represents useful linguistic information, in a language-agnostic way.",
+      "metadata": {
+        "chunk_index": 47,
+        "char_start": 11642,
+        "end_sentence": 55,
+        "start_sentence": 47,
+        "filename": "How multilingual is Multilingual BERT.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How multilingual is Multilingual BERT.md",
+        "token_count": 400,
+        "extension": ".md",
+        "char_end": 13536
+      },
+      "distance": 0.3863544464111328
+    },
+    {
+      "content": "# Multilingual is not enough: BERT for Finnish\n\n## Abstract\n\nDeep learning-based language models pretrained on large unannotated text corpora have been demonstrated to allow efficient transfer learning for natural language processing, with recent approaches such as the transformer-based BERT model advancing the state of the art across a variety of tasks. While most work on these models has focused on high-resource languages, in particular English, a number of recent efforts have introduced multilingual models that can be fine-tuned to address tasks in a large number of different languages. However, we still lack a thorough understanding of the capabilities of these models, in particular for lower-resourced languages. In this paper, we focus on Finnish and thoroughly evaluate the multilingual BERT model on a range of tasks, comparing it with a new Finnish BERT model trained from scratch. The new language-specific model is shown to systematically and clearly outperform the multilingual. While the multilingual model largely fails to reach the performance of previously proposed methods, the custom Finnish BERT model establishes new state-of-the-art results on all corpora for all reference tasks: part-of-speech tagging, named entity recognition, and dependency parsing. We release the model and all related resources created for this study with open licenses at this https URL .\n\n## Introduction\n\nTransfer learning approaches using deep neural network architectures have recently achieved substantial advances in a range of natural language processing (NLP) tasks ranging from sequence labeling tasks such as part-of-speech (POS) tagging and named entity recognition (NER) BIBREF0 to dependency parsing BIBREF1 and natural language understanding (NLU) tasks BIBREF2. While the great majority of this work has focused primarily on English, a number of studies have also targeted other languages, typically through multilingual models.",
+      "metadata": {
+        "end_sentence": 7,
+        "extension": ".md",
+        "start_sentence": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "chunk_index": 0,
+        "char_start": 0,
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "token_count": 361,
+        "char_end": 1949
+      },
+      "distance": 0.3871351480484009
+    }
+  ],
+  "question_id": "8e9561541f2e928eb239860c2455a254b5aceaeb",
+  "paper_id": "1906.01502",
+  "paper_title": "How multilingual is Multilingual BERT?",
+  "qa": {
+    "question": "What language pairs are affected?",
+    "question_id": "8e9561541f2e928eb239860c2455a254b5aceaeb",
+    "nlp_background": "",
+    "topic_background": "",
+    "paper_read": "",
+    "search_query": "",
+    "question_writer": "c1fbdd7a261021041f75fbe00a55b4c386ebbbb4",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "Language pairs that are typologically different",
+          "evidence": [
+            "M-Bert's ability to transfer between languages that are written in different scripts, and thus have effectively zero lexical overlap, is surprising given that it was trained on separate monolingual corpora and not with a multilingual objective. To probe deeper into how the model is able to perform this generalization, Table TABREF14 shows a sample of pos results for transfer across scripts.",
+            "Among the most surprising results, an M-Bert model that has been fine-tuned using only pos-labeled Urdu (written in Arabic script), achieves 91% accuracy on Hindi (written in Devanagari script), even though it has never seen a single pos-tagged Devanagari word. This provides clear evidence of M-Bert's multilingual representation ability, mapping structures onto new vocabularies based on a shared representation induced solely from monolingual language model training data.",
+            "However, cross-script transfer is less accurate for other pairs, such as English and Japanese, indicating that M-Bert's multilingual representation is not able to generalize equally well in all cases. A possible explanation for this, as we will see in section SECREF18 , is typological similarity. English and Japanese have a different order of subject, verb and object, while English and Bulgarian have the same, and M-Bert may be having trouble generalizing across different orderings.",
+            "Generalizing across typological features ",
+            "Table TABREF20 shows macro-averaged pos accuracies for transfer between languages grouped according to two typological features: subject/object/verb order, and adjective/noun order BIBREF11 . The results reported include only zero-shot transfer, i.e. they do not include cases training and testing on the same language. We can see that performance is best when transferring between languages that share word order features, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order.",
+            "Our results show that M-Bert is able to perform cross-lingual generalization surprisingly well. More importantly, we present the results of a number of probing experiments designed to test various hypotheses about how the model is able to perform this transfer. Our experiments show that while high lexical overlap between languages improves transfer, M-Bert is also able to transfer between languages written in different scripts—thus having zero lexical overlap—indicating that it captures multilingual representations. We further show that transfer works best for typologically similar languages, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order."
+          ],
+          "highlighted_evidence": [
+            "M-Bert's ability to transfer between languages that are written in different scripts, and thus have effectively zero lexical overlap, is surprising given that it was trained on separate monolingual corpora and not with a multilingual objective.",
+            "Among the most surprising results, an M-Bert model that has been fine-tuned using only pos-labeled Urdu (written in Arabic script), achieves 91% accuracy on Hindi (written in Devanagari script), even though it has never seen a single pos-tagged Devanagari word. This provides clear evidence of M-Bert's multilingual representation ability, mapping structures onto new vocabularies based on a shared representation induced solely from monolingual language model training data.",
+            "However, cross-script transfer is less accurate for other pairs, such as English and Japanese, indicating that M-Bert's multilingual representation is not able to generalize equally well in all cases. A possible explanation for this, as we will see in section SECREF18 , is typological similarity. English and Japanese have a different order of subject, verb and object, while English and Bulgarian have the same, and M-Bert may be having trouble generalizing across different orderings.\n\n",
+            "Generalizing across typological features\nTable TABREF20 shows macro-averaged pos accuracies for transfer between languages grouped according to two typological features: subject/object/verb order, and adjective/noun order BIBREF11 . The results reported include only zero-shot transfer, i.e. they do not include cases training and testing on the same language. We can see that performance is best when transferring between languages that share word order features, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order.",
+            "\nOur results show that M-Bert is able to perform cross-lingual generalization surprisingly well. More importantly, we present the results of a number of probing experiments designed to test various hypotheses about how the model is able to perform this transfer. Our experiments show that while high lexical overlap between languages improves transfer, M-Bert is also able to transfer between languages written in different scripts—thus having zero lexical overlap—indicating that it captures multilingual representations. We further show that transfer works best for typologically similar languages, suggesting that while M-Bert's multilingual representation is able to map learned structures onto new vocabularies, it does not seem to learn systematic transformations of those structures to accommodate a target language with different word order."
+          ]
+        },
+        "annotation_id": "52f1dca0443ba6a551d3a3697e96a7c700197503",
+        "worker_id": "5053f146237e8fc8859ed3984b5d3f02f39266b7"
+      },
+      {
+        "answer": {
+          "unanswerable": true,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [],
+          "highlighted_evidence": []
+        },
+        "annotation_id": "afeafd200e39695cb72b77129a054bba9bbb25da",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What language pairs are affected by systematic deficiencies in Multilingual BERT's cross-lingual representations?",
+      "key_terms_used": [
+        "Multilingual BERT",
+        "cross-lingual representations",
+        "systematic deficiencies"
+      ],
+      "rationale": "The question was vague about what is being affected. From the document, it's clear that M-BERT exhibits systematic deficiencies in its multilingual representations that affect certain language pairs, particularly in zero-shot transfer scenarios. The terms 'Multilingual BERT', 'cross-lingual representations', and 'systematic deficiencies' directly reference the paper's main findings without using the title.",
+      "confidence": "high"
+    }
+  }
+}

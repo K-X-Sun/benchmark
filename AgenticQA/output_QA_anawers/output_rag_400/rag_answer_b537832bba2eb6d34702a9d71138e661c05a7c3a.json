@@ -1,0 +1,839 @@
+{
+  "question": "What text classification tasks are considered in the lifelong language learning setup with episodic memory and sparse experience replay?",
+  "answer": "\n\nBased on the provided context, the lifelong language learning setup with episodic memory and sparse experience replay specifically considers five text classification datasets from diverse domains:\n\n1. AGNews (4 classes) - news classification\n2. Yelp (5 classes) - sentiment analysis\n3. DBPedia (14 classes) - Wikipedia article classification\n4. Amazon (5 classes) - sentiment analysis (product reviews)\n5. Yahoo (10 classes) - questions and answers categorization\n\nAs mentioned in Source 23: \"We use publicly available text classification datasets from BIBREF22 to evaluate our models (http://goo.gl/JyCnZq). This collection of datasets includes text classification datasets from diverse domains such as news classification (AGNews), sentiment analysis (Yelp, Amazon), Wikipedia article classification (DBPedia), and questions and answers categorization (Yahoo).\"\n\nThe researchers merged the classes for Yelp and Amazon datasets because they had similar semantics (product ratings), resulting in a total of 33 classes across all datasets. These datasets were used to create a balanced version with 115,000 training examples and 7,600 test examples from each dataset (for a total of 575,000 training examples and 38,000 test examples).\n\nThis text classification setup was part of the authors' broader lifelong language learning approach, where the model must continuously learn from new datasets without explicit dataset identifiers, and they used episodic memory with sparse experience replay to mitigate catastrophic forgetting [Source 2, Source 8, Source 17].",
+  "sources": [
+    {
+      "content": "# Episodic Memory in Lifelong Language Learning\n\n## Abstract\n\nWe introduce a lifelong language learning setup where a model needs to learn from a stream of text examples without any dataset identifier. We propose an episodic memory model that performs sparse experience replay and local adaptation to mitigate catastrophic forgetting in this setup. Experiments on text classification and question answering demonstrate the complementary benefits of sparse experience replay and local adaptation to allow the model to continuously learn from new datasets. We also show that the space complexity of the episodic memory module can be reduced significantly (~50-90%) by randomly choosing which examples to store in memory with a minimal decrease in performance. We consider an episodic memory component as a crucial building block of general linguistic intelligence and see our model as a first step in that direction.\n\n## Introduction\n\nThe ability to continuously learn and accumulate knowledge throughout a lifetime and reuse it effectively to adapt to a new problem quickly is a hallmark of general intelligence. State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 .",
+      "metadata": {
+        "end_sentence": 6,
+        "extension": ".md",
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "char_end": 2002,
+        "token_count": 375,
+        "start_sentence": 0,
+        "chunk_index": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "char_start": 0
+      },
+      "distance": 0.29147642850875854
+    },
+    {
+      "content": "Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 . However, these models have been shown to require a lot of in-domain training examples, rapidly overfit to particular datasets, and are prone to catastrophic forgetting BIBREF15 , making them unsuitable as a model of general linguistic intelligence. In this paper, we investigate the role of episodic memory for learning a model of language in a lifelong setup. We propose to use such a component for sparse experience replay and local adaptation to allow the model to continually learn from examples drawn from different data distributions. In experience replay, we randomly select examples from memory to retrain on. Our model only performs experience replay very sparsely to consolidate newly acquired knowledge with existing knowledge in the memory into the model. We show that a 1% experience replay to learning new examples ratio is sufficient. Such a process bears some similarity to memory consolidation in human learning BIBREF16 . In local adaptation, we follow Memory-based Parameter Adaptation BIBREF7 and use examples retrieved from memory to update model parameters used to make a prediction of a particular test example. Our setup is different than a typical lifelong learning setup. We assume that the model only makes one pass over the training examples, similar to BIBREF9 . However, we also assume neither our training nor test examples have dataset identifying information (e.g., a dataset identity, a dataset descriptor). Our experiments focus on lifelong language learning on two tasks—text classification and question answering.",
+      "metadata": {
+        "chunk_index": 7,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "start_sentence": 7,
+        "end_sentence": 20,
+        "token_count": 370,
+        "char_end": 3888,
+        "extension": ".md",
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "char_start": 2002
+      },
+      "distance": 0.2915087938308716
+    },
+    {
+      "content": "We propose to use such a component for sparse experience replay and local adaptation to allow the model to continually learn from examples drawn from different data distributions. In experience replay, we randomly select examples from memory to retrain on. Our model only performs experience replay very sparsely to consolidate newly acquired knowledge with existing knowledge in the memory into the model. We show that a 1% experience replay to learning new examples ratio is sufficient. Such a process bears some similarity to memory consolidation in human learning BIBREF16 . In local adaptation, we follow Memory-based Parameter Adaptation BIBREF7 and use examples retrieved from memory to update model parameters used to make a prediction of a particular test example. Our setup is different than a typical lifelong learning setup. We assume that the model only makes one pass over the training examples, similar to BIBREF9 . However, we also assume neither our training nor test examples have dataset identifying information (e.g., a dataset identity, a dataset descriptor). Our experiments focus on lifelong language learning on two tasks—text classification and question answering. BIBREF17 show that many language processing tasks (e.g., classification, summarization, natural language inference, etc.) can be formulated as a question answering problem. We argue that our lifelong language learning setup—where a model is presented with question-answer examples without an explicit identifier about which dataset (distribution) the examples come from—is a more realistic setup to learn a general linguistic intelligence model. Our main contributions in this paper are:\n\n## Model\n\nWe consider a continual (lifelong) learning setup where a model needs to learn from a stream of training examples INLINEFORM0 . We assume that all our training examples in the series come from multiple datasets of the same task (e.g., a text classification task, a question answering task), and each dataset comes one after the other. Since all examples come from the same task, the same model can be used to make predictions on all examples.",
+      "metadata": {
+        "end_sentence": 25,
+        "chunk_index": 8,
+        "extension": ".md",
+        "char_start": 2698,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "start_sentence": 11,
+        "char_end": 4830,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "token_count": 397
+      },
+      "distance": 0.2982298731803894
+    },
+    {
+      "content": "Experiments on text classification and question answering demonstrate the complementary benefits of sparse experience replay and local adaptation to allow the model to continuously learn from new datasets. We also show that the space complexity of the episodic memory module can be reduced significantly (~50-90%) by randomly choosing which examples to store in memory with a minimal decrease in performance. We consider an episodic memory component as a crucial building block of general linguistic intelligence and see our model as a first step in that direction.\n\n## Introduction\n\nThe ability to continuously learn and accumulate knowledge throughout a lifetime and reuse it effectively to adapt to a new problem quickly is a hallmark of general intelligence. State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 .",
+      "metadata": {
+        "char_end": 2337,
+        "extension": ".md",
+        "chunk_index": 2,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "start_sentence": 2,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "end_sentence": 8,
+        "char_start": 349,
+        "token_count": 397
+      },
+      "distance": 0.3185361623764038
+    },
+    {
+      "content": "We propose an episodic memory model that performs sparse experience replay and local adaptation to mitigate catastrophic forgetting in this setup. Experiments on text classification and question answering demonstrate the complementary benefits of sparse experience replay and local adaptation to allow the model to continuously learn from new datasets. We also show that the space complexity of the episodic memory module can be reduced significantly (~50-90%) by randomly choosing which examples to store in memory with a minimal decrease in performance. We consider an episodic memory component as a crucial building block of general linguistic intelligence and see our model as a first step in that direction.\n\n## Introduction\n\nThe ability to continuously learn and accumulate knowledge throughout a lifetime and reuse it effectively to adapt to a new problem quickly is a hallmark of general intelligence. State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 .",
+      "metadata": {
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "char_start": 202,
+        "char_end": 2168,
+        "chunk_index": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "start_sentence": 1,
+        "token_count": 372,
+        "extension": ".md",
+        "end_sentence": 7
+      },
+      "distance": 0.3455426096916199
+    },
+    {
+      "content": "Our experiments focus on lifelong language learning on two tasks—text classification and question answering. BIBREF17 show that many language processing tasks (e.g., classification, summarization, natural language inference, etc.) can be formulated as a question answering problem. We argue that our lifelong language learning setup—where a model is presented with question-answer examples without an explicit identifier about which dataset (distribution) the examples come from—is a more realistic setup to learn a general linguistic intelligence model. Our main contributions in this paper are:\n\n## Model\n\nWe consider a continual (lifelong) learning setup where a model needs to learn from a stream of training examples INLINEFORM0 . We assume that all our training examples in the series come from multiple datasets of the same task (e.g., a text classification task, a question answering task), and each dataset comes one after the other. Since all examples come from the same task, the same model can be used to make predictions on all examples. A crucial difference between our continual learning setup and previous work is that we do not assume that each example comes with a dataset descriptor (e.g., a dataset identity). As a result, the model does not know which dataset an example comes from and when a dataset boundary has been crossed during training. The goal of learning is to find parameters INLINEFORM1 that minimize the negative log probability of training examples under our model: INLINEFORM2 \n\nOur model consists of three main components: (i) an example encoder, (ii) a task decoder, and (iii) an episodic memory module. Figure FIGREF6 shows an illustration of our complete model. We describe each component in detail in the following.\n\n## Example Encoder\n\nOur encoder is based on the Transformer architecture BIBREF19 . We use the state-of-the-art text encoder BERT BIBREF12 to encode our input INLINEFORM0 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "char_start": 3779,
+        "extension": ".md",
+        "start_sentence": 20,
+        "chunk_index": 11,
+        "end_sentence": 31,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "token_count": 381,
+        "char_end": 5710
+      },
+      "distance": 0.35149967670440674
+    },
+    {
+      "content": "The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 . However, these models have been shown to require a lot of in-domain training examples, rapidly overfit to particular datasets, and are prone to catastrophic forgetting BIBREF15 , making them unsuitable as a model of general linguistic intelligence. In this paper, we investigate the role of episodic memory for learning a model of language in a lifelong setup. We propose to use such a component for sparse experience replay and local adaptation to allow the model to continually learn from examples drawn from different data distributions. In experience replay, we randomly select examples from memory to retrain on. Our model only performs experience replay very sparsely to consolidate newly acquired knowledge with existing knowledge in the memory into the model. We show that a 1% experience replay to learning new examples ratio is sufficient. Such a process bears some similarity to memory consolidation in human learning BIBREF16 .",
+      "metadata": {
+        "char_end": 3277,
+        "token_count": 381,
+        "char_start": 1428,
+        "start_sentence": 6,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "extension": ".md",
+        "chunk_index": 6,
+        "end_sentence": 15,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md"
+      },
+      "distance": 0.36276495456695557
+    },
+    {
+      "content": "We assume that the model only makes one pass over the training examples, similar to BIBREF9 . However, we also assume neither our training nor test examples have dataset identifying information (e.g., a dataset identity, a dataset descriptor). Our experiments focus on lifelong language learning on two tasks—text classification and question answering. BIBREF17 show that many language processing tasks (e.g., classification, summarization, natural language inference, etc.) can be formulated as a question answering problem. We argue that our lifelong language learning setup—where a model is presented with question-answer examples without an explicit identifier about which dataset (distribution) the examples come from—is a more realistic setup to learn a general linguistic intelligence model. Our main contributions in this paper are:\n\n## Model\n\nWe consider a continual (lifelong) learning setup where a model needs to learn from a stream of training examples INLINEFORM0 . We assume that all our training examples in the series come from multiple datasets of the same task (e.g., a text classification task, a question answering task), and each dataset comes one after the other. Since all examples come from the same task, the same model can be used to make predictions on all examples. A crucial difference between our continual learning setup and previous work is that we do not assume that each example comes with a dataset descriptor (e.g., a dataset identity). As a result, the model does not know which dataset an example comes from and when a dataset boundary has been crossed during training. The goal of learning is to find parameters INLINEFORM1 that minimize the negative log probability of training examples under our model: INLINEFORM2 \n\nOur model consists of three main components: (i) an example encoder, (ii) a task decoder, and (iii) an episodic memory module. Figure FIGREF6 shows an illustration of our complete model.",
+      "metadata": {
+        "end_sentence": 29,
+        "start_sentence": 18,
+        "extension": ".md",
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "char_end": 5481,
+        "char_start": 3535,
+        "chunk_index": 10,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "token_count": 377
+      },
+      "distance": 0.3659406900405884
+    },
+    {
+      "content": "In local adaptation, we follow Memory-based Parameter Adaptation BIBREF7 and use examples retrieved from memory to update model parameters used to make a prediction of a particular test example. Our setup is different than a typical lifelong learning setup. We assume that the model only makes one pass over the training examples, similar to BIBREF9 . However, we also assume neither our training nor test examples have dataset identifying information (e.g., a dataset identity, a dataset descriptor). Our experiments focus on lifelong language learning on two tasks—text classification and question answering. BIBREF17 show that many language processing tasks (e.g., classification, summarization, natural language inference, etc.) can be formulated as a question answering problem. We argue that our lifelong language learning setup—where a model is presented with question-answer examples without an explicit identifier about which dataset (distribution) the examples come from—is a more realistic setup to learn a general linguistic intelligence model. Our main contributions in this paper are:\n\n## Model\n\nWe consider a continual (lifelong) learning setup where a model needs to learn from a stream of training examples INLINEFORM0 . We assume that all our training examples in the series come from multiple datasets of the same task (e.g., a text classification task, a question answering task), and each dataset comes one after the other. Since all examples come from the same task, the same model can be used to make predictions on all examples. A crucial difference between our continual learning setup and previous work is that we do not assume that each example comes with a dataset descriptor (e.g., a dataset identity). As a result, the model does not know which dataset an example comes from and when a dataset boundary has been crossed during training.",
+      "metadata": {
+        "token_count": 352,
+        "char_start": 3277,
+        "start_sentence": 16,
+        "char_end": 5144,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "end_sentence": 27,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "extension": ".md",
+        "chunk_index": 9
+      },
+      "distance": 0.3669372797012329
+    },
+    {
+      "content": "State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 . However, these models have been shown to require a lot of in-domain training examples, rapidly overfit to particular datasets, and are prone to catastrophic forgetting BIBREF15 , making them unsuitable as a model of general linguistic intelligence. In this paper, we investigate the role of episodic memory for learning a model of language in a lifelong setup. We propose to use such a component for sparse experience replay and local adaptation to allow the model to continually learn from examples drawn from different data distributions. In experience replay, we randomly select examples from memory to retrain on.",
+      "metadata": {
+        "end_sentence": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "token_count": 382,
+        "extension": ".md",
+        "start_sentence": 5,
+        "char_end": 2955,
+        "char_start": 1112,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "chunk_index": 5
+      },
+      "distance": 0.3741145730018616
+    },
+    {
+      "content": "We consider an episodic memory component as a crucial building block of general linguistic intelligence and see our model as a first step in that direction.\n\n## Introduction\n\nThe ability to continuously learn and accumulate knowledge throughout a lifetime and reuse it effectively to adapt to a new problem quickly is a hallmark of general intelligence. State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 . However, these models have been shown to require a lot of in-domain training examples, rapidly overfit to particular datasets, and are prone to catastrophic forgetting BIBREF15 , making them unsuitable as a model of general linguistic intelligence. In this paper, we investigate the role of episodic memory for learning a model of language in a lifelong setup.",
+      "metadata": {
+        "end_sentence": 10,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "char_end": 2698,
+        "token_count": 398,
+        "char_start": 758,
+        "start_sentence": 4,
+        "chunk_index": 4,
+        "extension": ".md"
+      },
+      "distance": 0.3951151371002197
+    },
+    {
+      "content": "We also design a global memory storage to share common features and collect interactions among all tasks. We conduct extensive experiments on five benchmark datasets for text classification. Compared to learning separately, jointly learning multiple relative tasks in our model demonstrate significant performance gains for each task. Our contributions are three-folds:\n\n## Single-Task Learning\n\nFor a single supervised text classification task, the input is a word sequences denoted by INLINEFORM0 , and the output is the corresponding class label INLINEFORM1 or class distribution INLINEFORM2 . A lookup layer is used first to get the vector representation INLINEFORM3 of each word INLINEFORM4 . A classification model INLINEFORM5 is trained to transform each INLINEFORM6 into a predicted distribution INLINEFORM7 . DISPLAYFORM0 \n\nand the training objective is to minimize the total cross-entropy of the predicted and true distributions over all samples. DISPLAYFORM0 \n\nwhere INLINEFORM0 denotes the number of training samples and INLINEFORM1 is the class number.\n\n## Multi-Task Learning\n\nGiven INLINEFORM0 supervised text classification tasks, INLINEFORM1 , a jointly learning model INLINEFORM2 is trained to transform multiple inputs into a combination of predicted distributions in parallel. DISPLAYFORM0 \n\nwhere INLINEFORM0 are sequences from each tasks and INLINEFORM1 are the corresponding predictions. The overall training objective of INLINEFORM0 is to minimize the weighted linear combination of costs for all tasks. DISPLAYFORM0 \n\nwhere INLINEFORM0 denotes the number of sample collections, INLINEFORM1 and INLINEFORM2 are class numbers and weights for each task INLINEFORM3 respectively.\n\n## Three Perspectives of Multi-Task Learning\n\nDifferent tasks may differ in characteristics of the word sequences INLINEFORM0 or the labels INLINEFORM1 . We compare lots of benchmark tasks for text classification and conclude three different perspectives of multi-task learning. Multi-Cardinality Tasks are similar except for cardinality parameters, for example, movie review datasets with different average sequence lengths and class numbers.",
+      "metadata": {
+        "char_end": 5271,
+        "chunk_index": 5,
+        "token_count": 391,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "start_sentence": 18,
+        "extension": ".md",
+        "end_sentence": 30,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "char_start": 3125
+      },
+      "distance": 0.40116965770721436
+    },
+    {
+      "content": "We feed the sentence representation into a softmax layer for text classification based on BIBREF12 .\n\n## Episode-Based Meta Training\n\nGiven the pretrained language representations, we construct episodes to compute the gradients and update our model in each training iteration. The training episode is formed by randomly selecting a subset of classes from the training set, then choosing a subset of examples within each selected class to act as the support set INLINEFORM0 with a subset of the remaining examples to serve as the query set INLINEFORM1 . Training with such episodes is achieved by feeding the support set INLINEFORM2 to the model and updating its parameters to minimize the loss in the query set INLINEFORM3 . We call this strategy as episode-based meta training. The adaptation of meta-learning using the MAML framework with pretrained language representations is summarized in Algorithm SECREF4 , called P-MAML. The use of episodes makes the training procedure more faithful to the test environment, thereby improving generalization. It is worth noting that there are exponentially many possible meta tasks to train the model with, thus making it difficult to overfit.\n\n[th] [1] P-MAML Algorithm Training Datapoints INLINEFORM0 Construct a task INLINEFORM1 with training examples using a support set INLINEFORM2 and a test example INLINEFORM3 Randomly initialize INLINEFORM4 Pre-train INLINEFORM5 with BERT Denote INLINEFORM6 as distribution over tasks not done Sample batch of tasks INLINEFORM7 : all INLINEFORM8 Evaluate INLINEFORM9 using INLINEFORM10 Compute adapted parameters with gradient descent: INLINEFORM11 Update INLINEFORM12 using each INLINEFORM13 from INLINEFORM14 and INLINEFORM15 \n\n## Datasets and Evaluation\n\nWe use the multiple tasks with the multi-domain sentiment classification BIBREF19 dataset ARSC. This dataset comprises English reviews for 23 types of products on Amazon. For each product domain, there are three different binary classification tasks.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "extension": ".md",
+        "end_sentence": 58,
+        "char_end": 10906,
+        "char_start": 8912,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "token_count": 391,
+        "start_sentence": 50,
+        "chunk_index": 33
+      },
+      "distance": 0.4036635756492615
+    },
+    {
+      "content": "# A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning\n\n## Abstract\n\nMulti-task learning leverages potential correlations among related tasks to extract common features and yield performance gains. However, most previous works only consider simple or weak interactions, thereby failing to model complex correlations among three or more tasks. In this paper, we propose a multi-task learning architecture with four types of recurrent neural layers to fuse information across multiple related tasks. The architecture is structurally flexible and considers various interactions among tasks, which can be regarded as a generalized case of many previous works. Extensive experiments on five benchmark datasets for text classification show that our model can significantly improve performances of related tasks with additional information from others.\n\n## Introduction\n\nNeural network based models have been widely exploited with the prosperities of Deep Learning BIBREF0 and achieved inspiring performances on many NLP tasks, such as text classification BIBREF1 , BIBREF2 , semantic matching BIBREF3 , BIBREF4 and machine translation BIBREF5 . These models are robust at feature engineering and can represent words, sentences and documents as fix-length vectors, which contain rich semantic information and are ideal for subsequent NLP tasks. One formidable constraint of deep neural networks (DNN) is their strong reliance on large amounts of annotated corpus due to substantial parameters to train. A DNN trained on limited data is prone to overfitting and incapable to generalize well. However, constructions of large-scale high-quality labeled datasets are extremely labor-intensive. To solve the problem, these models usually employ a pre-trained lookup table, also known as Word Embedding BIBREF6 , to map words into vectors with semantic implications. However, this method just introduces extra knowledge and does not directly optimize the targeted task. The problem of insufficient annotated resources is not solved either. Multi-task learning leverages potential correlations among related tasks to extract common features, increase corpus size implicitly and yield classification improvements.",
+      "metadata": {
+        "char_start": 0,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "token_count": 391,
+        "start_sentence": 0,
+        "char_end": 2239,
+        "end_sentence": 12,
+        "chunk_index": 0
+      },
+      "distance": 0.41110682487487793
+    },
+    {
+      "content": "# Improving Few-shot Text Classification via Pretrained Language Representations.\n\n## Abstract\n\nText classification tends to be difficult when the data is deficient or when it is required to adapt to unseen classes. In such challenging scenarios, recent studies have often used meta-learning to simulate the few-shot task, thus negating explicit common linguistic features across tasks. Deep language representations have proven to be very effective forms of unsupervised pretraining, yielding contextualized features that capture linguistic properties and benefit downstream natural language understanding tasks. However, the effect of pretrained language representation for few-shot learning on text classification tasks is still not well understood. In this study, we design a few-shot learning model with pretrained language representations and report the empirical results. We show that our approach is not only simple but also produces state-of-the-art performance on a well-studied sentiment classification dataset. It can thus be further suggested that pretraining could be a promising solution for few shot learning of many other NLP tasks. The code and the dataset to replicate the experiments are made available at this https URL.\n\n## Introduction\n\nDeep learning (DL) has achieved great success in many fields such as computer vision, speech recognition, and machine translation BIBREF0 , BIBREF1 , BIBREF2 thanks to the advancements in optimization techniques, larger datasets, and streamlined designs of deep neural architectures. However, DL is notorious for requiring large labeled datasets, which limits the scalability of a deep model to new classes owing to the cost of annotation. Humans, however, are readily able to learn and distinguish new classes rapidly with only a few examples. This gap between human and machine learning provides opportunities for DL development and applications. Few-shot learning generally resolves the data deficiency problem by recognizing novel classes from very few labeled examples. This limitation in the size of samples (only one or very few examples) challenges the standard fine-tuning method in DL.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 0,
+        "token_count": 380,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "end_sentence": 12,
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 2156,
+        "chunk_index": 0,
+        "char_start": 0
+      },
+      "distance": 0.4139641523361206
+    },
+    {
+      "content": "Given all the training samples, we first utilize pretraining strategies to learn task-agnostic contextualized features that capture linguistic properties to benefit downstream few-shot text classification tasks. Episode-based Meta Training. Given the pretrained language representations, we construct episodes to compute gradients and update the model in each training iteration with MAML.\n\n## Language Representation Pretraining\n\nWhile the pretraining tasks have been designed with particular downstream tasks in mind BIBREF16 , we focus on those training tasks that seek to induce universal representations suitable for downstream few-shot learning tasks. We utilize BERT BIBREF12 as a recent study BIBREF17 has shown its potential to achieve state-of-the-art performance when fine-tuned in NLP tasks. BERT combines both word and sentence representations (via masked language model and next sentence prediction objectives) in a single very large pretrained transformer BIBREF18 . It is adapted to both word- and sentence-level tasks with task-specific layers. We feed the sentence representation into a softmax layer for text classification based on BIBREF12 .\n\n## Episode-Based Meta Training\n\nGiven the pretrained language representations, we construct episodes to compute the gradients and update our model in each training iteration. The training episode is formed by randomly selecting a subset of classes from the training set, then choosing a subset of examples within each selected class to act as the support set INLINEFORM0 with a subset of the remaining examples to serve as the query set INLINEFORM1 . Training with such episodes is achieved by feeding the support set INLINEFORM2 to the model and updating its parameters to minimize the loss in the query set INLINEFORM3 . We call this strategy as episode-based meta training. The adaptation of meta-learning using the MAML framework with pretrained language representations is summarized in Algorithm SECREF4 , called P-MAML. The use of episodes makes the training procedure more faithful to the test environment, thereby improving generalization.",
+      "metadata": {
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "token_count": 384,
+        "chunk_index": 28,
+        "char_end": 9963,
+        "char_start": 7850,
+        "end_sentence": 55,
+        "start_sentence": 44,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md"
+      },
+      "distance": 0.41523998975753784
+    },
+    {
+      "content": "We argue that our lifelong language learning setup—where a model is presented with question-answer examples without an explicit identifier about which dataset (distribution) the examples come from—is a more realistic setup to learn a general linguistic intelligence model. Our main contributions in this paper are:\n\n## Model\n\nWe consider a continual (lifelong) learning setup where a model needs to learn from a stream of training examples INLINEFORM0 . We assume that all our training examples in the series come from multiple datasets of the same task (e.g., a text classification task, a question answering task), and each dataset comes one after the other. Since all examples come from the same task, the same model can be used to make predictions on all examples. A crucial difference between our continual learning setup and previous work is that we do not assume that each example comes with a dataset descriptor (e.g., a dataset identity). As a result, the model does not know which dataset an example comes from and when a dataset boundary has been crossed during training. The goal of learning is to find parameters INLINEFORM1 that minimize the negative log probability of training examples under our model: INLINEFORM2 \n\nOur model consists of three main components: (i) an example encoder, (ii) a task decoder, and (iii) an episodic memory module. Figure FIGREF6 shows an illustration of our complete model. We describe each component in detail in the following.\n\n## Example Encoder\n\nOur encoder is based on the Transformer architecture BIBREF19 . We use the state-of-the-art text encoder BERT BIBREF12 to encode our input INLINEFORM0 . BERT is a large Transformer pretrained on a large unlabeled corpus on two unsupervised tasks—masked language modeling and next sentence prediction. Other architectures such as recurrent neural networks or convolutional neural networks can also be used as the example encoder.",
+      "metadata": {
+        "start_sentence": 22,
+        "token_count": 377,
+        "char_start": 4061,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "char_end": 5986,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "chunk_index": 12,
+        "end_sentence": 33,
+        "extension": ".md"
+      },
+      "distance": 0.41591382026672363
+    },
+    {
+      "content": "This can be seen as a limitation of MbPA++ (and MbPA). One way to speed it up is to parallelize predictions across test examples, since each prediction is independent of others. We set the number of local adaptation steps INLINEFORM0 in our experiments. Figure FIGREF44 shows INLINEFORM1 is needed to converge to an optimal performance. Comparing MBpA++ to other episodic memory models, MBpA has roughly the same time and space complexity as MBpA++. A-GEM, on the other hand, is faster at prediction time (no local adaptation), although at training time it is slower due to extra projection steps and uses more memory since it needs to store two sets of gradients (one from the current batch, and one from samples from the memory). We find that this cost is not negligible when using a large encoder such as BERT. We show examples of retrieved neighbors from our episodic memory model in Appendix SECREF9 . We observe that the model manages to retrieve examples that are both syntactically and semantically related to a given query derived from a test example.\n\n## Conclusion\n\nWe introduced a lifelong language learning setup and presented an episodic memory model that performs sparse experience replay and local adaptation to continuously learn and reuse previously acquired knowledge. Our experiments demonstrate that our proposed method mitigates catastrophic forgetting and outperforms baseline methods on text classification and question answering.\n\n## Dataset Order\n\nWe use the following dataset orders (chosen randomly) for text classification:\n\nFor question answering, the orders are:\n\n## Full Results\n\nWe show per-dataset breakdown of results in Table TABREF33 in Table TABREF54 and Table TABREF55 for text classification and question answering respectively.\n\n## Single Dataset Models\n\nWe show results of a single dataset model that is only trained on a particular dataset in Table TABREF56 .\n\n## Retrieved Examples\n\nWe show examples of retrieved examples from memory given a test example in Table TABREF57 .",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 19888,
+        "chunk_index": 49,
+        "char_end": 21907,
+        "start_sentence": 138,
+        "token_count": 398,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "end_sentence": 147,
+        "filename": "Episodic Memory in Lifelong Language Learning.md"
+      },
+      "distance": 0.4159310460090637
+    },
+    {
+      "content": "The architecture focuses on Type-III, which involves more complicated interactions but has not been researched yet. All the related tasks are jointly integrated into a single system and samples from different tasks are trained in parallel. In our model, every two tasks can directly interact with each other and selectively absorb useful information, or communicate indirectly via a shared intermediate layer. We also design a global memory storage to share common features and collect interactions among all tasks. We conduct extensive experiments on five benchmark datasets for text classification. Compared to learning separately, jointly learning multiple relative tasks in our model demonstrate significant performance gains for each task. Our contributions are three-folds:\n\n## Single-Task Learning\n\nFor a single supervised text classification task, the input is a word sequences denoted by INLINEFORM0 , and the output is the corresponding class label INLINEFORM1 or class distribution INLINEFORM2 . A lookup layer is used first to get the vector representation INLINEFORM3 of each word INLINEFORM4 . A classification model INLINEFORM5 is trained to transform each INLINEFORM6 into a predicted distribution INLINEFORM7 . DISPLAYFORM0 \n\nand the training objective is to minimize the total cross-entropy of the predicted and true distributions over all samples. DISPLAYFORM0 \n\nwhere INLINEFORM0 denotes the number of training samples and INLINEFORM1 is the class number.\n\n## Multi-Task Learning\n\nGiven INLINEFORM0 supervised text classification tasks, INLINEFORM1 , a jointly learning model INLINEFORM2 is trained to transform multiple inputs into a combination of predicted distributions in parallel. DISPLAYFORM0 \n\nwhere INLINEFORM0 are sequences from each tasks and INLINEFORM1 are the corresponding predictions. The overall training objective of INLINEFORM0 is to minimize the weighted linear combination of costs for all tasks.",
+      "metadata": {
+        "end_sentence": 27,
+        "char_start": 2715,
+        "chunk_index": 4,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "token_count": 349,
+        "char_end": 4653,
+        "start_sentence": 15,
+        "extension": ".md",
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md"
+      },
+      "distance": 0.416168212890625
+    },
+    {
+      "content": "We also show that the space complexity of the episodic memory module can be reduced significantly (~50-90%) by randomly choosing which examples to store in memory with a minimal decrease in performance. We consider an episodic memory component as a crucial building block of general linguistic intelligence and see our model as a first step in that direction.\n\n## Introduction\n\nThe ability to continuously learn and accumulate knowledge throughout a lifetime and reuse it effectively to adapt to a new problem quickly is a hallmark of general intelligence. State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 .",
+      "metadata": {
+        "char_end": 2337,
+        "start_sentence": 3,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "chunk_index": 3,
+        "char_start": 555,
+        "extension": ".md",
+        "end_sentence": 8,
+        "token_count": 367
+      },
+      "distance": 0.4186996817588806
+    },
+    {
+      "content": "We compare lots of benchmark tasks for text classification and conclude three different perspectives of multi-task learning. Multi-Cardinality Tasks are similar except for cardinality parameters, for example, movie review datasets with different average sequence lengths and class numbers. Multi-Domain Tasks involve contents of different domains, for example, product review datasets on books, DVDs, electronics and kitchen appliances. Multi-Objective Tasks are designed for different objectives, for example, sentiment analysis, topics classification and question type judgment. The simplest multi-task learning scenario is that all tasks share the same cardinality, domain and objective, while come from different sources, so it is intuitive that they can obtain useful information from each other. However, in the most complex scenario, tasks may vary in cardinality, domain and even objective, where the interactions among different tasks can be quite complicated and implicit. We will evaluate our model on different scenarios in the Experiment section.\n\n## Methodology\n\nRecently neural network based models have obtained substantial interests in many natural language processing tasks for their capabilities to represent variable-length text sequences as fix-length vectors, for example, Neural Bag-of-Words (NBOW), Recurrent Neural Networks (RNN), Recursive Neural Networks (RecNN) and Convolutional Neural Network (CNN). Most of them first map sequences of words, n-grams or other semantic units into embedding representations with a pre-trained lookup table, then fuse these vectors with different architectures of neural networks, and finally utilize a softmax layer to predict categorical distribution for specific classification tasks. For recurrent neural network, input vectors are absorbed one by one in a recurrent way, which makes RNN particularly suitable for natural language processing tasks.\n\n## Recurrent Neural Network\n\nA recurrent neural network maintains a internal hidden state vector INLINEFORM0 that is recurrently updated by a transition function INLINEFORM1 . At each time step INLINEFORM2 , the hidden state INLINEFORM3 is updated according to the current input vector INLINEFORM4 and the previous hidden state INLINEFORM5 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "char_end": 7238,
+        "extension": ".md",
+        "end_sentence": 38,
+        "start_sentence": 29,
+        "chunk_index": 12,
+        "token_count": 398,
+        "char_start": 4981
+      },
+      "distance": 0.41932326555252075
+    },
+    {
+      "content": "We also describe the initial experiments combining the multimodal information.\n\n## Introduction\n\nThe success of word representations (embeddings) learned from text has motivated analogous methods to learn representations of longer sequences of text such as sentences, a fundamental step on any task requiring some level of text understanding BIBREF0 . Sentence representation is a challenging task that has to consider aspects such as compositionality, phrase similarity, negation, etc. In order to evaluate sentence representations, intermediate tasks such as Semantic Textual Similarity (STS) BIBREF1 or Natural Language Inference (NLI) BIBREF2 have been proposed, with STS being popular among unsupervised approaches. Through a set of campaigns, STS has produced several manually annotated datasets, where annotators measure the similarity among sentences, with higher scores for more similar sentences, ranging between 0 (no similarity) to 5 (semantic equivalence). Human annotators exhibit high inter-tagger correlation in this task. In another strand of related work, tasks that combine representations of multiple modalities have gained increasing attention, including image-caption retrieval, video and text alignment, caption generation, and visual question answering. A common approach is to learn image and text embeddings that share the same space so that sentence vectors are close to the representation of the images they describe BIBREF3 , BIBREF4 . BIBREF5 provides an approach that learns to align images with descriptions. Joint spaces are typically learned combining various types of deep learning networks such us recurrent networks or convolutional networks, with some attention mechanism BIBREF6 , BIBREF7 , BIBREF8 .",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 3,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Evaluating Multimodal Representations on Sentence Similarity vSTS, Visual Semantic Textual Similarity Dataset.md",
+        "token_count": 327,
+        "char_end": 2240,
+        "char_start": 500,
+        "end_sentence": 10,
+        "chunk_index": 3,
+        "filename": "Evaluating Multimodal Representations on Sentence Similarity vSTS, Visual Semantic Textual Similarity Dataset.md"
+      },
+      "distance": 0.4193953275680542
+    },
+    {
+      "content": "Our memory has two retrieval mechanisms: (i) random sampling and (ii) INLINEFORM0 -nearest neighbors. We use random sampling to perform sparse experience replay and INLINEFORM1 -nearest neighbors for local adaptation, which are described in § SECREF3 below.\n\n## Training and Inference\n\nAlgorithm UID14 and Algorithm UID14 outline our overall training and inference procedures.\n\n## Experiments\n\nIn this section, we evaluate our proposed model against several baselines on text classification and question answering tasks.\n\n## Datasets\n\nWe use publicly available text classification datasets from BIBREF22 to evaluate our models (http://goo.gl/JyCnZq). This collection of datasets includes text classification datasets from diverse domains such as news classification (AGNews), sentiment analysis (Yelp, Amazon), Wikipedia article classification (DBPedia), and questions and answers categorization (Yahoo). Specifically, we use AGNews (4 classes), Yelp (5 classes), DBPedia (14 classes), Amazon (5 classes), and Yahoo (10 classes) datasets. Since classes for Yelp and Amazon datasets have similar semantics (product ratings), we merge the classes for these two datasets. In total, we have 33 classes in our experiments. These datasets have varying sizes. For example, AGNews is ten times smaller than Yahoo. We create a balanced version all datasets used in our experiments by randomly sampling 115,000 training examples and 7,600 test examples from all datasets (i.e., the size of the smallest training and test sets). We leave investigations of lifelong learning in unbalanced datasets to future work. In total, we have 575,000 training examples and 38,000 test examples. We use three question answering datasets: SQuAD 1.1 BIBREF23 , TriviaQA BIBREF24 , and QuAC BIBREF25 .",
+      "metadata": {
+        "chunk_index": 29,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "char_start": 9568,
+        "end_sentence": 70,
+        "char_end": 11343,
+        "start_sentence": 59,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "token_count": 398,
+        "extension": ".md"
+      },
+      "distance": 0.42032527923583984
+    },
+    {
+      "content": "It is adapted to both word- and sentence-level tasks with task-specific layers. We feed the sentence representation into a softmax layer for text classification based on BIBREF12 .\n\n## Episode-Based Meta Training\n\nGiven the pretrained language representations, we construct episodes to compute the gradients and update our model in each training iteration. The training episode is formed by randomly selecting a subset of classes from the training set, then choosing a subset of examples within each selected class to act as the support set INLINEFORM0 with a subset of the remaining examples to serve as the query set INLINEFORM1 . Training with such episodes is achieved by feeding the support set INLINEFORM2 to the model and updating its parameters to minimize the loss in the query set INLINEFORM3 . We call this strategy as episode-based meta training. The adaptation of meta-learning using the MAML framework with pretrained language representations is summarized in Algorithm SECREF4 , called P-MAML. The use of episodes makes the training procedure more faithful to the test environment, thereby improving generalization. It is worth noting that there are exponentially many possible meta tasks to train the model with, thus making it difficult to overfit.\n\n[th] [1] P-MAML Algorithm Training Datapoints INLINEFORM0 Construct a task INLINEFORM1 with training examples using a support set INLINEFORM2 and a test example INLINEFORM3 Randomly initialize INLINEFORM4 Pre-train INLINEFORM5 with BERT Denote INLINEFORM6 as distribution over tasks not done Sample batch of tasks INLINEFORM7 : all INLINEFORM8 Evaluate INLINEFORM9 using INLINEFORM10 Compute adapted parameters with gradient descent: INLINEFORM11 Update INLINEFORM12 using each INLINEFORM13 from INLINEFORM14 and INLINEFORM15 \n\n## Datasets and Evaluation\n\nWe use the multiple tasks with the multi-domain sentiment classification BIBREF19 dataset ARSC. This dataset comprises English reviews for 23 types of products on Amazon.",
+      "metadata": {
+        "end_sentence": 57,
+        "start_sentence": 49,
+        "char_start": 8832,
+        "chunk_index": 32,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_end": 10826,
+        "token_count": 394,
+        "extension": ".md",
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md"
+      },
+      "distance": 0.4207400679588318
+    },
+    {
+      "content": "Our model proposes the designs of various interactions including coupling, local and global fusion, which can be further implemented by other state-of-the-art models and produce better performances.\n\n## Related Work\n\nThere are a large body of literatures related to multi-task learning with neural networks in NLP BIBREF8 , BIBREF9 , BIBREF10 , BIBREF11 . BIBREF8 belongs to Type-I and utilizes shared lookup tables for common features, followed by task-specific neural layers for several traditional NLP tasks such as part-of-speech tagging and semantic parsing. They use a fix-size window to solve the problem of variable-length texts, which can be better handled by recurrent neural networks. BIBREF9 , BIBREF10 , BIBREF11 all belong to Type-II where samples from different tasks are learned sequentially. BIBREF9 applies bag-of-word representation and information of word orders are lost. BIBREF10 introduces an external memory for information sharing with a reading/writing mechanism for communicating, and BIBREF11 proposes three different models for multi-task learning with recurrent neural networks. However, models of these two papers only involve pair-wise interactions, which can be regarded as specific implementations of Coupling Layer and Fusion Layer in our model. Different from the above models, our model focuses on Type-III and utilize recurrent neural networks to comprehensively capture various interactions among tasks, both direct and indirect, local and global. Three or more tasks are learned simultaneously and samples from different tasks are trained in parallel benefitting from each other, thus obtaining better sentence representations.\n\n## Conclusion and Future Work\n\nIn this paper, we propose a multi-task learning architecture for text classification with four types of recurrent neural layers. The architecture is structurally flexible and can be regarded as a generalized case of many previous works with deliberate designs.",
+      "metadata": {
+        "start_sentence": 111,
+        "extension": ".md",
+        "char_end": 21931,
+        "chunk_index": 69,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "char_start": 19970,
+        "end_sentence": 120,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "token_count": 375
+      },
+      "distance": 0.4237595200538635
+    },
+    {
+      "content": "Applying these metrics of the tasks only requires a definition of what is considered an \"item\" for each task. For evaluating the spans of event expressions, items were tuples of character offsets. Thus, system only received credit for identifying events with exactly the same character offsets as the manually annotated ones. For evaluating the attributes of event expression types, items were tuples of (begin, end, value) where begin and end are character offsets and value is the value that was given to the relevant attribute. Thus, systems only received credit for an event attribute if they both found an event with correct character offsets and then assigned the correct value for that attribute BIBREF10 .\n\n## Hyperparameters and Training Details\n\nWe want to maximize the likelihood of the correct class. This is equivalent to minimizing the negative log-likelihood (NLL). More specifically, the label INLINEFORM0 given the inputs INLINEFORM1 is predicted by a softmax classifier that takes the hidden state INLINEFORM2 as input: DISPLAYFORM0 \n\nAfter that, the objective function is the negative log-likelihood of the true class labels INLINEFORM0 : DISPLAYFORM0 \n\nwhere INLINEFORM0 is the number of training examples and the superscript INLINEFORM1 indicates the INLINEFORM2 th example. We use Lasagne deep learning framework. We first initialize our word representations using publicly available 300-dimensional Glove word vectors . We deploy CNN model with kernel width of 2, a filter size of 300, sequence length is INLINEFORM0 , number filters is INLINEFORM1 , stride is 1, pool size is INLINEFORM2 , cnn activation function is tangent, MLP activation function is sigmoid. MLP hidden dimension is 50. We initialize CNN weights using a uniform distribution. Finally, by stacking a softmax function on top, we can get normalized log-probabilities. Training is done through stochastic gradient descent over shuffled mini-batches with the AdaGrad update rule BIBREF11 .",
+      "metadata": {
+        "char_start": 9337,
+        "filename": "Clinical Information Extraction via Convolutional Neural Network.md",
+        "start_sentence": 65,
+        "token_count": 397,
+        "extension": ".md",
+        "chunk_index": 23,
+        "end_sentence": 78,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Clinical Information Extraction via Convolutional Neural Network.md",
+        "char_end": 11316
+      },
+      "distance": 0.4249998927116394
+    },
+    {
+      "content": "For incorporating additional modalities, the NLP community has typically used datasets such as MS COCO BIBREF1 and Flickr BIBREF2 for image-based tasks, while several datasets BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 have been curated for video-based tasks. Despite the lack of big datasets, researchers have started investigating language grounding in images BIBREF8 , BIBREF9 , BIBREF10 and to lesser extent in videos BIBREF11 , BIBREF1 . However, language grounding has focused more on obtaining better word and sentence representations or other downstream tasks, and to lesser extent on language modeling. In this paper, we examine the problem of incorporating temporal visual context into a recurrent neural language model (RNNLM). Multimodal Neural Language Models were introduced in BIBREF12 , where log-linear LMs BIBREF13 were conditioned to handle both image and text modalities. Notably, this work did not use the recurrent neural model paradigm which has now become the de facto way of implementing neural LMs. The closest work to ours is that of BIBREF0 , who report perplexity gains of around 5–6% on three languages on the MS COCO dataset (with an English vocabulary of only 16K words). Our work is distinguishable from previous work with respect to three dimensions:\n\n## Model\n\nA language model assigns to a sentence INLINEFORM0 the probability: INLINEFORM1 \n\nwhere each word is assigned a probability given the previous word history. For a given video segment, we assume that there is a sequence of INLINEFORM0 video frames represented by features INLINEFORM1 , and the corresponding transcription INLINEFORM2 . In practice, we assume INLINEFORM3 since we can always assign a video frame to each word by replicating the video frames the requisite number of times.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Language Modeling with Visual Features.md",
+        "start_sentence": 8,
+        "extension": ".md",
+        "token_count": 389,
+        "char_end": 3304,
+        "end_sentence": 17,
+        "char_start": 1516,
+        "chunk_index": 8,
+        "filename": "Neural Language Modeling with Visual Features.md"
+      },
+      "distance": 0.425453245639801
+    },
+    {
+      "content": "However, RNNs are able to retain the long term information provided by some text sequence, making it work as a “memory”-based model. However while building a model, RNNs are not the best performers when it comes to preserving long term dependencies. For this reason we use Long Short Term Memory architectures (LSTM) networks which are able to learn a better language/text representation for longer sequences of text. We experiment with a few combinations for the hyper-parameters- number of RNN nodes, number of layers, epochs and time steps were chosen empirically. The input text content needs to be fed into our RNN in the form of word embeddings. The system was built using 2 hidden LSTM layers and each LSTM cell has 512 nodes. The input data is split into mini batches of 10 and trained for 100 epochs with a learning rate of $2 \\times 10^{-3}$. The sequence length was selected as 20. We use $cross-entropy$ or $softmax$ optimization technique BIBREF24 to compute the training loss, $Adam$ optimization technique BIBREF25 is used for updating weights. The system was trained on an Amazon Web Services EC2 Deep Learning instance using an Nvidia Tesla K80 GPU. The training takes about 4 hours.\n\n## Experimental Methodology ::: Experimental Setup ::: Text Generation and Sampling\n\nThe trained model is used to generate the email body based on the nature of the input. We varied the sampling technique of generating the new characters for the text generation. Generation phase. Feeding a word ($\\widehat{w_{0}}$) into the trained LSTM network model, will output the word most likely to occur after $\\widehat{w_{0}}$ as $\\widehat{w_{1}}$ depending on $P(\\widehat{w_{1}}~|~\\widehat{w_{0}})$.",
+      "metadata": {
+        "token_count": 397,
+        "extension": ".md",
+        "char_end": 16273,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Automated email Generation for Targeted Attacks using Natural Language.md",
+        "start_sentence": 100,
+        "char_start": 14578,
+        "chunk_index": 31,
+        "end_sentence": 113,
+        "filename": "Automated email Generation for Targeted Attacks using Natural Language.md"
+      },
+      "distance": 0.42726266384124756
+    },
+    {
+      "content": "We define two tasks based on the corpus described in Section SECREF2: (i) SLC (Sentence-level Classification), which asks to predict whether a sentence contains at least one propaganda technique, and (ii) FLC (Fragment-level classification), which asks to identify both the spans and the type of propaganda technique. Note that these two tasks are of different granularity, $g_1$ and $g_2$, namely tokens for FLC and sentences for SLC. We split the corpus into training, development and test, each containing 293, 57, 101 articles and 14,857, 2,108, 4,265 sentences, respectively. Our task requires specific evaluation measures that give credit for partial overlaps of fragments. Thus, in our precision and recall versions, we give partial credit to imperfect matches at the character level, as in plagiarism detection BIBREF11. Let $s$ and $t$ be two fragments, i.e., sequences of characters. We measure the overlap of two annotated fragments as $ C(s,t,h) = \\frac{|(s\\cap t)|}{h}\\delta \\left(l(s), l(t) \\right)$, where $h$ is a normalizing factor, $l(a)$ is the labelling of fragment $a$, and $\\delta (a,b)=1$ if $a=b$, and 0 otherwise. We now define variants of precision and recall able to account for the imbalance in the corpus:\n\nIn eq. (DISPLAY_FORM4), we define $P(S,T)$ to be zero if $|S|=0$ and $R(S,T)$ to be zero if $|T|=0$. Finally, we compute the harmonic mean of precision and recall in Eq. (DISPLAY_FORM4) and we obtain an F$_1$-measure.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Experiments in Detecting Persuasion Techniques in the News.md",
+        "char_start": 3533,
+        "chunk_index": 16,
+        "token_count": 386,
+        "end_sentence": 25,
+        "extension": ".md",
+        "char_end": 4987,
+        "filename": "Experiments in Detecting Persuasion Techniques in the News.md",
+        "start_sentence": 17
+      },
+      "distance": 0.4280855655670166
+    },
+    {
+      "content": "In the following, we firstly describe the experimental setup including baselines, training corpora and details. Next, we report experimental results for the three NLP tasks. At last, we introduce the semantics weighted model proposed for the MSR sentence completion task BIBREF30.\n\n## Experiments ::: Experimental Setup ::: Baselines\n\nWe train the two models, SG and CBOW, using the original noise distribution and other two obtained by our approach, specifically,\n\n(1) Uni$^{3/4}$. The smoothed unigram distribution proposed by BIBREF12.\n\n(2) Sub$^{L1}$. The sub-sampled uinigram distribution, of which the threshold $t_c$ is estimated by wLSE-1.\n\n(3) Sub$^{L2}$. The sub-sampled uinigram distribution, of which the threshold $t_c$ is estimated by wLSE-2.\n\n## Experiments ::: Experimental Setup ::: Training Corpora\n\nOur training corpora come from four sources, described as below:\n\n(1) BWLM. The “One Billion Word Language Modeling Benchmark”, which is already pre-processed and has almost 1 billion tokens.\n\n(2) Wiki10. The April 2010 snapshot of the Wikipedia corpus with a total of about 2 million articles and 1 billion tokens.\n\n(3) UMBC. The UMBC WebBase corpus from the Stanford WebBase project’s February 2007 Web crawl, with over 3 billion tokens.\n\n(4) MSR. The MSR corpus containing 5 Conan Doyle Sherlock Holmes novels with about 50 million tokens. The first three large corpora are used for word similarity, synonym selection, and word analogy tasks. The MSR corpus is designated for the MSR sentence completion task. We pre-process the corpora by converting all words into lowercase and removing all the non-alphanumeric.",
+      "metadata": {
+        "filename": "Improving Word Representations A Sub-sampled Unigram Distribution for Negative Sampling.md",
+        "start_sentence": 63,
+        "chunk_index": 58,
+        "char_end": 13696,
+        "end_sentence": 75,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Word Representations A Sub-sampled Unigram Distribution for Negative Sampling.md",
+        "char_start": 12060,
+        "token_count": 385,
+        "extension": ".md"
+      },
+      "distance": 0.42863988876342773
+    },
+    {
+      "content": "Please note that the retrieved document memory, which is a weighted combination of all the sentence representations forms a highlight. After composition, both the sentence and document memories are written simultaneously. This way, the words are encoded with contextual meaning, and also new simpler sentences are formed. The functionality of the model is as follows:\n\nWhere, $f_{attn}$ is the attention mechanism given by equation(DISPLAY_FORM12). $Update$ remains the same as the vanilla NSE given by equation(DISPLAY_FORM10)and $Concat$ is the vector concatenation. Please note that NSE BIBREF21 has a concept of shared memory but we use multiple memories for representing words and a document memory for representing sentences, this is fundamentally different to a shared memory which does not have a concept of hierarchy.\n\n## Proposed Models ::: Self-Critical Sequence Training\n\nAs discussed earlier, training in a supervised learning setting creates a mismatch between training and testing objectives. Also, feeding the ground-truth labels in training time-step creates an exposure bias while testing in which we feed the predictions from the previous time-step. Policy gradient methods overcome this by directly optimizing the non-differentiable metrics such as ROUGE BIBREF12 and METEOR BIBREF19. It can be posed as a Markov Decision Process in which the set of actions $\\mathcal {A}$ is the vocabulary and reward $\\mathcal {R}$ is the ROUGE score itself. So, we should find a policy $\\pi (\\theta )$ such that the set of sampled words $\\tilde{y} = \\lbrace \\tilde{y}_{1}, \\tilde{y}_{2}, ..., \\tilde{y}_{T}\\rbrace $ achieves highest ROUGE score among all possible summaries. We used the self-critical model of BIBREF13 proposed for image captioning.",
+      "metadata": {
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "extension": ".md",
+        "token_count": 380,
+        "end_sentence": 118,
+        "char_start": 18896,
+        "chunk_index": 90,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_end": 20652,
+        "start_sentence": 109
+      },
+      "distance": 0.42987632751464844
+    },
+    {
+      "content": "In contrast, text summarization also needs a word-sentence and sentence-sentence correlation along with the word-word correlation. So, in search of an attention mechanism with a better capacity to model the complex semantic relationships inherent in text summarization, we found that the additive attention mechanism BIBREF11 given by the equation below performs well. Where, $v, W, U, b_{attn}$ are learnable parameters. One other important difference is the compose function: a Multi-layer Perceptron (MLP) is enough for machine translation as the sequences are short in length. However, text summarization consists of longer sequences that have sentence-to-sentence dependencies, and a history of previously composed words is necessary for overcoming repetition BIBREF1 and thereby maintaining novelty. A powerful function already at our disposal is the LSTM; we replaced the MLP with an LSTM, as shown below:\n\nIn a standard text summarization task, due to the limited size of word vocabulary, out-of-vocabulary (OOV) words are replaced with [UNK] tokens. pointer-networks BIBREF17 facilitate the ability to copy words from the input sequence to the output via pointing. Later, BIBREF2 proposed a hybrid pointer-generator mechanism to improve upon pointing by retaining the ability to generate new words. It points to the words from the input sequence and generates new words from the vocabulary. A generation probability $p_{gen} \\in (0, 1)$ is calculated using the retrieved memories, attention distribution, current input hidden state $o_{t}$ and write state $h_{t}$ as follows:\n\nWhere, $W_{m}, W_{h}, W_{o}, b_{ptr}$ are learnable parameters, and $\\sigma $ is the sigmoid activation function.",
+      "metadata": {
+        "char_start": 14767,
+        "start_sentence": 87,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "end_sentence": 95,
+        "char_end": 16467,
+        "chunk_index": 68,
+        "token_count": 360,
+        "extension": ".md"
+      },
+      "distance": 0.4302428960800171
+    },
+    {
+      "content": "In this way, recurrent neural networks can comprehend a sequence of arbitrary length into a fix-length vector and feed it to a softmax layer for text classification or other NLP tasks. However, gradient vector of INLINEFORM0 can grow or decay exponentially over long sequences during training, also known as the gradient exploding or vanishing problems, which makes it difficult to learn long-term dependencies and correlations for RNNs. BIBREF12 proposed Long Short-Term Memory Network (LSTM) to tackle the above problems. Apart from the internal hidden state INLINEFORM0 , LSTM also maintains a internal hidden memory cell and three gating mechanisms. While there are numerous variants of the standard LSTM, here we follow the implementation of BIBREF13 . At each time step INLINEFORM1 , states of the LSTM can be fully represented by five vectors in INLINEFORM2 , an input gate INLINEFORM3 , a forget gate INLINEFORM4 , an output gate INLINEFORM5 , the hidden state INLINEFORM6 and the memory cell INLINEFORM7 , which adhere to the following transition functions. DISPLAYFORM0 \n\n where INLINEFORM0 is the current input, INLINEFORM1 denotes logistic sigmoid function and INLINEFORM2 denotes element-wise multiplication. By selectively controlling portions of the memory cell INLINEFORM3 to update, erase and forget at each time step, LSTM can better comprehend long-term dependencies with respect to labels of the whole sequences.\n\n## A Generalized Architecture\n\nBased on the LSTM implementation of BIBREF13 , we propose a generalized multi-task learning architecture for text classification with four types of recurrent neural layers to convey information inside and among tasks. Figure FIGREF21 illustrates the structure design and information flows of our model, where three tasks are jointly learned in parallel. As Figure FIGREF21 shows, each task owns a LSTM-based Single Layer for intra-task learning. Pair-wise Coupling Layer and Local Fusion Layer are designed for direct and indirect inter-task interactions.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "token_count": 391,
+        "char_start": 7396,
+        "end_sentence": 50,
+        "extension": ".md",
+        "char_end": 9417,
+        "chunk_index": 23,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "start_sentence": 40
+      },
+      "distance": 0.43181657791137695
+    },
+    {
+      "content": "However, the effect of pretrained language representation for few-shot learning on text classification tasks is still not well understood. In this study, we design a few-shot learning model with pretrained language representations and report the empirical results. We show that our approach is not only simple but also produces state-of-the-art performance on a well-studied sentiment classification dataset. It can thus be further suggested that pretraining could be a promising solution for few shot learning of many other NLP tasks. The code and the dataset to replicate the experiments are made available at this https URL.\n\n## Introduction\n\nDeep learning (DL) has achieved great success in many fields such as computer vision, speech recognition, and machine translation BIBREF0 , BIBREF1 , BIBREF2 thanks to the advancements in optimization techniques, larger datasets, and streamlined designs of deep neural architectures. However, DL is notorious for requiring large labeled datasets, which limits the scalability of a deep model to new classes owing to the cost of annotation. Humans, however, are readily able to learn and distinguish new classes rapidly with only a few examples. This gap between human and machine learning provides opportunities for DL development and applications. Few-shot learning generally resolves the data deficiency problem by recognizing novel classes from very few labeled examples. This limitation in the size of samples (only one or very few examples) challenges the standard fine-tuning method in DL. Early studies in this field BIBREF3 applied data augmentation and regularization techniques to alleviate the overfitting problem caused by data scarcity but only to a limited extent. Instead, researchers have been inspired by human learning to explore meta-learning BIBREF4 to leverage the distribution over similar tasks. Contemporary approaches to few-shot learning often decompose the training procedure into an auxiliary meta-learning phase, which includes many sub-tasks, following the principle that the testing and training conditions must match. They extract some transferable knowledge by switching the task from one mini-batch to the next.",
+      "metadata": {
+        "chunk_index": 1,
+        "char_end": 2806,
+        "start_sentence": 3,
+        "extension": ".md",
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "token_count": 395,
+        "char_start": 614,
+        "end_sentence": 16
+      },
+      "distance": 0.43185675144195557
+    },
+    {
+      "content": "The simplest multi-task learning scenario is that all tasks share the same cardinality, domain and objective, while come from different sources, so it is intuitive that they can obtain useful information from each other. However, in the most complex scenario, tasks may vary in cardinality, domain and even objective, where the interactions among different tasks can be quite complicated and implicit. We will evaluate our model on different scenarios in the Experiment section.\n\n## Methodology\n\nRecently neural network based models have obtained substantial interests in many natural language processing tasks for their capabilities to represent variable-length text sequences as fix-length vectors, for example, Neural Bag-of-Words (NBOW), Recurrent Neural Networks (RNN), Recursive Neural Networks (RecNN) and Convolutional Neural Network (CNN). Most of them first map sequences of words, n-grams or other semantic units into embedding representations with a pre-trained lookup table, then fuse these vectors with different architectures of neural networks, and finally utilize a softmax layer to predict categorical distribution for specific classification tasks. For recurrent neural network, input vectors are absorbed one by one in a recurrent way, which makes RNN particularly suitable for natural language processing tasks.\n\n## Recurrent Neural Network\n\nA recurrent neural network maintains a internal hidden state vector INLINEFORM0 that is recurrently updated by a transition function INLINEFORM1 . At each time step INLINEFORM2 , the hidden state INLINEFORM3 is updated according to the current input vector INLINEFORM4 and the previous hidden state INLINEFORM5 . DISPLAYFORM0 \n\nwhere INLINEFORM0 is usually a composition of an element-wise nonlinearity with an affine transformation of both INLINEFORM1 and INLINEFORM2 . In this way, recurrent neural networks can comprehend a sequence of arbitrary length into a fix-length vector and feed it to a softmax layer for text classification or other NLP tasks.",
+      "metadata": {
+        "char_start": 5562,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "char_end": 7581,
+        "start_sentence": 33,
+        "token_count": 370,
+        "extension": ".md",
+        "chunk_index": 16,
+        "end_sentence": 40,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md"
+      },
+      "distance": 0.43200474977493286
+    },
+    {
+      "content": "For each loop, we randomly select a collection from the INLINEFORM2 candidates and update the parameters by taking a gradient step.\n\n## Experiment\n\nIn this section, we design three different scenarios of multi-task learning based on five benchmark datasets for text classification. we investigate the empirical performances of our model and compare it to existing state-of-the-art models.\n\n## Datasets\n\nAs Table TABREF35 shows, we select five benchmark datasets for text classification and design three experiment scenarios to evaluate the performances of our model. Multi-Cardinality Movie review datasets with different average lengths and class numbers, including SST-1 BIBREF14 , SST-2 and IMDB BIBREF15 . Multi-Domain Product review datasets on different domains from Multi-Domain Sentiment Dataset BIBREF16 , including Books, DVDs, Electronics and Kitchen. Multi-Objective Classification datasets with different objectives, including IMDB, RN BIBREF17 and QC BIBREF18 .\n\n## Hyperparameters and Training\n\nThe whole network is trained through back propagation with stochastic gradient descent BIBREF19 . We obtain a pre-trained lookup table by applying Word2Vec BIBREF20 on the Google News corpus, which contains more than 100B words with a vocabulary size of about 3M. All involved parameters are randomly initialized from a truncated normal distribution with zero mean and standard deviation. For each task INLINEFORM0 , we conduct TOS with INLINEFORM1 to improve its performance. After training our model on the generated sample collections, we evaluate the performance of task INLINEFORM2 by comparing INLINEFORM3 and INLINEFORM4 on the test set.",
+      "metadata": {
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "end_sentence": 87,
+        "start_sentence": 80,
+        "token_count": 335,
+        "char_end": 16134,
+        "extension": ".md",
+        "chunk_index": 48,
+        "char_start": 14479
+      },
+      "distance": 0.43205833435058594
+    },
+    {
+      "content": "However, this method just introduces extra knowledge and does not directly optimize the targeted task. The problem of insufficient annotated resources is not solved either. Multi-task learning leverages potential correlations among related tasks to extract common features, increase corpus size implicitly and yield classification improvements. Inspired by BIBREF7 , there are a large literature dedicated for multi-task learning with neural network based models BIBREF8 , BIBREF9 , BIBREF10 , BIBREF11 . These models basically share some lower layers to capture common features and further feed them to subsequent task-specific layers, which can be classified into three types:\n\nIn this paper, we propose a generalized multi-task learning architecture with four types of recurrent neural layers for text classification. The architecture focuses on Type-III, which involves more complicated interactions but has not been researched yet. All the related tasks are jointly integrated into a single system and samples from different tasks are trained in parallel. In our model, every two tasks can directly interact with each other and selectively absorb useful information, or communicate indirectly via a shared intermediate layer. We also design a global memory storage to share common features and collect interactions among all tasks. We conduct extensive experiments on five benchmark datasets for text classification. Compared to learning separately, jointly learning multiple relative tasks in our model demonstrate significant performance gains for each task. Our contributions are three-folds:\n\n## Single-Task Learning\n\nFor a single supervised text classification task, the input is a word sequences denoted by INLINEFORM0 , and the output is the corresponding class label INLINEFORM1 or class distribution INLINEFORM2 . A lookup layer is used first to get the vector representation INLINEFORM3 of each word INLINEFORM4 . A classification model INLINEFORM5 is trained to transform each INLINEFORM6 into a predicted distribution INLINEFORM7 . DISPLAYFORM0 \n\nand the training objective is to minimize the total cross-entropy of the predicted and true distributions over all samples.",
+      "metadata": {
+        "start_sentence": 10,
+        "char_end": 4082,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "token_count": 391,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "char_start": 1894,
+        "chunk_index": 3,
+        "end_sentence": 24,
+        "extension": ".md"
+      },
+      "distance": 0.4322768449783325
+    },
+    {
+      "content": "We identified the ten most frequent topics and sampled messages consisting of at least ten tokens to create a text classification dataset from the Ylilauta data. To facilitate analysis and comparison, we downsample both corpora to create balanced datasets with 10000 training examples as well as 1000 development and 1000 test examples of each class. To reflect generalization performance to new documents, both resources were split chronologically, drawing the training set from the oldest texts, the test set from the newest, and the development set from texts published between the two. To assess classifier performance across a range of training dataset sizes, we further downsampled the training sets to create versions with 100, 316, 1000, and 3162 examples of each class ($10^2, 10^{2.5}, \\ldots $). Finally, we truncated each document to a maximum of 256 basic tokens to minimize any advantage the language-specific model might have due to its more compact representation of Finnish.\n\n## Evaluation ::: Text classification ::: Methods\n\nWe implement the text classification methods following devlin2018bert, minimizing task-specific architecture and simply attaching a dense output layer to the initial ([CLS]) token of the top layer of BERT. We establish baseline text classification performance using fastText BIBREF7.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Multilingual is not enough BERT for Finnish.md",
+        "char_end": 27270,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual is not enough BERT for Finnish.md",
+        "token_count": 287,
+        "char_start": 25942,
+        "end_sentence": 129,
+        "chunk_index": 119,
+        "start_sentence": 124
+      },
+      "distance": 0.4324706792831421
+    },
+    {
+      "content": "The training process is conducted in a stochastic manner until convergence. For each loop, we randomly select a collection from the INLINEFORM2 candidates and update the parameters by taking a gradient step.\n\n## Experiment\n\nIn this section, we design three different scenarios of multi-task learning based on five benchmark datasets for text classification. we investigate the empirical performances of our model and compare it to existing state-of-the-art models.\n\n## Datasets\n\nAs Table TABREF35 shows, we select five benchmark datasets for text classification and design three experiment scenarios to evaluate the performances of our model. Multi-Cardinality Movie review datasets with different average lengths and class numbers, including SST-1 BIBREF14 , SST-2 and IMDB BIBREF15 . Multi-Domain Product review datasets on different domains from Multi-Domain Sentiment Dataset BIBREF16 , including Books, DVDs, Electronics and Kitchen. Multi-Objective Classification datasets with different objectives, including IMDB, RN BIBREF17 and QC BIBREF18 .\n\n## Hyperparameters and Training\n\nThe whole network is trained through back propagation with stochastic gradient descent BIBREF19 . We obtain a pre-trained lookup table by applying Word2Vec BIBREF20 on the Google News corpus, which contains more than 100B words with a vocabulary size of about 3M. All involved parameters are randomly initialized from a truncated normal distribution with zero mean and standard deviation. For each task INLINEFORM0 , we conduct TOS with INLINEFORM1 to improve its performance. After training our model on the generated sample collections, we evaluate the performance of task INLINEFORM2 by comparing INLINEFORM3 and INLINEFORM4 on the test set.",
+      "metadata": {
+        "char_end": 16134,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "end_sentence": 87,
+        "char_start": 14403,
+        "chunk_index": 47,
+        "token_count": 347,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "start_sentence": 79
+      },
+      "distance": 0.4330926537513733
+    },
+    {
+      "content": "Sentence representation is a challenging task that has to consider aspects such as compositionality, phrase similarity, negation, etc. In order to evaluate sentence representations, intermediate tasks such as Semantic Textual Similarity (STS) BIBREF1 or Natural Language Inference (NLI) BIBREF2 have been proposed, with STS being popular among unsupervised approaches. Through a set of campaigns, STS has produced several manually annotated datasets, where annotators measure the similarity among sentences, with higher scores for more similar sentences, ranging between 0 (no similarity) to 5 (semantic equivalence). Human annotators exhibit high inter-tagger correlation in this task. In another strand of related work, tasks that combine representations of multiple modalities have gained increasing attention, including image-caption retrieval, video and text alignment, caption generation, and visual question answering. A common approach is to learn image and text embeddings that share the same space so that sentence vectors are close to the representation of the images they describe BIBREF3 , BIBREF4 . BIBREF5 provides an approach that learns to align images with descriptions. Joint spaces are typically learned combining various types of deep learning networks such us recurrent networks or convolutional networks, with some attention mechanism BIBREF6 , BIBREF7 , BIBREF8 . The complementarity of visual and text representations for improved language understanding have been shown also on word representations, where embeddings have been combined with visual or perceptual input to produce grounded representations of words BIBREF9 , BIBREF10 , BIBREF11 , BIBREF12 , BIBREF13 , BIBREF14 , BIBREF15 . These improved representation models have outperformed traditional text-only distributional models on a series of word similarity tasks, showing that visual information coming from images is complementary to textual information.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Evaluating Multimodal Representations on Sentence Similarity vSTS, Visual Semantic Textual Similarity Dataset.md",
+        "char_start": 852,
+        "chunk_index": 4,
+        "end_sentence": 12,
+        "char_end": 2795,
+        "start_sentence": 4,
+        "token_count": 380,
+        "extension": ".md",
+        "filename": "Evaluating Multimodal Representations on Sentence Similarity vSTS, Visual Semantic Textual Similarity Dataset.md"
+      },
+      "distance": 0.43317002058029175
+    },
+    {
+      "content": "The task to identify the meaning of a polyseme in its surrounding context is called word sense disambiguation (WSD). Word sense disambiguation is a long-standing problem in natural language processing (NLP), and has broad applications in other NLP problems such as machine translation BIBREF0 . Lexical sample task and all-word task are the two main branches of WSD problem. The former focuses on only a pre-selected set of polysemes whereas the later intends to disambiguate every polyseme in the entire text. Numerous works have been devoted in WSD task, including supervised, unsupervised, semi-supervised and knowledge based learning BIBREF1 . Our work focuses on using supervised learning to solve all-word WSD problem. Most supervised approaches focus on extracting features from words in the context. Early approaches mostly depend on hand-crafted features. For example, IMS by BIBREF2 uses POS tags, surrounding words and collections of local words as features. These approaches are later improved by combining with word embedding features BIBREF0 , which better represents the words' semantic information in a real-value space. However, these methods neglect the valuable positional information between the words in the sequence BIBREF3 . The bi-directional Long-Short-Term-Memory (LSTM) approach by BIBREF3 provides one way to leverage the order of words. Recently, BIBREF4 improved the performance by pre-training a LSTM language model with a large unlabelled corpus, and using this model to generate sense vectors for further WSD predictions. However, LSTM significantly increases the computational complexity during the training process. The development of the so called “fixed-size ordinally forgetting encoding” (FOFE) has enabled us to consider more efficient method.",
+      "metadata": {
+        "filename": "Fixed-Size Ordinally Forgetting Encoding Based Word Sense Disambiguation.md",
+        "char_end": 3075,
+        "chunk_index": 2,
+        "end_sentence": 21,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fixed-Size Ordinally Forgetting Encoding Based Word Sense Disambiguation.md",
+        "extension": ".md",
+        "char_start": 1291,
+        "start_sentence": 7,
+        "token_count": 363
+      },
+      "distance": 0.4336538314819336
+    },
+    {
+      "content": "However, in the most complex scenario, tasks may vary in cardinality, domain and even objective, where the interactions among different tasks can be quite complicated and implicit. We will evaluate our model on different scenarios in the Experiment section.\n\n## Methodology\n\nRecently neural network based models have obtained substantial interests in many natural language processing tasks for their capabilities to represent variable-length text sequences as fix-length vectors, for example, Neural Bag-of-Words (NBOW), Recurrent Neural Networks (RNN), Recursive Neural Networks (RecNN) and Convolutional Neural Network (CNN). Most of them first map sequences of words, n-grams or other semantic units into embedding representations with a pre-trained lookup table, then fuse these vectors with different architectures of neural networks, and finally utilize a softmax layer to predict categorical distribution for specific classification tasks. For recurrent neural network, input vectors are absorbed one by one in a recurrent way, which makes RNN particularly suitable for natural language processing tasks.\n\n## Recurrent Neural Network\n\nA recurrent neural network maintains a internal hidden state vector INLINEFORM0 that is recurrently updated by a transition function INLINEFORM1 . At each time step INLINEFORM2 , the hidden state INLINEFORM3 is updated according to the current input vector INLINEFORM4 and the previous hidden state INLINEFORM5 . DISPLAYFORM0 \n\nwhere INLINEFORM0 is usually a composition of an element-wise nonlinearity with an affine transformation of both INLINEFORM1 and INLINEFORM2 . In this way, recurrent neural networks can comprehend a sequence of arbitrary length into a fix-length vector and feed it to a softmax layer for text classification or other NLP tasks. However, gradient vector of INLINEFORM0 can grow or decay exponentially over long sequences during training, also known as the gradient exploding or vanishing problems, which makes it difficult to learn long-term dependencies and correlations for RNNs. BIBREF12 proposed Long Short-Term Memory Network (LSTM) to tackle the above problems.",
+      "metadata": {
+        "token_count": 398,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "start_sentence": 34,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "char_end": 7920,
+        "char_start": 5783,
+        "chunk_index": 17,
+        "end_sentence": 42
+      },
+      "distance": 0.4339228868484497
+    },
+    {
+      "content": "Though there is a hierarchy in the way humans use language by forming paragraphs from sentences and sentences from words, hierarchical models have usually not worked that much better than their traditional seq2seq counterparts. This effect is mainly because either the hierarchical attention mechanisms are too sparse using hard attention or noisy using soft attention. In this paper, we propose a method based on extracting the highlights of a document; a key concept that is conveyed in a few sentences. In a typical text summarization dataset consisting of documents that are 800 tokens in length (average), capturing long-term dependencies is very important, e.g., the last sentence can be grouped with the first sentence of a document to form a summary. LSTMs (Long Short-Term Memory) proved useful for machine translation. However, they often fail to capture long-term dependencies while modeling long sequences. To address these issues, we have adapted Neural Semantic Encoders (NSE) to text summarization, a class of memory-augmented neural networks by improving its functionalities and proposed a novel hierarchical NSE that outperforms similar previous models significantly. The quality of summarization was improved by augmenting linguistic factors, namely lemma, and Part-of-Speech (PoS) tags, to each word in the dataset for improved vocabulary coverage and generalization. The hierarchical NSE model on factored dataset outperformed the state-of-the-art by nearly 4 ROUGE points. We further designed and used the first GPU-based self-critical Reinforcement Learning model.\n\n## Introduction\n\nWhen there are a very large number of documents that need to be read in limited time, we often resort to reading summaries instead of the whole document. Automatically generating (abstractive) summaries is a problem with various applications, e.g., automatic authoring BIBREF0. We have developed automatic text summarization systems that condense large documents into short and readable summaries.",
+      "metadata": {
+        "end_sentence": 12,
+        "chunk_index": 1,
+        "extension": ".md",
+        "char_start": 283,
+        "start_sentence": 1,
+        "char_end": 2286,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "token_count": 381,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md"
+      },
+      "distance": 0.4341074824333191
+    },
+    {
+      "content": "The architecture is structurally flexible and considers various interactions among tasks, which can be regarded as a generalized case of many previous works. Extensive experiments on five benchmark datasets for text classification show that our model can significantly improve performances of related tasks with additional information from others.\n\n## Introduction\n\nNeural network based models have been widely exploited with the prosperities of Deep Learning BIBREF0 and achieved inspiring performances on many NLP tasks, such as text classification BIBREF1 , BIBREF2 , semantic matching BIBREF3 , BIBREF4 and machine translation BIBREF5 . These models are robust at feature engineering and can represent words, sentences and documents as fix-length vectors, which contain rich semantic information and are ideal for subsequent NLP tasks. One formidable constraint of deep neural networks (DNN) is their strong reliance on large amounts of annotated corpus due to substantial parameters to train. A DNN trained on limited data is prone to overfitting and incapable to generalize well. However, constructions of large-scale high-quality labeled datasets are extremely labor-intensive. To solve the problem, these models usually employ a pre-trained lookup table, also known as Word Embedding BIBREF6 , to map words into vectors with semantic implications. However, this method just introduces extra knowledge and does not directly optimize the targeted task. The problem of insufficient annotated resources is not solved either. Multi-task learning leverages potential correlations among related tasks to extract common features, increase corpus size implicitly and yield classification improvements. Inspired by BIBREF7 , there are a large literature dedicated for multi-task learning with neural network based models BIBREF8 , BIBREF9 , BIBREF10 , BIBREF11 . These models basically share some lower layers to capture common features and further feed them to subsequent task-specific layers, which can be classified into three types:\n\nIn this paper, we propose a generalized multi-task learning architecture with four types of recurrent neural layers for text classification.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "end_sentence": 14,
+        "extension": ".md",
+        "chunk_index": 1,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "char_start": 538,
+        "start_sentence": 3,
+        "char_end": 2715,
+        "token_count": 399
+      },
+      "distance": 0.4344244599342346
+    },
+    {
+      "content": "BIBREF8 belongs to Type-I and utilizes shared lookup tables for common features, followed by task-specific neural layers for several traditional NLP tasks such as part-of-speech tagging and semantic parsing. They use a fix-size window to solve the problem of variable-length texts, which can be better handled by recurrent neural networks. BIBREF9 , BIBREF10 , BIBREF11 all belong to Type-II where samples from different tasks are learned sequentially. BIBREF9 applies bag-of-word representation and information of word orders are lost. BIBREF10 introduces an external memory for information sharing with a reading/writing mechanism for communicating, and BIBREF11 proposes three different models for multi-task learning with recurrent neural networks. However, models of these two papers only involve pair-wise interactions, which can be regarded as specific implementations of Coupling Layer and Fusion Layer in our model. Different from the above models, our model focuses on Type-III and utilize recurrent neural networks to comprehensively capture various interactions among tasks, both direct and indirect, local and global. Three or more tasks are learned simultaneously and samples from different tasks are trained in parallel benefitting from each other, thus obtaining better sentence representations.\n\n## Conclusion and Future Work\n\nIn this paper, we propose a multi-task learning architecture for text classification with four types of recurrent neural layers. The architecture is structurally flexible and can be regarded as a generalized case of many previous works with deliberate designs. We explore three different scenarios of multi-task learning and our model can improve performances of most tasks with additional related information from others in all scenarios. In future work, we would like to investigate further implementations of couplings and fusions, and conclude more multi-task learning perspectives.",
+      "metadata": {
+        "char_start": 20326,
+        "start_sentence": 112,
+        "chunk_index": 70,
+        "end_sentence": 122,
+        "char_end": 22257,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "token_count": 351,
+        "extension": ".md",
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md"
+      },
+      "distance": 0.4347343444824219
+    },
+    {
+      "content": "We call this strategy as episode-based meta training. The adaptation of meta-learning using the MAML framework with pretrained language representations is summarized in Algorithm SECREF4 , called P-MAML. The use of episodes makes the training procedure more faithful to the test environment, thereby improving generalization. It is worth noting that there are exponentially many possible meta tasks to train the model with, thus making it difficult to overfit.\n\n[th] [1] P-MAML Algorithm Training Datapoints INLINEFORM0 Construct a task INLINEFORM1 with training examples using a support set INLINEFORM2 and a test example INLINEFORM3 Randomly initialize INLINEFORM4 Pre-train INLINEFORM5 with BERT Denote INLINEFORM6 as distribution over tasks not done Sample batch of tasks INLINEFORM7 : all INLINEFORM8 Evaluate INLINEFORM9 using INLINEFORM10 Compute adapted parameters with gradient descent: INLINEFORM11 Update INLINEFORM12 using each INLINEFORM13 from INLINEFORM14 and INLINEFORM15 \n\n## Datasets and Evaluation\n\nWe use the multiple tasks with the multi-domain sentiment classification BIBREF19 dataset ARSC. This dataset comprises English reviews for 23 types of products on Amazon. For each product domain, there are three different binary classification tasks. These buckets then form 23 INLINEFORM0 3 = 69 tasks in total. Following BIBREF20 , we select 12 (4 INLINEFORM1 3) tasks from four domains (i.e., Books, DVDs, Electronics, and Kitchen) as the test set, with only five examples as support set for each label in the test set. We thus create 5-shot learning models on this dataset. We evaluate the performance by few-shot classification accuracy following previous studies in few-shot learning BIBREF8 , BIBREF9 .",
+      "metadata": {
+        "filename": "Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "token_count": 372,
+        "end_sentence": 62,
+        "start_sentence": 53,
+        "extension": ".md",
+        "char_end": 11365,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Few-shot Text Classification via Pretrained Language Representations..md",
+        "char_start": 9637,
+        "chunk_index": 36
+      },
+      "distance": 0.434819757938385
+    },
+    {
+      "content": "So, in search of an attention mechanism with a better capacity to model the complex semantic relationships inherent in text summarization, we found that the additive attention mechanism BIBREF11 given by the equation below performs well. Where, $v, W, U, b_{attn}$ are learnable parameters. One other important difference is the compose function: a Multi-layer Perceptron (MLP) is enough for machine translation as the sequences are short in length. However, text summarization consists of longer sequences that have sentence-to-sentence dependencies, and a history of previously composed words is necessary for overcoming repetition BIBREF1 and thereby maintaining novelty. A powerful function already at our disposal is the LSTM; we replaced the MLP with an LSTM, as shown below:\n\nIn a standard text summarization task, due to the limited size of word vocabulary, out-of-vocabulary (OOV) words are replaced with [UNK] tokens. pointer-networks BIBREF17 facilitate the ability to copy words from the input sequence to the output via pointing. Later, BIBREF2 proposed a hybrid pointer-generator mechanism to improve upon pointing by retaining the ability to generate new words. It points to the words from the input sequence and generates new words from the vocabulary. A generation probability $p_{gen} \\in (0, 1)$ is calculated using the retrieved memories, attention distribution, current input hidden state $o_{t}$ and write state $h_{t}$ as follows:\n\nWhere, $W_{m}, W_{h}, W_{o}, b_{ptr}$ are learnable parameters, and $\\sigma $ is the sigmoid activation function. Next, $p_{gen}$ is used as a soft switch to choose between generating a word from the vocabulary by sampling from $p_{vocab}$, or copying a word from the input sequence by sampling from the attention distribution $z_{t}$.",
+      "metadata": {
+        "chunk_index": 69,
+        "end_sentence": 96,
+        "token_count": 387,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "start_sentence": 88,
+        "char_end": 16689,
+        "extension": ".md",
+        "char_start": 14898,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md"
+      },
+      "distance": 0.43543314933776855
+    },
+    {
+      "content": "In a typical text summarization dataset consisting of documents that are 800 tokens in length (average), capturing long-term dependencies is very important, e.g., the last sentence can be grouped with the first sentence of a document to form a summary. LSTMs (Long Short-Term Memory) proved useful for machine translation. However, they often fail to capture long-term dependencies while modeling long sequences. To address these issues, we have adapted Neural Semantic Encoders (NSE) to text summarization, a class of memory-augmented neural networks by improving its functionalities and proposed a novel hierarchical NSE that outperforms similar previous models significantly. The quality of summarization was improved by augmenting linguistic factors, namely lemma, and Part-of-Speech (PoS) tags, to each word in the dataset for improved vocabulary coverage and generalization. The hierarchical NSE model on factored dataset outperformed the state-of-the-art by nearly 4 ROUGE points. We further designed and used the first GPU-based self-critical Reinforcement Learning model.\n\n## Introduction\n\nWhen there are a very large number of documents that need to be read in limited time, we often resort to reading summaries instead of the whole document. Automatically generating (abstractive) summaries is a problem with various applications, e.g., automatic authoring BIBREF0. We have developed automatic text summarization systems that condense large documents into short and readable summaries. It can be used for both single (e.g., BIBREF1, BIBREF2 and BIBREF3) and multi-document summarization (e.g.,BIBREF4, BIBREF3, BIBREF5). Text summarization is broadly classified into two categories: extractive (e.g., BIBREF3 and BIBREF6) and abstractive summarization (e.g., BIBREF7, BIBREF8 and BIBREF9).",
+      "metadata": {
+        "chunk_index": 3,
+        "start_sentence": 4,
+        "end_sentence": 14,
+        "token_count": 394,
+        "char_end": 2590,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_start": 789,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "extension": ".md"
+      },
+      "distance": 0.4355326294898987
+    },
+    {
+      "content": "However, language grounding has focused more on obtaining better word and sentence representations or other downstream tasks, and to lesser extent on language modeling. In this paper, we examine the problem of incorporating temporal visual context into a recurrent neural language model (RNNLM). Multimodal Neural Language Models were introduced in BIBREF12 , where log-linear LMs BIBREF13 were conditioned to handle both image and text modalities. Notably, this work did not use the recurrent neural model paradigm which has now become the de facto way of implementing neural LMs. The closest work to ours is that of BIBREF0 , who report perplexity gains of around 5–6% on three languages on the MS COCO dataset (with an English vocabulary of only 16K words). Our work is distinguishable from previous work with respect to three dimensions:\n\n## Model\n\nA language model assigns to a sentence INLINEFORM0 the probability: INLINEFORM1 \n\nwhere each word is assigned a probability given the previous word history. For a given video segment, we assume that there is a sequence of INLINEFORM0 video frames represented by features INLINEFORM1 , and the corresponding transcription INLINEFORM2 . In practice, we assume INLINEFORM3 since we can always assign a video frame to each word by replicating the video frames the requisite number of times. Thus, our visually-grounded language model models the probability of the next word given the history of previous words as well as video frames: INLINEFORM4 \n\n## Combining the text and video modalities\n\nThere are several options for combining the text and video modalities. We opt for the simplest strategy, which concatenates the representations. For a word embedding INLINEFORM0 and corresponding visual representation INLINEFORM1 , the input to our RNNLM will be the concatenated vector INLINEFORM2 .",
+      "metadata": {
+        "char_end": 3807,
+        "char_start": 1964,
+        "filename": "Neural Language Modeling with Visual Features.md",
+        "extension": ".md",
+        "chunk_index": 10,
+        "end_sentence": 20,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Language Modeling with Visual Features.md",
+        "token_count": 371,
+        "start_sentence": 10
+      },
+      "distance": 0.43617111444473267
+    },
+    {
+      "content": "Experiment results demonstrate that our model achieves state-of-the-art results on five tasks, including sentiment analysis, question type classification, and subjectivity classification. In order to further improve the performance of AC-BLSTM, we propose a semi-supervised learning framework called G-AC-BLSTM for text classification by combining the generative model with AC-BLSTM.\n\n## Introduction\n\nDeep neural models recently have achieved remarkable results in computer vision BIBREF0 , BIBREF1 , BIBREF2 , BIBREF3 , and a range of NLP tasks such as sentiment classification BIBREF4 , BIBREF5 , BIBREF6 , and question-answering BIBREF7 . Convolutional neural networks (CNNs) and recurrent neural networks (RNNs) especially Long Short-term Memory Network (LSTM), are used wildly in natural language processing tasks. With increasing datas, these two methods can reach considerable performance by requiring only limited domain knowledge and easy to be finetuned to specific applications at the same time. CNNs, which have the ability of capturing local correlations of spatial or temporal structures, have achieved excellent performance in computer vision and NLP tasks. And recently the emerge of some new techniques, such as Inception module BIBREF8 , Batchnorm BIBREF9 and Residual Network BIBREF3 have also made the performance even better. For sentence modeling, CNNs perform excellently in extracting n-gram features at different positions of a sentence through convolutional filters. RNNs, with the ability of handling sequences of any length and capturing long-term dependencies, , have also achieved remarkable results in sentence or document modeling tasks. LSTMs BIBREF10 were designed for better remembering and memory accesses, which can also avoid the problem of gradient exploding or vanishing in the standard RNN.",
+      "metadata": {
+        "end_sentence": 10,
+        "filename": "AC-BLSTM Asymmetric Convolutional Bidirectional LSTM Networks for Text Classification.md",
+        "char_start": 468,
+        "char_end": 2301,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/AC-BLSTM Asymmetric Convolutional Bidirectional LSTM Networks for Text Classification.md",
+        "chunk_index": 2,
+        "start_sentence": 2,
+        "token_count": 375
+      },
+      "distance": 0.436603307723999
+    }
+  ],
+  "question_id": "b537832bba2eb6d34702a9d71138e661c05a7c3a",
+  "paper_id": "1906.01076",
+  "paper_title": "Episodic Memory in Lifelong Language Learning",
+  "qa": {
+    "question": "What text classification tasks are considered?",
+    "question_id": "b537832bba2eb6d34702a9d71138e661c05a7c3a",
+    "nlp_background": "five",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "5053f146237e8fc8859ed3984b5d3f02f39266b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "news classification",
+            "sentiment analysis",
+            "Wikipedia article classification",
+            "questions and answers categorization "
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We use publicly available text classification datasets from BIBREF22 to evaluate our models (http://goo.gl/JyCnZq). This collection of datasets includes text classification datasets from diverse domains such as news classification (AGNews), sentiment analysis (Yelp, Amazon), Wikipedia article classification (DBPedia), and questions and answers categorization (Yahoo). Specifically, we use AGNews (4 classes), Yelp (5 classes), DBPedia (14 classes), Amazon (5 classes), and Yahoo (10 classes) datasets. Since classes for Yelp and Amazon datasets have similar semantics (product ratings), we merge the classes for these two datasets. In total, we have 33 classes in our experiments. These datasets have varying sizes. For example, AGNews is ten times smaller than Yahoo. We create a balanced version all datasets used in our experiments by randomly sampling 115,000 training examples and 7,600 test examples from all datasets (i.e., the size of the smallest training and test sets). We leave investigations of lifelong learning in unbalanced datasets to future work. In total, we have 575,000 training examples and 38,000 test examples."
+          ],
+          "highlighted_evidence": [
+            "We use publicly available text classification datasets from BIBREF22 to evaluate our models (http://goo.gl/JyCnZq). This collection of datasets includes text classification datasets from diverse domains such as news classification (AGNews), sentiment analysis (Yelp, Amazon), Wikipedia article classification (DBPedia), and questions and answers categorization (Yahoo). "
+          ]
+        },
+        "annotation_id": "514b1a2734029de6837ea85a22d65ebca45e7a92",
+        "worker_id": "c1018a31c3272ce74964a3280069f62f314a1a58"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            " AGNews (4 classes), Yelp (5 classes), DBPedia (14 classes), Amazon (5 classes), and Yahoo (10 classes)"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We use publicly available text classification datasets from BIBREF22 to evaluate our models (http://goo.gl/JyCnZq). This collection of datasets includes text classification datasets from diverse domains such as news classification (AGNews), sentiment analysis (Yelp, Amazon), Wikipedia article classification (DBPedia), and questions and answers categorization (Yahoo). Specifically, we use AGNews (4 classes), Yelp (5 classes), DBPedia (14 classes), Amazon (5 classes), and Yahoo (10 classes) datasets. Since classes for Yelp and Amazon datasets have similar semantics (product ratings), we merge the classes for these two datasets. In total, we have 33 classes in our experiments. These datasets have varying sizes. For example, AGNews is ten times smaller than Yahoo. We create a balanced version all datasets used in our experiments by randomly sampling 115,000 training examples and 7,600 test examples from all datasets (i.e., the size of the smallest training and test sets). We leave investigations of lifelong learning in unbalanced datasets to future work. In total, we have 575,000 training examples and 38,000 test examples."
+          ],
+          "highlighted_evidence": [
+            "We use publicly available text classification datasets from BIBREF22 to evaluate our models (http://goo.gl/JyCnZq). This collection of datasets includes text classification datasets from diverse domains such as news classification (AGNews), sentiment analysis (Yelp, Amazon), Wikipedia article classification (DBPedia), and questions and answers categorization (Yahoo). Specifically, we use AGNews (4 classes), Yelp (5 classes), DBPedia (14 classes), Amazon (5 classes), and Yahoo (10 classes) datasets."
+          ]
+        },
+        "annotation_id": "d9ce01b3b01a3e80388b91939dd4ab1f7364437b",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "news classification",
+            "sentiment analysis",
+            "Wikipedia article classification"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We use publicly available text classification datasets from BIBREF22 to evaluate our models (http://goo.gl/JyCnZq). This collection of datasets includes text classification datasets from diverse domains such as news classification (AGNews), sentiment analysis (Yelp, Amazon), Wikipedia article classification (DBPedia), and questions and answers categorization (Yahoo). Specifically, we use AGNews (4 classes), Yelp (5 classes), DBPedia (14 classes), Amazon (5 classes), and Yahoo (10 classes) datasets. Since classes for Yelp and Amazon datasets have similar semantics (product ratings), we merge the classes for these two datasets. In total, we have 33 classes in our experiments. These datasets have varying sizes. For example, AGNews is ten times smaller than Yahoo. We create a balanced version all datasets used in our experiments by randomly sampling 115,000 training examples and 7,600 test examples from all datasets (i.e., the size of the smallest training and test sets). We leave investigations of lifelong learning in unbalanced datasets to future work. In total, we have 575,000 training examples and 38,000 test examples."
+          ],
+          "highlighted_evidence": [
+            "We use publicly available text classification datasets from BIBREF22 to evaluate our models (http://goo.gl/JyCnZq). This collection of datasets includes text classification datasets from diverse domains such as news classification (AGNews), sentiment analysis (Yelp, Amazon), Wikipedia article classification (DBPedia), and questions and answers categorization (Yahoo)."
+          ]
+        },
+        "annotation_id": "dd47b6035fd7c214ec494f7f535e38a756c3d713",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What text classification tasks are considered in the lifelong language learning setup with episodic memory and sparse experience replay?",
+      "key_terms_used": [
+        "lifelong language learning setup",
+        "episodic memory",
+        "sparse experience replay"
+      ],
+      "rationale": "The paper's core contribution is a lifelong language learning setup using episodic memory with sparse experience replay. These terms uniquely identify this work without using the paper title directly, as they represent the key technical innovations and setup described throughout the abstract and introduction.",
+      "confidence": "high"
+    }
+  }
+}

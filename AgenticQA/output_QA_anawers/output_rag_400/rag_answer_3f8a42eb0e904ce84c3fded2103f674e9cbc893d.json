@@ -1,0 +1,820 @@
+{
+  "question": "What is the training objective when combining auxiliary penalty terms with cross-entropy loss for fine-tuning reading comprehension models to reduce catastrophic forgetting?",
+  "answer": "\n\nBased on the provided context, the training objective when combining auxiliary penalty terms with cross-entropy loss for fine-tuning reading comprehension models to reduce catastrophic forgetting is:\n\n$$\\mathcal{L} = \\mathcal{L}_{ce} + \\lambda_{l2} \\cdot ||\\theta - \\theta^*||_2^2 + \\lambda_{ewc} \\cdot \\text{EWC}(\\theta, \\theta^*) + \\lambda_{cd} \\cdot \\text{CosineDistance}(\\theta, \\theta^*)$$\n\nWhere:\n- $\\mathcal{L}_{ce}$ is the standard cross-entropy loss for reading comprehension tasks [Source 30]\n- $\\theta^*$ represents the optimized parameters of the source model (pre-trained on source domain data)\n- $\\theta$ represents the parameters of the target model (fine-tuned on target domain data)\n- $\\lambda_{l2}$, $\\lambda_{ewc}$, and $\\lambda_{cd}$ are scaling hyper-parameters for each penalty term [Source 30]\n\nThe paper specifically experiments with four main penalty approaches:\n1. L2 distance (non-selective penalty) [Source 30]\n2. Elastic Weight Consolidation (EWC) (selective penalty) [Source 30]\n3. Normalized EWC (EWCN) [Source 35]\n4. Cosine distance (CD) [Source 30]\n\nThe research demonstrates that combining all of these penalty terms (\"+all\") consistently produces the best recovery for the source domain without harming target domain performance [Source 35]. As stated in the paper: \"Combining different auxiliary penalty terms results in the best performance, outperforming benchmark methods that require source data\" [Source 25].\n\nThe authors note that \"the average recovery (+all-finetune) of squad performance is 4.54, 3.93 and 8.77 F1 points for QANet, decaNLP and BERT respectively\" [Source 35], showing significant improvement in preserving source domain performance while maintaining or even improving target domain performance.",
+  "sources": [
+    {
+      "content": "# Forget Me Not: Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension\n\n## Abstract\n\nThe creation of large-scale open domain reading comprehension data sets in recent years has enabled the development of end-to-end neural comprehension models with promising results. To use these models for domains with limited training data, one of the most effective approach is to first pretrain them on large out-of-domain source data and then fine-tune them with the limited target data. The caveat of this is that after fine-tuning the comprehension models tend to perform poorly in the source domain, a phenomenon known as catastrophic forgetting. In this paper, we explore methods that overcome catastrophic forgetting during fine-tuning without assuming access to data from the source domain. We introduce new auxiliary penalty terms and observe the best performance when a combination of auxiliary penalty terms is used to regularise the fine-tuning process for adapting comprehension models. To test our methods, we develop and release 6 narrow domain data sets that could potentially be used as reading comprehension benchmarks.\n\n## Introduction\n\nReading comprehension (RC) is the task of answering a question given a context passage. Related to Question-Answering (QA), RC is seen as a module in the full QA pipeline, where it assumes a related context passage has been extracted and the goal is to produce an answer based on the context. In recent years, the creation of large-scale open domain comprehension data sets BIBREF0, BIBREF1, BIBREF2, BIBREF3, BIBREF4, BIBREF5 has spurred the development of a host of end-to-end neural comprehension systems with promising results. In spite of these successes, it is difficult to train these modern comprehension systems on narrow domain data (e.g. biomedical), as these models often have a large number of parameters.",
+      "metadata": {
+        "chunk_index": 0,
+        "char_start": 0,
+        "char_end": 1888,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "token_count": 369,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "end_sentence": 8,
+        "extension": ".md",
+        "start_sentence": 0
+      },
+      "distance": 0.28349483013153076
+    },
+    {
+      "content": "The caveat of this is that after fine-tuning the comprehension models tend to perform poorly in the source domain, a phenomenon known as catastrophic forgetting. In this paper, we explore methods that overcome catastrophic forgetting during fine-tuning without assuming access to data from the source domain. We introduce new auxiliary penalty terms and observe the best performance when a combination of auxiliary penalty terms is used to regularise the fine-tuning process for adapting comprehension models. To test our methods, we develop and release 6 narrow domain data sets that could potentially be used as reading comprehension benchmarks.\n\n## Introduction\n\nReading comprehension (RC) is the task of answering a question given a context passage. Related to Question-Answering (QA), RC is seen as a module in the full QA pipeline, where it assumes a related context passage has been extracted and the goal is to produce an answer based on the context. In recent years, the creation of large-scale open domain comprehension data sets BIBREF0, BIBREF1, BIBREF2, BIBREF3, BIBREF4, BIBREF5 has spurred the development of a host of end-to-end neural comprehension systems with promising results. In spite of these successes, it is difficult to train these modern comprehension systems on narrow domain data (e.g. biomedical), as these models often have a large number of parameters. A better approach is to transfer knowledge via fine-tuning, i.e. by first pre-training the model using data from a large source domain and continue training it with examples from the small target domain. It is an effective strategy, although a fine-tuned model often performs poorly when it is re-applied to the source domain, a phenomenon known as catastrophic forgetting BIBREF6, BIBREF7, BIBREF8, BIBREF9.",
+      "metadata": {
+        "char_start": 503,
+        "end_sentence": 10,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "extension": ".md",
+        "token_count": 365,
+        "start_sentence": 2,
+        "char_end": 2297,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "chunk_index": 2
+      },
+      "distance": 0.2853548526763916
+    },
+    {
+      "content": "In this paper, we explore methods that overcome catastrophic forgetting during fine-tuning without assuming access to data from the source domain. We introduce new auxiliary penalty terms and observe the best performance when a combination of auxiliary penalty terms is used to regularise the fine-tuning process for adapting comprehension models. To test our methods, we develop and release 6 narrow domain data sets that could potentially be used as reading comprehension benchmarks.\n\n## Introduction\n\nReading comprehension (RC) is the task of answering a question given a context passage. Related to Question-Answering (QA), RC is seen as a module in the full QA pipeline, where it assumes a related context passage has been extracted and the goal is to produce an answer based on the context. In recent years, the creation of large-scale open domain comprehension data sets BIBREF0, BIBREF1, BIBREF2, BIBREF3, BIBREF4, BIBREF5 has spurred the development of a host of end-to-end neural comprehension systems with promising results. In spite of these successes, it is difficult to train these modern comprehension systems on narrow domain data (e.g. biomedical), as these models often have a large number of parameters. A better approach is to transfer knowledge via fine-tuning, i.e. by first pre-training the model using data from a large source domain and continue training it with examples from the small target domain. It is an effective strategy, although a fine-tuned model often performs poorly when it is re-applied to the source domain, a phenomenon known as catastrophic forgetting BIBREF6, BIBREF7, BIBREF8, BIBREF9. This is generally not an issue if the goal is to optimise purely for the target domain, but in real-word applications where model robustness is an important quality, over-optimising for a development set often leads to unexpected poor performance when applied to test cases in the wild.",
+      "metadata": {
+        "token_count": 392,
+        "start_sentence": 3,
+        "char_start": 665,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "end_sentence": 11,
+        "char_end": 2584,
+        "extension": ".md",
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "chunk_index": 3
+      },
+      "distance": 0.28620612621307373
+    },
+    {
+      "content": "To use these models for domains with limited training data, one of the most effective approach is to first pretrain them on large out-of-domain source data and then fine-tune them with the limited target data. The caveat of this is that after fine-tuning the comprehension models tend to perform poorly in the source domain, a phenomenon known as catastrophic forgetting. In this paper, we explore methods that overcome catastrophic forgetting during fine-tuning without assuming access to data from the source domain. We introduce new auxiliary penalty terms and observe the best performance when a combination of auxiliary penalty terms is used to regularise the fine-tuning process for adapting comprehension models. To test our methods, we develop and release 6 narrow domain data sets that could potentially be used as reading comprehension benchmarks.\n\n## Introduction\n\nReading comprehension (RC) is the task of answering a question given a context passage. Related to Question-Answering (QA), RC is seen as a module in the full QA pipeline, where it assumes a related context passage has been extracted and the goal is to produce an answer based on the context. In recent years, the creation of large-scale open domain comprehension data sets BIBREF0, BIBREF1, BIBREF2, BIBREF3, BIBREF4, BIBREF5 has spurred the development of a host of end-to-end neural comprehension systems with promising results. In spite of these successes, it is difficult to train these modern comprehension systems on narrow domain data (e.g. biomedical), as these models often have a large number of parameters. A better approach is to transfer knowledge via fine-tuning, i.e. by first pre-training the model using data from a large source domain and continue training it with examples from the small target domain.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_end": 2092,
+        "extension": ".md",
+        "chunk_index": 1,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_start": 293,
+        "start_sentence": 1,
+        "end_sentence": 9,
+        "token_count": 355
+      },
+      "distance": 0.28911256790161133
+    },
+    {
+      "content": "We smooth the scores by averaging over every 1K steps, resulting in 20 cosine similarity values for 20K steps. Figure FIGREF26 plots the gradient cosine similarity for our models in ms -fn. Curiously, our best performing model +all produces the lowest cosine similarity at most steps (the only exception is between 0-1K steps). finetune, on the other hand, maintains relatively high similarity throughout. Similar trends are found for other domains. These observations imply that the inspiration gem draw on — i.e. catastrophic forgetting can be reduced by constraining a positive dot product between $g_t$ and $g_t^{\\prime }$ — is perhaps not as empirically effective as intuition might tell us, and that our auxiliary penalty methods represent an alternative (and very different) direction to preserving source performance.\n\n## Conclusion\n\nTo reduce catastrophic forgetting when adapting comprehension models, we explore several auxiliary penalty terms to regularise the fine-tuning process. We experiment with selective and non-selective penalties, and found that a combination of them consistently produces the best recovery for the source domain without harming its performance in the target domain. We also found similar observations when we apply our approach for adaptation to other tasks, demonstrating its general applicability. To test our approach, we develop and release six narrow domain reading comprehension data sets for the research community.",
+      "metadata": {
+        "char_start": 26426,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "end_sentence": 177,
+        "token_count": 277,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_end": 27888,
+        "extension": ".md",
+        "chunk_index": 121,
+        "start_sentence": 170
+      },
+      "distance": 0.2964273691177368
+    },
+    {
+      "content": "We introduce new auxiliary penalty terms and observe the best performance when a combination of auxiliary penalty terms is used to regularise the fine-tuning process for adapting comprehension models. To test our methods, we develop and release 6 narrow domain data sets that could potentially be used as reading comprehension benchmarks.\n\n## Introduction\n\nReading comprehension (RC) is the task of answering a question given a context passage. Related to Question-Answering (QA), RC is seen as a module in the full QA pipeline, where it assumes a related context passage has been extracted and the goal is to produce an answer based on the context. In recent years, the creation of large-scale open domain comprehension data sets BIBREF0, BIBREF1, BIBREF2, BIBREF3, BIBREF4, BIBREF5 has spurred the development of a host of end-to-end neural comprehension systems with promising results. In spite of these successes, it is difficult to train these modern comprehension systems on narrow domain data (e.g. biomedical), as these models often have a large number of parameters. A better approach is to transfer knowledge via fine-tuning, i.e. by first pre-training the model using data from a large source domain and continue training it with examples from the small target domain. It is an effective strategy, although a fine-tuned model often performs poorly when it is re-applied to the source domain, a phenomenon known as catastrophic forgetting BIBREF6, BIBREF7, BIBREF8, BIBREF9. This is generally not an issue if the goal is to optimise purely for the target domain, but in real-word applications where model robustness is an important quality, over-optimising for a development set often leads to unexpected poor performance when applied to test cases in the wild. In this paper, we explore strategies to reduce forgetting for comprehension systems during domain adaption.",
+      "metadata": {
+        "char_end": 2692,
+        "char_start": 812,
+        "token_count": 385,
+        "chunk_index": 4,
+        "end_sentence": 12,
+        "extension": ".md",
+        "start_sentence": 4,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md"
+      },
+      "distance": 0.2981429100036621
+    },
+    {
+      "content": "With that said, we contend that this might be an interesting avenue for further research, e.g. by exploring more complex decay functions. To validate the assumption made by gem BIBREF20, we conduct gradient analysis for the auxiliary penalty terms. During fine-tuning, at each step $t$, we calculate the gradient cosine similarity $sim(g_t, g_t^{\\prime })$, where $g_t=\\frac{\\partial \\mathcal {L}(f_{\\theta _t}, M)}{\\partial \\theta _t}$, $g_t^{\\prime }=\\frac{\\partial \\mathcal {L}(f_{\\theta _t}, (x, y))}{\\partial \\theta _t}$, $M$ is a memory containing squad examples, and $x$/$y$ is training data/label from the current domain. We smooth the scores by averaging over every 1K steps, resulting in 20 cosine similarity values for 20K steps. Figure FIGREF26 plots the gradient cosine similarity for our models in ms -fn. Curiously, our best performing model +all produces the lowest cosine similarity at most steps (the only exception is between 0-1K steps). finetune, on the other hand, maintains relatively high similarity throughout. Similar trends are found for other domains. These observations imply that the inspiration gem draw on — i.e. catastrophic forgetting can be reduced by constraining a positive dot product between $g_t$ and $g_t^{\\prime }$ — is perhaps not as empirically effective as intuition might tell us, and that our auxiliary penalty methods represent an alternative (and very different) direction to preserving source performance.\n\n## Conclusion\n\nTo reduce catastrophic forgetting when adapting comprehension models, we explore several auxiliary penalty terms to regularise the fine-tuning process.",
+      "metadata": {
+        "token_count": 374,
+        "char_start": 25796,
+        "extension": ".md",
+        "end_sentence": 174,
+        "char_end": 27420,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "chunk_index": 118,
+        "start_sentence": 167
+      },
+      "distance": 0.31828421354293823
+    },
+    {
+      "content": "We therefore only report results that are based on static $\\lambda $ values in this paper. With that said, we contend that this might be an interesting avenue for further research, e.g. by exploring more complex decay functions. To validate the assumption made by gem BIBREF20, we conduct gradient analysis for the auxiliary penalty terms. During fine-tuning, at each step $t$, we calculate the gradient cosine similarity $sim(g_t, g_t^{\\prime })$, where $g_t=\\frac{\\partial \\mathcal {L}(f_{\\theta _t}, M)}{\\partial \\theta _t}$, $g_t^{\\prime }=\\frac{\\partial \\mathcal {L}(f_{\\theta _t}, (x, y))}{\\partial \\theta _t}$, $M$ is a memory containing squad examples, and $x$/$y$ is training data/label from the current domain. We smooth the scores by averaging over every 1K steps, resulting in 20 cosine similarity values for 20K steps. Figure FIGREF26 plots the gradient cosine similarity for our models in ms -fn. Curiously, our best performing model +all produces the lowest cosine similarity at most steps (the only exception is between 0-1K steps). finetune, on the other hand, maintains relatively high similarity throughout. Similar trends are found for other domains. These observations imply that the inspiration gem draw on — i.e. catastrophic forgetting can be reduced by constraining a positive dot product between $g_t$ and $g_t^{\\prime }$ — is perhaps not as empirically effective as intuition might tell us, and that our auxiliary penalty methods represent an alternative (and very different) direction to preserving source performance.\n\n## Conclusion\n\nTo reduce catastrophic forgetting when adapting comprehension models, we explore several auxiliary penalty terms to regularise the fine-tuning process.",
+      "metadata": {
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_end": 27420,
+        "extension": ".md",
+        "start_sentence": 166,
+        "end_sentence": 174,
+        "char_start": 25705,
+        "chunk_index": 117,
+        "token_count": 392
+      },
+      "distance": 0.3246613144874573
+    },
+    {
+      "content": "To validate the assumption made by gem BIBREF20, we conduct gradient analysis for the auxiliary penalty terms. During fine-tuning, at each step $t$, we calculate the gradient cosine similarity $sim(g_t, g_t^{\\prime })$, where $g_t=\\frac{\\partial \\mathcal {L}(f_{\\theta _t}, M)}{\\partial \\theta _t}$, $g_t^{\\prime }=\\frac{\\partial \\mathcal {L}(f_{\\theta _t}, (x, y))}{\\partial \\theta _t}$, $M$ is a memory containing squad examples, and $x$/$y$ is training data/label from the current domain. We smooth the scores by averaging over every 1K steps, resulting in 20 cosine similarity values for 20K steps. Figure FIGREF26 plots the gradient cosine similarity for our models in ms -fn. Curiously, our best performing model +all produces the lowest cosine similarity at most steps (the only exception is between 0-1K steps). finetune, on the other hand, maintains relatively high similarity throughout. Similar trends are found for other domains. These observations imply that the inspiration gem draw on — i.e. catastrophic forgetting can be reduced by constraining a positive dot product between $g_t$ and $g_t^{\\prime }$ — is perhaps not as empirically effective as intuition might tell us, and that our auxiliary penalty methods represent an alternative (and very different) direction to preserving source performance.\n\n## Conclusion\n\nTo reduce catastrophic forgetting when adapting comprehension models, we explore several auxiliary penalty terms to regularise the fine-tuning process. We experiment with selective and non-selective penalties, and found that a combination of them consistently produces the best recovery for the source domain without harming its performance in the target domain.",
+      "metadata": {
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_end": 27631,
+        "chunk_index": 119,
+        "start_sentence": 168,
+        "char_start": 25934,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "token_count": 382,
+        "end_sentence": 175
+      },
+      "distance": 0.3312664031982422
+    },
+    {
+      "content": "The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 . However, these models have been shown to require a lot of in-domain training examples, rapidly overfit to particular datasets, and are prone to catastrophic forgetting BIBREF15 , making them unsuitable as a model of general linguistic intelligence. In this paper, we investigate the role of episodic memory for learning a model of language in a lifelong setup. We propose to use such a component for sparse experience replay and local adaptation to allow the model to continually learn from examples drawn from different data distributions. In experience replay, we randomly select examples from memory to retrain on. Our model only performs experience replay very sparsely to consolidate newly acquired knowledge with existing knowledge in the memory into the model. We show that a 1% experience replay to learning new examples ratio is sufficient. Such a process bears some similarity to memory consolidation in human learning BIBREF16 .",
+      "metadata": {
+        "start_sentence": 6,
+        "char_end": 3277,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "token_count": 381,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "extension": ".md",
+        "chunk_index": 6,
+        "char_start": 1428,
+        "end_sentence": 15
+      },
+      "distance": 0.33350837230682373
+    },
+    {
+      "content": "In recent years, the creation of large-scale open domain comprehension data sets BIBREF0, BIBREF1, BIBREF2, BIBREF3, BIBREF4, BIBREF5 has spurred the development of a host of end-to-end neural comprehension systems with promising results. In spite of these successes, it is difficult to train these modern comprehension systems on narrow domain data (e.g. biomedical), as these models often have a large number of parameters. A better approach is to transfer knowledge via fine-tuning, i.e. by first pre-training the model using data from a large source domain and continue training it with examples from the small target domain. It is an effective strategy, although a fine-tuned model often performs poorly when it is re-applied to the source domain, a phenomenon known as catastrophic forgetting BIBREF6, BIBREF7, BIBREF8, BIBREF9. This is generally not an issue if the goal is to optimise purely for the target domain, but in real-word applications where model robustness is an important quality, over-optimising for a development set often leads to unexpected poor performance when applied to test cases in the wild. In this paper, we explore strategies to reduce forgetting for comprehension systems during domain adaption. Our goal is to preserve the source domain's performance as much as possible, while keeping target domain's performance optimal and assuming no access to the source data. We experiment with a number of auxiliary penalty terms to regularise the fine-tuning process for three modern RC models: QANet BIBREF10, decaNLP BIBREF11 and BERT BIBREF12. We observe that combining different auxiliary penalty terms results in the best performance, outperforming benchmark methods that require source data. Technically speaking, the methods we propose are not limited to domain transfer for reading comprehension.",
+      "metadata": {
+        "end_sentence": 16,
+        "start_sentence": 7,
+        "extension": ".md",
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "chunk_index": 7,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "token_count": 386,
+        "char_end": 3293,
+        "char_start": 1462
+      },
+      "distance": 0.33666396141052246
+    },
+    {
+      "content": "It is an effective strategy, although a fine-tuned model often performs poorly when it is re-applied to the source domain, a phenomenon known as catastrophic forgetting BIBREF6, BIBREF7, BIBREF8, BIBREF9. This is generally not an issue if the goal is to optimise purely for the target domain, but in real-word applications where model robustness is an important quality, over-optimising for a development set often leads to unexpected poor performance when applied to test cases in the wild. In this paper, we explore strategies to reduce forgetting for comprehension systems during domain adaption. Our goal is to preserve the source domain's performance as much as possible, while keeping target domain's performance optimal and assuming no access to the source data. We experiment with a number of auxiliary penalty terms to regularise the fine-tuning process for three modern RC models: QANet BIBREF10, decaNLP BIBREF11 and BERT BIBREF12. We observe that combining different auxiliary penalty terms results in the best performance, outperforming benchmark methods that require source data. Technically speaking, the methods we propose are not limited to domain transfer for reading comprehension. We also show that the methodology can be used for transferring to entirely different tasks. With that said, we focus on comprehension here because it is a practical problem in real world applications, where the target domain often has a small number of QA pairs and over-fitting occurs easily when we fine-tune based on a small development set. In this scenario, it is as important to develop a robust model as achieving optimal development performance.",
+      "metadata": {
+        "token_count": 334,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "start_sentence": 10,
+        "chunk_index": 10,
+        "end_sentence": 19,
+        "char_start": 2092,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "extension": ".md",
+        "char_end": 3747
+      },
+      "distance": 0.343675434589386
+    },
+    {
+      "content": "State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 . However, these models have been shown to require a lot of in-domain training examples, rapidly overfit to particular datasets, and are prone to catastrophic forgetting BIBREF15 , making them unsuitable as a model of general linguistic intelligence. In this paper, we investigate the role of episodic memory for learning a model of language in a lifelong setup. We propose to use such a component for sparse experience replay and local adaptation to allow the model to continually learn from examples drawn from different data distributions. In experience replay, we randomly select examples from memory to retrain on.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 2955,
+        "char_start": 1112,
+        "start_sentence": 5,
+        "chunk_index": 5,
+        "end_sentence": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "token_count": 382
+      },
+      "distance": 0.34468966722488403
+    },
+    {
+      "content": "In spite of these successes, it is difficult to train these modern comprehension systems on narrow domain data (e.g. biomedical), as these models often have a large number of parameters. A better approach is to transfer knowledge via fine-tuning, i.e. by first pre-training the model using data from a large source domain and continue training it with examples from the small target domain. It is an effective strategy, although a fine-tuned model often performs poorly when it is re-applied to the source domain, a phenomenon known as catastrophic forgetting BIBREF6, BIBREF7, BIBREF8, BIBREF9. This is generally not an issue if the goal is to optimise purely for the target domain, but in real-word applications where model robustness is an important quality, over-optimising for a development set often leads to unexpected poor performance when applied to test cases in the wild. In this paper, we explore strategies to reduce forgetting for comprehension systems during domain adaption. Our goal is to preserve the source domain's performance as much as possible, while keeping target domain's performance optimal and assuming no access to the source data. We experiment with a number of auxiliary penalty terms to regularise the fine-tuning process for three modern RC models: QANet BIBREF10, decaNLP BIBREF11 and BERT BIBREF12. We observe that combining different auxiliary penalty terms results in the best performance, outperforming benchmark methods that require source data. Technically speaking, the methods we propose are not limited to domain transfer for reading comprehension. We also show that the methodology can be used for transferring to entirely different tasks. With that said, we focus on comprehension here because it is a practical problem in real world applications, where the target domain often has a small number of QA pairs and over-fitting occurs easily when we fine-tune based on a small development set.",
+      "metadata": {
+        "start_sentence": 8,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_start": 1701,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "token_count": 391,
+        "end_sentence": 18,
+        "chunk_index": 8,
+        "char_end": 3638,
+        "extension": ".md"
+      },
+      "distance": 0.352699875831604
+    },
+    {
+      "content": "Experiments on text classification and question answering demonstrate the complementary benefits of sparse experience replay and local adaptation to allow the model to continuously learn from new datasets. We also show that the space complexity of the episodic memory module can be reduced significantly (~50-90%) by randomly choosing which examples to store in memory with a minimal decrease in performance. We consider an episodic memory component as a crucial building block of general linguistic intelligence and see our model as a first step in that direction.\n\n## Introduction\n\nThe ability to continuously learn and accumulate knowledge throughout a lifetime and reuse it effectively to adapt to a new problem quickly is a hallmark of general intelligence. State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 .",
+      "metadata": {
+        "start_sentence": 2,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "char_end": 2337,
+        "token_count": 397,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "chunk_index": 2,
+        "end_sentence": 8,
+        "char_start": 349,
+        "extension": ".md"
+      },
+      "distance": 0.35301274061203003
+    },
+    {
+      "content": "A better approach is to transfer knowledge via fine-tuning, i.e. by first pre-training the model using data from a large source domain and continue training it with examples from the small target domain. It is an effective strategy, although a fine-tuned model often performs poorly when it is re-applied to the source domain, a phenomenon known as catastrophic forgetting BIBREF6, BIBREF7, BIBREF8, BIBREF9. This is generally not an issue if the goal is to optimise purely for the target domain, but in real-word applications where model robustness is an important quality, over-optimising for a development set often leads to unexpected poor performance when applied to test cases in the wild. In this paper, we explore strategies to reduce forgetting for comprehension systems during domain adaption. Our goal is to preserve the source domain's performance as much as possible, while keeping target domain's performance optimal and assuming no access to the source data. We experiment with a number of auxiliary penalty terms to regularise the fine-tuning process for three modern RC models: QANet BIBREF10, decaNLP BIBREF11 and BERT BIBREF12. We observe that combining different auxiliary penalty terms results in the best performance, outperforming benchmark methods that require source data. Technically speaking, the methods we propose are not limited to domain transfer for reading comprehension. We also show that the methodology can be used for transferring to entirely different tasks. With that said, we focus on comprehension here because it is a practical problem in real world applications, where the target domain often has a small number of QA pairs and over-fitting occurs easily when we fine-tune based on a small development set. In this scenario, it is as important to develop a robust model as achieving optimal development performance.",
+      "metadata": {
+        "start_sentence": 9,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_end": 3747,
+        "char_start": 1888,
+        "chunk_index": 9,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "token_count": 374,
+        "extension": ".md",
+        "end_sentence": 19
+      },
+      "distance": 0.3538717031478882
+    },
+    {
+      "content": "We propose an episodic memory model that performs sparse experience replay and local adaptation to mitigate catastrophic forgetting in this setup. Experiments on text classification and question answering demonstrate the complementary benefits of sparse experience replay and local adaptation to allow the model to continuously learn from new datasets. We also show that the space complexity of the episodic memory module can be reduced significantly (~50-90%) by randomly choosing which examples to store in memory with a minimal decrease in performance. We consider an episodic memory component as a crucial building block of general linguistic intelligence and see our model as a first step in that direction.\n\n## Introduction\n\nThe ability to continuously learn and accumulate knowledge throughout a lifetime and reuse it effectively to adapt to a new problem quickly is a hallmark of general intelligence. State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 .",
+      "metadata": {
+        "chunk_index": 1,
+        "extension": ".md",
+        "char_end": 2168,
+        "start_sentence": 1,
+        "char_start": 202,
+        "end_sentence": 7,
+        "token_count": 372,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md"
+      },
+      "distance": 0.36125797033309937
+    },
+    {
+      "content": "Our training objective is to learn parameters based on a cross-entropy loss function as \n\n$$\\mathcal {L} = -\\frac{1}{D}\\sum _{i}^{D}\\big (y_{i}\\log \\hat{y_{i}}+(1-y_{i})\\log (1-\\hat{y_{i}})\\big ),$$   (Eq. 19) \n\nwhere $\\hat{y_{i}}=p_{i}(A^{(i)}|I^{(i)},Q^{(i)},K^{(i)};\\theta )$ represents the probability of predicting the answer $A^{(i)}$ , given the $i_{\\text{th}}$ image $I^{(i)}$ , question $Q^{(i)}$ and external knowledge $K^{(i)}$ ; $\\theta $ represents the model parameters; $D$ is the number of training samples; and $y_{i}$ is the label for the $i_{\\text{th}}$ sample. The model can be trained in an end-to-end manner once we have the candidate knowledge triples are retrieved from the original knowledge graph.\n\n## Experiments\n\nIn this section, we conduct extensive experiments to evaluate performance of our proposed model, and compare it with its variants and the alternative methods. We specifically implement the evaluation on a public benchmark dataset (Visual7W) BIBREF7 for the close-domain VQA task, and also generate numerous arbitrary question-answers pairs automatically to evaluate the performance on open-domain VQA. In this section, we first briefly review the dataset and the implementation details, and then report the performance of our proposed method comparing with several baseline models on both close-domain and open-domain VQA tasks.\n\n## Datasets\n\nWe train and evaluate our model on a public available large-scale visual question answering datasets, the Visual7W dataset BIBREF7 , due to the diversity of question types.",
+      "metadata": {
+        "filename": "Incorporating External Knowledge to Answer Open-Domain Visual Questions with Dynamic Memory Networks.md",
+        "char_end": 27107,
+        "start_sentence": 112,
+        "char_start": 25551,
+        "chunk_index": 102,
+        "end_sentence": 115,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incorporating External Knowledge to Answer Open-Domain Visual Questions with Dynamic Memory Networks.md",
+        "extension": ".md",
+        "token_count": 400
+      },
+      "distance": 0.36370402574539185
+    },
+    {
+      "content": "During fine-tuning, at each step $t$, we calculate the gradient cosine similarity $sim(g_t, g_t^{\\prime })$, where $g_t=\\frac{\\partial \\mathcal {L}(f_{\\theta _t}, M)}{\\partial \\theta _t}$, $g_t^{\\prime }=\\frac{\\partial \\mathcal {L}(f_{\\theta _t}, (x, y))}{\\partial \\theta _t}$, $M$ is a memory containing squad examples, and $x$/$y$ is training data/label from the current domain. We smooth the scores by averaging over every 1K steps, resulting in 20 cosine similarity values for 20K steps. Figure FIGREF26 plots the gradient cosine similarity for our models in ms -fn. Curiously, our best performing model +all produces the lowest cosine similarity at most steps (the only exception is between 0-1K steps). finetune, on the other hand, maintains relatively high similarity throughout. Similar trends are found for other domains. These observations imply that the inspiration gem draw on — i.e. catastrophic forgetting can be reduced by constraining a positive dot product between $g_t$ and $g_t^{\\prime }$ — is perhaps not as empirically effective as intuition might tell us, and that our auxiliary penalty methods represent an alternative (and very different) direction to preserving source performance.\n\n## Conclusion\n\nTo reduce catastrophic forgetting when adapting comprehension models, we explore several auxiliary penalty terms to regularise the fine-tuning process. We experiment with selective and non-selective penalties, and found that a combination of them consistently produces the best recovery for the source domain without harming its performance in the target domain. We also found similar observations when we apply our approach for adaptation to other tasks, demonstrating its general applicability.",
+      "metadata": {
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "end_sentence": 176,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "token_count": 381,
+        "extension": ".md",
+        "char_start": 26045,
+        "char_end": 27765,
+        "chunk_index": 120,
+        "start_sentence": 169
+      },
+      "distance": 0.36375588178634644
+    },
+    {
+      "content": "We consider an episodic memory component as a crucial building block of general linguistic intelligence and see our model as a first step in that direction.\n\n## Introduction\n\nThe ability to continuously learn and accumulate knowledge throughout a lifetime and reuse it effectively to adapt to a new problem quickly is a hallmark of general intelligence. State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 . However, these models have been shown to require a lot of in-domain training examples, rapidly overfit to particular datasets, and are prone to catastrophic forgetting BIBREF15 , making them unsuitable as a model of general linguistic intelligence. In this paper, we investigate the role of episodic memory for learning a model of language in a lifelong setup.",
+      "metadata": {
+        "end_sentence": 10,
+        "token_count": 398,
+        "start_sentence": 4,
+        "char_start": 758,
+        "char_end": 2698,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "chunk_index": 4
+      },
+      "distance": 0.3649309277534485
+    },
+    {
+      "content": "This is generally not an issue if the goal is to optimise purely for the target domain, but in real-word applications where model robustness is an important quality, over-optimising for a development set often leads to unexpected poor performance when applied to test cases in the wild. In this paper, we explore strategies to reduce forgetting for comprehension systems during domain adaption. Our goal is to preserve the source domain's performance as much as possible, while keeping target domain's performance optimal and assuming no access to the source data. We experiment with a number of auxiliary penalty terms to regularise the fine-tuning process for three modern RC models: QANet BIBREF10, decaNLP BIBREF11 and BERT BIBREF12. We observe that combining different auxiliary penalty terms results in the best performance, outperforming benchmark methods that require source data. Technically speaking, the methods we propose are not limited to domain transfer for reading comprehension. We also show that the methodology can be used for transferring to entirely different tasks. With that said, we focus on comprehension here because it is a practical problem in real world applications, where the target domain often has a small number of QA pairs and over-fitting occurs easily when we fine-tune based on a small development set. In this scenario, it is as important to develop a robust model as achieving optimal development performance. To demonstrate the applicability of our approach, we apply topic modelling to msmarco BIBREF1 — a comprehension data set based on internet search queries — and collect examples that belong to a number of salient topics, producing 6 small to medium sized RC data sets for the following domains: biomedical, computing, film, finance, law and music. We focus on extractive RC, where the answer is a continuous sub-span in the context passage.",
+      "metadata": {
+        "end_sentence": 21,
+        "token_count": 374,
+        "extension": ".md",
+        "chunk_index": 11,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_end": 4187,
+        "start_sentence": 11,
+        "char_start": 2297,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md"
+      },
+      "distance": 0.3654288649559021
+    },
+    {
+      "content": "The final choice are consequentially obtained once we have $ans^\\ast $ . Our training objective is to learn parameters based on a cross-entropy loss function as \n\n$$\\mathcal {L} = -\\frac{1}{D}\\sum _{i}^{D}\\big (y_{i}\\log \\hat{y_{i}}+(1-y_{i})\\log (1-\\hat{y_{i}})\\big ),$$   (Eq. 19) \n\nwhere $\\hat{y_{i}}=p_{i}(A^{(i)}|I^{(i)},Q^{(i)},K^{(i)};\\theta )$ represents the probability of predicting the answer $A^{(i)}$ , given the $i_{\\text{th}}$ image $I^{(i)}$ , question $Q^{(i)}$ and external knowledge $K^{(i)}$ ; $\\theta $ represents the model parameters; $D$ is the number of training samples; and $y_{i}$ is the label for the $i_{\\text{th}}$ sample. The model can be trained in an end-to-end manner once we have the candidate knowledge triples are retrieved from the original knowledge graph.\n\n## Experiments\n\nIn this section, we conduct extensive experiments to evaluate performance of our proposed model, and compare it with its variants and the alternative methods. We specifically implement the evaluation on a public benchmark dataset (Visual7W) BIBREF7 for the close-domain VQA task, and also generate numerous arbitrary question-answers pairs automatically to evaluate the performance on open-domain VQA.",
+      "metadata": {
+        "end_sentence": 114,
+        "char_start": 25478,
+        "token_count": 337,
+        "filename": "Incorporating External Knowledge to Answer Open-Domain Visual Questions with Dynamic Memory Networks.md",
+        "start_sentence": 111,
+        "char_end": 26693,
+        "extension": ".md",
+        "chunk_index": 101,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incorporating External Knowledge to Answer Open-Domain Visual Questions with Dynamic Memory Networks.md"
+      },
+      "distance": 0.3663671612739563
+    },
+    {
+      "content": "We also show that the space complexity of the episodic memory module can be reduced significantly (~50-90%) by randomly choosing which examples to store in memory with a minimal decrease in performance. We consider an episodic memory component as a crucial building block of general linguistic intelligence and see our model as a first step in that direction.\n\n## Introduction\n\nThe ability to continuously learn and accumulate knowledge throughout a lifetime and reuse it effectively to adapt to a new problem quickly is a hallmark of general intelligence. State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 . Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 .",
+      "metadata": {
+        "start_sentence": 3,
+        "chunk_index": 3,
+        "char_end": 2337,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "char_start": 555,
+        "token_count": 367,
+        "extension": ".md",
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "end_sentence": 8
+      },
+      "distance": 0.36678963899612427
+    },
+    {
+      "content": "We experiment with a number of auxiliary penalty terms to regularise the fine-tuning process for three modern RC models: QANet BIBREF10, decaNLP BIBREF11 and BERT BIBREF12. We observe that combining different auxiliary penalty terms results in the best performance, outperforming benchmark methods that require source data. Technically speaking, the methods we propose are not limited to domain transfer for reading comprehension. We also show that the methodology can be used for transferring to entirely different tasks. With that said, we focus on comprehension here because it is a practical problem in real world applications, where the target domain often has a small number of QA pairs and over-fitting occurs easily when we fine-tune based on a small development set. In this scenario, it is as important to develop a robust model as achieving optimal development performance. To demonstrate the applicability of our approach, we apply topic modelling to msmarco BIBREF1 — a comprehension data set based on internet search queries — and collect examples that belong to a number of salient topics, producing 6 small to medium sized RC data sets for the following domains: biomedical, computing, film, finance, law and music. We focus on extractive RC, where the answer is a continuous sub-span in the context passage. Scripts to generate the data sets are available at: https://github.com/ibm-aur-nlp/domain-specific-QA.\n\n## Related Work\n\nMost large comprehension data sets are open-domain because non-experts can be readily recruited via crowdsourcing platforms to collect annotations. Development of domain-specific RC data sets, on the other hand, is costly due to the need of subject matter experts and as such the size of these data sets is typically limited.",
+      "metadata": {
+        "end_sentence": 23,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_end": 4634,
+        "chunk_index": 14,
+        "token_count": 359,
+        "char_start": 2862,
+        "start_sentence": 14,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "extension": ".md"
+      },
+      "distance": 0.3669866919517517
+    },
+    {
+      "content": "In this paper, we explore strategies to reduce forgetting for comprehension systems during domain adaption. Our goal is to preserve the source domain's performance as much as possible, while keeping target domain's performance optimal and assuming no access to the source data. We experiment with a number of auxiliary penalty terms to regularise the fine-tuning process for three modern RC models: QANet BIBREF10, decaNLP BIBREF11 and BERT BIBREF12. We observe that combining different auxiliary penalty terms results in the best performance, outperforming benchmark methods that require source data. Technically speaking, the methods we propose are not limited to domain transfer for reading comprehension. We also show that the methodology can be used for transferring to entirely different tasks. With that said, we focus on comprehension here because it is a practical problem in real world applications, where the target domain often has a small number of QA pairs and over-fitting occurs easily when we fine-tune based on a small development set. In this scenario, it is as important to develop a robust model as achieving optimal development performance. To demonstrate the applicability of our approach, we apply topic modelling to msmarco BIBREF1 — a comprehension data set based on internet search queries — and collect examples that belong to a number of salient topics, producing 6 small to medium sized RC data sets for the following domains: biomedical, computing, film, finance, law and music. We focus on extractive RC, where the answer is a continuous sub-span in the context passage. Scripts to generate the data sets are available at: https://github.com/ibm-aur-nlp/domain-specific-QA.\n\n## Related Work\n\nMost large comprehension data sets are open-domain because non-experts can be readily recruited via crowdsourcing platforms to collect annotations.",
+      "metadata": {
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "start_sentence": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "token_count": 372,
+        "end_sentence": 22,
+        "chunk_index": 12,
+        "char_start": 2584,
+        "extension": ".md",
+        "char_end": 4456
+      },
+      "distance": 0.3680129647254944
+    },
+    {
+      "content": "# Episodic Memory in Lifelong Language Learning\n\n## Abstract\n\nWe introduce a lifelong language learning setup where a model needs to learn from a stream of text examples without any dataset identifier. We propose an episodic memory model that performs sparse experience replay and local adaptation to mitigate catastrophic forgetting in this setup. Experiments on text classification and question answering demonstrate the complementary benefits of sparse experience replay and local adaptation to allow the model to continuously learn from new datasets. We also show that the space complexity of the episodic memory module can be reduced significantly (~50-90%) by randomly choosing which examples to store in memory with a minimal decrease in performance. We consider an episodic memory component as a crucial building block of general linguistic intelligence and see our model as a first step in that direction.\n\n## Introduction\n\nThe ability to continuously learn and accumulate knowledge throughout a lifetime and reuse it effectively to adapt to a new problem quickly is a hallmark of general intelligence. State-of-the-art machine learning models work well on a single dataset given enough training examples, but they often fail to isolate and reuse previously acquired knowledge when the data distribution shifts (e.g., when presented with a new dataset)—a phenomenon known as catastrophic forgetting BIBREF0 , BIBREF1 . The three main approaches to address catastrophic forgetting are based on: (i) augmenting the loss function that is being minimized during training with extra terms (e.g., a regularization term, an optimization constraint) to prevent model parameters learned on a new dataset from significantly deviating from parameters learned on previously seen datasets BIBREF2 , BIBREF3 , BIBREF4 , (ii) adding extra learning phases such as a knowledge distillation phase, an experience replay BIBREF5 , BIBREF6 , and (iii) augmenting the model with an episodic memory module BIBREF7 .",
+      "metadata": {
+        "end_sentence": 6,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "start_sentence": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "char_start": 0,
+        "extension": ".md",
+        "char_end": 2002,
+        "chunk_index": 0,
+        "token_count": 375
+      },
+      "distance": 0.3689836263656616
+    },
+    {
+      "content": "We defined the cross-entropy loss for each task, which encourages the correct predictions and punishes the incorrect ones. Specifically, for the $k^{th}$ task, we have\n\nwhere $\\alpha $ is the hyper parameter to balance the negative and positive samples. In multi-task learning, the parameters in meta encoder and decoder are shared, and each task only has its own parameters of the context encoder part, so the whole model has only one meta encoder, one decoder and $N$ context encoders. In this way, the common patterns extracted from all language datasets can be utilized simultaneously by the shared meta encoder and decoder. In the training process, one mini batch contains data of $N$ datasets and they will all be sent to the same meta encoder and decoder, but will be sent to their corresponding context encoder according to their language type. Thus, the final loss with $N$ tasks is calculated as\n\nFinally, we use Adam algorithm BIBREF28 to train the model.\n\n## Experiments ::: Datasets and Settings\n\nWe conduct experiments on Duolingo SLA modeling shared datasets, which have three datasets and are collected from English students who can speak Spanish (en_es), Spanish students who can speak English (es_en), and French students who can speak English (fr_en) BIBREF29. Table TABREF19 shows basic statistics of each dataset. We compare our method with the following state-of-the-art baselines:\n\nLR Here, we use the official baseline provided by Duolingo BIBREF29. It is a simple logistic regression using all the meta information and context information provided by datasets. GBDT Here, we use NYU's method BIBREF7, which is the best method among all tree ensemble methods. It uses an ensemble of GBDTs with existing features of dataset and manually constructed features based on psychological theories.",
+      "metadata": {
+        "char_start": 14692,
+        "token_count": 379,
+        "filename": "Multi-task Learning for Low-resource Second Language Acquisition Modeling.md",
+        "end_sentence": 89,
+        "start_sentence": 79,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multi-task Learning for Low-resource Second Language Acquisition Modeling.md",
+        "char_end": 16506,
+        "chunk_index": 61,
+        "extension": ".md"
+      },
+      "distance": 0.37637054920196533
+    },
+    {
+      "content": "BIBREF7 explore supervised domain adaptation for reading comprehension, by pre-training their model first on large open-domain comprehension data and fine-tuning it further on biomedical data. This approach improves the biomedical domain's performance substantially compared to training the model from scratch. At the same time, its performance on source domain decreases dramatically due to catastrophic forgetting BIBREF6, BIBREF15, BIBREF16. This issue of catastrophic forgetting is less of a problem when data from multiple domains or tasks are present during training. For example in BIBREF11, their model decaNLP is trained on 10 tasks simultaneously — all casted as a QA problem — and forgetting is minimal. For multi-domain adaptation, BIBREF17 and BIBREF18 propose using a K+1 model to capture domain-general pattern that is shared by K domains, resulting in a more robust model. Using multi-task learning to tackle catastrophic forgetting is effective and generates robust models. The drawback, however, is that when training for each new domain/task, data from the previous domains/tasks has to be available. Several studies present methods to reduce forgetting with limited or no access to previous data BIBREF19, BIBREF20, BIBREF8, BIBREF21, BIBREF9. Inspired by synaptic consolidation, BIBREF8 propose to selectively penalise parameter change during fine-tuning. Significant updates to parameters which are deemed important to the source task incur a large penalty. BIBREF20 introduce a gradient episodic memory (gem) to allow beneficial transfer of knowledge from previous tasks. More specifically, a subset of data from previous tasks are stored in an episodic memory, against which reference gradient vectors are calculated and the angles with the gradient vectors for the current task is constrained to be between $-90$ and 90.",
+      "metadata": {
+        "end_sentence": 37,
+        "char_start": 4842,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "start_sentence": 25,
+        "chunk_index": 23,
+        "char_end": 6688,
+        "token_count": 384
+      },
+      "distance": 0.38185131549835205
+    },
+    {
+      "content": "This issue of catastrophic forgetting is less of a problem when data from multiple domains or tasks are present during training. For example in BIBREF11, their model decaNLP is trained on 10 tasks simultaneously — all casted as a QA problem — and forgetting is minimal. For multi-domain adaptation, BIBREF17 and BIBREF18 propose using a K+1 model to capture domain-general pattern that is shared by K domains, resulting in a more robust model. Using multi-task learning to tackle catastrophic forgetting is effective and generates robust models. The drawback, however, is that when training for each new domain/task, data from the previous domains/tasks has to be available. Several studies present methods to reduce forgetting with limited or no access to previous data BIBREF19, BIBREF20, BIBREF8, BIBREF21, BIBREF9. Inspired by synaptic consolidation, BIBREF8 propose to selectively penalise parameter change during fine-tuning. Significant updates to parameters which are deemed important to the source task incur a large penalty. BIBREF20 introduce a gradient episodic memory (gem) to allow beneficial transfer of knowledge from previous tasks. More specifically, a subset of data from previous tasks are stored in an episodic memory, against which reference gradient vectors are calculated and the angles with the gradient vectors for the current task is constrained to be between $-90$ and 90. BIBREF9 suggest combining gem with optimisation based meta-learning to overcome forgetting. Among these three methods, only that of BIBREF8 assumes zero access to previous data. In comparison, the latter two rely on access to a memory storing data from previous tasks, which is not always feasible in real-world applications (e.g. due to data privacy concerns).\n\n## Data Set\n\nWe use squad v1.1 BIBREF2 as the source domain data for pre-training the comprehension model.",
+      "metadata": {
+        "char_start": 5287,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "start_sentence": 28,
+        "chunk_index": 24,
+        "extension": ".md",
+        "end_sentence": 40,
+        "token_count": 400,
+        "char_end": 7158,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md"
+      },
+      "distance": 0.3846885561943054
+    },
+    {
+      "content": "Also, unlike QANet and decaNLP, BERT is not designed specifically for RC. It represents a growing trend in the literature where large models are pre-trained on big corpora and further adapted to downstream tasks. To reduce the forgetting of source domain knowledge, we introduce auxiliary penalty terms to regularise the fine-tuning process. We favour this approach as it does not require storing data samples from the source domain. In general, there are two types of penalty: selective and non-selective. The former penalises the model when certain parameters diverge significantly from the source model, while the latter uses a pre-defined distance function to measure the change of all parameters. For selective penalty, we use elastic weight consolidation (EWC: BIBREF8), which weighs the importance of a parameter based on its gradient when training the source model. For non-selective penalty, we explore L2 BIBREF7 and cosine distance. We detail the methods below. Given a source and target domain, we pre-train the model first on the source domain and fine-tune it further on the target domain. We denote the optimised parameters of the source model as ${\\theta ^*}$ and that of the target model as ${\\theta }$. For vanilla fine-tuning (finetune), the loss function is:\n\nwhere $\\mathcal {L}_{ce}$ is the cross-entropy loss. For non-selective penalty, we measure the change of parameters based on a distance function (treating all parameters as equally important), and add it as a loss term in addition to the cross-entropy loss. One distance function we test is the L2 distance:\n\nwhere $\\lambda _{l2}$ is a scaling hyper-parameter to weigh the contribution of the penalty. Henceforth all scaling hyper-parameters are denoted using $\\lambda $.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 12635,
+        "token_count": 373,
+        "char_start": 10883,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "chunk_index": 39,
+        "start_sentence": 69,
+        "end_sentence": 83,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md"
+      },
+      "distance": 0.3878360390663147
+    },
+    {
+      "content": "We observe that combining different auxiliary penalty terms results in the best performance, outperforming benchmark methods that require source data. Technically speaking, the methods we propose are not limited to domain transfer for reading comprehension. We also show that the methodology can be used for transferring to entirely different tasks. With that said, we focus on comprehension here because it is a practical problem in real world applications, where the target domain often has a small number of QA pairs and over-fitting occurs easily when we fine-tune based on a small development set. In this scenario, it is as important to develop a robust model as achieving optimal development performance. To demonstrate the applicability of our approach, we apply topic modelling to msmarco BIBREF1 — a comprehension data set based on internet search queries — and collect examples that belong to a number of salient topics, producing 6 small to medium sized RC data sets for the following domains: biomedical, computing, film, finance, law and music. We focus on extractive RC, where the answer is a continuous sub-span in the context passage. Scripts to generate the data sets are available at: https://github.com/ibm-aur-nlp/domain-specific-QA.\n\n## Related Work\n\nMost large comprehension data sets are open-domain because non-experts can be readily recruited via crowdsourcing platforms to collect annotations. Development of domain-specific RC data sets, on the other hand, is costly due to the need of subject matter experts and as such the size of these data sets is typically limited. Examples include bioasq BIBREF14 in the biomedical domain, which has less than 3k QA pairs — orders of magnitude smaller compared to most large-scale open-domain data sets BIBREF1, BIBREF2, BIBREF3, BIBREF5.",
+      "metadata": {
+        "end_sentence": 24,
+        "token_count": 367,
+        "char_end": 4842,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_start": 3035,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "chunk_index": 15,
+        "extension": ".md",
+        "start_sentence": 15
+      },
+      "distance": 0.38905012607574463
+    },
+    {
+      "content": "In some cases it improves target performance substantially, e.g. in bioasq for BERT, the target performance is improved from 71.62 to 76.93, when +all is applied. Based on these observations, we see benefits for incorporating these penalties when adapting comprehension models, as it produces a more robust model that preserves its source performance (to a certain extent) without trading off its target performance. In some cases, it can even improve the target performance.\n\n## Experiments ::: Continuous Learning\n\nIn previous experiments, we fine-tune a pre-trained model to each domain independently. With continuous learning, we seek to investigate the performance of finetune and its four variants (+l2, +cd, +ewcn and +all) when they are applied to a series of fine-tuning on multiple domains. For the remainder of experiments in the paper, we test only with decaNLP. When computing the penalties, we consider the last trained model as the source model. Figure FIGREF11 demonstrates the performance of the models on the development set of squad and test sets of ms -bm and ms -cp when they are adapted to ms -bm, ms -cp, ms -fn, ms -ms, ms -fm and ms -lw in sequence. We exclude plots for the latter domains as they are similar to that of ms -cp. Including the pre-training on squad, all models are trained for a total of 170K iterations: squad from 0–44K, ms -bm from 45K–65K, ms -cp from 66K–86K, ms -fn from 87K–107K, ms -ms from 108K–128K, ms -fm from 129K–149K and ms -lw from 150K–170K.",
+      "metadata": {
+        "end_sentence": 140,
+        "char_end": 21474,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "start_sentence": 132,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "token_count": 398,
+        "chunk_index": 86,
+        "char_start": 19974,
+        "extension": ".md"
+      },
+      "distance": 0.3891493082046509
+    },
+    {
+      "content": "It is worth noting that our absolute scores are weaker than these of clark-manning:2016:EMNLP2016, as they build on top of a similar but stronger mention-ranking baseline, which employs deeper neural networks and requires a much larger number of epochs to train (300 epochs, including pretraining). For the purpose of illustrating the proposed losses, we started with a simpler model by P15-1137 which requires a much smaller number of epochs, thus faster, to train (20 epochs, including pretraining).\n\n## Analysis\n\nTable TABREF28 shows the breakdown of errors made by the baseline and our resolvers on the development set. The proposed resolvers make fewer “false anaphor” and “wrong link” errors but more “false new” errors compared to the baseline. This suggests that loss optimization prevents over-clustering, driving the precision up: when antecedents are difficult to detect, the self-link (i.e., INLINEFORM0 ) is chosen. When INLINEFORM1 increases, they make more “false anaphor” and “wrong link” errors but less “false new” errors. In Figure FIGREF29 (a) the baseline, but not INLINEFORM0 nor INLINEFORM1 , mistakenly links INLINEFORM2 [it] with INLINEFORM3 [the virus]. Under-clustering, on the other hand, is a problem for our resolvers with INLINEFORM4 : in example (b), INLINEFORM5 missed INLINEFORM6 [We]. This behaviour results in a reduced recall but the recall is not damaged severely, as we still obtain a better INLINEFORM7 score. We conjecture that this behaviour is a consequence of using the INLINEFORM8 score in the objective, and, if undesirable, F INLINEFORM9 with INLINEFORM10 can be used instead.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 66,
+        "end_sentence": 103,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Optimizing Differentiable Relaxations of Coreference Evaluation Metrics.md",
+        "char_start": 14555,
+        "start_sentence": 95,
+        "char_end": 16179,
+        "token_count": 379,
+        "filename": "Optimizing Differentiable Relaxations of Coreference Evaluation Metrics.md"
+      },
+      "distance": 0.39289528131484985
+    },
+    {
+      "content": "As gem requires storing training data from the source domain (squad training examples in this case), the auxiliary penalty techniques are more favourable for real world applications. Does adding these penalty terms harm target performance? Looking at the “Test” performance between finetune and +all, we see that they are generally comparable. We found that the average performance difference (+all-finetune) is 0.23, $-$0.42 and 0.34 for QANet, decaNLP and BERT respectively, implying that it does not (in fact, it has a small positive net impact for QANet and BERT). In some cases it improves target performance substantially, e.g. in bioasq for BERT, the target performance is improved from 71.62 to 76.93, when +all is applied. Based on these observations, we see benefits for incorporating these penalties when adapting comprehension models, as it produces a more robust model that preserves its source performance (to a certain extent) without trading off its target performance. In some cases, it can even improve the target performance.\n\n## Experiments ::: Continuous Learning\n\nIn previous experiments, we fine-tune a pre-trained model to each domain independently. With continuous learning, we seek to investigate the performance of finetune and its four variants (+l2, +cd, +ewcn and +all) when they are applied to a series of fine-tuning on multiple domains. For the remainder of experiments in the paper, we test only with decaNLP. When computing the penalties, we consider the last trained model as the source model. Figure FIGREF11 demonstrates the performance of the models on the development set of squad and test sets of ms -bm and ms -cp when they are adapted to ms -bm, ms -cp, ms -fn, ms -ms, ms -fm and ms -lw in sequence.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 397,
+        "char_start": 19405,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "end_sentence": 138,
+        "start_sentence": 128,
+        "char_end": 21149,
+        "chunk_index": 82
+      },
+      "distance": 0.39376044273376465
+    },
+    {
+      "content": "Interestingly, we see BERT suffers from catastrophic forgetting just as much as the other models, even though it is a larger model with orders of magnitude more parameters. We now turn to the fine-tuning results with auxiliary penalties (+ewc, +ewcn, +cd and +l2). Between +ewc and +ewcn, the normalised versions consistently produces better recovery for the source domain (one exception is ms -ms for decaNLP), demonstrating that normalisation helps. Between +ewcn, +cd and +l2, performance among the three models vary depending on the domain and there's no clear winner. Combining all of these losses (+all) however, produces the best squad performance for all models across most domains. The average recovery (+all- finetune) of squad performance is 4.54, 3.93 and 8.77 F1 points for QANet, decaNLP and BERT respectively, implying that BERT benefits from these auxiliary penalties more than decaNLP and QANet. When compared to gem, +all preserves squad performance substantially better, on average 2.86 points more for QANet and 5.57 points more BERT. For decaNLP, the improvement is minute (0.02); generally gem has the upper hand for most domains but the advantage is cancelled out by its poor performance in one domain (ms -fn). As gem requires storing training data from the source domain (squad training examples in this case), the auxiliary penalty techniques are more favourable for real world applications. Does adding these penalty terms harm target performance? Looking at the “Test” performance between finetune and +all, we see that they are generally comparable.",
+      "metadata": {
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "start_sentence": 120,
+        "chunk_index": 74,
+        "end_sentence": 130,
+        "extension": ".md",
+        "char_end": 19749,
+        "token_count": 362,
+        "char_start": 18170
+      },
+      "distance": 0.3952641487121582
+    },
+    {
+      "content": "When comparing to clark-manning:2016:EMNLP2016 (the second half of Table TABREF25 ), we can see that the absolute improvement over the baselines (i.e. `heuristic loss' for them and the heuristic cross entropy loss for us) is higher than that of reward rescaling but with much shorter training time: INLINEFORM0 (7 days) and INLINEFORM1 (15 hours) on the CoNLL metric for clark-manning:2016:EMNLP2016 and ours, respectively. It is worth noting that our absolute scores are weaker than these of clark-manning:2016:EMNLP2016, as they build on top of a similar but stronger mention-ranking baseline, which employs deeper neural networks and requires a much larger number of epochs to train (300 epochs, including pretraining). For the purpose of illustrating the proposed losses, we started with a simpler model by P15-1137 which requires a much smaller number of epochs, thus faster, to train (20 epochs, including pretraining).\n\n## Analysis\n\nTable TABREF28 shows the breakdown of errors made by the baseline and our resolvers on the development set. The proposed resolvers make fewer “false anaphor” and “wrong link” errors but more “false new” errors compared to the baseline. This suggests that loss optimization prevents over-clustering, driving the precision up: when antecedents are difficult to detect, the self-link (i.e., INLINEFORM0 ) is chosen. When INLINEFORM1 increases, they make more “false anaphor” and “wrong link” errors but less “false new” errors. In Figure FIGREF29 (a) the baseline, but not INLINEFORM0 nor INLINEFORM1 , mistakenly links INLINEFORM2 [it] with INLINEFORM3 [the virus].",
+      "metadata": {
+        "end_sentence": 100,
+        "char_end": 15735,
+        "extension": ".md",
+        "start_sentence": 94,
+        "chunk_index": 65,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Optimizing Differentiable Relaxations of Coreference Evaluation Metrics.md",
+        "token_count": 400,
+        "char_start": 14131,
+        "filename": "Optimizing Differentiable Relaxations of Coreference Evaluation Metrics.md"
+      },
+      "distance": 0.3970511555671692
+    },
+    {
+      "content": "We introduce an auxiliary sentence-level relation classification prediction task to guide the feature learning process. As shown in figure FIGREF6, the final hidden state of the first token $[CLS]$ is taken to obtain a fixed-dimensional pooled representation of the input sequence. The hidden state is then feed into a multi-sigmoid layer for classification. In conclusion, our model is trained using the combined loss:\n\n## Model Description ::: Model Ensemble\n\nEnsemble learning is an effective method to further improve performance. It is widely used in data mining and machine learning competitions. The basic idea is to combine the decisions from multiple models to improve the overall performance. In this work, we combine four variant multi-head selection models by learning an XGBoost BIBREF17 binary classification model on the development set. Each triplet generated by the base model is treated as a sample. We then carefully design 200-dimensional features for each sample. Take several important features for example:\n\n$\\cdot $ the probability distribution of the entity pair\n\n$\\cdot $ the probability distribution of sentence level\n\n$\\cdot $ whether the triplet appear in the training set\n\n$\\cdot $ the number of predicted entities, triples, relations of the given sentence\n\n$\\cdot $ whether the entity boundary is consistent with the word segmentation results\n\n$\\cdot $ semantic feature.",
+      "metadata": {
+        "token_count": 262,
+        "filename": "BERT-Based Multi-Head Selection for Joint Entity-Relation Extraction.md",
+        "char_start": 13460,
+        "extension": ".md",
+        "start_sentence": 78,
+        "chunk_index": 53,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/BERT-Based Multi-Head Selection for Joint Entity-Relation Extraction.md",
+        "char_end": 14862,
+        "end_sentence": 87
+      },
+      "distance": 0.3974195718765259
+    },
+    {
+      "content": "Based on these observations, we see benefits for incorporating these penalties when adapting comprehension models, as it produces a more robust model that preserves its source performance (to a certain extent) without trading off its target performance. In some cases, it can even improve the target performance.\n\n## Experiments ::: Continuous Learning\n\nIn previous experiments, we fine-tune a pre-trained model to each domain independently. With continuous learning, we seek to investigate the performance of finetune and its four variants (+l2, +cd, +ewcn and +all) when they are applied to a series of fine-tuning on multiple domains. For the remainder of experiments in the paper, we test only with decaNLP. When computing the penalties, we consider the last trained model as the source model. Figure FIGREF11 demonstrates the performance of the models on the development set of squad and test sets of ms -bm and ms -cp when they are adapted to ms -bm, ms -cp, ms -fn, ms -ms, ms -fm and ms -lw in sequence. We exclude plots for the latter domains as they are similar to that of ms -cp. Including the pre-training on squad, all models are trained for a total of 170K iterations: squad from 0–44K, ms -bm from 45K–65K, ms -cp from 66K–86K, ms -fn from 87K–107K, ms -ms from 108K–128K, ms -fm from 129K–149K and ms -lw from 150K–170K.",
+      "metadata": {
+        "char_start": 20137,
+        "token_count": 352,
+        "start_sentence": 133,
+        "extension": ".md",
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "end_sentence": 140,
+        "chunk_index": 87,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_end": 21474
+      },
+      "distance": 0.3978298306465149
+    },
+    {
+      "content": "Since our task is to predict the exercise accuracy of language learners on each language, we can regard these predictions as different tasks. Therefore, there are $N$ tasks. We defined the cross-entropy loss for each task, which encourages the correct predictions and punishes the incorrect ones. Specifically, for the $k^{th}$ task, we have\n\nwhere $\\alpha $ is the hyper parameter to balance the negative and positive samples. In multi-task learning, the parameters in meta encoder and decoder are shared, and each task only has its own parameters of the context encoder part, so the whole model has only one meta encoder, one decoder and $N$ context encoders. In this way, the common patterns extracted from all language datasets can be utilized simultaneously by the shared meta encoder and decoder. In the training process, one mini batch contains data of $N$ datasets and they will all be sent to the same meta encoder and decoder, but will be sent to their corresponding context encoder according to their language type. Thus, the final loss with $N$ tasks is calculated as\n\nFinally, we use Adam algorithm BIBREF28 to train the model.\n\n## Experiments ::: Datasets and Settings\n\nWe conduct experiments on Duolingo SLA modeling shared datasets, which have three datasets and are collected from English students who can speak Spanish (en_es), Spanish students who can speak English (es_en), and French students who can speak English (fr_en) BIBREF29. Table TABREF19 shows basic statistics of each dataset. We compare our method with the following state-of-the-art baselines:\n\nLR Here, we use the official baseline provided by Duolingo BIBREF29. It is a simple logistic regression using all the meta information and context information provided by datasets. GBDT Here, we use NYU's method BIBREF7, which is the best method among all tree ensemble methods.",
+      "metadata": {
+        "char_end": 16376,
+        "token_count": 391,
+        "filename": "Multi-task Learning for Low-resource Second Language Acquisition Modeling.md",
+        "chunk_index": 60,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multi-task Learning for Low-resource Second Language Acquisition Modeling.md",
+        "start_sentence": 77,
+        "extension": ".md",
+        "end_sentence": 88,
+        "char_start": 14518
+      },
+      "distance": 0.39849817752838135
+    },
+    {
+      "content": "For the purpose of illustrating the proposed losses, we started with a simpler model by P15-1137 which requires a much smaller number of epochs, thus faster, to train (20 epochs, including pretraining).\n\n## Analysis\n\nTable TABREF28 shows the breakdown of errors made by the baseline and our resolvers on the development set. The proposed resolvers make fewer “false anaphor” and “wrong link” errors but more “false new” errors compared to the baseline. This suggests that loss optimization prevents over-clustering, driving the precision up: when antecedents are difficult to detect, the self-link (i.e., INLINEFORM0 ) is chosen. When INLINEFORM1 increases, they make more “false anaphor” and “wrong link” errors but less “false new” errors. In Figure FIGREF29 (a) the baseline, but not INLINEFORM0 nor INLINEFORM1 , mistakenly links INLINEFORM2 [it] with INLINEFORM3 [the virus]. Under-clustering, on the other hand, is a problem for our resolvers with INLINEFORM4 : in example (b), INLINEFORM5 missed INLINEFORM6 [We]. This behaviour results in a reduced recall but the recall is not damaged severely, as we still obtain a better INLINEFORM7 score. We conjecture that this behaviour is a consequence of using the INLINEFORM8 score in the objective, and, if undesirable, F INLINEFORM9 with INLINEFORM10 can be used instead. For instance, also in Figure FIGREF29 , INLINEFORM11 correctly detects INLINEFORM12 [it] as non-anaphoric and links INLINEFORM13 [We] with INLINEFORM14 [our].",
+      "metadata": {
+        "end_sentence": 104,
+        "chunk_index": 67,
+        "char_end": 16338,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Optimizing Differentiable Relaxations of Coreference Evaluation Metrics.md",
+        "char_start": 14854,
+        "extension": ".md",
+        "token_count": 355,
+        "filename": "Optimizing Differentiable Relaxations of Coreference Evaluation Metrics.md",
+        "start_sentence": 96
+      },
+      "distance": 0.39948493242263794
+    },
+    {
+      "content": "We further include examples which contain only character-transformations without paraphrasing the original input.\n\n## Training ::: Supervised Pretraining with Teacher Forcing ::: Training Objective\n\nAEG is pre-trained using teacher-forcing algorithm BIBREF35 on the dataset explained in Section SECREF3. Consider an input text: “movie was good” that needs to be decoded into the following target perturbed text: “film is gud”. The word “gud” might be out-of-vocabulary indicated by $<oov>$. Hence, we compute the loss incurred by word-GRU decoder, $J^{(w)}$, when predicting {“film”, “is”, “$<oov>$”} and loss incurred by character-GRU decoder, $J^{(c)}$, when predicting {`f', `i',`l', `m', `_'},{`i',`s','_'},{`g', `u',`d',`_'}. Therefore, the training objective in Section SECREF7 is modified into:\n\n## Training ::: Training with Reinforcement learning\n\nWe fine-tune our model to fool a target classifier by learning a policy that maximizes a specific discrete metric formulated based on the constraints required to generate adversarial examples. In our work, we use the self-critical approach of Rennie et al. BIBREF36 as our policy gradient training algorithm.\n\n## Training ::: Training with Reinforcement learning ::: Self-critical sequence training (SCST)\n\nIn SCST approach, the model learns to gather more rewards from its sampled sequences that bring higher rewards than its best greedy counterparts.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Generating Black-Box Adversarial Examples for Text Classifiers Using a Deep Reinforced Model.md",
+        "end_sentence": 143,
+        "filename": "Generating Black-Box Adversarial Examples for Text Classifiers Using a Deep Reinforced Model.md",
+        "char_start": 21547,
+        "chunk_index": 71,
+        "extension": ".md",
+        "char_end": 22957,
+        "start_sentence": 137,
+        "token_count": 330
+      },
+      "distance": 0.40097910165786743
+    },
+    {
+      "content": "We randomly sample 5 million parallel texts and augment them using simple character-transformations (eg. random insertion, deletion or replacement) to words in the text. The number of words that undergo transformation is capped at 10% of the total number of words in the text. We further include examples which contain only character-transformations without paraphrasing the original input.\n\n## Training ::: Supervised Pretraining with Teacher Forcing ::: Training Objective\n\nAEG is pre-trained using teacher-forcing algorithm BIBREF35 on the dataset explained in Section SECREF3. Consider an input text: “movie was good” that needs to be decoded into the following target perturbed text: “film is gud”. The word “gud” might be out-of-vocabulary indicated by $<oov>$. Hence, we compute the loss incurred by word-GRU decoder, $J^{(w)}$, when predicting {“film”, “is”, “$<oov>$”} and loss incurred by character-GRU decoder, $J^{(c)}$, when predicting {`f', `i',`l', `m', `_'},{`i',`s','_'},{`g', `u',`d',`_'}. Therefore, the training objective in Section SECREF7 is modified into:\n\n## Training ::: Training with Reinforcement learning\n\nWe fine-tune our model to fool a target classifier by learning a policy that maximizes a specific discrete metric formulated based on the constraints required to generate adversarial examples. In our work, we use the self-critical approach of Rennie et al. BIBREF36 as our policy gradient training algorithm.\n\n## Training ::: Training with Reinforcement learning ::: Self-critical sequence training (SCST)\n\nIn SCST approach, the model learns to gather more rewards from its sampled sequences that bring higher rewards than its best greedy counterparts.",
+      "metadata": {
+        "char_start": 21270,
+        "chunk_index": 69,
+        "start_sentence": 135,
+        "char_end": 22957,
+        "token_count": 386,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Generating Black-Box Adversarial Examples for Text Classifiers Using a Deep Reinforced Model.md",
+        "extension": ".md",
+        "filename": "Generating Black-Box Adversarial Examples for Text Classifiers Using a Deep Reinforced Model.md",
+        "end_sentence": 143
+      },
+      "distance": 0.4015365242958069
+    },
+    {
+      "content": "Then, we train the both models on the combined training set in all 7 languages using cross-entropy loss.\n\n## Multilingual Personalized Conversational Models ::: Training Strategy ::: Cross-lingual Training\n\ntransfers knowledge from the source language data to the target languages. In this setting, the model is trained on English (source language) conversational samples, and evaluated on the other 6 languages. Following the methodology proposed by BIBREF4, we align the embedded representations of different languages into the same embedding space by applying cross-lingual pre-training to the encoder-decoder model. The pre-training procedure consists of two stages:\n\npre-training the encoder and the decoder independently utilizing masked language modeling, as in BIBREF59;\n\njointly pre-training the encoder-decoder by using two objective functions: Cross-Lingual Auto-Encoding (XAE) and Denoising Auto-Encoding (DAE) BIBREF4. For instance, DAE adds perturbations to the input sentence and tries to reconstructs the original sentence using the decoder, whereas, XAE uses parallel translation data as the supervision signal to pre-train both the encoder and decoder. As in the multilingual models, the language IDs are fed into the decoder to control the language of generated sentences. Both pre-training stages require both parallel and non-parallel data in the target language. After the two stages of pre-training, the model is fine-tuned using just the source language samples (i.e., English) with the same cross-entropy loss as for the multilingual training. However, as suggested in BIBREF4, only the encoder parameters are updated with back-propagation and both the decoder and the word embedding layer remain frozen.",
+      "metadata": {
+        "start_sentence": 80,
+        "token_count": 347,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "end_sentence": 88,
+        "char_start": 15514,
+        "extension": ".md",
+        "filename": "XPersona Evaluating Multilingual Personalized Chatbot.md",
+        "char_end": 17244,
+        "chunk_index": 68
+      },
+      "distance": 0.40173137187957764
+    },
+    {
+      "content": "Using multi-task learning to tackle catastrophic forgetting is effective and generates robust models. The drawback, however, is that when training for each new domain/task, data from the previous domains/tasks has to be available. Several studies present methods to reduce forgetting with limited or no access to previous data BIBREF19, BIBREF20, BIBREF8, BIBREF21, BIBREF9. Inspired by synaptic consolidation, BIBREF8 propose to selectively penalise parameter change during fine-tuning. Significant updates to parameters which are deemed important to the source task incur a large penalty. BIBREF20 introduce a gradient episodic memory (gem) to allow beneficial transfer of knowledge from previous tasks. More specifically, a subset of data from previous tasks are stored in an episodic memory, against which reference gradient vectors are calculated and the angles with the gradient vectors for the current task is constrained to be between $-90$ and 90. BIBREF9 suggest combining gem with optimisation based meta-learning to overcome forgetting. Among these three methods, only that of BIBREF8 assumes zero access to previous data. In comparison, the latter two rely on access to a memory storing data from previous tasks, which is not always feasible in real-world applications (e.g. due to data privacy concerns).\n\n## Data Set\n\nWe use squad v1.1 BIBREF2 as the source domain data for pre-training the comprehension model. It contains over 100K extractive (context, question, answer) triples with only answerable questions. To create the target domain data, we leverage msmarco BIBREF1, a large RC data set where questions are sampled from Bing™ search queries and answers are manually generated by users based on passages in web documents. We apply LDA topic model BIBREF22 to passages in msmarco and learn 100 topics.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "start_sentence": 31,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "token_count": 393,
+        "chunk_index": 25,
+        "extension": ".md",
+        "end_sentence": 43,
+        "char_end": 7555,
+        "char_start": 5731
+      },
+      "distance": 0.40284067392349243
+    },
+    {
+      "content": "By fine-tuning we mean taking the pre-trained model parameters as initial parameters and update them accordingly based on data from the new domain. To reduce forgetting on the source domain (squad), we experiment with incorporating auxiliary penalty terms (e.g. L2 between new and old parameters) to the standard cross entropy loss to regularise the fine-tuning process. We explore 3 modern RC models in our experiments: QANet BIBREF10; decaNLP BIBREF11; and BERT BIBREF12. QANet is a Transformer-based BIBREF26 comprehension model, where the encoder consists of stacked convolution and self-attention layers. The objective of the model is to predict the position of the starting and ending indices of the answer words in the context. decaNLP is a recurrent network-based comprehension model trained on ten NLP tasks simultaneously, all casted as a question-answer problem. Much of decaNLP's flexibility is due to its pointer-generator network, which allows it to generate words by extracting them from the question or context passages, or by drawing them from a vocabulary. BERT is a deep bi-directional encoder model based on Transformers. It is pre-trained on a large corpus in an unsupervised fashion using a masked language model and next-sentence prediction objective. To apply BERT to a specific task, the standard practice is to add additional output layers on top of the pre-trained BERT and fine-tune the whole model for the task. In our case for RC, 2 output layers are added: one for predicting the start index and another the end index. BIBREF12 demonstrates that this transfer learning strategy produces state-of-the-art performance on a range of NLP tasks. For RC specifically, BERT (BERT-Large) achieved an F1 score of 93.2 on squad, outperforming human performance by 2 points.",
+      "metadata": {
+        "char_end": 10709,
+        "token_count": 392,
+        "char_start": 8914,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "end_sentence": 67,
+        "chunk_index": 35,
+        "extension": ".md",
+        "start_sentence": 55
+      },
+      "distance": 0.40321141481399536
+    },
+    {
+      "content": "Recent methods have shown that these approaches can be combined—e.g., by defining optimization constraints using samples from the episodic memory BIBREF8 , BIBREF9 . In language learning, progress in unsupervised pretraining BIBREF10 , BIBREF11 , BIBREF12 has driven advances in many language understanding tasks BIBREF13 , BIBREF14 . However, these models have been shown to require a lot of in-domain training examples, rapidly overfit to particular datasets, and are prone to catastrophic forgetting BIBREF15 , making them unsuitable as a model of general linguistic intelligence. In this paper, we investigate the role of episodic memory for learning a model of language in a lifelong setup. We propose to use such a component for sparse experience replay and local adaptation to allow the model to continually learn from examples drawn from different data distributions. In experience replay, we randomly select examples from memory to retrain on. Our model only performs experience replay very sparsely to consolidate newly acquired knowledge with existing knowledge in the memory into the model. We show that a 1% experience replay to learning new examples ratio is sufficient. Such a process bears some similarity to memory consolidation in human learning BIBREF16 . In local adaptation, we follow Memory-based Parameter Adaptation BIBREF7 and use examples retrieved from memory to update model parameters used to make a prediction of a particular test example. Our setup is different than a typical lifelong learning setup. We assume that the model only makes one pass over the training examples, similar to BIBREF9 . However, we also assume neither our training nor test examples have dataset identifying information (e.g., a dataset identity, a dataset descriptor). Our experiments focus on lifelong language learning on two tasks—text classification and question answering.",
+      "metadata": {
+        "char_end": 3888,
+        "chunk_index": 7,
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "extension": ".md",
+        "token_count": 370,
+        "start_sentence": 7,
+        "char_start": 2002,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "end_sentence": 20
+      },
+      "distance": 0.4052092432975769
+    },
+    {
+      "content": "Furthermore, we complement the cosine similarity with cross-entropy classification loss ($L_{reg}$), leading to the applied objective function.\n\nwith $c_r$ and $c_v$ as semantic recipe-class and semantic image-class, respectively, while $c_r=c_v$ if the food image and recipe text are a positive pair. For the triplet loss, we define $\\phi ^q$ as query embedding, $\\phi ^{d+}$ as matching image counterpart and $\\phi ^{d-}$ as another random sample taken from $S$. Further $\\phi ^{d_{sem}+} \\in S \\wedge \\phi ^{d_{sem}+} \\ne \\phi ^{d(q)}$ is a sample from $S$ sharing the same semantic class as $\\phi ^q$ and $\\phi ^{d_{sem}-}$ is a sample from any other class. The triplet loss is formulated as follows:\n\nwhere $\\beta \\in [0,1]$ weights between quadratic and linear loss, $\\alpha \\in [0,2]$ is the margin and $\\gamma \\in [0,1]$ weights between semantic- and sample-loss. The triplet loss encourages the embedding vectors of a matching pair to be larger by a margin above its non-matching counterpart. Further, the semantic loss encourages the model to form clusters of dishes, sharing the same class. We chose $\\beta $ to be $0.1$, $\\alpha $ to be $0.3$ and $\\gamma $ to be $0.3$.\n\n## Materials and Methods ::: Training configuration\n\nWe used Adam BIBREF25 optimizer with an initial learning rate of $10^{-4}$. At the beginning of the training session, we freeze the pretrained ResNet-50 weights and optimize only the text-processing branch until we do no longer make progress. Then, we alternate train image and text branch until we switched modality for 10 times.",
+      "metadata": {
+        "chunk_index": 47,
+        "filename": "Self-Attention and Ingredient-Attention Based Model for Recipe Retrieval from Image Queries.md",
+        "start_sentence": 90,
+        "char_start": 14984,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention and Ingredient-Attention Based Model for Recipe Retrieval from Image Queries.md",
+        "token_count": 398,
+        "char_end": 16551,
+        "end_sentence": 98
+      },
+      "distance": 0.40623414516448975
+    },
+    {
+      "content": "We do not use all the data for our pretraining. We randomly sample 5 million parallel texts and augment them using simple character-transformations (eg. random insertion, deletion or replacement) to words in the text. The number of words that undergo transformation is capped at 10% of the total number of words in the text. We further include examples which contain only character-transformations without paraphrasing the original input.\n\n## Training ::: Supervised Pretraining with Teacher Forcing ::: Training Objective\n\nAEG is pre-trained using teacher-forcing algorithm BIBREF35 on the dataset explained in Section SECREF3. Consider an input text: “movie was good” that needs to be decoded into the following target perturbed text: “film is gud”. The word “gud” might be out-of-vocabulary indicated by $<oov>$. Hence, we compute the loss incurred by word-GRU decoder, $J^{(w)}$, when predicting {“film”, “is”, “$<oov>$”} and loss incurred by character-GRU decoder, $J^{(c)}$, when predicting {`f', `i',`l', `m', `_'},{`i',`s','_'},{`g', `u',`d',`_'}. Therefore, the training objective in Section SECREF7 is modified into:\n\n## Training ::: Training with Reinforcement learning\n\nWe fine-tune our model to fool a target classifier by learning a policy that maximizes a specific discrete metric formulated based on the constraints required to generate adversarial examples. In our work, we use the self-critical approach of Rennie et al. BIBREF36 as our policy gradient training algorithm.\n\n## Training ::: Training with Reinforcement learning ::: Self-critical sequence training (SCST)\n\nIn SCST approach, the model learns to gather more rewards from its sampled sequences that bring higher rewards than its best greedy counterparts.",
+      "metadata": {
+        "end_sentence": 143,
+        "char_end": 22957,
+        "filename": "Generating Black-Box Adversarial Examples for Text Classifiers Using a Deep Reinforced Model.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Generating Black-Box Adversarial Examples for Text Classifiers Using a Deep Reinforced Model.md",
+        "chunk_index": 68,
+        "token_count": 398,
+        "start_sentence": 134,
+        "extension": ".md",
+        "char_start": 21222
+      },
+      "distance": 0.4062831401824951
+    },
+    {
+      "content": "However, the pointer generator and the coverage model BIBREF2 are still highly extractive; copying the whole article sentences 35% of the time. BIBREF18 introduced an intra-attention model in which attention also depends on the predictions from previous time steps. One of the main issues with sequence-to-sequence models is that optimization using the cross-entropy objective does not always provide excellent results because the models suffer from a mismatch between the training objective and the evaluation metrics such as ROUGE BIBREF12 and METEOR BIBREF19. A popular algorithm to train a decoder is the teacher-forcing algorithm that minimizes the negative log-likelihood (cross-entropy loss) at each decoding time step given the previous ground-truth outputs. But during the testing stage, the prediction from the previous time-step is fed as input to the decoder instead of the ground truth. This exposure bias results in error accumulation over each time step because the model has never been exposed to its predictions during training. Instead, recent works show that summarization models can be trained using reinforcement learning (RL) where the ROUGE BIBREF12 score is used as the reward (BIBREF18, BIBREF9 and BIBREF4). BIBREF5 made such an earlier attempt by using Q-learning for single-and multi-document summarization. Later, BIBREF15 proposed a coarse-to-fine hierarchical attention model to select a salient sentence using sentence attention using REINFORCE BIBREF20 and feed it to the decoder. BIBREF6 used REINFORCE to rank sentences for extractive summarization. BIBREF4 proposed deep communicating agents that operate over small chunks of a document, which is learned using a self-critical BIBREF13 training approach consisting of intermediate rewards.",
+      "metadata": {
+        "token_count": 372,
+        "end_sentence": 64,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_start": 9000,
+        "char_end": 10776,
+        "chunk_index": 42,
+        "start_sentence": 54,
+        "extension": ".md",
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md"
+      },
+      "distance": 0.40648210048675537
+    },
+    {
+      "content": "All hyperparameters were tuned with respect to loss on the English UD 2.0 UPOS validation set. We trained for 20 epochs with a batch size of 128 and optimized using Adam BIBREF27 with a learning rate of $0.0001$ . We weight the auxiliary semantic tagging loss with $\\lambda $ = $0.1$ . The pre-trained word embeddings we used are GloVe embeddings BIBREF28 of dimension 100 trained on 6 billion tokens of Wikipedia 2014 and Gigaword 5. We applied dropout and recurrent dropout with a probability of $0.3$ to all bi-LSTMs.\n\n## UD DEP\n\nfig:dep shows the three MTL models for UD DEP. We use the gold tokenization. All hyperparameters were tuned with respect to loss on the English UD 2.0 UD validation set. We trained for 15 epochs with a batch size of 50 and optimized using Adam with a learning rate of $2e-3$ . We weight the auxiliary semantic tagging loss with $\\lambda $ = $0.5$ . The pre-trained word embeddings we use are GloVe embeddings of dimension 100 trained on 6 billion tokens of Wikipedia 2014 and Gigaword 5. We applied dropout with a probability of $0.33$ to all bi-LSTM, embedding layers, and non-output dense layers.\n\n## NLI\n\nfig:nli shows the three MTL models for NLI. All hyperparameters were tuned with respect to loss on the SNLI and SICK-E validation datasets (separately). For the SNLI experiments, we trained for 37 epochs with a batch size of 128. For the SICK-E experiments, we trained for 20 epochs with a batch size of 8.",
+      "metadata": {
+        "chunk_index": 70,
+        "start_sentence": 82,
+        "char_end": 17214,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/What can we learn from Semantic Tagging.md",
+        "extension": ".md",
+        "filename": "What can we learn from Semantic Tagging.md",
+        "end_sentence": 95,
+        "char_start": 15766,
+        "token_count": 390
+      },
+      "distance": 0.4072665572166443
+    }
+  ],
+  "question_id": "3f8a42eb0e904ce84c3fded2103f674e9cbc893d",
+  "paper_id": "1911.00202",
+  "paper_title": "Forget Me Not: Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension",
+  "qa": {
+    "question": "What is the training objective in the method introduced in this paper?",
+    "question_id": "3f8a42eb0e904ce84c3fded2103f674e9cbc893d",
+    "nlp_background": "infinity",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "f7c76ad7ff9c8b54e8c397850358fa59258c6672",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "we explore strategies to reduce forgetting for comprehension systems during domain adaption. Our goal is to preserve the source domain's performance as much as possible, while keeping target domain's performance optimal and assuming no access to the source data. "
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "In this paper, we explore strategies to reduce forgetting for comprehension systems during domain adaption. Our goal is to preserve the source domain's performance as much as possible, while keeping target domain's performance optimal and assuming no access to the source data. We experiment with a number of auxiliary penalty terms to regularise the fine-tuning process for three modern RC models: QANet BIBREF10, decaNLP BIBREF11 and BERT BIBREF12. We observe that combining different auxiliary penalty terms results in the best performance, outperforming benchmark methods that require source data."
+          ],
+          "highlighted_evidence": [
+            "In this paper, we explore strategies to reduce forgetting for comprehension systems during domain adaption. Our goal is to preserve the source domain's performance as much as possible, while keeping target domain's performance optimal and assuming no access to the source data. We experiment with a number of auxiliary penalty terms to regularise the fine-tuning process for three modern RC models: QANet BIBREF10, decaNLP BIBREF11 and BERT BIBREF12. We observe that combining different auxiliary penalty terms results in the best performance, outperforming benchmark methods that require source data."
+          ]
+        },
+        "annotation_id": "48fe33831d2a663474d39fe4da7f4887f354020c",
+        "worker_id": "a0b403873302db7cada39008f04d01155ef68f4f"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "elastic weight consolidation",
+            "L2",
+            "cosine distance"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "To reduce the forgetting of source domain knowledge, we introduce auxiliary penalty terms to regularise the fine-tuning process. We favour this approach as it does not require storing data samples from the source domain. In general, there are two types of penalty: selective and non-selective. The former penalises the model when certain parameters diverge significantly from the source model, while the latter uses a pre-defined distance function to measure the change of all parameters.",
+            "For selective penalty, we use elastic weight consolidation (EWC: BIBREF8), which weighs the importance of a parameter based on its gradient when training the source model. For non-selective penalty, we explore L2 BIBREF7 and cosine distance. We detail the methods below."
+          ],
+          "highlighted_evidence": [
+            "To reduce the forgetting of source domain knowledge, we introduce auxiliary penalty terms to regularise the fine-tuning process. We favour this approach as it does not require storing data samples from the source domain. In general, there are two types of penalty: selective and non-selective. The former penalises the model when certain parameters diverge significantly from the source model, while the latter uses a pre-defined distance function to measure the change of all parameters.\n\nFor selective penalty, we use elastic weight consolidation (EWC: BIBREF8), which weighs the importance of a parameter based on its gradient when training the source model. For non-selective penalty, we explore L2 BIBREF7 and cosine distance."
+          ]
+        },
+        "annotation_id": "65642719228c79230a32be85517b5233c9f87ea1",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What is the training objective when combining auxiliary penalty terms with cross-entropy loss for fine-tuning reading comprehension models to reduce catastrophic forgetting?",
+      "key_terms_used": [
+        "auxiliary penalty terms",
+        "cross-entropy loss",
+        "catastrophic forgetting",
+        "reading comprehension models"
+      ],
+      "rationale": "The paper's core contribution is using auxiliary penalty terms (EWC, normalized EWC, L2, cosine distance) combined with standard cross-entropy loss to regularize fine-tuning. These terms specifically identify the methodology without using the paper title, while 'catastrophic forgetting' and 'reading comprehension models' provide the problem context and domain.",
+      "confidence": "high"
+    }
+  }
+}

@@ -1,0 +1,815 @@
+{
+  "question": "How does SubQG recover from noisy entity linking results in formal query generation for knowledge base question answering?",
+  "answer": "\n\nBased on the context provided, SubQG recovers from noisy entity linking results through a specific design that prioritizes query structure ranking before handling linking results. Here's how it works:\n\nSubQG employs a two-step process that allows it to handle noisy entity/relation linking results effectively:\n\n1. First, it ranks query structures (not directly using linking results), then \n2. Considers linking results in the final step, specifically through a grounding and validation phase.\n\nAs stated in Source 4 and Source 6: \"This is because SubQG ranked query structures first and considered linking results in the last step. Many error linking results can be filtered out by the empty query check or domain/range check.\"\n\nThe detailed mechanism is described in Source 38 and Source 41:\n\n\"Grounding and validation. We leverage the query structure ranking result, alongside with the entity/relation linking result from some existing black box systems to generate executable formal query for the input question. For each query structure, we try all possible combinations of the linking results according to the descending order of the overall linking score, and perform validation including grammar check, domain/range check and empty query check. The first non-empty query passing all validations is considered as the output for SubQG.\"\n\nThis approach is particularly effective because:\n- It achieved 85% correct answers in top-5 when tested with noisy linking results (Source 4)\n- Even with 11.4% decline in precision for the first output, the system maintained high accuracy\n- The validation steps (grammar check, domain/range check, empty query check) filter out invalid queries resulting from incorrect linking\n\nAs noted in Source 21, this is why \"in 85% cases we still can generate correct answer in top-5\" despite noisy entity/relation linking results, demonstrating the robustness of SubQG's approach to handling imperfect linking outputs.",
+  "sources": [
+    {
+      "content": "In this paper, we propose SubQG, a new query generation approach based on frequent query substructures, which helps rank the existing (but nonsignificant) query structures or build new query structures. Our experiments on two benchmark datasets show that our approach significantly outperforms the existing ones, especially for complex questions. Also, it achieves promising performance with limited training data and noisy entity/relation linking results.\n\n## Introduction\n\nKnowledge-based question answering (KBQA) aims to answer natural language questions over knowledge bases (KBs) such as DBpedia and Freebase. Formal query generation is an important component in many KBQA systems BIBREF0 , BIBREF1 , BIBREF2 , especially for answering complex questions. Given entity and relation linking results, formal query generation aims to generate correct executable queries, e.g., SPARQL queries, for the input natural language questions. An example question and its formal query are shown in Figure FIGREF1 . Generally speaking, formal query generation is expected to include but not be limited to have the capabilities of (i) recognizing and paraphrasing different kinds of constraints, including triple-level constraints (e.g., “movies\" corresponds to a typing constraint for the target variable) and higher level constraints (e.g., subgraphs). For instance, “the same ... as\" represents a complex structure shown in the middle of Figure FIGREF1 ; (ii) recognizing and paraphrasing aggregations (e.g., “how many\" corresponds to Count); and (iii) organizing all the above to generate an executable query BIBREF3 , BIBREF4 . There are mainly two kinds of query generation approaches for complex questions. (i) Template-based approaches choose a pre-collected template for query generation BIBREF1 , BIBREF5 .",
+      "metadata": {
+        "chunk_index": 2,
+        "end_sentence": 10,
+        "char_start": 448,
+        "token_count": 363,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 2,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_end": 2256
+      },
+      "distance": 0.27138185501098633
+    },
+    {
+      "content": "Current approaches build universal paraphrasing or ranking models for the whole questions, which are likely to fail in generating queries for complex, long-tail questions. In this paper, we propose SubQG, a new query generation approach based on frequent query substructures, which helps rank the existing (but nonsignificant) query structures or build new query structures. Our experiments on two benchmark datasets show that our approach significantly outperforms the existing ones, especially for complex questions. Also, it achieves promising performance with limited training data and noisy entity/relation linking results.\n\n## Introduction\n\nKnowledge-based question answering (KBQA) aims to answer natural language questions over knowledge bases (KBs) such as DBpedia and Freebase. Formal query generation is an important component in many KBQA systems BIBREF0 , BIBREF1 , BIBREF2 , especially for answering complex questions. Given entity and relation linking results, formal query generation aims to generate correct executable queries, e.g., SPARQL queries, for the input natural language questions. An example question and its formal query are shown in Figure FIGREF1 . Generally speaking, formal query generation is expected to include but not be limited to have the capabilities of (i) recognizing and paraphrasing different kinds of constraints, including triple-level constraints (e.g., “movies\" corresponds to a typing constraint for the target variable) and higher level constraints (e.g., subgraphs). For instance, “the same ... as\" represents a complex structure shown in the middle of Figure FIGREF1 ; (ii) recognizing and paraphrasing aggregations (e.g., “how many\" corresponds to Count); and (iii) organizing all the above to generate an executable query BIBREF3 , BIBREF4 . There are mainly two kinds of query generation approaches for complex questions. (i) Template-based approaches choose a pre-collected template for query generation BIBREF1 , BIBREF5 .",
+      "metadata": {
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 1,
+        "char_start": 276,
+        "char_end": 2256,
+        "chunk_index": 1,
+        "token_count": 393,
+        "end_sentence": 10
+      },
+      "distance": 0.2714352607727051
+    },
+    {
+      "content": "# Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering\n\n## Abstract\n\nFormal query generation aims to generate correct executable queries for question answering over knowledge bases (KBs), given entity and relation linking results. Current approaches build universal paraphrasing or ranking models for the whole questions, which are likely to fail in generating queries for complex, long-tail questions. In this paper, we propose SubQG, a new query generation approach based on frequent query substructures, which helps rank the existing (but nonsignificant) query structures or build new query structures. Our experiments on two benchmark datasets show that our approach significantly outperforms the existing ones, especially for complex questions. Also, it achieves promising performance with limited training data and noisy entity/relation linking results.\n\n## Introduction\n\nKnowledge-based question answering (KBQA) aims to answer natural language questions over knowledge bases (KBs) such as DBpedia and Freebase. Formal query generation is an important component in many KBQA systems BIBREF0 , BIBREF1 , BIBREF2 , especially for answering complex questions. Given entity and relation linking results, formal query generation aims to generate correct executable queries, e.g., SPARQL queries, for the input natural language questions. An example question and its formal query are shown in Figure FIGREF1 . Generally speaking, formal query generation is expected to include but not be limited to have the capabilities of (i) recognizing and paraphrasing different kinds of constraints, including triple-level constraints (e.g., “movies\" corresponds to a typing constraint for the target variable) and higher level constraints (e.g., subgraphs).",
+      "metadata": {
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "chunk_index": 0,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_start": 0,
+        "start_sentence": 0,
+        "token_count": 336,
+        "end_sentence": 8,
+        "char_end": 1794
+      },
+      "distance": 0.2720545530319214
+    },
+    {
+      "content": "This approach did not perform well since it cannot capture long-term dependencies. We simulated the real KBQA environment by considering noisy entity/relation linking results. We firstly mixed the correct linking result for each mention with the top-5 candidates generated from EARL BIBREF6 , which is a joint entity/relation linking system with state-of-the-art performance on LC-QuAD. The result is shown in the second row of Table TABREF42 . Although the precision for first output declined 11.4%, in 85% cases we still can generate correct answer in top-5. This is because SubQG ranked query structures first and considered linking results in the last step. Many error linking results can be filtered out by the empty query check or domain/range check. We also test the performance of our approach only using the EARL linking results. The performance dropped dramatically in comparison to the first two rows. The main reason is that, for 82.8% of the questions, EARL provided partially correct results. If we consider the remaining questions, our system again have 73.2% and 84.8% of correctly-generated queries in top-1 and top-5 output, respectively. We tested the performance of SubQG with different sizes of training data. The results on LC-QuAD dataset are shown in Figure FIGREF44 . With more training data, our query substructure based approaches obtained stable improvements on both precision and recall. Although the merging module impaired the overall precision a little bit, it shows a bigger improvement on recall, especially when there is very few training data. Generally speaking, equipped with the merging module, our substructure based query generation approach showed the best performance. We analyzed 100 randomly sampled questions that SubQG did not return correct answers. The major causes of errors are summarized as follows:\n\nQuery structure errors (71%) occurred due to multiple reasons.",
+      "metadata": {
+        "start_sentence": 131,
+        "char_start": 20984,
+        "token_count": 395,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "end_sentence": 148,
+        "chunk_index": 64,
+        "char_end": 22900,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "extension": ".md"
+      },
+      "distance": 0.31246674060821533
+    },
+    {
+      "content": "Our experiments on two benchmark datasets show that our approach significantly outperforms the existing ones, especially for complex questions. Also, it achieves promising performance with limited training data and noisy entity/relation linking results.\n\n## Introduction\n\nKnowledge-based question answering (KBQA) aims to answer natural language questions over knowledge bases (KBs) such as DBpedia and Freebase. Formal query generation is an important component in many KBQA systems BIBREF0 , BIBREF1 , BIBREF2 , especially for answering complex questions. Given entity and relation linking results, formal query generation aims to generate correct executable queries, e.g., SPARQL queries, for the input natural language questions. An example question and its formal query are shown in Figure FIGREF1 . Generally speaking, formal query generation is expected to include but not be limited to have the capabilities of (i) recognizing and paraphrasing different kinds of constraints, including triple-level constraints (e.g., “movies\" corresponds to a typing constraint for the target variable) and higher level constraints (e.g., subgraphs). For instance, “the same ... as\" represents a complex structure shown in the middle of Figure FIGREF1 ; (ii) recognizing and paraphrasing aggregations (e.g., “how many\" corresponds to Count); and (iii) organizing all the above to generate an executable query BIBREF3 , BIBREF4 . There are mainly two kinds of query generation approaches for complex questions. (i) Template-based approaches choose a pre-collected template for query generation BIBREF1 , BIBREF5 . Such approaches highly rely on the coverage of templates, and perform unstably when some complex templates have very few natural language questions as training data. (ii) Approaches based on semantic parsing and neural networks learn entire representations for questions with different query structures, by using a neural network following the encode-and-compare framework BIBREF2 , BIBREF4 .",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 11,
+        "chunk_index": 3,
+        "start_sentence": 3,
+        "token_count": 394,
+        "char_end": 2649,
+        "char_start": 651,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md"
+      },
+      "distance": 0.3371501564979553
+    },
+    {
+      "content": "As the results shown in Table TABREF39 , the full version of SubQG achieved the best results on both datasets. Rank w/o substructures gained a comparatively low performance, especially when there is inadequate training data (on QALD-5). Compared with Rank w/ substructures, SubQG gained a further improvement, which indicates that the merging method successfully handled questions with unseen query structures. Table TABREF40 shows the accuracy of some alternative networks for query substructure prediction (Section SECREF13 ). By removing the attention mechanism (replaced by unweighted average), the accuracy declined approximately 3%. Adding additional part of speech tag sequence of the input question gained no significant improvement. We also tried to replace the attention based BiLSTM with the network in BIBREF14 , which encodes questions with a convolutional layer followed by a max pooling layer. This approach did not perform well since it cannot capture long-term dependencies. We simulated the real KBQA environment by considering noisy entity/relation linking results. We firstly mixed the correct linking result for each mention with the top-5 candidates generated from EARL BIBREF6 , which is a joint entity/relation linking system with state-of-the-art performance on LC-QuAD. The result is shown in the second row of Table TABREF42 . Although the precision for first output declined 11.4%, in 85% cases we still can generate correct answer in top-5. This is because SubQG ranked query structures first and considered linking results in the last step. Many error linking results can be filtered out by the empty query check or domain/range check. We also test the performance of our approach only using the EARL linking results. The performance dropped dramatically in comparison to the first two rows. The main reason is that, for 82.8% of the questions, EARL provided partially correct results.",
+      "metadata": {
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "chunk_index": 63,
+        "char_start": 20075,
+        "char_end": 21991,
+        "token_count": 391,
+        "end_sentence": 140,
+        "extension": ".md",
+        "start_sentence": 124,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md"
+      },
+      "distance": 0.3401287794113159
+    },
+    {
+      "content": "Also, it achieves promising performance with limited training data and noisy entity/relation linking results.\n\n## Introduction\n\nKnowledge-based question answering (KBQA) aims to answer natural language questions over knowledge bases (KBs) such as DBpedia and Freebase. Formal query generation is an important component in many KBQA systems BIBREF0 , BIBREF1 , BIBREF2 , especially for answering complex questions. Given entity and relation linking results, formal query generation aims to generate correct executable queries, e.g., SPARQL queries, for the input natural language questions. An example question and its formal query are shown in Figure FIGREF1 . Generally speaking, formal query generation is expected to include but not be limited to have the capabilities of (i) recognizing and paraphrasing different kinds of constraints, including triple-level constraints (e.g., “movies\" corresponds to a typing constraint for the target variable) and higher level constraints (e.g., subgraphs). For instance, “the same ... as\" represents a complex structure shown in the middle of Figure FIGREF1 ; (ii) recognizing and paraphrasing aggregations (e.g., “how many\" corresponds to Count); and (iii) organizing all the above to generate an executable query BIBREF3 , BIBREF4 . There are mainly two kinds of query generation approaches for complex questions. (i) Template-based approaches choose a pre-collected template for query generation BIBREF1 , BIBREF5 . Such approaches highly rely on the coverage of templates, and perform unstably when some complex templates have very few natural language questions as training data. (ii) Approaches based on semantic parsing and neural networks learn entire representations for questions with different query structures, by using a neural network following the encode-and-compare framework BIBREF2 , BIBREF4 . They may suffer from the lack of training data, especially for long-tail questions with rarely appeared structures.",
+      "metadata": {
+        "char_start": 795,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "token_count": 392,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 4,
+        "extension": ".md",
+        "char_end": 2765,
+        "chunk_index": 4,
+        "end_sentence": 12
+      },
+      "distance": 0.34034979343414307
+    },
+    {
+      "content": "BIBREF5 ( BIBREF5 ) present a KBQA system named QUINT, which collects query templates for specific dependency structures from question-answer pairs. Furthermore, it rewrites the dependency parsing results for questions with conjunctions, and then performs sub-question answering and answer stitching. BIBREF15 ( BIBREF15 ) decompose questions by using a huge number of triple-level templates extracted by distant supervision. Compared with these approaches, our approach predicts all kinds of query substructures (usually 1 to 4 triples) contained in the question, making full use of the training data. Also, our merging method can handle questions with unseen query structures, having a larger coverage and a more stable performance. Semantic parsing-based approaches translate questions into formal queries using bottom up parsing BIBREF11 or staged query graph generation BIBREF14 . gAnswer BIBREF10 , BIBREF16 builds up semantic query graph for question analysis and utilize subgraph matching for disambiguation. Recent studies combine parsing based approaches with neural networks, to enhance the ability for structure disambiguation. BIBREF0 ( BIBREF0 ), BIBREF2 ( BIBREF2 ) and BIBREF4 ( BIBREF4 ) build query graphs by staged query generation, and follow an encode-and-compare framework to rank candidate queries with neural networks. These approaches try to learn entire representations for questions with different query structures by using a single network. Thus, they may suffer from the lack of training data, especially for questions with rarely appeared structures. By contrast, our approach utilizes multiple networks to learn predictors for different query substructures, which can gain a stable performance with limited training data. Also, our approach does not require manually-written rules, and performs stably with noisy linking results.\n\n## Conclusion\n\nIn this paper, we introduced SubQG, a formal query generation approach based on frequent query substructures.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 171,
+        "chunk_index": 72,
+        "token_count": 395,
+        "start_sentence": 160,
+        "char_end": 26585,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_start": 24598
+      },
+      "distance": 0.34177982807159424
+    },
+    {
+      "content": "Also, our merging method can handle questions with unseen query structures, having a larger coverage and a more stable performance. Semantic parsing-based approaches translate questions into formal queries using bottom up parsing BIBREF11 or staged query graph generation BIBREF14 . gAnswer BIBREF10 , BIBREF16 builds up semantic query graph for question analysis and utilize subgraph matching for disambiguation. Recent studies combine parsing based approaches with neural networks, to enhance the ability for structure disambiguation. BIBREF0 ( BIBREF0 ), BIBREF2 ( BIBREF2 ) and BIBREF4 ( BIBREF4 ) build query graphs by staged query generation, and follow an encode-and-compare framework to rank candidate queries with neural networks. These approaches try to learn entire representations for questions with different query structures by using a single network. Thus, they may suffer from the lack of training data, especially for questions with rarely appeared structures. By contrast, our approach utilizes multiple networks to learn predictors for different query substructures, which can gain a stable performance with limited training data. Also, our approach does not require manually-written rules, and performs stably with noisy linking results.\n\n## Conclusion\n\nIn this paper, we introduced SubQG, a formal query generation approach based on frequent query substructures. SubQG firstly utilizes multiple neural networks to predict query substructures contained in the question, and then ranks existing query structures using a combinational function. Moreover, SubQG merges query substructures to build new query structures for questions without appropriate query structures in the training data. Our experiments showed that SubQG achieved superior results than the existing approaches, especially for complex questions. In future work, we plan to add support for other complex questions whose queries require Union, Group By, or numerical comparison.",
+      "metadata": {
+        "char_start": 25201,
+        "token_count": 372,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 164,
+        "char_end": 27165,
+        "chunk_index": 74,
+        "extension": ".md",
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "end_sentence": 175
+      },
+      "distance": 0.343866765499115
+    },
+    {
+      "content": "These sub-questions are answered separately over Freebase and Wikipedia, and the intersection of their answers to these sub-questions is treated as the final answer.\n\n## Inference on Freebase\n\nGiven a sub-question, we assume the question word that represents the answer has a distinct KB relation $r$ with an entity $e$ found in the question, and predict a single KB triple $(e,r,?)$ for each sub-question (here $?$ stands for the answer entities). The QA problem is thus formulated as an information extraction problem that involves two sub-tasks, i.e., entity linking and relation extraction. We first introduce these two components, and then present a joint inference procedure which further boosts the overall performance.\n\n## Entity Linking\n\nFor each question, we use hand-built sequences of part-of-speech categories to identify all possible named entity mention spans, e.g., the sequence NN (shaq) may indicate an entity. For each mention span, we use the entity linking tool S-MART BIBREF15 to retrieve the top 5 entities from Freebase. These entities are treated as candidate entities that will eventually be disambiguated in the joint inference step. For a given mention span, S-MART first retrieves all possible entities of Freebase by surface matching, and then ranks them using a statistical model, which is trained on the frequency counts with which the surface form occurs with the entity.\n\n## Relation Extraction\n\nWe now proceed to identify the relation between the answer and the entity in the question. Inspired by the recent success of neural network models in KB question-answering BIBREF16 , BIBREF12 , and the success of syntactic dependencies for relation extraction BIBREF17 , BIBREF18 , we propose a Multi-Channel Convolutional Neural Network (MCCNN) which could exploit both syntactic and sentential information for relation extraction.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Question Answering on Freebase via Relation Extraction and Textual Evidence.md",
+        "filename": "Question Answering on Freebase via Relation Extraction and Textual Evidence.md",
+        "extension": ".md",
+        "end_sentence": 53,
+        "chunk_index": 22,
+        "char_start": 7015,
+        "start_sentence": 47,
+        "token_count": 389,
+        "char_end": 8878
+      },
+      "distance": 0.34733808040618896
+    },
+    {
+      "content": "These questions are currently beyond our approach's ability. Also, the size of training data is significant smaller.\n\n## Detailed Analysis\n\nWe compared the following settings of SubQG:\n\nRank w/o substructures. We replaced the query substructure prediction and query structure ranking module, by choosing an existing query structure in the training data for the input question, using a BiLSTM multiple classification network. Rank w/ substructures We removed the merging module described in Section SECREF22 . This setting assumes that the appropriate query structure for an input question exists in the training data. Merge query substructures This setting ignored existing query structures in the training data, and only considered the merged results of query substructures. As the results shown in Table TABREF39 , the full version of SubQG achieved the best results on both datasets. Rank w/o substructures gained a comparatively low performance, especially when there is inadequate training data (on QALD-5). Compared with Rank w/ substructures, SubQG gained a further improvement, which indicates that the merging method successfully handled questions with unseen query structures. Table TABREF40 shows the accuracy of some alternative networks for query substructure prediction (Section SECREF13 ). By removing the attention mechanism (replaced by unweighted average), the accuracy declined approximately 3%. Adding additional part of speech tag sequence of the input question gained no significant improvement. We also tried to replace the attention based BiLSTM with the network in BIBREF14 , which encodes questions with a convolutional layer followed by a max pooling layer. This approach did not perform well since it cannot capture long-term dependencies. We simulated the real KBQA environment by considering noisy entity/relation linking results. We firstly mixed the correct linking result for each mention with the top-5 candidates generated from EARL BIBREF6 , which is a joint entity/relation linking system with state-of-the-art performance on LC-QuAD.",
+      "metadata": {
+        "start_sentence": 118,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_start": 19299,
+        "char_end": 21371,
+        "end_sentence": 133,
+        "token_count": 396,
+        "chunk_index": 62,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md"
+      },
+      "distance": 0.3530315160751343
+    },
+    {
+      "content": "Recent studies combine parsing based approaches with neural networks, to enhance the ability for structure disambiguation. BIBREF0 ( BIBREF0 ), BIBREF2 ( BIBREF2 ) and BIBREF4 ( BIBREF4 ) build query graphs by staged query generation, and follow an encode-and-compare framework to rank candidate queries with neural networks. These approaches try to learn entire representations for questions with different query structures by using a single network. Thus, they may suffer from the lack of training data, especially for questions with rarely appeared structures. By contrast, our approach utilizes multiple networks to learn predictors for different query substructures, which can gain a stable performance with limited training data. Also, our approach does not require manually-written rules, and performs stably with noisy linking results.\n\n## Conclusion\n\nIn this paper, we introduced SubQG, a formal query generation approach based on frequent query substructures. SubQG firstly utilizes multiple neural networks to predict query substructures contained in the question, and then ranks existing query structures using a combinational function. Moreover, SubQG merges query substructures to build new query structures for questions without appropriate query structures in the training data. Our experiments showed that SubQG achieved superior results than the existing approaches, especially for complex questions. In future work, we plan to add support for other complex questions whose queries require Union, Group By, or numerical comparison. Also, we are interested in mining natural language expressions for each query substructures, which may help current parsing approaches.\n\n## Acknowledgments\n\nThis work is supported by the National Natural Science Foundation of China (Nos. 61772264 and 61872172). We would like to thank Yao Zhao for his help in preparing evaluation.",
+      "metadata": {
+        "char_end": 27497,
+        "token_count": 365,
+        "char_start": 25615,
+        "start_sentence": 166,
+        "end_sentence": 177,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "chunk_index": 75,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md"
+      },
+      "distance": 0.3540188670158386
+    },
+    {
+      "content": "We believe that extra training data are required for fixing this problem.\n\n## Related Work\n\nAlongside with entity and relation linking, existing KBQA systems often leverage formal query generation for complex question answering BIBREF0 , BIBREF8 . Based on our investigation, the query generation approaches can be roughly divided into two kinds: template-based and semantic parsing-based. Template-based approaches transform the input question into a formal query by employing pre-collected query templates. BIBREF1 ( BIBREF1 ) collect different natural language expressions for the same query intention from question-answer pairs. BIBREF3 ( BIBREF3 ) re-implement and evaluate the query generation module in NLIWOD, which selects an existing template by some simple features such as the number of entities and relations in the input question. Recently, several query decomposition methods are studied to enlarge the coverage of the templates. BIBREF5 ( BIBREF5 ) present a KBQA system named QUINT, which collects query templates for specific dependency structures from question-answer pairs. Furthermore, it rewrites the dependency parsing results for questions with conjunctions, and then performs sub-question answering and answer stitching. BIBREF15 ( BIBREF15 ) decompose questions by using a huge number of triple-level templates extracted by distant supervision. Compared with these approaches, our approach predicts all kinds of query substructures (usually 1 to 4 triples) contained in the question, making full use of the training data. Also, our merging method can handle questions with unseen query structures, having a larger coverage and a more stable performance. Semantic parsing-based approaches translate questions into formal queries using bottom up parsing BIBREF11 or staged query graph generation BIBREF14 . gAnswer BIBREF10 , BIBREF16 builds up semantic query graph for question analysis and utilize subgraph matching for disambiguation.",
+      "metadata": {
+        "chunk_index": 69,
+        "end_sentence": 165,
+        "extension": ".md",
+        "token_count": 386,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 154,
+        "char_start": 23653,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_end": 25615
+      },
+      "distance": 0.3547421097755432
+    },
+    {
+      "content": "With more training data, our query substructure based approaches obtained stable improvements on both precision and recall. Although the merging module impaired the overall precision a little bit, it shows a bigger improvement on recall, especially when there is very few training data. Generally speaking, equipped with the merging module, our substructure based query generation approach showed the best performance. We analyzed 100 randomly sampled questions that SubQG did not return correct answers. The major causes of errors are summarized as follows:\n\nQuery structure errors (71%) occurred due to multiple reasons. Firstly, 21% of error cases have entity mentions that are not correctly detected before query substructure prediction, which highly influenced the prediction result. Secondly, in 39% of the cases a part of substructure predictors provided wrong prediction, which led to wrong structure ranking results. Finally, in the remaining 11% of the cases the correct query structure did not appear in the training data, and they cannot be generated by merging substructures. Grounding errors (29%) occurred when SubQG generated wrong queries with correct query structures. For example, for the question “Was Kevin Rudd the prime minister of Julia Gillard\", SubQG cannot distinguish INLINEFORM0 from INLINEFORM1 INLINEFORM2 , since both triples exist in DBpedia. We believe that extra training data are required for fixing this problem.\n\n## Related Work\n\nAlongside with entity and relation linking, existing KBQA systems often leverage formal query generation for complex question answering BIBREF0 , BIBREF8 . Based on our investigation, the query generation approaches can be roughly divided into two kinds: template-based and semantic parsing-based. Template-based approaches transform the input question into a formal query by employing pre-collected query templates. BIBREF1 ( BIBREF1 ) collect different natural language expressions for the same query intention from question-answer pairs.",
+      "metadata": {
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 144,
+        "char_start": 22277,
+        "end_sentence": 157,
+        "chunk_index": 66,
+        "char_end": 24286,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "token_count": 384,
+        "extension": ".md"
+      },
+      "distance": 0.36065828800201416
+    },
+    {
+      "content": "The average F1-scores for the end-to-end query generation task are reported in Table TABREF35 . All these results are based on the gold standard entity/relation linking result as input. Our approach SubQG outperformed all the comparative approaches on both datasets. Furthermore, as the results shown in Table TABREF36 , it gained a more significant improvement on complex questions compared with CompQA.\n\nhttps://github.com/dice-group/NLIWOD\n\nBoth SINA and NLIWOD did not employ a query ranking mechanism, i.e., their accuracy and coverage are limited by the rules and templates. Although both CompQA and SQG have a strong ability of generating candidate queries, they perform not quite well in query ranking. According to our observation, the main reason is that these approaches tried to learn entire representations for questions with different query structures (from simple to complex) using a single network, thus, they may suffer from the lack of training data, especially for the questions with rarely appeared structures. As a contrast, our approach leveraged multiple networks to learn predictors for different query substructures, and ranked query structures using combinational function, which gained a better performance. The results on QALD-5 dataset is not as high as the result on LC-QuAD. This is because QALD-5 contains 11% of very difficult questions, requiring complex filtering conditions such as Regex and numerical comparison. These questions are currently beyond our approach's ability. Also, the size of training data is significant smaller.\n\n## Detailed Analysis\n\nWe compared the following settings of SubQG:\n\nRank w/o substructures. We replaced the query substructure prediction and query structure ranking module, by choosing an existing query structure in the training data for the input question, using a BiLSTM multiple classification network. Rank w/ substructures We removed the merging module described in Section SECREF22 .",
+      "metadata": {
+        "char_start": 17849,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_end": 19808,
+        "chunk_index": 59,
+        "token_count": 387,
+        "start_sentence": 109,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "extension": ".md",
+        "end_sentence": 121
+      },
+      "distance": 0.3658798933029175
+    },
+    {
+      "content": "Other detailed statistics are shown in Table TABREF33 .\n\n## End-to-End Results\n\nWe compared SubQG with several existing approaches. SINA BIBREF13 and NLIWOD conduct query generation by predefined rules and existing templates. SQG BIBREF4 firstly generates candidate queries by finding valid walks containing all of entities and properties mentioned in questions, and then ranks them based on Tree-LSTM similarity. CompQA BIBREF2 is a KBQA system which achieved state-of-the-art performance on WebQuesions and ComplexQuestions over Freebase. We re-implemented its query generation component for DBpedia, which generates candidate queries by staged query generation, and ranks them using an encode-and-compare network. The average F1-scores for the end-to-end query generation task are reported in Table TABREF35 . All these results are based on the gold standard entity/relation linking result as input. Our approach SubQG outperformed all the comparative approaches on both datasets. Furthermore, as the results shown in Table TABREF36 , it gained a more significant improvement on complex questions compared with CompQA.\n\nhttps://github.com/dice-group/NLIWOD\n\nBoth SINA and NLIWOD did not employ a query ranking mechanism, i.e., their accuracy and coverage are limited by the rules and templates. Although both CompQA and SQG have a strong ability of generating candidate queries, they perform not quite well in query ranking. According to our observation, the main reason is that these approaches tried to learn entire representations for questions with different query structures (from simple to complex) using a single network, thus, they may suffer from the lack of training data, especially for the questions with rarely appeared structures. As a contrast, our approach leveraged multiple networks to learn predictors for different query substructures, and ranked query structures using combinational function, which gained a better performance.",
+      "metadata": {
+        "char_start": 17132,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "token_count": 388,
+        "extension": ".md",
+        "end_sentence": 115,
+        "char_end": 19084,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 104,
+        "chunk_index": 57
+      },
+      "distance": 0.36694347858428955
+    },
+    {
+      "content": "The QA problem is thus formulated as an information extraction problem that involves two sub-tasks, i.e., entity linking and relation extraction. We first introduce these two components, and then present a joint inference procedure which further boosts the overall performance.\n\n## Entity Linking\n\nFor each question, we use hand-built sequences of part-of-speech categories to identify all possible named entity mention spans, e.g., the sequence NN (shaq) may indicate an entity. For each mention span, we use the entity linking tool S-MART BIBREF15 to retrieve the top 5 entities from Freebase. These entities are treated as candidate entities that will eventually be disambiguated in the joint inference step. For a given mention span, S-MART first retrieves all possible entities of Freebase by surface matching, and then ranks them using a statistical model, which is trained on the frequency counts with which the surface form occurs with the entity.\n\n## Relation Extraction\n\nWe now proceed to identify the relation between the answer and the entity in the question. Inspired by the recent success of neural network models in KB question-answering BIBREF16 , BIBREF12 , and the success of syntactic dependencies for relation extraction BIBREF17 , BIBREF18 , we propose a Multi-Channel Convolutional Neural Network (MCCNN) which could exploit both syntactic and sentential information for relation extraction. In MCCNN, we use two channels, one for syntactic information and the other for sentential information. The network structure is illustrated in Figure 2 . Convolution layer tackles an input of varying length returning a fixed length vector (we use max pooling) for each channel. These fixed length vectors are concatenated and then fed into a softmax classifier, the output dimension of which is equal to the number of predefined relation types. The value of each dimension indicates the confidence score of the corresponding relation.",
+      "metadata": {
+        "token_count": 391,
+        "char_end": 9413,
+        "char_start": 7464,
+        "filename": "Question Answering on Freebase via Relation Extraction and Textual Evidence.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Question Answering on Freebase via Relation Extraction and Textual Evidence.md",
+        "start_sentence": 48,
+        "end_sentence": 58,
+        "extension": ".md",
+        "chunk_index": 23
+      },
+      "distance": 0.37101972103118896
+    },
+    {
+      "content": "BIBREF15 ( BIBREF15 ) decompose questions by using a huge number of triple-level templates extracted by distant supervision. Compared with these approaches, our approach predicts all kinds of query substructures (usually 1 to 4 triples) contained in the question, making full use of the training data. Also, our merging method can handle questions with unseen query structures, having a larger coverage and a more stable performance. Semantic parsing-based approaches translate questions into formal queries using bottom up parsing BIBREF11 or staged query graph generation BIBREF14 . gAnswer BIBREF10 , BIBREF16 builds up semantic query graph for question analysis and utilize subgraph matching for disambiguation. Recent studies combine parsing based approaches with neural networks, to enhance the ability for structure disambiguation. BIBREF0 ( BIBREF0 ), BIBREF2 ( BIBREF2 ) and BIBREF4 ( BIBREF4 ) build query graphs by staged query generation, and follow an encode-and-compare framework to rank candidate queries with neural networks. These approaches try to learn entire representations for questions with different query structures by using a single network. Thus, they may suffer from the lack of training data, especially for questions with rarely appeared structures. By contrast, our approach utilizes multiple networks to learn predictors for different query substructures, which can gain a stable performance with limited training data. Also, our approach does not require manually-written rules, and performs stably with noisy linking results.\n\n## Conclusion\n\nIn this paper, we introduced SubQG, a formal query generation approach based on frequent query substructures. SubQG firstly utilizes multiple neural networks to predict query substructures contained in the question, and then ranks existing query structures using a combinational function. Moreover, SubQG merges query substructures to build new query structures for questions without appropriate query structures in the training data.",
+      "metadata": {
+        "chunk_index": 73,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "extension": ".md",
+        "start_sentence": 162,
+        "token_count": 393,
+        "char_start": 24899,
+        "char_end": 26910,
+        "end_sentence": 173
+      },
+      "distance": 0.3750978708267212
+    },
+    {
+      "content": "SQG BIBREF4 firstly generates candidate queries by finding valid walks containing all of entities and properties mentioned in questions, and then ranks them based on Tree-LSTM similarity. CompQA BIBREF2 is a KBQA system which achieved state-of-the-art performance on WebQuesions and ComplexQuestions over Freebase. We re-implemented its query generation component for DBpedia, which generates candidate queries by staged query generation, and ranks them using an encode-and-compare network. The average F1-scores for the end-to-end query generation task are reported in Table TABREF35 . All these results are based on the gold standard entity/relation linking result as input. Our approach SubQG outperformed all the comparative approaches on both datasets. Furthermore, as the results shown in Table TABREF36 , it gained a more significant improvement on complex questions compared with CompQA.\n\nhttps://github.com/dice-group/NLIWOD\n\nBoth SINA and NLIWOD did not employ a query ranking mechanism, i.e., their accuracy and coverage are limited by the rules and templates. Although both CompQA and SQG have a strong ability of generating candidate queries, they perform not quite well in query ranking. According to our observation, the main reason is that these approaches tried to learn entire representations for questions with different query structures (from simple to complex) using a single network, thus, they may suffer from the lack of training data, especially for the questions with rarely appeared structures. As a contrast, our approach leveraged multiple networks to learn predictors for different query substructures, and ranked query structures using combinational function, which gained a better performance. The results on QALD-5 dataset is not as high as the result on LC-QuAD. This is because QALD-5 contains 11% of very difficult questions, requiring complex filtering conditions such as Regex and numerical comparison. These questions are currently beyond our approach's ability.",
+      "metadata": {
+        "char_end": 19360,
+        "token_count": 398,
+        "end_sentence": 118,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 106,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "chunk_index": 58,
+        "extension": ".md",
+        "char_start": 17358
+      },
+      "distance": 0.37511372566223145
+    },
+    {
+      "content": "To collect such frequently appeared substructures, we automatically decompose query structures in the training data. Instead of directly modeling the query structure for the given question as a whole, we employ multiple neural networks to predict query substructures contained in the question, each of which delivers a part of the query intention. Then, we select an existing query structure for the input question by using a combinational ranking function. Also, in some cases, no existing query structure is appropriate for the input question. To cope with this issue, we merge query substructures to build new query structures. The contributions of this paper are summarized below:\n\n## Preliminaries\n\nAn entity is typically denoted by a URI and described with a set of properties and values. A fact is an INLINEFORM0 triple, where the value can be either a literal or another entity. A KB is a pair INLINEFORM1 , where INLINEFORM2 denotes the set of entities and INLINEFORM3 denotes the set of facts. A formal query (or simply called query) is the structured representation of a natural language question executable on a given KB. Formally, a query is a pair INLINEFORM0 , where INLINEFORM1 denotes the set of vertices, and INLINEFORM2 denotes the set of labeled edges. A vertex can be either a variable, an entity or a literal, and the label of an edge can be either a built-in property or a user-defined one. For simplicity, the set of all edge labels are denoted by INLINEFORM3 . In this paper, the built-in properties include Count, Avg, Max, Min, MaxAtN, MinAtN and IsA (rdf:type), where the former four are used to connect two variables. For example, INLINEFORM4 represents that INLINEFORM5 is the counting result of INLINEFORM6 . MaxAtN and MinAtN take the meaning of Order By in SPARQL BIBREF0 .",
+      "metadata": {
+        "start_sentence": 16,
+        "end_sentence": 30,
+        "char_start": 3395,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_end": 5202,
+        "token_count": 387,
+        "chunk_index": 12,
+        "extension": ".md",
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md"
+      },
+      "distance": 0.3802618980407715
+    },
+    {
+      "content": "The performance dropped dramatically in comparison to the first two rows. The main reason is that, for 82.8% of the questions, EARL provided partially correct results. If we consider the remaining questions, our system again have 73.2% and 84.8% of correctly-generated queries in top-1 and top-5 output, respectively. We tested the performance of SubQG with different sizes of training data. The results on LC-QuAD dataset are shown in Figure FIGREF44 . With more training data, our query substructure based approaches obtained stable improvements on both precision and recall. Although the merging module impaired the overall precision a little bit, it shows a bigger improvement on recall, especially when there is very few training data. Generally speaking, equipped with the merging module, our substructure based query generation approach showed the best performance. We analyzed 100 randomly sampled questions that SubQG did not return correct answers. The major causes of errors are summarized as follows:\n\nQuery structure errors (71%) occurred due to multiple reasons. Firstly, 21% of error cases have entity mentions that are not correctly detected before query substructure prediction, which highly influenced the prediction result. Secondly, in 39% of the cases a part of substructure predictors provided wrong prediction, which led to wrong structure ranking results. Finally, in the remaining 11% of the cases the correct query structure did not appear in the training data, and they cannot be generated by merging substructures. Grounding errors (29%) occurred when SubQG generated wrong queries with correct query structures. For example, for the question “Was Kevin Rudd the prime minister of Julia Gillard\", SubQG cannot distinguish INLINEFORM0 from INLINEFORM1 INLINEFORM2 , since both triples exist in DBpedia.",
+      "metadata": {
+        "chunk_index": 65,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 139,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "token_count": 376,
+        "end_sentence": 153,
+        "char_start": 21823,
+        "char_end": 23653
+      },
+      "distance": 0.3835926055908203
+    },
+    {
+      "content": "According to our observation, the main reason is that these approaches tried to learn entire representations for questions with different query structures (from simple to complex) using a single network, thus, they may suffer from the lack of training data, especially for the questions with rarely appeared structures. As a contrast, our approach leveraged multiple networks to learn predictors for different query substructures, and ranked query structures using combinational function, which gained a better performance. The results on QALD-5 dataset is not as high as the result on LC-QuAD. This is because QALD-5 contains 11% of very difficult questions, requiring complex filtering conditions such as Regex and numerical comparison. These questions are currently beyond our approach's ability. Also, the size of training data is significant smaller.\n\n## Detailed Analysis\n\nWe compared the following settings of SubQG:\n\nRank w/o substructures. We replaced the query substructure prediction and query structure ranking module, by choosing an existing query structure in the training data for the input question, using a BiLSTM multiple classification network. Rank w/ substructures We removed the merging module described in Section SECREF22 . This setting assumes that the appropriate query structure for an input question exists in the training data. Merge query substructures This setting ignored existing query structures in the training data, and only considered the merged results of query substructures. As the results shown in Table TABREF39 , the full version of SubQG achieved the best results on both datasets. Rank w/o substructures gained a comparatively low performance, especially when there is inadequate training data (on QALD-5). Compared with Rank w/ substructures, SubQG gained a further improvement, which indicates that the merging method successfully handled questions with unseen query structures. Table TABREF40 shows the accuracy of some alternative networks for query substructure prediction (Section SECREF13 ).",
+      "metadata": {
+        "char_end": 20604,
+        "extension": ".md",
+        "end_sentence": 127,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_start": 18560,
+        "chunk_index": 61,
+        "start_sentence": 114,
+        "token_count": 387,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md"
+      },
+      "distance": 0.38475918769836426
+    },
+    {
+      "content": "Finally, in the remaining 11% of the cases the correct query structure did not appear in the training data, and they cannot be generated by merging substructures. Grounding errors (29%) occurred when SubQG generated wrong queries with correct query structures. For example, for the question “Was Kevin Rudd the prime minister of Julia Gillard\", SubQG cannot distinguish INLINEFORM0 from INLINEFORM1 INLINEFORM2 , since both triples exist in DBpedia. We believe that extra training data are required for fixing this problem.\n\n## Related Work\n\nAlongside with entity and relation linking, existing KBQA systems often leverage formal query generation for complex question answering BIBREF0 , BIBREF8 . Based on our investigation, the query generation approaches can be roughly divided into two kinds: template-based and semantic parsing-based. Template-based approaches transform the input question into a formal query by employing pre-collected query templates. BIBREF1 ( BIBREF1 ) collect different natural language expressions for the same query intention from question-answer pairs. BIBREF3 ( BIBREF3 ) re-implement and evaluate the query generation module in NLIWOD, which selects an existing template by some simple features such as the number of entities and relations in the input question. Recently, several query decomposition methods are studied to enlarge the coverage of the templates. BIBREF5 ( BIBREF5 ) present a KBQA system named QUINT, which collects query templates for specific dependency structures from question-answer pairs. Furthermore, it rewrites the dependency parsing results for questions with conjunctions, and then performs sub-question answering and answer stitching. BIBREF15 ( BIBREF15 ) decompose questions by using a huge number of triple-level templates extracted by distant supervision. Compared with these approaches, our approach predicts all kinds of query substructures (usually 1 to 4 triples) contained in the question, making full use of the training data.",
+      "metadata": {
+        "start_sentence": 151,
+        "token_count": 398,
+        "char_end": 25201,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_start": 23203,
+        "end_sentence": 163,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "extension": ".md",
+        "chunk_index": 68
+      },
+      "distance": 0.38484495878219604
+    },
+    {
+      "content": "We first decompose the original question into a set of sub-questions using syntactic patterns which are listed in Appendix. The final answer set of the original question is obtained by intersecting the answer sets of all its sub-questions. For the example question, the sub-questions are who plays anakin skywalker and who plays in star wars 1. These sub-questions are answered separately over Freebase and Wikipedia, and the intersection of their answers to these sub-questions is treated as the final answer.\n\n## Inference on Freebase\n\nGiven a sub-question, we assume the question word that represents the answer has a distinct KB relation $r$ with an entity $e$ found in the question, and predict a single KB triple $(e,r,?)$ for each sub-question (here $?$ stands for the answer entities). The QA problem is thus formulated as an information extraction problem that involves two sub-tasks, i.e., entity linking and relation extraction. We first introduce these two components, and then present a joint inference procedure which further boosts the overall performance.\n\n## Entity Linking\n\nFor each question, we use hand-built sequences of part-of-speech categories to identify all possible named entity mention spans, e.g., the sequence NN (shaq) may indicate an entity. For each mention span, we use the entity linking tool S-MART BIBREF15 to retrieve the top 5 entities from Freebase. These entities are treated as candidate entities that will eventually be disambiguated in the joint inference step. For a given mention span, S-MART first retrieves all possible entities of Freebase by surface matching, and then ranks them using a statistical model, which is trained on the frequency counts with which the surface form occurs with the entity.\n\n## Relation Extraction\n\nWe now proceed to identify the relation between the answer and the entity in the question.",
+      "metadata": {
+        "start_sentence": 44,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Question Answering on Freebase via Relation Extraction and Textual Evidence.md",
+        "extension": ".md",
+        "filename": "Question Answering on Freebase via Relation Extraction and Textual Evidence.md",
+        "char_start": 6670,
+        "token_count": 380,
+        "char_end": 8536,
+        "chunk_index": 19,
+        "end_sentence": 52
+      },
+      "distance": 0.38667231798171997
+    },
+    {
+      "content": "We leverage the query structure ranking result, alongside with the entity/relation linking result from some existing black box systems BIBREF6 to generate executable formal query for the input question. For each query structure, we try all possible combinations of the linking results according to the descending order of the overall linking score, and perform validation including grammar check, domain/range check and empty query check. The first non-empty query passing all validations is considered as the output for SubQG. The grounding and validation results for the example question are shown in the bottom of Figure FIGREF12 .\n\n## Query Substructure Prediction\n\nIn this step, we employ an attention based Bi-LSTM network BIBREF7 to predict INLINEFORM0 for each frequent query substructure INLINEFORM1 , where INLINEFORM2 represents the probability of INLINEFORM3 . There are mainly three reasons that we use a predictor for each query substructure instead of a multi-tag predictor for all query substructures: (i) a query substructure usually expresses part of the meaning of input question. Different query substructures may focus on different words or phrases, thus, each predictor should have its own attention matrix; (ii) multi-tag predictor may have a lower accuracy since each tag has unbalanced training data; (iii) single pre-trained query substructure predictor from one dataset can be directly reused on another without adjusting the network structure, however, the multi-tag predictor need to adjust the size of the output layer and retrain when the set of frequent query substructures changes. The structure of the network is shown in Figure FIGREF14 . Before the input question is fed into the network, we replace all entity mentions with INLINEFORM0 Entity INLINEFORM1 using EARL BIBREF6 , to enhance the generalization ability.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "token_count": 358,
+        "start_sentence": 75,
+        "end_sentence": 82,
+        "char_start": 10440,
+        "chunk_index": 29,
+        "extension": ".md",
+        "char_end": 12292,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md"
+      },
+      "distance": 0.39004677534103394
+    },
+    {
+      "content": "Firstly, we construct a scoring mechanism to select the core entity of the question; Then we score the relationship in the two-hop subgraph of the topic entity; Finally, we build a classier to judge whether a question is simple or complicated, so that we can choose the final relationship and generate sparql query.\n\n## Related Work\n\nThere are two main approaches in Knowledge Graph based Question Answering(KBQA) : semantic parsing based and retrieval based. Semantic Parsing based approach is a linguistic method that transforms natural language into logic forms and queries them in the knowledge graph through corresponding semantic representations, such as lambda-Caculus, to arrive at an answer. Semantic parsing-based methods, including semantic parsing based on Lambda Dependency-Based Compositional Semantics (Lambda-DCS) BIBREF0, BIBREF1, semantic parsing based on Combinatory Categorical Grammars (CCG), semantic parsing based on Neural Machine Translation(NMT), and semantic parsing based on deep learning BIBREF2 released by Microsoft in 2015. Retrieval based approach could be regarded as a sorting algorithm for the answer: given the input question Q and the knowledge graph KB, by scoring and sorting the entities in the KB, the entity or entity set with the highest score is selected as the answer. It mainly includes feature-based method BIBREF3, extracting features from the input question Q and the answer candidate A, generating feature vectors, and training the classifier; vector-representation based method BIBREF4, the input question Q and the answer candidate A are represented as two vectors (distributed embedding) respectively, and vector distance is calculated for scoring; CNN network based method BIBREF5, the feature extraction is performed by a convolutional neural network; Gated-GNN based methodBIBREF6, etc. \nWe combine the above two methods.",
+      "metadata": {
+        "token_count": 377,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multi-Module System for Open Domain Chinese Question Answering over Knowledge Base.md",
+        "char_end": 2777,
+        "end_sentence": 10,
+        "start_sentence": 6,
+        "char_start": 898,
+        "filename": "Multi-Module System for Open Domain Chinese Question Answering over Knowledge Base.md",
+        "chunk_index": 6,
+        "extension": ".md"
+      },
+      "distance": 0.3902587294578552
+    },
+    {
+      "content": "The system consists of a topic entity selection module, a relationship recognition module and an answer selection module. Firstly, we construct a scoring mechanism to select the core entity of the question; Then we score the relationship in the two-hop subgraph of the topic entity; Finally, we build a classier to judge whether a question is simple or complicated, so that we can choose the final relationship and generate sparql query.\n\n## Related Work\n\nThere are two main approaches in Knowledge Graph based Question Answering(KBQA) : semantic parsing based and retrieval based. Semantic Parsing based approach is a linguistic method that transforms natural language into logic forms and queries them in the knowledge graph through corresponding semantic representations, such as lambda-Caculus, to arrive at an answer. Semantic parsing-based methods, including semantic parsing based on Lambda Dependency-Based Compositional Semantics (Lambda-DCS) BIBREF0, BIBREF1, semantic parsing based on Combinatory Categorical Grammars (CCG), semantic parsing based on Neural Machine Translation(NMT), and semantic parsing based on deep learning BIBREF2 released by Microsoft in 2015. Retrieval based approach could be regarded as a sorting algorithm for the answer: given the input question Q and the knowledge graph KB, by scoring and sorting the entities in the KB, the entity or entity set with the highest score is selected as the answer. It mainly includes feature-based method BIBREF3, extracting features from the input question Q and the answer candidate A, generating feature vectors, and training the classifier; vector-representation based method BIBREF4, the input question Q and the answer candidate A are represented as two vectors (distributed embedding) respectively, and vector distance is calculated for scoring; CNN network based method BIBREF5, the feature extraction is performed by a convolutional neural network; Gated-GNN based methodBIBREF6, etc. \nWe combine the above two methods.",
+      "metadata": {
+        "char_end": 2777,
+        "token_count": 397,
+        "end_sentence": 10,
+        "extension": ".md",
+        "chunk_index": 5,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multi-Module System for Open Domain Chinese Question Answering over Knowledge Base.md",
+        "char_start": 776,
+        "start_sentence": 5,
+        "filename": "Multi-Module System for Open Domain Chinese Question Answering over Knowledge Base.md"
+      },
+      "distance": 0.3909708857536316
+    },
+    {
+      "content": "Furthermore, as the results shown in Table TABREF36 , it gained a more significant improvement on complex questions compared with CompQA.\n\nhttps://github.com/dice-group/NLIWOD\n\nBoth SINA and NLIWOD did not employ a query ranking mechanism, i.e., their accuracy and coverage are limited by the rules and templates. Although both CompQA and SQG have a strong ability of generating candidate queries, they perform not quite well in query ranking. According to our observation, the main reason is that these approaches tried to learn entire representations for questions with different query structures (from simple to complex) using a single network, thus, they may suffer from the lack of training data, especially for the questions with rarely appeared structures. As a contrast, our approach leveraged multiple networks to learn predictors for different query substructures, and ranked query structures using combinational function, which gained a better performance. The results on QALD-5 dataset is not as high as the result on LC-QuAD. This is because QALD-5 contains 11% of very difficult questions, requiring complex filtering conditions such as Regex and numerical comparison. These questions are currently beyond our approach's ability. Also, the size of training data is significant smaller.\n\n## Detailed Analysis\n\nWe compared the following settings of SubQG:\n\nRank w/o substructures. We replaced the query substructure prediction and query structure ranking module, by choosing an existing query structure in the training data for the input question, using a BiLSTM multiple classification network. Rank w/ substructures We removed the merging module described in Section SECREF22 . This setting assumes that the appropriate query structure for an input question exists in the training data. Merge query substructures This setting ignored existing query structures in the training data, and only considered the merged results of query substructures.",
+      "metadata": {
+        "start_sentence": 112,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "extension": ".md",
+        "char_start": 18116,
+        "chunk_index": 60,
+        "end_sentence": 123,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "token_count": 375,
+        "char_end": 20075
+      },
+      "distance": 0.39157354831695557
+    },
+    {
+      "content": "For each dataset, we performed 5-fold cross-validation with the train set (70%), development set (10%), and test set (20%). The threshold INLINEFORM0 for frequent query substructures is set to 30, the maximum iteration number INLINEFORM1 for merging is set to 2, INLINEFORM2 in Algorithm SECREF22 is set to INLINEFORM3 , the maximum triple number INLINEFORM4 for merged results is set to 5, and the maximum aggregation number INLINEFORM5 is set to 2. Other detailed statistics are shown in Table TABREF33 .\n\n## End-to-End Results\n\nWe compared SubQG with several existing approaches. SINA BIBREF13 and NLIWOD conduct query generation by predefined rules and existing templates. SQG BIBREF4 firstly generates candidate queries by finding valid walks containing all of entities and properties mentioned in questions, and then ranks them based on Tree-LSTM similarity. CompQA BIBREF2 is a KBQA system which achieved state-of-the-art performance on WebQuesions and ComplexQuestions over Freebase. We re-implemented its query generation component for DBpedia, which generates candidate queries by staged query generation, and ranks them using an encode-and-compare network. The average F1-scores for the end-to-end query generation task are reported in Table TABREF35 . All these results are based on the gold standard entity/relation linking result as input. Our approach SubQG outperformed all the comparative approaches on both datasets. Furthermore, as the results shown in Table TABREF36 , it gained a more significant improvement on complex questions compared with CompQA.\n\nhttps://github.com/dice-group/NLIWOD\n\nBoth SINA and NLIWOD did not employ a query ranking mechanism, i.e., their accuracy and coverage are limited by the rules and templates.",
+      "metadata": {
+        "char_start": 16681,
+        "end_sentence": 112,
+        "token_count": 384,
+        "extension": ".md",
+        "chunk_index": 55,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 102,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_end": 18430
+      },
+      "distance": 0.39175015687942505
+    },
+    {
+      "content": "With predefined templates and dependency parsing on questions they obtain the entity and property mention from the question. They split the QA process into two steps; first they build an entity-centric index to search the target entity, whereby in the second step they expand the property mention with WordNet and ConceptNet to match the target entity with the searched entity property. Similarly, BIBREF11 present a QA system over Linked Data (DBpedia), which focuses on construct a bridge between the users and the Linked Data. Based on the consisting of subject-property-object (SPO) triples, each natural language question firstly is transformed into a triple-based representation (query triple). Then, the corresponding resources in DBpedia, including class, entity, property, are mapped for the phrases in the query triples. Finally, the optimal SPARQL query is generated as the output result. With this approach, their system can not only deal with the single-relation questions but also complex questions containing multi-relations. Differentially to the approaches mentioned above, we combine the neural network approaches with the large number of facts (> 20M n-triples) extracted from the DBpedia repository.\n\n## Experimental Setting\n\nIn this section, we give an overview of the sequence-to-sequence framework used in this experiment as well as information on the datasets used in our experiment. Furthermore, we give insights into the techniques to evaluate the correctness of the provided answers.\n\n## Sequence-to-sequence Neural Network Toolkit\n\nOpenNMT BIBREF12 is a generic deep learning framework mainly specialised in sequence-to-sequence (seq2seq) models covering a variety of tasks such as machine translation, summarisation, speech processing and question answering. We used the default neural network training parameters, i.e. 2 hidden layers, 500 hidden LSTM units, input feeding enabled, batch size of 64, 0.3 dropout probability and a dynamic learning rate decay.",
+      "metadata": {
+        "char_end": 8402,
+        "start_sentence": 41,
+        "token_count": 389,
+        "char_start": 6413,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Translating Questions into Answers using DBPedia n-triples.md",
+        "extension": ".md",
+        "end_sentence": 50,
+        "filename": "Translating Questions into Answers using DBPedia n-triples.md",
+        "chunk_index": 13
+      },
+      "distance": 0.3933357000350952
+    },
+    {
+      "content": "For graphical illustration, we represent a query structure by a representative query among the structurally-equivalent ones and replace entities and literals with different kinds of placeholders. An example of query and query structure is shown in the upper half of Figure FIGREF9 . For many simple questions, two query structures, i.e., INLINEFORM0 INLINEFORM1 and INLINEFORM2 INLINEFORM3 , are sufficient. However, for complex questions, a diversity of query structures exist and some of them share a set of frequently-appeared substructures, each of which delivers a part of the query intention. We give the definition of query substructures as follows. Let INLINEFORM0 and INLINEFORM1 denote two query structures. INLINEFORM2 is a query substructure of INLINEFORM3 , denoted by INLINEFORM4 , if and only if INLINEFORM5 has a subgraph INLINEFORM6 such that INLINEFORM7 . Furthermore, if INLINEFORM8 , we say that INLINEFORM9 has INLINEFORM10 , and INLINEFORM11 is contained in INLINEFORM12 . For example, although the query structures for the two questions in Figures FIGREF1 and FIGREF9 are different, they share the same query substructure INLINEFORM0 INLINEFORM1 INLINEFORM2 , which corresponds to the phrase “how many movies\". Note that, a query substructure can be the query structure of another question. The goal of this paper is to leverage a set of frequent query (sub-)structures to generate formal queries for answering complex questions.\n\n## The Proposed Approach\n\nIn this section, we present our approach, SubQG, for query generation. We first introduce the framework and general steps with a running example (Section SECREF10 ), and then describe some important steps in detail in the following subsections.\n\n## Framework\n\nFigure FIGREF11 depicts the framework of SubQG, which contains an offline training process and an online query generation process. Offline.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 36,
+        "end_sentence": 48,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_end": 7725,
+        "chunk_index": 17,
+        "token_count": 390,
+        "char_start": 5845,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md"
+      },
+      "distance": 0.3940848112106323
+    },
+    {
+      "content": "We analyze the questions and find that most of the answers to the questions are within two hops. Therefore, we only solve the problem within two hops to reduce the complexity of the system. The system consists of a topic entity selection module, a relationship recognition module and an answer selection module. Firstly, we construct a scoring mechanism to select the core entity of the question; Then we score the relationship in the two-hop subgraph of the topic entity; Finally, we build a classier to judge whether a question is simple or complicated, so that we can choose the final relationship and generate sparql query.\n\n## Related Work\n\nThere are two main approaches in Knowledge Graph based Question Answering(KBQA) : semantic parsing based and retrieval based. Semantic Parsing based approach is a linguistic method that transforms natural language into logic forms and queries them in the knowledge graph through corresponding semantic representations, such as lambda-Caculus, to arrive at an answer. Semantic parsing-based methods, including semantic parsing based on Lambda Dependency-Based Compositional Semantics (Lambda-DCS) BIBREF0, BIBREF1, semantic parsing based on Combinatory Categorical Grammars (CCG), semantic parsing based on Neural Machine Translation(NMT), and semantic parsing based on deep learning BIBREF2 released by Microsoft in 2015. Retrieval based approach could be regarded as a sorting algorithm for the answer: given the input question Q and the knowledge graph KB, by scoring and sorting the entities in the KB, the entity or entity set with the highest score is selected as the answer.",
+      "metadata": {
+        "token_count": 321,
+        "char_start": 586,
+        "extension": ".md",
+        "filename": "Multi-Module System for Open Domain Chinese Question Answering over Knowledge Base.md",
+        "start_sentence": 3,
+        "char_end": 2213,
+        "chunk_index": 3,
+        "end_sentence": 9,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multi-Module System for Open Domain Chinese Question Answering over Knowledge Base.md"
+      },
+      "distance": 0.39453691244125366
+    },
+    {
+      "content": "This QA system first determines the potential named entities in the question (i.e. subjects, predicates, and types of subjects). Second, it constructs a correlation matrix by looking for the triplets in Wikidata that link these entities. This matrix is filtered according the coverage of the question and the relevance of each entity in order to find the best answer.\n\n## Architectural Description ::: QA Systems ::: Documentary\n\nThe documentary component is able to extract pertinent excerpts of Wikipedia. It uses an internal documentary base, which indexes Wikipedia's paragraphs by incorporating the Wikidata entity's IDs into elasticsearch indexes. Thus, it is possible to find paragraphs (ranked by elasticsearch) illustrating the answer to the given question by taking into account the entities detected in the question and in the answer.\n\n## Architectural Description ::: QA Systems ::: Entity Sheet\n\nThe entity sheet component summarises an entity in Wikidata returning the description, the picture and the type of the entity.\n\n## Architectural Description ::: Speech Synthesis\n\nFinally, the generated response is passed to the GUI, which in turn passes it to the Voxygen synthesis solution.\n\n## Evaluation\n\nThe evaluation of the individual components of the proposed system was performed outside the scope of this work. We evaluated out-of-context questions, as well as the coreference resolution module. Performance on out-of-context questions was evaluated on Bench'It, a dataset containing 150 open ended questions about general knowledge in French (Figure FIGREF20). The system reached a macro precision, recall and F-1 of $64.14\\%$, $64.33\\%$ and $63.46\\%$ respectively. We also evaluated the coreference resolution model on the test-set of CALOR (Table TABREF11), obtaining an average precision, recall and F-1 of 65.59%, 48.86% and 55.77% respectively.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 32,
+        "token_count": 393,
+        "char_start": 7087,
+        "filename": "Spoken Conversational Search for General Knowledge.md",
+        "end_sentence": 43,
+        "start_sentence": 35,
+        "char_end": 8957,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Spoken Conversational Search for General Knowledge.md"
+      },
+      "distance": 0.39636290073394775
+    },
+    {
+      "content": "# Reinforced Multi-task Approach for Multi-hop Question Generation\n\n## Abstract\n\nQuestion generation (QG) attempts to solve the inverse of question answering (QA) problem by generating a natural language question given a document and an answer. While sequence to sequence neural models surpass rule-based systems for QG, they are limited in their capacity to focus on more than one supporting fact. For QG, we often require multiple supporting facts to generate high-quality questions. Inspired by recent works on multi-hop reasoning in QA, we take up Multi-hop question generation, which aims at generating relevant questions based on supporting facts in the context. We employ multitask learning with the auxiliary task of answer-aware supporting fact prediction to guide the question generator. In addition, we also proposed a question-aware reward function in a Reinforcement Learning (RL) framework to maximize the utilization of the supporting facts. We demonstrate the effectiveness of our approach through experiments on the multi-hop question answering dataset, HotPotQA. Empirical evaluation shows our model to outperform the single-hop neural question generation models on both automatic evaluation metrics such as BLEU, METEOR, and ROUGE, and human evaluation metrics for quality and coverage of the generated questions.\n\n## Introduction\n\nIn natural language processing (NLP), question generation is considered to be an important yet challenging problem. Given a passage and answer as inputs to the model, the task is to generate a semantically coherent question for the given answer. In the past, question generation has been tackled using rule-based approaches such as question templates BIBREF0 or utilizing named entity information and predictive argument structures of sentences BIBREF1. Recently, neural-based approaches have accomplished impressive results BIBREF2, BIBREF3, BIBREF4 for the task of question generation.",
+      "metadata": {
+        "filename": "Reinforced Multi-task Approach for Multi-hop Question Generation.md",
+        "char_end": 1939,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reinforced Multi-task Approach for Multi-hop Question Generation.md",
+        "extension": ".md",
+        "char_start": 0,
+        "start_sentence": 0,
+        "end_sentence": 10,
+        "chunk_index": 0,
+        "token_count": 359
+      },
+      "distance": 0.3964165449142456
+    },
+    {
+      "content": "The final answer set of the original question is obtained by intersecting the answer sets of all its sub-questions. For the example question, the sub-questions are who plays anakin skywalker and who plays in star wars 1. These sub-questions are answered separately over Freebase and Wikipedia, and the intersection of their answers to these sub-questions is treated as the final answer.\n\n## Inference on Freebase\n\nGiven a sub-question, we assume the question word that represents the answer has a distinct KB relation $r$ with an entity $e$ found in the question, and predict a single KB triple $(e,r,?)$ for each sub-question (here $?$ stands for the answer entities). The QA problem is thus formulated as an information extraction problem that involves two sub-tasks, i.e., entity linking and relation extraction. We first introduce these two components, and then present a joint inference procedure which further boosts the overall performance.\n\n## Entity Linking\n\nFor each question, we use hand-built sequences of part-of-speech categories to identify all possible named entity mention spans, e.g., the sequence NN (shaq) may indicate an entity. For each mention span, we use the entity linking tool S-MART BIBREF15 to retrieve the top 5 entities from Freebase. These entities are treated as candidate entities that will eventually be disambiguated in the joint inference step. For a given mention span, S-MART first retrieves all possible entities of Freebase by surface matching, and then ranks them using a statistical model, which is trained on the frequency counts with which the surface form occurs with the entity.\n\n## Relation Extraction\n\nWe now proceed to identify the relation between the answer and the entity in the question.",
+      "metadata": {
+        "filename": "Question Answering on Freebase via Relation Extraction and Textual Evidence.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Question Answering on Freebase via Relation Extraction and Textual Evidence.md",
+        "token_count": 356,
+        "chunk_index": 20,
+        "start_sentence": 45,
+        "char_start": 6794,
+        "extension": ".md",
+        "char_end": 8536,
+        "end_sentence": 52
+      },
+      "distance": 0.3964860439300537
+    },
+    {
+      "content": "Furthermore, if INLINEFORM8 , we say that INLINEFORM9 has INLINEFORM10 , and INLINEFORM11 is contained in INLINEFORM12 . For example, although the query structures for the two questions in Figures FIGREF1 and FIGREF9 are different, they share the same query substructure INLINEFORM0 INLINEFORM1 INLINEFORM2 , which corresponds to the phrase “how many movies\". Note that, a query substructure can be the query structure of another question. The goal of this paper is to leverage a set of frequent query (sub-)structures to generate formal queries for answering complex questions.\n\n## The Proposed Approach\n\nIn this section, we present our approach, SubQG, for query generation. We first introduce the framework and general steps with a running example (Section SECREF10 ), and then describe some important steps in detail in the following subsections.\n\n## Framework\n\nFigure FIGREF11 depicts the framework of SubQG, which contains an offline training process and an online query generation process. Offline. The offline process takes as input a set of training data in form of INLINEFORM0 pairs, and mainly contains three steps:\n\n1. Collect query structures. For questions in the training data, we first discover the structurally-equivalent queries, and then extract the set of all query structures, denoted by INLINEFORM0 .\n\n2. Collect frequent query substructures. We decompose each query structure INLINEFORM0 to get the set for all query substructures. Let INLINEFORM1 be a non-empty subset of INLINEFORM2 , and INLINEFORM3 be the set of vertices used in INLINEFORM4 . INLINEFORM5 should be a query substructure of INLINEFORM6 according to the definition. So, we can generate all query substructures of INLINEFORM7 from each subset of INLINEFORM8 . Disconnected query substructures would be ignored since they express discontinuous meanings and should be split into smaller query substructures.",
+      "metadata": {
+        "char_start": 6719,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "extension": ".md",
+        "start_sentence": 43,
+        "char_end": 8616,
+        "chunk_index": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "end_sentence": 57,
+        "token_count": 393
+      },
+      "distance": 0.39652061462402344
+    },
+    {
+      "content": "It is powered by Wikidata and enriched by Wikipedia, especially to calculate a Page-Rank BIBREF10 on each entity. This QA system first determines the potential named entities in the question (i.e. subjects, predicates, and types of subjects). Second, it constructs a correlation matrix by looking for the triplets in Wikidata that link these entities. This matrix is filtered according the coverage of the question and the relevance of each entity in order to find the best answer.\n\n## Architectural Description ::: QA Systems ::: Documentary\n\nThe documentary component is able to extract pertinent excerpts of Wikipedia. It uses an internal documentary base, which indexes Wikipedia's paragraphs by incorporating the Wikidata entity's IDs into elasticsearch indexes. Thus, it is possible to find paragraphs (ranked by elasticsearch) illustrating the answer to the given question by taking into account the entities detected in the question and in the answer.\n\n## Architectural Description ::: QA Systems ::: Entity Sheet\n\nThe entity sheet component summarises an entity in Wikidata returning the description, the picture and the type of the entity.\n\n## Architectural Description ::: Speech Synthesis\n\nFinally, the generated response is passed to the GUI, which in turn passes it to the Voxygen synthesis solution.\n\n## Evaluation\n\nThe evaluation of the individual components of the proposed system was performed outside the scope of this work. We evaluated out-of-context questions, as well as the coreference resolution module. Performance on out-of-context questions was evaluated on Bench'It, a dataset containing 150 open ended questions about general knowledge in French (Figure FIGREF20). The system reached a macro precision, recall and F-1 of $64.14\\%$, $64.33\\%$ and $63.46\\%$ respectively.",
+      "metadata": {
+        "start_sentence": 34,
+        "end_sentence": 42,
+        "filename": "Spoken Conversational Search for General Knowledge.md",
+        "char_end": 8773,
+        "chunk_index": 31,
+        "extension": ".md",
+        "char_start": 6973,
+        "token_count": 363,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Spoken Conversational Search for General Knowledge.md"
+      },
+      "distance": 0.39656561613082886
+    },
+    {
+      "content": "Several query structures (including the merged results and the existing query structures) for the example question are shown in the middle of Figure FIGREF12 .\n\n4. Grounding and validation. We leverage the query structure ranking result, alongside with the entity/relation linking result from some existing black box systems BIBREF6 to generate executable formal query for the input question. For each query structure, we try all possible combinations of the linking results according to the descending order of the overall linking score, and perform validation including grammar check, domain/range check and empty query check. The first non-empty query passing all validations is considered as the output for SubQG. The grounding and validation results for the example question are shown in the bottom of Figure FIGREF12 .\n\n## Query Substructure Prediction\n\nIn this step, we employ an attention based Bi-LSTM network BIBREF7 to predict INLINEFORM0 for each frequent query substructure INLINEFORM1 , where INLINEFORM2 represents the probability of INLINEFORM3 . There are mainly three reasons that we use a predictor for each query substructure instead of a multi-tag predictor for all query substructures: (i) a query substructure usually expresses part of the meaning of input question. Different query substructures may focus on different words or phrases, thus, each predictor should have its own attention matrix; (ii) multi-tag predictor may have a lower accuracy since each tag has unbalanced training data; (iii) single pre-trained query substructure predictor from one dataset can be directly reused on another without adjusting the network structure, however, the multi-tag predictor need to adjust the size of the output layer and retrain when the set of frequent query substructures changes. The structure of the network is shown in Figure FIGREF14 . Before the input question is fed into the network, we replace all entity mentions with INLINEFORM0 Entity INLINEFORM1 using EARL BIBREF6 , to enhance the generalization ability.",
+      "metadata": {
+        "end_sentence": 82,
+        "chunk_index": 27,
+        "extension": ".md",
+        "token_count": 395,
+        "start_sentence": 73,
+        "char_end": 12292,
+        "char_start": 10250,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md"
+      },
+      "distance": 0.39767682552337646
+    },
+    {
+      "content": "Therefore, we only solve the problem within two hops to reduce the complexity of the system. The system consists of a topic entity selection module, a relationship recognition module and an answer selection module. Firstly, we construct a scoring mechanism to select the core entity of the question; Then we score the relationship in the two-hop subgraph of the topic entity; Finally, we build a classier to judge whether a question is simple or complicated, so that we can choose the final relationship and generate sparql query.\n\n## Related Work\n\nThere are two main approaches in Knowledge Graph based Question Answering(KBQA) : semantic parsing based and retrieval based. Semantic Parsing based approach is a linguistic method that transforms natural language into logic forms and queries them in the knowledge graph through corresponding semantic representations, such as lambda-Caculus, to arrive at an answer. Semantic parsing-based methods, including semantic parsing based on Lambda Dependency-Based Compositional Semantics (Lambda-DCS) BIBREF0, BIBREF1, semantic parsing based on Combinatory Categorical Grammars (CCG), semantic parsing based on Neural Machine Translation(NMT), and semantic parsing based on deep learning BIBREF2 released by Microsoft in 2015. Retrieval based approach could be regarded as a sorting algorithm for the answer: given the input question Q and the knowledge graph KB, by scoring and sorting the entities in the KB, the entity or entity set with the highest score is selected as the answer.",
+      "metadata": {
+        "token_count": 302,
+        "chunk_index": 4,
+        "filename": "Multi-Module System for Open Domain Chinese Question Answering over Knowledge Base.md",
+        "end_sentence": 9,
+        "char_start": 683,
+        "start_sentence": 4,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multi-Module System for Open Domain Chinese Question Answering over Knowledge Base.md",
+        "extension": ".md",
+        "char_end": 2213
+      },
+      "distance": 0.39782845973968506
+    },
+    {
+      "content": "They may suffer from the lack of training data, especially for long-tail questions with rarely appeared structures. Furthermore, both above approaches cannot handle questions with unseen query structures, since they cannot generate new query structures. To cope with the above limitations, we propose a new query generation approach based on the following observation: the query structure for a complex question may rarely appear, but it usually contains some substructures that frequently appeared in other questions. For example, the query structure for the question in Figure FIGREF1 appears rarely, however, both “how many movies\" and “the same ... as\" are common expressions, which correspond to the two query substructures in dashed boxes. To collect such frequently appeared substructures, we automatically decompose query structures in the training data. Instead of directly modeling the query structure for the given question as a whole, we employ multiple neural networks to predict query substructures contained in the question, each of which delivers a part of the query intention. Then, we select an existing query structure for the input question by using a combinational ranking function. Also, in some cases, no existing query structure is appropriate for the input question. To cope with this issue, we merge query substructures to build new query structures. The contributions of this paper are summarized below:\n\n## Preliminaries\n\nAn entity is typically denoted by a URI and described with a set of properties and values. A fact is an INLINEFORM0 triple, where the value can be either a literal or another entity. A KB is a pair INLINEFORM1 , where INLINEFORM2 denotes the set of entities and INLINEFORM3 denotes the set of facts. A formal query (or simply called query) is the structured representation of a natural language question executable on a given KB. Formally, a query is a pair INLINEFORM0 , where INLINEFORM1 denotes the set of vertices, and INLINEFORM2 denotes the set of labeled edges.",
+      "metadata": {
+        "char_start": 2649,
+        "end_sentence": 25,
+        "chunk_index": 11,
+        "token_count": 388,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "start_sentence": 12,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_end": 4668
+      },
+      "distance": 0.3987917900085449
+    },
+    {
+      "content": "Grounding and validation. We leverage the query structure ranking result, alongside with the entity/relation linking result from some existing black box systems BIBREF6 to generate executable formal query for the input question. For each query structure, we try all possible combinations of the linking results according to the descending order of the overall linking score, and perform validation including grammar check, domain/range check and empty query check. The first non-empty query passing all validations is considered as the output for SubQG. The grounding and validation results for the example question are shown in the bottom of Figure FIGREF12 .\n\n## Query Substructure Prediction\n\nIn this step, we employ an attention based Bi-LSTM network BIBREF7 to predict INLINEFORM0 for each frequent query substructure INLINEFORM1 , where INLINEFORM2 represents the probability of INLINEFORM3 . There are mainly three reasons that we use a predictor for each query substructure instead of a multi-tag predictor for all query substructures: (i) a query substructure usually expresses part of the meaning of input question. Different query substructures may focus on different words or phrases, thus, each predictor should have its own attention matrix; (ii) multi-tag predictor may have a lower accuracy since each tag has unbalanced training data; (iii) single pre-trained query substructure predictor from one dataset can be directly reused on another without adjusting the network structure, however, the multi-tag predictor need to adjust the size of the output layer and retrain when the set of frequent query substructures changes. The structure of the network is shown in Figure FIGREF14 . Before the input question is fed into the network, we replace all entity mentions with INLINEFORM0 Entity INLINEFORM1 using EARL BIBREF6 , to enhance the generalization ability.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "extension": ".md",
+        "token_count": 363,
+        "chunk_index": 28,
+        "start_sentence": 74,
+        "end_sentence": 82,
+        "char_start": 10414,
+        "char_end": 12292
+      },
+      "distance": 0.39894866943359375
+    },
+    {
+      "content": "The merged results are ranked using the same function as existing query structures. Several query structures (including the merged results and the existing query structures) for the example question are shown in the middle of Figure FIGREF12 .\n\n4. Grounding and validation. We leverage the query structure ranking result, alongside with the entity/relation linking result from some existing black box systems BIBREF6 to generate executable formal query for the input question. For each query structure, we try all possible combinations of the linking results according to the descending order of the overall linking score, and perform validation including grammar check, domain/range check and empty query check. The first non-empty query passing all validations is considered as the output for SubQG. The grounding and validation results for the example question are shown in the bottom of Figure FIGREF12 .\n\n## Query Substructure Prediction\n\nIn this step, we employ an attention based Bi-LSTM network BIBREF7 to predict INLINEFORM0 for each frequent query substructure INLINEFORM1 , where INLINEFORM2 represents the probability of INLINEFORM3 . There are mainly three reasons that we use a predictor for each query substructure instead of a multi-tag predictor for all query substructures: (i) a query substructure usually expresses part of the meaning of input question. Different query substructures may focus on different words or phrases, thus, each predictor should have its own attention matrix; (ii) multi-tag predictor may have a lower accuracy since each tag has unbalanced training data; (iii) single pre-trained query substructure predictor from one dataset can be directly reused on another without adjusting the network structure, however, the multi-tag predictor need to adjust the size of the output layer and retrain when the set of frequent query substructures changes. The structure of the network is shown in Figure FIGREF14 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "extension": ".md",
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "char_end": 12114,
+        "char_start": 10166,
+        "start_sentence": 72,
+        "token_count": 371,
+        "chunk_index": 26,
+        "end_sentence": 81
+      },
+      "distance": 0.3990158438682556
+    },
+    {
+      "content": "Work on QA, which uses the DBpedia knowledge on the other hand, use much more complex linguistically-based NLP techniques to generate an answer for a given question. BIBREF9 propose a general purpose a QA system using Wikipedia data as its knowledge source, which can answer wh-interrogated questions. Their QA system includes tasks of named entity tagging, question classification, information retrieval and answer extraction. BIBREF10 present a QA approach on the DBpedia dataset. With predefined templates and dependency parsing on questions they obtain the entity and property mention from the question. They split the QA process into two steps; first they build an entity-centric index to search the target entity, whereby in the second step they expand the property mention with WordNet and ConceptNet to match the target entity with the searched entity property. Similarly, BIBREF11 present a QA system over Linked Data (DBpedia), which focuses on construct a bridge between the users and the Linked Data. Based on the consisting of subject-property-object (SPO) triples, each natural language question firstly is transformed into a triple-based representation (query triple). Then, the corresponding resources in DBpedia, including class, entity, property, are mapped for the phrases in the query triples. Finally, the optimal SPARQL query is generated as the output result. With this approach, their system can not only deal with the single-relation questions but also complex questions containing multi-relations. Differentially to the approaches mentioned above, we combine the neural network approaches with the large number of facts (> 20M n-triples) extracted from the DBpedia repository.\n\n## Experimental Setting\n\nIn this section, we give an overview of the sequence-to-sequence framework used in this experiment as well as information on the datasets used in our experiment.",
+      "metadata": {
+        "chunk_index": 10,
+        "token_count": 364,
+        "char_start": 5930,
+        "start_sentence": 37,
+        "filename": "Translating Questions into Answers using DBPedia n-triples.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Translating Questions into Answers using DBPedia n-triples.md",
+        "char_end": 7821,
+        "extension": ".md",
+        "end_sentence": 48
+      },
+      "distance": 0.4014052152633667
+    },
+    {
+      "content": "For the example question, the sub-questions are who plays anakin skywalker and who plays in star wars 1. These sub-questions are answered separately over Freebase and Wikipedia, and the intersection of their answers to these sub-questions is treated as the final answer.\n\n## Inference on Freebase\n\nGiven a sub-question, we assume the question word that represents the answer has a distinct KB relation $r$ with an entity $e$ found in the question, and predict a single KB triple $(e,r,?)$ for each sub-question (here $?$ stands for the answer entities). The QA problem is thus formulated as an information extraction problem that involves two sub-tasks, i.e., entity linking and relation extraction. We first introduce these two components, and then present a joint inference procedure which further boosts the overall performance.\n\n## Entity Linking\n\nFor each question, we use hand-built sequences of part-of-speech categories to identify all possible named entity mention spans, e.g., the sequence NN (shaq) may indicate an entity. For each mention span, we use the entity linking tool S-MART BIBREF15 to retrieve the top 5 entities from Freebase. These entities are treated as candidate entities that will eventually be disambiguated in the joint inference step. For a given mention span, S-MART first retrieves all possible entities of Freebase by surface matching, and then ranks them using a statistical model, which is trained on the frequency counts with which the surface form occurs with the entity.\n\n## Relation Extraction\n\nWe now proceed to identify the relation between the answer and the entity in the question.",
+      "metadata": {
+        "chunk_index": 21,
+        "char_start": 6910,
+        "token_count": 333,
+        "end_sentence": 52,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Question Answering on Freebase via Relation Extraction and Textual Evidence.md",
+        "extension": ".md",
+        "filename": "Question Answering on Freebase via Relation Extraction and Textual Evidence.md",
+        "start_sentence": 46,
+        "char_end": 8536
+      },
+      "distance": 0.4026561379432678
+    },
+    {
+      "content": "They split the QA process into two steps; first they build an entity-centric index to search the target entity, whereby in the second step they expand the property mention with WordNet and ConceptNet to match the target entity with the searched entity property. Similarly, BIBREF11 present a QA system over Linked Data (DBpedia), which focuses on construct a bridge between the users and the Linked Data. Based on the consisting of subject-property-object (SPO) triples, each natural language question firstly is transformed into a triple-based representation (query triple). Then, the corresponding resources in DBpedia, including class, entity, property, are mapped for the phrases in the query triples. Finally, the optimal SPARQL query is generated as the output result. With this approach, their system can not only deal with the single-relation questions but also complex questions containing multi-relations. Differentially to the approaches mentioned above, we combine the neural network approaches with the large number of facts (> 20M n-triples) extracted from the DBpedia repository.\n\n## Experimental Setting\n\nIn this section, we give an overview of the sequence-to-sequence framework used in this experiment as well as information on the datasets used in our experiment. Furthermore, we give insights into the techniques to evaluate the correctness of the provided answers.\n\n## Sequence-to-sequence Neural Network Toolkit\n\nOpenNMT BIBREF12 is a generic deep learning framework mainly specialised in sequence-to-sequence (seq2seq) models covering a variety of tasks such as machine translation, summarisation, speech processing and question answering. We used the default neural network training parameters, i.e. 2 hidden layers, 500 hidden LSTM units, input feeding enabled, batch size of 64, 0.3 dropout probability and a dynamic learning rate decay. We train the network for 13 epochs and report the results in Section SECREF5 .",
+      "metadata": {
+        "filename": "Translating Questions into Answers using DBPedia n-triples.md",
+        "extension": ".md",
+        "start_sentence": 42,
+        "end_sentence": 51,
+        "token_count": 389,
+        "char_start": 6538,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Translating Questions into Answers using DBPedia n-triples.md",
+        "char_end": 8481,
+        "chunk_index": 14
+      },
+      "distance": 0.40454572439193726
+    },
+    {
+      "content": "Instead of merging frequent pairs of bytes as shown in the original algorithm, characters or character sequences are merged for the purposes of natural language generation. To achieve this, the symbol vocabulary is initialised with the character vocabulary, and each word is represented as a sequence of characters—plus a special end-of-word symbol, which allows to restore the original tokenisation after the generating the answer based on the given question. This process is repeated as many times as new symbols are created.\n\n## Training Datasets for the QA system\n\nFor our QA system we used the DBpedia repository and the Subtitles corpus. Due to the nature of training a sequence-to-sequence neural model, questions and answers need to be aligned. The statistics on the used data are shown in Table TABREF5 . In our work, we use the DBpedia BIBREF17 repository (version 2016-04). The DBpedia project aims to extract structured knowledge from the knowledge added to the Wikipedia repository. DBpedia allows users to semantically query relationships and properties of Wikipedia resources, including links to other related datasets. For our experiment on training a QA system, we extracted (see Section SECREF4 ) the knowledge stored in Dbpedia Infobox Properties, which with its n-triple structure represents answers to particular questions. From this dataset we extracted more than 21M question-answer entries. Since the extracted information form the DBpedia n-triples does not represent a natural language, we added to the extracted n-triples answers with dialogues from the OpenSubtitles dataset BIBREF18 . Since this dataset is stored in an XML structure with time codes, only sentences were extracted, where the first sentence ends with a question mark and the second sentence does not end with a question mark. Additionally, to ensure a better consistency between an question and the answer, the second sentence has to follow the first sentence by less than 20 seconds.",
+      "metadata": {
+        "end_sentence": 73,
+        "token_count": 388,
+        "char_start": 9637,
+        "start_sentence": 61,
+        "char_end": 11617,
+        "chunk_index": 25,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Translating Questions into Answers using DBPedia n-triples.md",
+        "filename": "Translating Questions into Answers using DBPedia n-triples.md",
+        "extension": ".md"
+      },
+      "distance": 0.40569132566452026
+    },
+    {
+      "content": "We did not employ the WebQuestions BIBREF11 dataset, since approximately 85% of its questions are simple. Also, we did not employ the ComplexQuestions BIBREF0 and ComplexWebQuestions BIBREF12 dataset, since the existing works on these datasets have not reported the formal query generation result, and it is difficult to separate the formal query generation component from the end-to-end KBQA systems in these works. All the experiments were carried out on a machine with an Intel Xeon E3-1225 3.2GHz processor, 32 GB of RAM, and an NVIDIA GTX1080Ti GPU. For the embedding layer, we used random embedding. For each dataset, we performed 5-fold cross-validation with the train set (70%), development set (10%), and test set (20%). The threshold INLINEFORM0 for frequent query substructures is set to 30, the maximum iteration number INLINEFORM1 for merging is set to 2, INLINEFORM2 in Algorithm SECREF22 is set to INLINEFORM3 , the maximum triple number INLINEFORM4 for merged results is set to 5, and the maximum aggregation number INLINEFORM5 is set to 2. Other detailed statistics are shown in Table TABREF33 .\n\n## End-to-End Results\n\nWe compared SubQG with several existing approaches. SINA BIBREF13 and NLIWOD conduct query generation by predefined rules and existing templates. SQG BIBREF4 firstly generates candidate queries by finding valid walks containing all of entities and properties mentioned in questions, and then ranks them based on Tree-LSTM similarity. CompQA BIBREF2 is a KBQA system which achieved state-of-the-art performance on WebQuesions and ComplexQuestions over Freebase.",
+      "metadata": {
+        "char_start": 16075,
+        "char_end": 17673,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "token_count": 371,
+        "chunk_index": 52,
+        "start_sentence": 98,
+        "extension": ".md",
+        "end_sentence": 107,
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md"
+      },
+      "distance": 0.4062647819519043
+    },
+    {
+      "content": "Then it explores a graph containing logical patterns that are used to produce requests in SPARQL that agree with the question.\n\n## Architectural Description ::: QA Systems ::: Search QA\n\nThe Search QA system uses an internal knowledge base, which finely indexes data using Elasticsearch. It is powered by Wikidata and enriched by Wikipedia, especially to calculate a Page-Rank BIBREF10 on each entity. This QA system first determines the potential named entities in the question (i.e. subjects, predicates, and types of subjects). Second, it constructs a correlation matrix by looking for the triplets in Wikidata that link these entities. This matrix is filtered according the coverage of the question and the relevance of each entity in order to find the best answer.\n\n## Architectural Description ::: QA Systems ::: Documentary\n\nThe documentary component is able to extract pertinent excerpts of Wikipedia. It uses an internal documentary base, which indexes Wikipedia's paragraphs by incorporating the Wikidata entity's IDs into elasticsearch indexes. Thus, it is possible to find paragraphs (ranked by elasticsearch) illustrating the answer to the given question by taking into account the entities detected in the question and in the answer.\n\n## Architectural Description ::: QA Systems ::: Entity Sheet\n\nThe entity sheet component summarises an entity in Wikidata returning the description, the picture and the type of the entity.\n\n## Architectural Description ::: Speech Synthesis\n\nFinally, the generated response is passed to the GUI, which in turn passes it to the Voxygen synthesis solution.\n\n## Evaluation\n\nThe evaluation of the individual components of the proposed system was performed outside the scope of this work. We evaluated out-of-context questions, as well as the coreference resolution module. Performance on out-of-context questions was evaluated on Bench'It, a dataset containing 150 open ended questions about general knowledge in French (Figure FIGREF20).",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Spoken Conversational Search for General Knowledge.md",
+        "char_end": 8668,
+        "char_start": 6685,
+        "token_count": 372,
+        "extension": ".md",
+        "start_sentence": 33,
+        "end_sentence": 41,
+        "chunk_index": 30,
+        "filename": "Spoken Conversational Search for General Knowledge.md"
+      },
+      "distance": 0.40644150972366333
+    },
+    {
+      "content": "Based on these information, we propose to learn a mechanism to retrieve the candidate knowledge by querying the large-scale knowledge graph, yielding a subgraph of relevant knowledge to facilitate the question answering. During the past years, a substantial amount of large-scale knowledge bases have been developed, which store common sense and factual knowledge in a machine readable fashion. In general, each piece of structured knowledge is represented as a triple $(subject, rel, object)$ with $subject$ and $object$ being two entities or concepts, and $rel$ corresponding to the specific relationship between them. In this paper, we adopt external knowledge mined from ConceptNet BIBREF28 , an open multilingual knowledge graph containing common-sense relationships between daily words, to aid the reasoning of open-domain VQA. Our VQA model provides a novel mechanism to integrate image information with that extracted from the ConceptNet within a dynamic memory network. In general, it is non-trivial to integrate the structured knowledge with the DNN features due to their different modalities. To address this issue, we embed the entities and relations of the subgraph into a continuous vector space, which preserves the inherent structure of the KGs. The feature embedding provides a convenience to fuse with the image representation in a dynamic memory network, which builds on the attention mechanism and the memory update mechanism. The attention mechanism is responsible to produce the contextual vector with relevance inferred by the question and previous memory status. The memory update mechanism then renews the memory status based on the contextual vector, which can memorize useful information for predicting the final answer. The novelty lies the fact that these disparate forms of information are embedded into a common space based on memory network, which facilities the subsequent answer reasoning. Finally, we generate a predicted answer by reasoning over the facts in the memory along with the image contents. In this paper, we focus on the task of multi-choice setting, where several multi-choice candidate answers are provided along with a question and a corresponding image.",
+      "metadata": {
+        "token_count": 397,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incorporating External Knowledge to Answer Open-Domain Visual Questions with Dynamic Memory Networks.md",
+        "char_start": 10927,
+        "char_end": 13132,
+        "end_sentence": 62,
+        "chunk_index": 43,
+        "start_sentence": 50,
+        "filename": "Incorporating External Knowledge to Answer Open-Domain Visual Questions with Dynamic Memory Networks.md"
+      },
+      "distance": 0.40755724906921387
+    },
+    {
+      "content": "However, most downstream applications involving questions, such as question answering and semantic parsing, are trained on well-formed natural language. In this work, we focus on rewriting textual ill-formed questions, which could improve the performance of such downstream applications. BIBREF0 introduced the task of identifying well-formed natural language questions. In this paper, we take a step further to investigate methods to rewrite ill-formed questions into well-formed ones without changing their semantics. We create a multi-domain question rewriting dataset (MQR) from human contributed Stack Exchange question edit histories. This dataset provides pairs of questions: the original ill-formed question and a well-formed question rewritten by the author or community contributors. The dataset contains 427,719 question pairs which come from 303 domains. The MQR dataset is further split into TRAIN and DEV/TEST, where question pairs in DEV/TEST have less $n$-gram overlap but better semantic preservation after rewriting. Table TABREF2 shows some example question pairs from the MQR DEV split. Our dataset enables us to train models directly for the task of question rewriting. We train neural generation models on our dataset, including Long-Short Term Memory networks (LSTM; BIBREF1) with attention BIBREF2 and transformers BIBREF3. We show that these models consistently improve the well-formedness of questions although sometimes at the expense of semantic drift. We compare to approaches that do not use our training dataset, including general-purpose sentence paraphrasing, grammatical error correction (GEC) systems, and round trip neural machine translation. Methods trained on our dataset greatly outperform those developed from other resources. Augmenting our training set with additional question pairs such as Quora or Paralex question pairs BIBREF4 has mixed impact on this task. Our findings from the benchmarked methods suggest potential research directions to improve question quality.",
+      "metadata": {
+        "token_count": 379,
+        "chunk_index": 2,
+        "extension": ".md",
+        "end_sentence": 24,
+        "char_end": 3288,
+        "char_start": 1273,
+        "filename": "How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "start_sentence": 9
+      },
+      "distance": 0.4076213836669922
+    }
+  ],
+  "question_id": "804466848f4fa1c552f0d971dce226cd18b9edda",
+  "paper_id": "1908.11053",
+  "paper_title": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering",
+  "qa": {
+    "question": "How do they recover from noisy entity linking?",
+    "question_id": "804466848f4fa1c552f0d971dce226cd18b9edda",
+    "nlp_background": "infinity",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "question answering",
+    "question_writer": "ecca0cede84b7af8a918852311d36346b07f0668",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "by filtering errors in noisy entity linking by the empty query check or domain/range check in query structure ranking",
+          "evidence": [
+            "We simulated the real KBQA environment by considering noisy entity/relation linking results. We firstly mixed the correct linking result for each mention with the top-5 candidates generated from EARL BIBREF6 , which is a joint entity/relation linking system with state-of-the-art performance on LC-QuAD. The result is shown in the second row of Table TABREF42 . Although the precision for first output declined 11.4%, in 85% cases we still can generate correct answer in top-5. This is because SubQG ranked query structures first and considered linking results in the last step. Many error linking results can be filtered out by the empty query check or domain/range check."
+          ],
+          "highlighted_evidence": [
+            "We simulated the real KBQA environment by considering noisy entity/relation linking results. We firstly mixed the correct linking result for each mention with the top-5 candidates generated from EARL BIBREF6 , which is a joint entity/relation linking system with state-of-the-art performance on LC-QuAD. The result is shown in the second row of Table TABREF42 . Although the precision for first output declined 11.4%, in 85% cases we still can generate correct answer in top-5. This is because SubQG ranked query structures first and considered linking results in the last step. Many error linking results can be filtered out by the empty query check or domain/range check."
+          ]
+        },
+        "annotation_id": "3cd610ed85fc08c1d77c7daccd9d172b7933c8f5",
+        "worker_id": "c1018a31c3272ce74964a3280069f62f314a1a58"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "ranked query structures first and considered linking results in the last step",
+            "empty query check or domain/range check"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We simulated the real KBQA environment by considering noisy entity/relation linking results. We firstly mixed the correct linking result for each mention with the top-5 candidates generated from EARL BIBREF6 , which is a joint entity/relation linking system with state-of-the-art performance on LC-QuAD. The result is shown in the second row of Table TABREF42 . Although the precision for first output declined 11.4%, in 85% cases we still can generate correct answer in top-5. This is because SubQG ranked query structures first and considered linking results in the last step. Many error linking results can be filtered out by the empty query check or domain/range check."
+          ],
+          "highlighted_evidence": [
+            "This is because SubQG ranked query structures first and considered linking results in the last step. Many error linking results can be filtered out by the empty query check or domain/range check."
+          ]
+        },
+        "annotation_id": "e4846d21cc5fb06156e54cd1ba3978873161df43",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "How does SubQG recover from noisy entity linking results in formal query generation for knowledge base question answering?",
+      "key_terms_used": [
+        "SubQG",
+        "formal query generation",
+        "knowledge base question answering"
+      ],
+      "rationale": "The document introduces SubQG as the proposed approach for formal query generation over knowledge bases. The experimental section (Table 42) specifically discusses handling noisy entity/relation linking results from EARL. Using 'SubQG' replaces 'they', 'formal query generation' provides the task context, and 'knowledge base question answering' specifies the domain.",
+      "confidence": "high"
+    }
+  }
+}

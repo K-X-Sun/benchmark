@@ -1,0 +1,820 @@
+{
+  "question": "What is the performance of the Attention Sum Reader model on CNN, Daily Mail, and Children's Book Test datasets?",
+  "answer": "\n\nBased on the provided context, here's the performance of the Attention Sum Reader model on the three datasets:\n\n**CNN Dataset:**\n- The single model with best validation accuracy achieved a test accuracy of 69.5%\n- The average performance of the top 20% models according to validation accuracy was 69.9%, which is 0.5% better than the single best-validation model\n- The ensemble of their models outperformed simultaneously published models (BIBREF7, BIBREF12), even though those models used pre-trained word embeddings\n\n**Daily Mail Dataset:**\n- The context indicates that the ensemble of models achieves state-of-the-art results, but specific accuracy percentages aren't provided for this dataset\n\n**Children's Book Test (CBT) Dataset:**\n- Named entity prediction:\n  - Best single model: 68.6% accuracy (2% absolute better than MenNN with self-supervision)\n  - Averaging ensemble: 4% absolute better than the best previous result\n- Common noun prediction:\n  - Single model: 0.4% absolute better than MenNN\n  - Ensemble: 69% accuracy (6% absolute better than MenNN)\n\nThe model was specifically designed for cases where the answer is a single word from the context document. As stated in the context, \"Ensembles of our models set new state-of-the-art results on all evaluated datasets\" [Source 14]. The authors note that their model simplifies other approaches by using attention directly to compute the answer probability rather than using attention to blend words from the context into an answer representation [Source 22].",
+  "sources": [
+    {
+      "content": "Furthermore the named entities in the whole dataset were replaced by anonymous tokens which were further shuffled for each example so that the model cannot build up any world knowledge about the entities and hence has to genuinely rely on the context document to search for an answer to the question. Qualitative analysis of reasoning patterns needed to answer questions in the CNN dataset together with human performance on this task are provided in BIBREF7 . The third dataset, the Children's Book Test (CBT) BIBREF3 , is built from books that are freely available thanks to Project Gutenberg. Each context document is formed by 20 consecutive sentences taken from a children's book story. Due to the lack of summary, the cloze-style question is then constructed from the subsequent (21st) sentence. One can also see how the task complexity varies with the type of the omitted word (named entity, common noun, verb, preposition). BIBREF3 have shown that while standard LSTM language models have human level performance on predicting verbs and prepositions, they lack behind on named entities and common nouns. In this article we therefore focus only on predicting the first two word types. Basic statistics about the CNN, Daily Mail and CBT datasets are summarized in Table TABREF2 .\n\n\n\n## Our Model — Attention Sum Reader\n\nOur model called the psr is tailor-made to leverage the fact that the answer is a word from the context document. This is a double-edged sword. While it achieves state-of-the-art results on all of the mentioned datasets (where this assumption holds true), it cannot produce an answer which is not contained in the document. Intuitively, our model is structured as follows:\n\n## Formal Description\n\nOur model uses one word embedding function and two encoder functions. The word embedding function INLINEFORM0 translates words into vector representations. The first encoder function is a document encoder INLINEFORM1 that encodes every word from the document INLINEFORM2 in the context of the whole document.",
+      "metadata": {
+        "char_end": 6938,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "token_count": 396,
+        "end_sentence": 41,
+        "start_sentence": 28,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "chunk_index": 18,
+        "char_start": 4906,
+        "extension": ".md"
+      },
+      "distance": 0.3222270607948303
+    },
+    {
+      "content": "However, empirical evaluation has shown that both models perform almost identically on the CNN and Daily Mail datasets. The key difference between the Attentive Reader and our model is that the Attentive Reader uses attention to compute a fixed length representation INLINEFORM0 of the document INLINEFORM1 that is equal to a weighted sum of contextual embeddings of words in INLINEFORM2 , that is INLINEFORM3 . A joint query and document embedding INLINEFORM4 is then a non-linear function of INLINEFORM5 and the query embedding INLINEFORM6 . This joint embedding INLINEFORM7 is in the end compared against all candidate answers INLINEFORM8 using the dot product INLINEFORM9 , in the end the scores are normalized by INLINEFORM10 . That is: INLINEFORM11 . In contrast to the Attentive Reader, we select the answer from the context directly using the computed attention rather than using such attention for a weighted sum of the individual representations (see Eq. EQREF17 ). The motivation for such simplification is the following. Consider a context “A UFO was observed above our city in January and again in March.” and question “An observer has spotted a UFO in ___ .”\n\nSince both January and March are equally good candidates, the attention mechanism might put the same attention on both these candidates in the context. The blending mechanism described above would compute a vector between the representations of these two words and propose the closest word as the answer - this may well happen to be February (it is indeed the case for Word2Vec trained on Google News). By contrast, our model would correctly propose January or March.\n\n## Chen et al. 2016\n\nA model presented in BIBREF7 is inspired by the Attentive Reader. One difference is that the attention weights are computed with a bilinear term instead of simple dot-product, that is INLINEFORM0 .",
+      "metadata": {
+        "start_sentence": 67,
+        "char_end": 12301,
+        "extension": ".md",
+        "end_sentence": 77,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "char_start": 10439,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "token_count": 377,
+        "chunk_index": 32
+      },
+      "distance": 0.3451486825942993
+    },
+    {
+      "content": "# Text Understanding with the Attention Sum Reader Network\n\n## Abstract\n\nSeveral large cloze-style context-question-answer datasets have been introduced recently: the CNN and Daily Mail news data and the Children's Book Test. Thanks to the size of these datasets, the associated text comprehension task is well suited for deep-learning techniques that currently seem to outperform all alternative approaches. We present a new, simple model that uses attention to directly pick the answer from the context as opposed to computing the answer using a blended representation of words in the document as is usual in similar models. This makes the model particularly suitable for question-answering problems where the answer is a single word from the document. Ensemble of our models sets new state of the art on all evaluated datasets.\n\n## Introduction\n\nMost of the information humanity has gathered up to this point is stored in the form of plain text. Hence the task of teaching machines how to understand this data is of utmost importance in the field of Artificial Intelligence. One way of testing the level of text understanding is simply to ask the system questions for which the answer can be inferred from the text. A well-known example of a system that could make use of a huge collection of unstructured documents to answer questions is for instance IBM's Watson system used for the Jeopardy challenge BIBREF0 . Cloze-style questions BIBREF2 , i.e. questions formed by removing a phrase from a sentence, are an appealing form of such questions (for example see Figure FIGREF1 ). While the task is easy to evaluate, one can vary the context, the question sentence or the specific phrase missing in the question to dramatically change the task structure and difficulty. One way of altering the task difficulty is to vary the word type being replaced, as in BIBREF3 . The complexity of such variation comes from the fact that the level of context understanding needed in order to correctly predict different types of words varies greatly.",
+      "metadata": {
+        "start_sentence": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "end_sentence": 11,
+        "token_count": 388,
+        "chunk_index": 0,
+        "char_end": 2041,
+        "char_start": 0,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md"
+      },
+      "distance": 0.3499290943145752
+    },
+    {
+      "content": "CNN and Daily Mail. The CNN dataset is the most widely used dataset for evaluation of text comprehension systems published so far. Performance of our single model is a little bit worse than performance of simultaneously published models BIBREF7 , BIBREF12 . Compared to our work these models were trained with Dropout regularization BIBREF17 which might improve single model performance. However, ensemble of our models outperforms these models even though they use pre-trained word embeddings. On the CNN dataset our single model with best validation accuracy achieves a test accuracy of 69.5%. The average performance of the top 20% models according to validation accuracy is 69.9% which is even 0.5% better than the single best-validation model. This shows that there were many models that performed better on test set than the best-validation model. Fusing multiple models then gives a significant further increase in accuracy on both CNN and Daily Mail datasets.. CBT. In named entity prediction our best single model with accuracy of 68.6% performs 2% absolute better than the MenNN with self supervision, the averaging ensemble performs 4% absolute better than the best previous result. In common noun prediction our single models is 0.4% absolute better than MenNN however the ensemble improves the performance to 69% which is 6% absolute better than MenNN.\n\n## Analysis\n\nTo further analyze the properties of our model, we examined the dependence of accuracy on the length of the context document (Figure FIGREF33 ), the number of candidate answers (Figure FIGREF38 ) and the frequency of the correct answer in the context (Figure FIGREF41 ). On the CNN and Daily Mail datasets, the accuracy decreases with increasing document length (Figure FIGREF33 ). We hypothesize this may be due to multiple factors. Firstly long documents may make the task more complex.",
+      "metadata": {
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "char_start": 20157,
+        "char_end": 22026,
+        "extension": ".md",
+        "chunk_index": 58,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "start_sentence": 132,
+        "token_count": 388,
+        "end_sentence": 146
+      },
+      "distance": 0.35246580839157104
+    },
+    {
+      "content": "It also uses bidirectional document and query encoders to compute an attention in a similar way we do. The more complex Impatient Reader computes attention over the document after reading every word of the query. However, empirical evaluation has shown that both models perform almost identically on the CNN and Daily Mail datasets. The key difference between the Attentive Reader and our model is that the Attentive Reader uses attention to compute a fixed length representation INLINEFORM0 of the document INLINEFORM1 that is equal to a weighted sum of contextual embeddings of words in INLINEFORM2 , that is INLINEFORM3 . A joint query and document embedding INLINEFORM4 is then a non-linear function of INLINEFORM5 and the query embedding INLINEFORM6 . This joint embedding INLINEFORM7 is in the end compared against all candidate answers INLINEFORM8 using the dot product INLINEFORM9 , in the end the scores are normalized by INLINEFORM10 . That is: INLINEFORM11 . In contrast to the Attentive Reader, we select the answer from the context directly using the computed attention rather than using such attention for a weighted sum of the individual representations (see Eq. EQREF17 ). The motivation for such simplification is the following. Consider a context “A UFO was observed above our city in January and again in March.” and question “An observer has spotted a UFO in ___ .”\n\nSince both January and March are equally good candidates, the attention mechanism might put the same attention on both these candidates in the context. The blending mechanism described above would compute a vector between the representations of these two words and propose the closest word as the answer - this may well happen to be February (it is indeed the case for Word2Vec trained on Google News). By contrast, our model would correctly propose January or March.\n\n## Chen et al. 2016\n\nA model presented in BIBREF7 is inspired by the Attentive Reader.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 391,
+        "start_sentence": 65,
+        "char_start": 10226,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "char_end": 12169,
+        "end_sentence": 76,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "chunk_index": 31
+      },
+      "distance": 0.3658357262611389
+    },
+    {
+      "content": "Due to the lack of summary, the cloze-style question is then constructed from the subsequent (21st) sentence. One can also see how the task complexity varies with the type of the omitted word (named entity, common noun, verb, preposition). BIBREF3 have shown that while standard LSTM language models have human level performance on predicting verbs and prepositions, they lack behind on named entities and common nouns. In this article we therefore focus only on predicting the first two word types. Basic statistics about the CNN, Daily Mail and CBT datasets are summarized in Table TABREF2 .\n\n\n\n## Our Model — Attention Sum Reader\n\nOur model called the psr is tailor-made to leverage the fact that the answer is a word from the context document. This is a double-edged sword. While it achieves state-of-the-art results on all of the mentioned datasets (where this assumption holds true), it cannot produce an answer which is not contained in the document. Intuitively, our model is structured as follows:\n\n## Formal Description\n\nOur model uses one word embedding function and two encoder functions. The word embedding function INLINEFORM0 translates words into vector representations. The first encoder function is a document encoder INLINEFORM1 that encodes every word from the document INLINEFORM2 in the context of the whole document. We call this the contextual embedding. For convenience we will denote the contextual embedding of the INLINEFORM3 -th word in INLINEFORM4 as INLINEFORM5 . The second encoder INLINEFORM6 is used to translate the query INLINEFORM7 into a fixed length representation of the same dimensionality as each INLINEFORM8 . Both encoders use word embeddings computed by INLINEFORM9 as their input. Then we compute a weight for every word in the document as the dot product of its contextual embedding and the query embedding. This weight might be viewed as an attention over the document INLINEFORM10 .",
+      "metadata": {
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "char_end": 7530,
+        "token_count": 383,
+        "extension": ".md",
+        "end_sentence": 47,
+        "chunk_index": 19,
+        "start_sentence": 32,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "char_start": 5598
+      },
+      "distance": 0.3666453957557678
+    },
+    {
+      "content": "The attention score $a_i^t \\in \\mathbb {R}^{L+K}$ is weighted by $S \\in \\mathbb {R}^{L+K}$ with Eq. (DISPLAY_FORM32). The loss function of the extractor is $L_\\mathrm {ext} = L_\\mathrm {sal}$, and that of the seq-to-seq model is $L_\\mathrm {abs} = L_\\mathrm {sum}$.\n\n## Experiments ::: Dataset\n\nWe used the CNN/DM dataset BIBREF5 and the XSum dataset BIBREF6, which are both standard datasets for news summarization. The details of the two datasets are listed in Table TABREF48. The CNN/DM is a highly extractive summarization dataset and the XSum is a highly abstractive summarization dataset.\n\n## Experiments ::: Dataset ::: Model Configurations\n\nblackWe used BART$_{\\mathrm {LARGE}}$ BIBREF1, which is one of the state-of-the-art models, as the pre-trained seq-to-seq model and RoBERTa$_\\mathrm {BASE}$ BIBREF11 as the initial model of the extractor. In the extractor of CIT, stop words and duplicate tokens are ignored for the XSum dataset. We used fairseq for the implementation of the seq-to-seq model. For fine-tuning of BART$_\\mathrm {LARGE}$ and the combination models, we used the same parameters as the official code. For fine-tuning of RoBERTa$_\\mathrm {BASE}$, we used Transformers.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Abstractive Summarization with Combination of Pre-trained Sequence-to-Sequence and Saliency Models.md",
+        "filename": "Abstractive Summarization with Combination of Pre-trained Sequence-to-Sequence and Saliency Models.md",
+        "char_end": 17500,
+        "chunk_index": 75,
+        "char_start": 16304,
+        "start_sentence": 76,
+        "token_count": 326,
+        "end_sentence": 83,
+        "extension": ".md"
+      },
+      "distance": 0.3692914843559265
+    },
+    {
+      "content": "The first two datasets BIBREF1 were constructed from a large number of news articles from the CNN and Daily Mail websites. The main body of each article forms a context, while the cloze-style question is formed from one of short highlight sentences, appearing at the top of each article page. Specifically, the question is created by replacing a named entity from the summary sentence (e.g. “Producer X will not press charges against Jeremy Clarkson, his lawyer says.”). Furthermore the named entities in the whole dataset were replaced by anonymous tokens which were further shuffled for each example so that the model cannot build up any world knowledge about the entities and hence has to genuinely rely on the context document to search for an answer to the question. Qualitative analysis of reasoning patterns needed to answer questions in the CNN dataset together with human performance on this task are provided in BIBREF7 . The third dataset, the Children's Book Test (CBT) BIBREF3 , is built from books that are freely available thanks to Project Gutenberg. Each context document is formed by 20 consecutive sentences taken from a children's book story. Due to the lack of summary, the cloze-style question is then constructed from the subsequent (21st) sentence. One can also see how the task complexity varies with the type of the omitted word (named entity, common noun, verb, preposition). BIBREF3 have shown that while standard LSTM language models have human level performance on predicting verbs and prepositions, they lack behind on named entities and common nouns. In this article we therefore focus only on predicting the first two word types. Basic statistics about the CNN, Daily Mail and CBT datasets are summarized in Table TABREF2 .\n\n\n\n## Our Model — Attention Sum Reader\n\nOur model called the psr is tailor-made to leverage the fact that the answer is a word from the context document. This is a double-edged sword.",
+      "metadata": {
+        "chunk_index": 17,
+        "char_start": 4435,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "end_sentence": 37,
+        "start_sentence": 25,
+        "extension": ".md",
+        "token_count": 387,
+        "char_end": 6376,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md"
+      },
+      "distance": 0.3704736828804016
+    },
+    {
+      "content": "We also use summation of attention weights in a way similar to MenNN BIBREF3 . From a high level perspective we simplify all the discussed text comprehension models by removing all transformations past the attention step. Instead we use the attention directly to compute the answer probability.\n\n## Evaluation\n\nIn this section we evaluate our model on the CNN, Daily Mail and CBT datasets. We show that despite the model's simplicity its ensembles achieve state-of-the-art performance on each of these datasets.\n\n## Training Details\n\nTo train the model we used stochastic gradient descent with the ADAM update rule BIBREF14 and learning rate of INLINEFORM0 or INLINEFORM1 . During training we minimized the following negative log-likelihood with respect to INLINEFORM2 : DISPLAYFORM0 \n\nwhere INLINEFORM0 is the correct answer for query INLINEFORM1 and document INLINEFORM2 , and INLINEFORM3 represents parameters of the encoder functions INLINEFORM4 and INLINEFORM5 and of the word embedding function INLINEFORM6 . The optimized probability distribution INLINEFORM7 is defined in Eq. EQREF17 . The initial weights in the word embedding matrix were drawn randomly uniformly from the interval INLINEFORM0 . Weights in the GRU networks were initialized by random orthogonal matrices BIBREF15 and biases were initialized to zero. We also used a gradient clipping BIBREF16 threshold of 10 and batches of size 32. During training we randomly shuffled all examples in each epoch. To speedup training, we always pre-fetched 10 batches worth of examples and sorted them according to document length. Hence each batch contained documents of roughly the same length. For each batch of the CNN and Daily Mail datasets we randomly reshuffled the assignment of named entities to the corresponding word embedding vectors to match the procedure proposed in BIBREF1 . This guaranteed that word embeddings of named entities were used only as semantically meaningless labels not encoding any intrinsic features of the represented entities.",
+      "metadata": {
+        "char_start": 14687,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md",
+        "end_sentence": 104,
+        "chunk_index": 51,
+        "start_sentence": 91,
+        "char_end": 16708,
+        "token_count": 395,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md"
+      },
+      "distance": 0.3722601532936096
+    },
+    {
+      "content": "The key difference between the Attentive Reader and our model is that the Attentive Reader uses attention to compute a fixed length representation INLINEFORM0 of the document INLINEFORM1 that is equal to a weighted sum of contextual embeddings of words in INLINEFORM2 , that is INLINEFORM3 . A joint query and document embedding INLINEFORM4 is then a non-linear function of INLINEFORM5 and the query embedding INLINEFORM6 . This joint embedding INLINEFORM7 is in the end compared against all candidate answers INLINEFORM8 using the dot product INLINEFORM9 , in the end the scores are normalized by INLINEFORM10 . That is: INLINEFORM11 . In contrast to the Attentive Reader, we select the answer from the context directly using the computed attention rather than using such attention for a weighted sum of the individual representations (see Eq. EQREF17 ). The motivation for such simplification is the following. Consider a context “A UFO was observed above our city in January and again in March.” and question “An observer has spotted a UFO in ___ .”\n\nSince both January and March are equally good candidates, the attention mechanism might put the same attention on both these candidates in the context. The blending mechanism described above would compute a vector between the representations of these two words and propose the closest word as the answer - this may well happen to be February (it is indeed the case for Word2Vec trained on Google News). By contrast, our model would correctly propose January or March.\n\n## Chen et al. 2016\n\nA model presented in BIBREF7 is inspired by the Attentive Reader. One difference is that the attention weights are computed with a bilinear term instead of simple dot-product, that is INLINEFORM0 . The document embedding INLINEFORM1 is computed using a weighted sum as in the Attentive Reader, INLINEFORM2 . In the end INLINEFORM3 , where INLINEFORM4 is a new embedding function.",
+      "metadata": {
+        "start_sentence": 68,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "end_sentence": 79,
+        "char_end": 12483,
+        "token_count": 397,
+        "chunk_index": 33,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md",
+        "char_start": 10559
+      },
+      "distance": 0.3887065052986145
+    },
+    {
+      "content": "The resultant representation is fed to a fully- connected layer that produces predictions.\n\n## Model architecture ::: Dataset\n\nModels are tested on the PAN 2018 author profiling dataset BIBREF15, which provides tweets in three languages: English, Spanish and Arabic with training/test datasets of sizes (3000 users, 1900 users), (3000 users, 2200 users), and (1500 users, 1000 users) respectively, where each user has 100 tweets. Each training set is further partitioned randomly into training and validation sets with the ratio ($0.8$, $0.2$) respectively for hyper-parameter optimization.\n\n## Results\n\nIn order to measure the effectiveness of the attention mechanism, in addition to the CNN baseline model (CNNwA) and RNNwA, two new models (denoted as CNN and RNN) are created by removing the tweet level attention layer (word level attention stays the same) and generating a prediction for each tweet then just simply taking an average to give a user level prediction. Tweet level accuracies for these models are shown in Table TABREF9. In Table TABREF10, user level accuracy results for the proposed model (RNNwA) along with the baseline models are given. As can be seen in the results, tweet level attention mechanism increases the score of all baseline models with the only exception of the CNNwA model in Arabic. Also, compared to the best neural model BIBREF11 where max pooling is used instead of an attention mechanism on the outputs of RNN, the proposed model (RNNwA) gives better results in terms of accuracy on English and Arabic datasets, and produces similar accuracy levels on Spanish dataset (Table TABREF11).",
+      "metadata": {
+        "char_end": 11110,
+        "chunk_index": 39,
+        "token_count": 371,
+        "end_sentence": 69,
+        "filename": "Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "char_start": 9483,
+        "start_sentence": 64,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "extension": ".md"
+      },
+      "distance": 0.3910241723060608
+    },
+    {
+      "content": "For character level n-gram $N$ is selected as $3,4$, and 5 and for word level n-gram, $N$ is $1,2$ for Spanish and Arabic; $1,2,3$ for English. The dimension of the vector is reduced by LSA to 300. Then the vector is concatenated with neural representation which is produced right after tweet level attention in RNNwA model. The resultant representation is fed to a fully- connected layer that produces predictions.\n\n## Model architecture ::: Dataset\n\nModels are tested on the PAN 2018 author profiling dataset BIBREF15, which provides tweets in three languages: English, Spanish and Arabic with training/test datasets of sizes (3000 users, 1900 users), (3000 users, 2200 users), and (1500 users, 1000 users) respectively, where each user has 100 tweets. Each training set is further partitioned randomly into training and validation sets with the ratio ($0.8$, $0.2$) respectively for hyper-parameter optimization.\n\n## Results\n\nIn order to measure the effectiveness of the attention mechanism, in addition to the CNN baseline model (CNNwA) and RNNwA, two new models (denoted as CNN and RNN) are created by removing the tweet level attention layer (word level attention stays the same) and generating a prediction for each tweet then just simply taking an average to give a user level prediction. Tweet level accuracies for these models are shown in Table TABREF9. In Table TABREF10, user level accuracy results for the proposed model (RNNwA) along with the baseline models are given. As can be seen in the results, tweet level attention mechanism increases the score of all baseline models with the only exception of the CNNwA model in Arabic.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "filename": "Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "chunk_index": 36,
+        "token_count": 395,
+        "start_sentence": 61,
+        "char_start": 9158,
+        "char_end": 10803,
+        "extension": ".md",
+        "end_sentence": 68
+      },
+      "distance": 0.393233060836792
+    },
+    {
+      "content": "AR. The Attentive Reader BIBREF2 is implemented by modeling the whole D as a word sequence – without specific sentence / snippet representations – using an LSTM. Attention mechanism is implemented at word representation level. Overall, baselines Addition and Addition-proj do not involve complex composition and inference. NR and AR represent the top-performing deep neural networks in QA tasks.\n\n## HABCNN Variants\n\nIn addition to the main architectures described above, we also explore two variants of ABCHNN, inspired by BIBREF21 and BIBREF2 , respectively. Variant-I: As RNNs are widely recognized as a competitor of CNNs in sentence modeling, similar with BIBREF21 , we replace the sentence-CNN in Figure FIGREF3 by a GRU while keeping other parts unchanged. Variant-II: How to model attention at the granularity of words was shown in BIBREF2 ; see their paper for details. We develop their attention idea and model attention at the granularity of sentence and snippet. Our attention gives different weights to sentences/snippets (not words), then computes the document representation as a weighted average of all sentence/snippet representations.\n\n## Results\n\nTable TABREF16 lists the performance of baselines, HABCNN-TE variants, HABCNN systems in the first, second and last block, respectively (we only report variants for top-performing HABCNN-TE). Consistently, our HABCNN systems outperform all baselines, especially surpass the two competitive deep learning based systems AR and NR. The margin between our best-performing ABHCNN-TE and NR is 15.6/16.5 (accuracy/NDCG) on MCTest-150 and 7.3/4.6 on MCTest-500. This demonstrates the promise of our architecture in this task. As said before, both AR and NR systems aim to generate answers in entity form.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Attention-Based Convolutional Neural Network for Machine Comprehension.md",
+        "extension": ".md",
+        "end_sentence": 158,
+        "char_end": 23260,
+        "start_sentence": 146,
+        "char_start": 21496,
+        "filename": "Attention-Based Convolutional Neural Network for Machine Comprehension.md",
+        "chunk_index": 73,
+        "token_count": 398
+      },
+      "distance": 0.3957061767578125
+    },
+    {
+      "content": "The ensemble models were chosen either as the top 70% of all trained models, we call this avg ensemble. Alternatively we use the following algorithm: We started with the best performing model according to validation performance. Then in each step we tried adding the best performing model that had not been previously tried. We kept it in the ensemble if it did improve its validation performance and discarded it otherwise. This way we gradually tried each model once. We call the resulting model a greedy ensemble.\n\n## Results\n\nPerformance of our models on the CNN and Daily Mail datasets is summarized in Table TABREF27 , Table TABREF28 shows results on the CBT dataset. The tables also list performance of other published models that were evaluated on these datasets. Ensembles of our models set new state-of-the-art results on all evaluated datasets. Table TABREF45 then measures accuracy as the proportion of test cases where the ground truth was among the top INLINEFORM0 answers proposed by the greedy ensemble model for INLINEFORM1 . CNN and Daily Mail. The CNN dataset is the most widely used dataset for evaluation of text comprehension systems published so far. Performance of our single model is a little bit worse than performance of simultaneously published models BIBREF7 , BIBREF12 . Compared to our work these models were trained with Dropout regularization BIBREF17 which might improve single model performance. However, ensemble of our models outperforms these models even though they use pre-trained word embeddings. On the CNN dataset our single model with best validation accuracy achieves a test accuracy of 69.5%. The average performance of the top 20% models according to validation accuracy is 69.9% which is even 0.5% better than the single best-validation model. This shows that there were many models that performed better on test set than the best-validation model. Fusing multiple models then gives a significant further increase in accuracy on both CNN and Daily Mail datasets.. CBT.",
+      "metadata": {
+        "token_count": 400,
+        "char_end": 21131,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md",
+        "end_sentence": 141,
+        "chunk_index": 57,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "char_start": 19114,
+        "start_sentence": 123
+      },
+      "distance": 0.39721935987472534
+    },
+    {
+      "content": "The blending mechanism described above would compute a vector between the representations of these two words and propose the closest word as the answer - this may well happen to be February (it is indeed the case for Word2Vec trained on Google News). By contrast, our model would correctly propose January or March.\n\n## Chen et al. 2016\n\nA model presented in BIBREF7 is inspired by the Attentive Reader. One difference is that the attention weights are computed with a bilinear term instead of simple dot-product, that is INLINEFORM0 . The document embedding INLINEFORM1 is computed using a weighted sum as in the Attentive Reader, INLINEFORM2 . In the end INLINEFORM3 , where INLINEFORM4 is a new embedding function. Even though it is a simplification of the Attentive Reader this model performs significantly better than the original.\n\n## Memory Networks\n\nMenNN BIBREF13 were applied to the task of text comprehension in BIBREF3 . The best performing memory networks model setup - window memory - uses windows of fixed length (8) centered around the candidate words as memory cells. Due to this limited context window, the model is unable to capture dependencies out of scope of this window. Furthermore, the representation within such window is computed simply as the sum of embeddings of words in that window. By contrast, in our model the representation of each individual word is computed using a recurrent network, which not only allows it to capture context from the entire document but also the embedding computation is much more flexible than a simple sum. To improve on the initial accuracy, a heuristic approach called self supervision is used in BIBREF3 to help the network to select the right supporting “memories” using an attention mechanism showing similarities to the ours. Plain MenNN without this heuristic are not competitive on these machine reading tasks.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md",
+        "end_sentence": 86,
+        "start_sentence": 75,
+        "char_end": 13644,
+        "chunk_index": 37,
+        "token_count": 374,
+        "char_start": 11765
+      },
+      "distance": 0.3985360860824585
+    },
+    {
+      "content": "All of these architectures use an attention mechanism that allows them to highlight places in the document that might be relevant to answering the question. We will now briefly describe these architectures and compare them to our approach.\n\n## Attentive and Impatient Readers\n\nAttentive and Impatient Readers were proposed in BIBREF1 . The simpler Attentive Reader is very similar to our architecture. It also uses bidirectional document and query encoders to compute an attention in a similar way we do. The more complex Impatient Reader computes attention over the document after reading every word of the query. However, empirical evaluation has shown that both models perform almost identically on the CNN and Daily Mail datasets. The key difference between the Attentive Reader and our model is that the Attentive Reader uses attention to compute a fixed length representation INLINEFORM0 of the document INLINEFORM1 that is equal to a weighted sum of contextual embeddings of words in INLINEFORM2 , that is INLINEFORM3 . A joint query and document embedding INLINEFORM4 is then a non-linear function of INLINEFORM5 and the query embedding INLINEFORM6 . This joint embedding INLINEFORM7 is in the end compared against all candidate answers INLINEFORM8 using the dot product INLINEFORM9 , in the end the scores are normalized by INLINEFORM10 . That is: INLINEFORM11 . In contrast to the Attentive Reader, we select the answer from the context directly using the computed attention rather than using such attention for a weighted sum of the individual representations (see Eq. EQREF17 ). The motivation for such simplification is the following. Consider a context “A UFO was observed above our city in January and again in March.” and question “An observer has spotted a UFO in ___ .”\n\nSince both January and March are equally good candidates, the attention mechanism might put the same attention on both these candidates in the context.",
+      "metadata": {
+        "char_start": 9824,
+        "extension": ".md",
+        "chunk_index": 30,
+        "end_sentence": 74,
+        "char_end": 11765,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "token_count": 381,
+        "start_sentence": 62,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md"
+      },
+      "distance": 0.39873701333999634
+    },
+    {
+      "content": "The dimension of the vector is reduced by LSA to 300. Then the vector is concatenated with neural representation which is produced right after tweet level attention in RNNwA model. The resultant representation is fed to a fully- connected layer that produces predictions.\n\n## Model architecture ::: Dataset\n\nModels are tested on the PAN 2018 author profiling dataset BIBREF15, which provides tweets in three languages: English, Spanish and Arabic with training/test datasets of sizes (3000 users, 1900 users), (3000 users, 2200 users), and (1500 users, 1000 users) respectively, where each user has 100 tweets. Each training set is further partitioned randomly into training and validation sets with the ratio ($0.8$, $0.2$) respectively for hyper-parameter optimization.\n\n## Results\n\nIn order to measure the effectiveness of the attention mechanism, in addition to the CNN baseline model (CNNwA) and RNNwA, two new models (denoted as CNN and RNN) are created by removing the tweet level attention layer (word level attention stays the same) and generating a prediction for each tweet then just simply taking an average to give a user level prediction. Tweet level accuracies for these models are shown in Table TABREF9. In Table TABREF10, user level accuracy results for the proposed model (RNNwA) along with the baseline models are given. As can be seen in the results, tweet level attention mechanism increases the score of all baseline models with the only exception of the CNNwA model in Arabic.",
+      "metadata": {
+        "token_count": 343,
+        "filename": "Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "chunk_index": 37,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "char_end": 10803,
+        "start_sentence": 62,
+        "end_sentence": 68,
+        "extension": ".md",
+        "char_start": 9302
+      },
+      "distance": 0.39906513690948486
+    },
+    {
+      "content": "On the CNN dataset our single model with best validation accuracy achieves a test accuracy of 69.5%. The average performance of the top 20% models according to validation accuracy is 69.9% which is even 0.5% better than the single best-validation model. This shows that there were many models that performed better on test set than the best-validation model. Fusing multiple models then gives a significant further increase in accuracy on both CNN and Daily Mail datasets.. CBT. In named entity prediction our best single model with accuracy of 68.6% performs 2% absolute better than the MenNN with self supervision, the averaging ensemble performs 4% absolute better than the best previous result. In common noun prediction our single models is 0.4% absolute better than MenNN however the ensemble improves the performance to 69% which is 6% absolute better than MenNN.\n\n## Analysis\n\nTo further analyze the properties of our model, we examined the dependence of accuracy on the length of the context document (Figure FIGREF33 ), the number of candidate answers (Figure FIGREF38 ) and the frequency of the correct answer in the context (Figure FIGREF41 ). On the CNN and Daily Mail datasets, the accuracy decreases with increasing document length (Figure FIGREF33 ). We hypothesize this may be due to multiple factors. Firstly long documents may make the task more complex. Secondly such cases are quite rare in the training data (Figure FIGREF33 ) which motivates the model to specialize on shorter contexts. Finally the context length is correlated with the number of named entities, i.e. the number of possible answers which is itself negatively correlated with accuracy (see Figure FIGREF38 ). On the CBT dataset this negative trend seems to disappear (Fig. FIGREF33 ).",
+      "metadata": {
+        "chunk_index": 59,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "end_sentence": 149,
+        "char_end": 22426,
+        "start_sentence": 137,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "char_start": 20652,
+        "token_count": 377,
+        "extension": ".md"
+      },
+      "distance": 0.3998321294784546
+    },
+    {
+      "content": "In all the experiments, $m=5$ and $d_c=\\frac{d_h}{5}$, so $W_c\\in R^{2d_h\\times d_p}$. While the BiLSTM formulation stays the same as Baseline-BiLSTM-CNN, the computation of attention weights $\\alpha ^i$ and context features $C^i$ models the cross interaction between past and future. To see this, the computation of attention scores can be rewritten as follows. With the un-shifted covariance matrix of the projected $\\overrightarrow{H}\\ ||\\ \\overleftarrow{H}$, Att-BiLSTM-CNN correlates past and future context for each token in a dot-product, multiplicative manner. One advantage of the multi-head self-attentive mechanism is that it only needs to be computed once per sequence, and the matrix computations are highly parallelizable, resulting in little computation time overhead. Moreover, in Section SECREF4, the attention weights provide a better understanding of how the model learns to tackle sequence-labeling NER.\n\n## Experiments ::: Datasets\n\nOntoNotes 5.0 Fine-Grained NER – a million-token corpus with diverse sources of newswires, web, broadcast news, broadcast conversations, magazines, and telephone conversations BIBREF20, BIBREF21. Some are transcriptions of talk shows, and some are translations from Chinese or Arabic. The dataset contains 18 fine-grained entity types, including hard ones such as law, event, and work-of-art. All the diversities and noisiness require that models are robust across broad domains and able to capture a multitude of linguistic patterns for complex entities. WNUT 2017 Emerging NER – a dataset providing maximally diverse, noisy, and drifting user-generated text BIBREF22.",
+      "metadata": {
+        "char_end": 15674,
+        "extension": ".md",
+        "end_sentence": 81,
+        "start_sentence": 72,
+        "filename": "Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "token_count": 380,
+        "chunk_index": 69,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "char_start": 14050
+      },
+      "distance": 0.39985328912734985
+    },
+    {
+      "content": "Each training set is further partitioned randomly into training and validation sets with the ratio ($0.8$, $0.2$) respectively for hyper-parameter optimization.\n\n## Results\n\nIn order to measure the effectiveness of the attention mechanism, in addition to the CNN baseline model (CNNwA) and RNNwA, two new models (denoted as CNN and RNN) are created by removing the tweet level attention layer (word level attention stays the same) and generating a prediction for each tweet then just simply taking an average to give a user level prediction. Tweet level accuracies for these models are shown in Table TABREF9. In Table TABREF10, user level accuracy results for the proposed model (RNNwA) along with the baseline models are given. As can be seen in the results, tweet level attention mechanism increases the score of all baseline models with the only exception of the CNNwA model in Arabic. Also, compared to the best neural model BIBREF11 where max pooling is used instead of an attention mechanism on the outputs of RNN, the proposed model (RNNwA) gives better results in terms of accuracy on English and Arabic datasets, and produces similar accuracy levels on Spanish dataset (Table TABREF11). These results show that an attention layer is able to learn \"where/how to look\" for features that are helpful in identifying the gender of a user. On the other hand, the improved model (RNNwA + n-gram), where neural and hand-crafted features are concatenated, increases the accuracy of the proposed model by approximately $0,5$% on English and approximately 2% in Spanish and Arabic. This also supports our intuition that the performance of neural models can be improved by hand-crafted features, which is based on the study of BIBREF14.",
+      "metadata": {
+        "start_sentence": 65,
+        "char_start": 9913,
+        "end_sentence": 72,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "token_count": 375,
+        "filename": "Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "extension": ".md",
+        "chunk_index": 40,
+        "char_end": 11648
+      },
+      "distance": 0.40031254291534424
+    },
+    {
+      "content": "Similarly, the language model trained on the DBPedia dataset outperforms other models on Recall but shows no significant difference compared to the CNN model. Notably, the neural approaches show comparable results to the TILE-Clique model in terms of F1, demonstrating a balanced performance in terms of Precision and Recall. Furthermore, the CNN model shows a significant improvement compared to the other non neural baselines in terms of the AUC value (p < 0.05).\n\n## Robustness of the model across time\n\nControversy is expected to change over time. Some issues become controversial, others cease to be so. To investigate robustness of controversy detection models with respect to changes over time, we evaluate model performance in two variants: trained and tested on 2018, or trained on the 2009 Wikipedia data and tested on the 2018 Wikipedia data. Table 3 shows the results for each of the text-based detection models. Within year, the hierarchical attention model (HAN) outperforms all other models on Recall, F1 and AUC, losing Precision to the CNN and SVM models. However, our main interest is the robustness when a model is trained on a different year (2009) than the test set (2018). These between year experiments show a superior score for the HAN model compared to the non-neural models on Recall, and show significant improvements on F1 (p < 0.05) and AUC (p < 0.05), losing only to the SVM model on Precision (non significantly). In terms of robustness, we can also take the percentage change between the within year and between year experiment into account (were smaller absolute changes are preferable), shown by the delta values. With regard to temporal sensitivity, the CNN shows the least change across all four metrics.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 37,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "start_sentence": 69,
+        "char_end": 12716,
+        "char_start": 10975,
+        "end_sentence": 79,
+        "filename": "Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "token_count": 383
+      },
+      "distance": 0.4031778573989868
+    },
+    {
+      "content": "Furthermore, the pointer networks assume that no input in the sequence appears more than once, which is not the case in our settings.\n\n## Summary\n\nOur model combines the best features of the architectures mentioned above. We use recurrent networks to “read” the document and the query as done in BIBREF1 , BIBREF7 , BIBREF12 and we use attention in a way similar to ptrnet. We also use summation of attention weights in a way similar to MenNN BIBREF3 . From a high level perspective we simplify all the discussed text comprehension models by removing all transformations past the attention step. Instead we use the attention directly to compute the answer probability.\n\n## Evaluation\n\nIn this section we evaluate our model on the CNN, Daily Mail and CBT datasets. We show that despite the model's simplicity its ensembles achieve state-of-the-art performance on each of these datasets.\n\n## Training Details\n\nTo train the model we used stochastic gradient descent with the ADAM update rule BIBREF14 and learning rate of INLINEFORM0 or INLINEFORM1 . During training we minimized the following negative log-likelihood with respect to INLINEFORM2 : DISPLAYFORM0 \n\nwhere INLINEFORM0 is the correct answer for query INLINEFORM1 and document INLINEFORM2 , and INLINEFORM3 represents parameters of the encoder functions INLINEFORM4 and INLINEFORM5 and of the word embedding function INLINEFORM6 . The optimized probability distribution INLINEFORM7 is defined in Eq. EQREF17 . The initial weights in the word embedding matrix were drawn randomly uniformly from the interval INLINEFORM0 . Weights in the GRU networks were initialized by random orthogonal matrices BIBREF15 and biases were initialized to zero. We also used a gradient clipping BIBREF16 threshold of 10 and batches of size 32. During training we randomly shuffled all examples in each epoch.",
+      "metadata": {
+        "char_end": 16160,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "start_sentence": 89,
+        "end_sentence": 100,
+        "char_start": 14313,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md",
+        "token_count": 380,
+        "chunk_index": 50
+      },
+      "distance": 0.4063860774040222
+    },
+    {
+      "content": "Then the vector is concatenated with neural representation which is produced right after tweet level attention in RNNwA model. The resultant representation is fed to a fully- connected layer that produces predictions.\n\n## Model architecture ::: Dataset\n\nModels are tested on the PAN 2018 author profiling dataset BIBREF15, which provides tweets in three languages: English, Spanish and Arabic with training/test datasets of sizes (3000 users, 1900 users), (3000 users, 2200 users), and (1500 users, 1000 users) respectively, where each user has 100 tweets. Each training set is further partitioned randomly into training and validation sets with the ratio ($0.8$, $0.2$) respectively for hyper-parameter optimization.\n\n## Results\n\nIn order to measure the effectiveness of the attention mechanism, in addition to the CNN baseline model (CNNwA) and RNNwA, two new models (denoted as CNN and RNN) are created by removing the tweet level attention layer (word level attention stays the same) and generating a prediction for each tweet then just simply taking an average to give a user level prediction. Tweet level accuracies for these models are shown in Table TABREF9. In Table TABREF10, user level accuracy results for the proposed model (RNNwA) along with the baseline models are given. As can be seen in the results, tweet level attention mechanism increases the score of all baseline models with the only exception of the CNNwA model in Arabic. Also, compared to the best neural model BIBREF11 where max pooling is used instead of an attention mechanism on the outputs of RNN, the proposed model (RNNwA) gives better results in terms of accuracy on English and Arabic datasets, and produces similar accuracy levels on Spanish dataset (Table TABREF11).",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "start_sentence": 63,
+        "extension": ".md",
+        "char_end": 11110,
+        "token_count": 394,
+        "chunk_index": 38,
+        "end_sentence": 69,
+        "filename": "Gender Prediction from Tweets Improving Neural Representations with Hand-Crafted Features.md",
+        "char_start": 9356
+      },
+      "distance": 0.40665507316589355
+    },
+    {
+      "content": "This joint embedding INLINEFORM7 is in the end compared against all candidate answers INLINEFORM8 using the dot product INLINEFORM9 , in the end the scores are normalized by INLINEFORM10 . That is: INLINEFORM11 . In contrast to the Attentive Reader, we select the answer from the context directly using the computed attention rather than using such attention for a weighted sum of the individual representations (see Eq. EQREF17 ). The motivation for such simplification is the following. Consider a context “A UFO was observed above our city in January and again in March.” and question “An observer has spotted a UFO in ___ .”\n\nSince both January and March are equally good candidates, the attention mechanism might put the same attention on both these candidates in the context. The blending mechanism described above would compute a vector between the representations of these two words and propose the closest word as the answer - this may well happen to be February (it is indeed the case for Word2Vec trained on Google News). By contrast, our model would correctly propose January or March.\n\n## Chen et al. 2016\n\nA model presented in BIBREF7 is inspired by the Attentive Reader. One difference is that the attention weights are computed with a bilinear term instead of simple dot-product, that is INLINEFORM0 . The document embedding INLINEFORM1 is computed using a weighted sum as in the Attentive Reader, INLINEFORM2 . In the end INLINEFORM3 , where INLINEFORM4 is a new embedding function. Even though it is a simplification of the Attentive Reader this model performs significantly better than the original.\n\n## Memory Networks\n\nMenNN BIBREF13 were applied to the task of text comprehension in BIBREF3 . The best performing memory networks model setup - window memory - uses windows of fixed length (8) centered around the candidate words as memory cells.",
+      "metadata": {
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "token_count": 386,
+        "start_sentence": 70,
+        "end_sentence": 81,
+        "char_end": 12850,
+        "char_start": 10983,
+        "chunk_index": 34,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md"
+      },
+      "distance": 0.4068012833595276
+    },
+    {
+      "content": "Another relevant benchmark is the one described in BIBREF18 , which provides CNN/Daily Mail datasets consisting of document-query-answer triples where an entity in the query is replaced by a placeholder and the system should identify the correct entity by reading and comprehending the given document. MCTest BIBREF19 requires machines to answer multiple-choice reading comprehension questions about fictional stories, directly tackling the high-level goal of open-domain machine comprehension. Finally, SQuAD BIBREF20 consists in a set of Wikipedia articles, where the answer to each question is a segment of text from the corresponding reading passage. According to the experimental evaluations conducted on the above-mentioned datasets, high-level performance can be obtained exploiting complex attention mechanisms which are able to focus on relevant evidences in the processed content. One of the earlier approaches used to solve these tasks is given by the general Memory Network BIBREF21 , BIBREF22 framework which is one of the first neural network models able to access external memories to extract relevant information through an attention mechanism and to use them to provide the correct answer. A deep Recurrent Neural Network with Long Short-Term Memory units is presented in BIBREF18 , which solves CNN/Daily Mail datasets by designing two different attention mechanisms called Impatient Reader and Attentive Reader. Another way to incorporate attention in neural network models is proposed in BIBREF23 which defines a pointer-sum loss whose aim is to maximize the attention weights which lead to the correct answer.\n\n## Conclusions and Future Work\n\nIn this work we propose a novel model based on Artificial Neural Networks to answer questions with multiple answers by exploiting multiple facts retrieved from a knowledge base. The proposed model can be considered a relevant building block of a conversational recommender system. Differently from BIBREF3 , our model can consider multiple documents as a source of information in order to generate multiple answers which may not belong to the documents.",
+      "metadata": {
+        "char_start": 20295,
+        "extension": ".md",
+        "token_count": 391,
+        "char_end": 22413,
+        "filename": "Iterative Multi-document Neural Attention for Multiple Answer Prediction.md",
+        "end_sentence": 100,
+        "start_sentence": 92,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Iterative Multi-document Neural Attention for Multiple Answer Prediction.md",
+        "chunk_index": 80
+      },
+      "distance": 0.4097801446914673
+    },
+    {
+      "content": "The document embedding INLINEFORM1 is computed using a weighted sum as in the Attentive Reader, INLINEFORM2 . In the end INLINEFORM3 , where INLINEFORM4 is a new embedding function. Even though it is a simplification of the Attentive Reader this model performs significantly better than the original.\n\n## Memory Networks\n\nMenNN BIBREF13 were applied to the task of text comprehension in BIBREF3 . The best performing memory networks model setup - window memory - uses windows of fixed length (8) centered around the candidate words as memory cells. Due to this limited context window, the model is unable to capture dependencies out of scope of this window. Furthermore, the representation within such window is computed simply as the sum of embeddings of words in that window. By contrast, in our model the representation of each individual word is computed using a recurrent network, which not only allows it to capture context from the entire document but also the embedding computation is much more flexible than a simple sum. To improve on the initial accuracy, a heuristic approach called self supervision is used in BIBREF3 to help the network to select the right supporting “memories” using an attention mechanism showing similarities to the ours. Plain MenNN without this heuristic are not competitive on these machine reading tasks. Our model does not need any similar heuristics.\n\n## Dynamic Entity Representation\n\nThe Dynamic Entity Representation model BIBREF12 has a complex architecture also based on the weighted attention mechanism and max-pooling over contextual embeddings of vectors for each named entity.\n\n## Pointer Networks\n\nOur model architecture was inspired by ptrnet BIBREF9 in using an attention mechanism to select the answer in the context rather than to blend words from the context into an answer representation. While a ptrnet consists of an encoder as well as a decoder, which uses the attention to select the output at each step, our model outputs the answer in a single step.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "token_count": 390,
+        "char_start": 12301,
+        "start_sentence": 78,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "char_end": 14313,
+        "end_sentence": 88,
+        "extension": ".md",
+        "chunk_index": 39
+      },
+      "distance": 0.409969687461853
+    },
+    {
+      "content": "One difference is that the attention weights are computed with a bilinear term instead of simple dot-product, that is INLINEFORM0 . The document embedding INLINEFORM1 is computed using a weighted sum as in the Attentive Reader, INLINEFORM2 . In the end INLINEFORM3 , where INLINEFORM4 is a new embedding function. Even though it is a simplification of the Attentive Reader this model performs significantly better than the original.\n\n## Memory Networks\n\nMenNN BIBREF13 were applied to the task of text comprehension in BIBREF3 . The best performing memory networks model setup - window memory - uses windows of fixed length (8) centered around the candidate words as memory cells. Due to this limited context window, the model is unable to capture dependencies out of scope of this window. Furthermore, the representation within such window is computed simply as the sum of embeddings of words in that window. By contrast, in our model the representation of each individual word is computed using a recurrent network, which not only allows it to capture context from the entire document but also the embedding computation is much more flexible than a simple sum. To improve on the initial accuracy, a heuristic approach called self supervision is used in BIBREF3 to help the network to select the right supporting “memories” using an attention mechanism showing similarities to the ours. Plain MenNN without this heuristic are not competitive on these machine reading tasks. Our model does not need any similar heuristics.\n\n## Dynamic Entity Representation\n\nThe Dynamic Entity Representation model BIBREF12 has a complex architecture also based on the weighted attention mechanism and max-pooling over contextual embeddings of vectors for each named entity.\n\n## Pointer Networks\n\nOur model architecture was inspired by ptrnet BIBREF9 in using an attention mechanism to select the answer in the context rather than to blend words from the context into an answer representation.",
+      "metadata": {
+        "start_sentence": 77,
+        "char_start": 12169,
+        "char_end": 14146,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "token_count": 380,
+        "end_sentence": 87,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "chunk_index": 38
+      },
+      "distance": 0.4100378751754761
+    },
+    {
+      "content": "This shows that attention mechanism is not the optimal location to inject attributes.\n\n## Experiments ::: Sentiment Classification ::: Comparisons with models in the literature\n\nWe also compare with models from previous work, listed below:\n\nUPNN BIBREF12 uses a CNN classifier as base model and incorporates attributes as user- and product-specific weight parameters in the word embeddings and logistic classifier. UPDMN BIBREF16 uses an LSTM classifier as base model and incorporates attributes as a separate deep memory network that uses other related documents as memory. NSC BIBREF7 uses a hierarchical LSTM classifier as base model and incorporates attributes using the bias-attention method on both word- and sentence-level LSTMs. DUPMN BIBREF17 also uses a hierarchical LSTM as base model and incorporates attributes as two separate deep memory network, one for each attribute. PMA BIBREF14 is similar to NSC but uses external features such as the ranking preference method of a specific user. HCSC BIBREF9 uses a combination of BiLSTM and CNN as base model, incorporates attributes using the bias-attention method, and also considers the existence of cold start entities. CMA BIBREF15 uses a combination of LSTM and hierarchical attention classifier as base model, incorporates attributes using the bias-attention method, and does this separately for user and product. Notice that most of these models, especially the later ones, use the bias-attention method to represent and inject attributes, but also employ a more complex model architecture to enjoy a boost in performance. Results are summarized in Table TABREF33. On all three datasets, our best results outperform all previous models based on accuracy and RMSE.",
+      "metadata": {
+        "filename": "Rethinking Attribute Representation and Injection for Sentiment Classification.md",
+        "extension": ".md",
+        "start_sentence": 92,
+        "token_count": 344,
+        "chunk_index": 82,
+        "end_sentence": 101,
+        "char_end": 20447,
+        "char_start": 18719,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Rethinking Attribute Representation and Injection for Sentiment Classification.md"
+      },
+      "distance": 0.4113526940345764
+    },
+    {
+      "content": "Experiment results demonstrate that our model achieves state-of-the-art results on five tasks, including sentiment analysis, question type classification, and subjectivity classification. In order to further improve the performance of AC-BLSTM, we propose a semi-supervised learning framework called G-AC-BLSTM for text classification by combining the generative model with AC-BLSTM.\n\n## Introduction\n\nDeep neural models recently have achieved remarkable results in computer vision BIBREF0 , BIBREF1 , BIBREF2 , BIBREF3 , and a range of NLP tasks such as sentiment classification BIBREF4 , BIBREF5 , BIBREF6 , and question-answering BIBREF7 . Convolutional neural networks (CNNs) and recurrent neural networks (RNNs) especially Long Short-term Memory Network (LSTM), are used wildly in natural language processing tasks. With increasing datas, these two methods can reach considerable performance by requiring only limited domain knowledge and easy to be finetuned to specific applications at the same time. CNNs, which have the ability of capturing local correlations of spatial or temporal structures, have achieved excellent performance in computer vision and NLP tasks. And recently the emerge of some new techniques, such as Inception module BIBREF8 , Batchnorm BIBREF9 and Residual Network BIBREF3 have also made the performance even better. For sentence modeling, CNNs perform excellently in extracting n-gram features at different positions of a sentence through convolutional filters. RNNs, with the ability of handling sequences of any length and capturing long-term dependencies, , have also achieved remarkable results in sentence or document modeling tasks. LSTMs BIBREF10 were designed for better remembering and memory accesses, which can also avoid the problem of gradient exploding or vanishing in the standard RNN.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/AC-BLSTM Asymmetric Convolutional Bidirectional LSTM Networks for Text Classification.md",
+        "start_sentence": 2,
+        "chunk_index": 2,
+        "end_sentence": 10,
+        "char_end": 2301,
+        "token_count": 375,
+        "extension": ".md",
+        "filename": "AC-BLSTM Asymmetric Convolutional Bidirectional LSTM Networks for Text Classification.md",
+        "char_start": 468
+      },
+      "distance": 0.41174226999282837
+    },
+    {
+      "content": "Even though it is a simplification of the Attentive Reader this model performs significantly better than the original.\n\n## Memory Networks\n\nMenNN BIBREF13 were applied to the task of text comprehension in BIBREF3 . The best performing memory networks model setup - window memory - uses windows of fixed length (8) centered around the candidate words as memory cells. Due to this limited context window, the model is unable to capture dependencies out of scope of this window. Furthermore, the representation within such window is computed simply as the sum of embeddings of words in that window. By contrast, in our model the representation of each individual word is computed using a recurrent network, which not only allows it to capture context from the entire document but also the embedding computation is much more flexible than a simple sum. To improve on the initial accuracy, a heuristic approach called self supervision is used in BIBREF3 to help the network to select the right supporting “memories” using an attention mechanism showing similarities to the ours. Plain MenNN without this heuristic are not competitive on these machine reading tasks. Our model does not need any similar heuristics.\n\n## Dynamic Entity Representation\n\nThe Dynamic Entity Representation model BIBREF12 has a complex architecture also based on the weighted attention mechanism and max-pooling over contextual embeddings of vectors for each named entity.\n\n## Pointer Networks\n\nOur model architecture was inspired by ptrnet BIBREF9 in using an attention mechanism to select the answer in the context rather than to blend words from the context into an answer representation. While a ptrnet consists of an encoder as well as a decoder, which uses the attention to select the output at each step, our model outputs the answer in a single step. Furthermore, the pointer networks assume that no input in the sequence appears more than once, which is not the case in our settings.\n\n## Summary\n\nOur model combines the best features of the architectures mentioned above.",
+      "metadata": {
+        "chunk_index": 41,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "char_start": 12483,
+        "end_sentence": 89,
+        "start_sentence": 80,
+        "token_count": 390,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md",
+        "char_end": 14535
+      },
+      "distance": 0.4117801785469055
+    },
+    {
+      "content": "While a ptrnet consists of an encoder as well as a decoder, which uses the attention to select the output at each step, our model outputs the answer in a single step. Furthermore, the pointer networks assume that no input in the sequence appears more than once, which is not the case in our settings.\n\n## Summary\n\nOur model combines the best features of the architectures mentioned above. We use recurrent networks to “read” the document and the query as done in BIBREF1 , BIBREF7 , BIBREF12 and we use attention in a way similar to ptrnet. We also use summation of attention weights in a way similar to MenNN BIBREF3 . From a high level perspective we simplify all the discussed text comprehension models by removing all transformations past the attention step. Instead we use the attention directly to compute the answer probability.\n\n## Evaluation\n\nIn this section we evaluate our model on the CNN, Daily Mail and CBT datasets. We show that despite the model's simplicity its ensembles achieve state-of-the-art performance on each of these datasets.\n\n## Training Details\n\nTo train the model we used stochastic gradient descent with the ADAM update rule BIBREF14 and learning rate of INLINEFORM0 or INLINEFORM1 . During training we minimized the following negative log-likelihood with respect to INLINEFORM2 : DISPLAYFORM0 \n\nwhere INLINEFORM0 is the correct answer for query INLINEFORM1 and document INLINEFORM2 , and INLINEFORM3 represents parameters of the encoder functions INLINEFORM4 and INLINEFORM5 and of the word embedding function INLINEFORM6 . The optimized probability distribution INLINEFORM7 is defined in Eq. EQREF17 . The initial weights in the word embedding matrix were drawn randomly uniformly from the interval INLINEFORM0 . Weights in the GRU networks were initialized by random orthogonal matrices BIBREF15 and biases were initialized to zero.",
+      "metadata": {
+        "token_count": 381,
+        "extension": ".md",
+        "chunk_index": 49,
+        "end_sentence": 98,
+        "char_end": 16013,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "char_start": 14146,
+        "start_sentence": 88,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md"
+      },
+      "distance": 0.41180992126464844
+    },
+    {
+      "content": "Fusing multiple models then gives a significant further increase in accuracy on both CNN and Daily Mail datasets.. CBT. In named entity prediction our best single model with accuracy of 68.6% performs 2% absolute better than the MenNN with self supervision, the averaging ensemble performs 4% absolute better than the best previous result. In common noun prediction our single models is 0.4% absolute better than MenNN however the ensemble improves the performance to 69% which is 6% absolute better than MenNN.\n\n## Analysis\n\nTo further analyze the properties of our model, we examined the dependence of accuracy on the length of the context document (Figure FIGREF33 ), the number of candidate answers (Figure FIGREF38 ) and the frequency of the correct answer in the context (Figure FIGREF41 ). On the CNN and Daily Mail datasets, the accuracy decreases with increasing document length (Figure FIGREF33 ). We hypothesize this may be due to multiple factors. Firstly long documents may make the task more complex. Secondly such cases are quite rare in the training data (Figure FIGREF33 ) which motivates the model to specialize on shorter contexts. Finally the context length is correlated with the number of named entities, i.e. the number of possible answers which is itself negatively correlated with accuracy (see Figure FIGREF38 ). On the CBT dataset this negative trend seems to disappear (Fig. FIGREF33 ). This supports the later two explanations since the distribution of document lengths is somewhat more uniform (Figure FIGREF33 ) and the number of candidate answers is constant (10) for all examples in this dataset. The effect of increasing number of candidate answers on the model's accuracy can be seen in Figure FIGREF38 . We can clearly see that as the number of candidate answers increases, the accuracy drops.",
+      "metadata": {
+        "chunk_index": 60,
+        "char_start": 21011,
+        "end_sentence": 152,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md",
+        "char_end": 22841,
+        "start_sentence": 140,
+        "token_count": 380
+      },
+      "distance": 0.41304898262023926
+    },
+    {
+      "content": "For Att-BiLSTM-CNN, the hidden vector and context vectors of each token are considered together for classification:\n\nwhere $C^i_t$ is the $t$-th row of $C^i$, and $W_c\\in R^{(d_h+md_c)\\times d_p}$ is a trainable weight matrix. In all the experiments, $m=5$ and $d_c=\\frac{d_h}{5}$, so $W_c\\in R^{2d_h\\times d_p}$. While the BiLSTM formulation stays the same as Baseline-BiLSTM-CNN, the computation of attention weights $\\alpha ^i$ and context features $C^i$ models the cross interaction between past and future. To see this, the computation of attention scores can be rewritten as follows. With the un-shifted covariance matrix of the projected $\\overrightarrow{H}\\ ||\\ \\overleftarrow{H}$, Att-BiLSTM-CNN correlates past and future context for each token in a dot-product, multiplicative manner. One advantage of the multi-head self-attentive mechanism is that it only needs to be computed once per sequence, and the matrix computations are highly parallelizable, resulting in little computation time overhead. Moreover, in Section SECREF4, the attention weights provide a better understanding of how the model learns to tackle sequence-labeling NER.\n\n## Experiments ::: Datasets\n\nOntoNotes 5.0 Fine-Grained NER – a million-token corpus with diverse sources of newswires, web, broadcast news, broadcast conversations, magazines, and telephone conversations BIBREF20, BIBREF21. Some are transcriptions of talk shows, and some are translations from Chinese or Arabic. The dataset contains 18 fine-grained entity types, including hard ones such as law, event, and work-of-art.",
+      "metadata": {
+        "char_end": 15397,
+        "char_start": 13823,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "token_count": 390,
+        "chunk_index": 68,
+        "end_sentence": 79,
+        "extension": ".md",
+        "start_sentence": 71,
+        "filename": "Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md"
+      },
+      "distance": 0.4138474464416504
+    },
+    {
+      "content": "To investigate robustness of controversy detection models with respect to changes over time, we evaluate model performance in two variants: trained and tested on 2018, or trained on the 2009 Wikipedia data and tested on the 2018 Wikipedia data. Table 3 shows the results for each of the text-based detection models. Within year, the hierarchical attention model (HAN) outperforms all other models on Recall, F1 and AUC, losing Precision to the CNN and SVM models. However, our main interest is the robustness when a model is trained on a different year (2009) than the test set (2018). These between year experiments show a superior score for the HAN model compared to the non-neural models on Recall, and show significant improvements on F1 (p < 0.05) and AUC (p < 0.05), losing only to the SVM model on Precision (non significantly). In terms of robustness, we can also take the percentage change between the within year and between year experiment into account (were smaller absolute changes are preferable), shown by the delta values. With regard to temporal sensitivity, the CNN shows the least change across all four metrics. In Figure 1, we show the pooled results for the lexical and neural models to illustrate the overall increase in robustness by neural approaches. Interestingly, the SVM and HAN model show some unexpected improvement with regard to Precision when applied to unseen timeframes. For both models, this increase in Precision is offset by a greater loss in Recall, which seems to indicate both models `memorize` the controversial topics in a given timeframe instead of the controversial language.",
+      "metadata": {
+        "end_sentence": 82,
+        "char_end": 13206,
+        "filename": "Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "token_count": 349,
+        "extension": ".md",
+        "char_start": 11584,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "chunk_index": 41,
+        "start_sentence": 73
+      },
+      "distance": 0.4160752296447754
+    },
+    {
+      "content": "The superior performance of our full model compared to the variant ours-w/o-InterAtt, TMTE and Coatt demonstrates the usefulness of the interactive attention mechanism.\n\n## Experiments ::: Human Evaluation\n\nIn this section, we hired three graduates who passed intermediate English test (College English Test Band 6) and were familiar with NBA games to perform human evaluation. Following BIBREF1, BIBREF26, we presented to annotators five generated summaries, one from our model and four others from comparison methods, such as Rule-SF, Copy-SF, HEDT, TMTE. These students were asked to rank the five summaries by considering “Content Fidelity”, “Style Preservation” and “Fluency” separately. The rank of each aspect ranged from 1 to 5 with the higher score the better and the ranking scores are averaged as the final score. For each study, we evaluated on 50 test instances. From Table 3, we can see that the Content Fidelity and Style Preservation results are highly consistent with the results of the objective evaluation. An exception is that the Fluency of our model is much higher than other methods. One possible reason is that the reference-based generation method is more flexible than template-based methods, and more stable than pure language models on document-level long text generation tasks.\n\n## Experiments ::: Comparison on Sentence-level Text Manipulation\n\nTo demonstrate the effectiveness of our models on sentence-level text manipulation, we show the results in Table 4. We can see that our full model can still get consistent improvements on sentence-level task over previous state-of-the-art method. Specifically, we observe that interactive attention and back-translation cannot bring a significant gain.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 130,
+        "token_count": 344,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Learning to Select Bi-Aspect Information for Document-Scale Text Content Manipulation.md",
+        "end_sentence": 139,
+        "chunk_index": 103,
+        "char_start": 24139,
+        "filename": "Learning to Select Bi-Aspect Information for Document-Scale Text Content Manipulation.md",
+        "char_end": 25867
+      },
+      "distance": 0.41608375310897827
+    },
+    {
+      "content": "In recent days, a lot of effort is devoted to create benchmarks for artificial agents to assess their ability to comprehend natural language and to reason over facts. One of the first attempt is the bAbI BIBREF17 dataset which is a synthetic dataset containing elementary tasks such as selecting an answer between one or more candidate facts, answering yes/no questions, counting operations over lists and sets and basic induction and deduction tasks. Another relevant benchmark is the one described in BIBREF18 , which provides CNN/Daily Mail datasets consisting of document-query-answer triples where an entity in the query is replaced by a placeholder and the system should identify the correct entity by reading and comprehending the given document. MCTest BIBREF19 requires machines to answer multiple-choice reading comprehension questions about fictional stories, directly tackling the high-level goal of open-domain machine comprehension. Finally, SQuAD BIBREF20 consists in a set of Wikipedia articles, where the answer to each question is a segment of text from the corresponding reading passage. According to the experimental evaluations conducted on the above-mentioned datasets, high-level performance can be obtained exploiting complex attention mechanisms which are able to focus on relevant evidences in the processed content. One of the earlier approaches used to solve these tasks is given by the general Memory Network BIBREF21 , BIBREF22 framework which is one of the first neural network models able to access external memories to extract relevant information through an attention mechanism and to use them to provide the correct answer. A deep Recurrent Neural Network with Long Short-Term Memory units is presented in BIBREF18 , which solves CNN/Daily Mail datasets by designing two different attention mechanisms called Impatient Reader and Attentive Reader.",
+      "metadata": {
+        "token_count": 349,
+        "char_end": 21726,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Iterative Multi-document Neural Attention for Multiple Answer Prediction.md",
+        "char_start": 19843,
+        "chunk_index": 78,
+        "end_sentence": 97,
+        "start_sentence": 90,
+        "extension": ".md",
+        "filename": "Iterative Multi-document Neural Attention for Multiple Answer Prediction.md"
+      },
+      "distance": 0.41611868143081665
+    },
+    {
+      "content": "These data sets were split into training, validation and test sets for our experiments ($60 \\%, 10 \\%, 30 \\%$, respectively).\n\n## Experiments\n\nFor experiments with both data sets we used an established NMT architecture BIBREF10 based on LSTMs (long short-term memory cells) and implementing the attention mechanism. After a small grid search we decided to inherit most of the hyperparameters of the model from the best results achieved in BIBREF3 where -to-Mizar translation is learned. We used relatively small LSTM cells consisting of 2 layers with 128 units. The “scaled Luong” version of the attention mechanism was used, as well as dropout with rate equal $0.2$. The number of training steps was 10000. (This setting was used for all our experiments described below.)\n\n## Experiments ::: AIM data set\n\nFirst, NMT models were trained for each of the 20 rewrite rules in the AIM data set. It turned out that the models, as long as the number of examples was greater than 1000, were able to learn the rewriting task very well, reaching $90\\%$ of accuracy on separated test sets. This means that the task of applying single rewrite step seems relatively easy to learn by NMT. See Table TABREF11 for all the results. We also run an experiment on the joint set of all rewrite rules (consisting of 41396 examples). Here the task was more difficult as a model needed not only to apply rewriting correctly, but also choose “the right” rewrite rule applicable for a given term. Nevertheless, the performance was also very good, reaching $83\\%$ of accuracy.\n\n## Experiments ::: Polynomial data set\n\nThen experiments on more challenging but also much larger data sets for polynomial normalization were performed.",
+      "metadata": {
+        "token_count": 385,
+        "char_end": 6844,
+        "char_start": 5138,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Can Neural Networks Learn Symbolic Rewriting.md",
+        "start_sentence": 34,
+        "filename": "Can Neural Networks Learn Symbolic Rewriting.md",
+        "extension": ".md",
+        "chunk_index": 20,
+        "end_sentence": 44
+      },
+      "distance": 0.4168812036514282
+    },
+    {
+      "content": "By contrast, in our model the representation of each individual word is computed using a recurrent network, which not only allows it to capture context from the entire document but also the embedding computation is much more flexible than a simple sum. To improve on the initial accuracy, a heuristic approach called self supervision is used in BIBREF3 to help the network to select the right supporting “memories” using an attention mechanism showing similarities to the ours. Plain MenNN without this heuristic are not competitive on these machine reading tasks. Our model does not need any similar heuristics.\n\n## Dynamic Entity Representation\n\nThe Dynamic Entity Representation model BIBREF12 has a complex architecture also based on the weighted attention mechanism and max-pooling over contextual embeddings of vectors for each named entity.\n\n## Pointer Networks\n\nOur model architecture was inspired by ptrnet BIBREF9 in using an attention mechanism to select the answer in the context rather than to blend words from the context into an answer representation. While a ptrnet consists of an encoder as well as a decoder, which uses the attention to select the output at each step, our model outputs the answer in a single step. Furthermore, the pointer networks assume that no input in the sequence appears more than once, which is not the case in our settings.\n\n## Summary\n\nOur model combines the best features of the architectures mentioned above. We use recurrent networks to “read” the document and the query as done in BIBREF1 , BIBREF7 , BIBREF12 and we use attention in a way similar to ptrnet. We also use summation of attention weights in a way similar to MenNN BIBREF3 . From a high level perspective we simplify all the discussed text comprehension models by removing all transformations past the attention step. Instead we use the attention directly to compute the answer probability.\n\n## Evaluation\n\nIn this section we evaluate our model on the CNN, Daily Mail and CBT datasets.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "chunk_index": 45,
+        "char_start": 13079,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "start_sentence": 84,
+        "extension": ".md",
+        "token_count": 391,
+        "char_end": 15077,
+        "end_sentence": 93
+      },
+      "distance": 0.41727977991104126
+    },
+    {
+      "content": "Table 3 shows the results for each of the text-based detection models. Within year, the hierarchical attention model (HAN) outperforms all other models on Recall, F1 and AUC, losing Precision to the CNN and SVM models. However, our main interest is the robustness when a model is trained on a different year (2009) than the test set (2018). These between year experiments show a superior score for the HAN model compared to the non-neural models on Recall, and show significant improvements on F1 (p < 0.05) and AUC (p < 0.05), losing only to the SVM model on Precision (non significantly). In terms of robustness, we can also take the percentage change between the within year and between year experiment into account (were smaller absolute changes are preferable), shown by the delta values. With regard to temporal sensitivity, the CNN shows the least change across all four metrics. In Figure 1, we show the pooled results for the lexical and neural models to illustrate the overall increase in robustness by neural approaches. Interestingly, the SVM and HAN model show some unexpected improvement with regard to Precision when applied to unseen timeframes. For both models, this increase in Precision is offset by a greater loss in Recall, which seems to indicate both models `memorize` the controversial topics in a given timeframe instead of the controversial language. Overall, the neural approaches seem to compare favorably in terms of cross-temporal stability.\n\n## Robustness of the model across topics\n\nTo evaluate robustness towards unseen topics, 10-fold cross validation was used on the top ten largest topics present in the Wikipedia dataset in a leave-one-out fashion. The results are shown in table 4. In line with previous results, the language model scores best on Recall, beating all other models with a significant difference (p < 0.01).",
+      "metadata": {
+        "char_start": 11829,
+        "end_sentence": 85,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "token_count": 395,
+        "filename": "Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "char_end": 13689,
+        "start_sentence": 74,
+        "chunk_index": 42,
+        "extension": ".md"
+      },
+      "distance": 0.41853708028793335
+    },
+    {
+      "content": "Plain MenNN without this heuristic are not competitive on these machine reading tasks. Our model does not need any similar heuristics.\n\n## Dynamic Entity Representation\n\nThe Dynamic Entity Representation model BIBREF12 has a complex architecture also based on the weighted attention mechanism and max-pooling over contextual embeddings of vectors for each named entity.\n\n## Pointer Networks\n\nOur model architecture was inspired by ptrnet BIBREF9 in using an attention mechanism to select the answer in the context rather than to blend words from the context into an answer representation. While a ptrnet consists of an encoder as well as a decoder, which uses the attention to select the output at each step, our model outputs the answer in a single step. Furthermore, the pointer networks assume that no input in the sequence appears more than once, which is not the case in our settings.\n\n## Summary\n\nOur model combines the best features of the architectures mentioned above. We use recurrent networks to “read” the document and the query as done in BIBREF1 , BIBREF7 , BIBREF12 and we use attention in a way similar to ptrnet. We also use summation of attention weights in a way similar to MenNN BIBREF3 . From a high level perspective we simplify all the discussed text comprehension models by removing all transformations past the attention step. Instead we use the attention directly to compute the answer probability.\n\n## Evaluation\n\nIn this section we evaluate our model on the CNN, Daily Mail and CBT datasets. We show that despite the model's simplicity its ensembles achieve state-of-the-art performance on each of these datasets.\n\n## Training Details\n\nTo train the model we used stochastic gradient descent with the ADAM update rule BIBREF14 and learning rate of INLINEFORM0 or INLINEFORM1 .",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "end_sentence": 94,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "start_sentence": 86,
+        "char_end": 15361,
+        "token_count": 362,
+        "chunk_index": 47,
+        "char_start": 13557
+      },
+      "distance": 0.4190462827682495
+    },
+    {
+      "content": "The word/sentence attention vectors similarly contain 100 dimensions, all randomly initialized. The word windows defined in the CNN model are set to sizes: 2, 3 and 4 with 128 feature maps each. Each model is trained using mini batches of size 64 and uses both dropout (0.5) and INLINEFORM0 regularization (1e-3) at the dense prediction layer. Both networks use pre-trained embeddings, trained on 100 billion words of a Google News corpus, which are further fine-tuned during training on the controversy dataset. The optimization algorithm used is Adam BIBREF13 (learning rate: 1e-3).\n\n## Datasets and evaluation\n\nWe use the Clueweb09 derived dataset of BIBREF0 for baseline comparison. For cross-temporal, cross-topic and cross-domain training & evaluation, we generate a new dataset based on Wikipedia crawl data. This dataset is gathered by using Wikipedia's `List of Contoversial articles' overview page of 2018 (time of writing) and 2009 (for comparison with baselines) . Using this as a `seed' set of controversial articles, we iteratively crawl the `See also', `References' and `External links' hyperlinks up to two hops from the seed list. The negative seed pages (i.e. non controversial) are gathered by using the random article endpoint. The snowball-sample approach includes general, non-Wikipedia, pages that are referred to from Wikipedia pages. The dataset thus extends beyond just the encyclopedia genre of texts. Labels are assumed to propagate: a page linked from a controversial issue is assumed to be controversial. The resulting dataset statistics are summarized in Table TABREF7 . To be useful as a flagging mechanism for moderation, a controversy detection algorithm should satisfy both Precision and Recall criteria. F1 scores will therefore be used to evaluate this balance.",
+      "metadata": {
+        "char_start": 7170,
+        "filename": "Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "char_end": 8969,
+        "start_sentence": 44,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "end_sentence": 58,
+        "token_count": 393,
+        "extension": ".md",
+        "chunk_index": 22
+      },
+      "distance": 0.41913092136383057
+    },
+    {
+      "content": "Furthermore, the CNN model shows a significant improvement compared to the other non neural baselines in terms of the AUC value (p < 0.05).\n\n## Robustness of the model across time\n\nControversy is expected to change over time. Some issues become controversial, others cease to be so. To investigate robustness of controversy detection models with respect to changes over time, we evaluate model performance in two variants: trained and tested on 2018, or trained on the 2009 Wikipedia data and tested on the 2018 Wikipedia data. Table 3 shows the results for each of the text-based detection models. Within year, the hierarchical attention model (HAN) outperforms all other models on Recall, F1 and AUC, losing Precision to the CNN and SVM models. However, our main interest is the robustness when a model is trained on a different year (2009) than the test set (2018). These between year experiments show a superior score for the HAN model compared to the non-neural models on Recall, and show significant improvements on F1 (p < 0.05) and AUC (p < 0.05), losing only to the SVM model on Precision (non significantly). In terms of robustness, we can also take the percentage change between the within year and between year experiment into account (were smaller absolute changes are preferable), shown by the delta values. With regard to temporal sensitivity, the CNN shows the least change across all four metrics. In Figure 1, we show the pooled results for the lexical and neural models to illustrate the overall increase in robustness by neural approaches. Interestingly, the SVM and HAN model show some unexpected improvement with regard to Precision when applied to unseen timeframes.",
+      "metadata": {
+        "token_count": 372,
+        "filename": "Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "end_sentence": 81,
+        "char_start": 11301,
+        "start_sentence": 71,
+        "char_end": 12991,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "extension": ".md",
+        "chunk_index": 39
+      },
+      "distance": 0.4196093678474426
+    },
+    {
+      "content": "CNN/Daily Mail BIBREF0 and SQuAD BIBREF1 are two popular and widely-used datasets. More recently, other datasets using different collection methodologies have been introduced, such as MS MARCO BIBREF11 , NewsQA BIBREF12 and RACE BIBREF7 . For example, MS MARCO collects data from search engine queries and user-clicked results, thus contains a broader topic coverage than Wikipedia and news articles in SQuAD and CNN/Daily Mail. Among the large number of MRC datasets, RACE focuses primarily on developing MRC models with near-human capability. Questions in RACE come from real English exams designed specifically to test human comprehension. This makes RACE an appealing testbed for DFN; we will further illustrate this in Section \" RACE - The MRC Task\" . The word “fusion” for MRC was first used by FusionNet BIBREF4 to refer to the process of updating the representation of passage (or question) using information from the question (or passage) representation. A typical way of fusion is through attention: for example, BiDAF BIBREF2 uses a bi-directional attention, where the representation of passage (or question) vectors are re-weighted by their similarities to the question (or passage) vectors. We will use “fusion” and “attention” interchangeably throughout the paper. In the attention process of state-of-the-art MRC models, a pre-defined attention strategy is often applied. BIBREF13 proposed a Bi-directional Multi-Perspective Matching (BiMPM) model, which uses attention with multiple perspectives characterized by different parameters. Although multi-perspective attention might be able to handle different types of questions, all perspectives are used for all the questions. DFN is inspired by BiMPM, but our dynamic attention process is more adaptive to variations of questions.",
+      "metadata": {
+        "chunk_index": 20,
+        "filename": "Dynamic Fusion Networks for Machine Reading Comprehension.md",
+        "char_start": 6353,
+        "extension": ".md",
+        "end_sentence": 52,
+        "start_sentence": 40,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dynamic Fusion Networks for Machine Reading Comprehension.md",
+        "char_end": 8149,
+        "token_count": 382
+      },
+      "distance": 0.42017680406570435
+    },
+    {
+      "content": "To improve on the initial accuracy, a heuristic approach called self supervision is used in BIBREF3 to help the network to select the right supporting “memories” using an attention mechanism showing similarities to the ours. Plain MenNN without this heuristic are not competitive on these machine reading tasks. Our model does not need any similar heuristics.\n\n## Dynamic Entity Representation\n\nThe Dynamic Entity Representation model BIBREF12 has a complex architecture also based on the weighted attention mechanism and max-pooling over contextual embeddings of vectors for each named entity.\n\n## Pointer Networks\n\nOur model architecture was inspired by ptrnet BIBREF9 in using an attention mechanism to select the answer in the context rather than to blend words from the context into an answer representation. While a ptrnet consists of an encoder as well as a decoder, which uses the attention to select the output at each step, our model outputs the answer in a single step. Furthermore, the pointer networks assume that no input in the sequence appears more than once, which is not the case in our settings.\n\n## Summary\n\nOur model combines the best features of the architectures mentioned above. We use recurrent networks to “read” the document and the query as done in BIBREF1 , BIBREF7 , BIBREF12 and we use attention in a way similar to ptrnet. We also use summation of attention weights in a way similar to MenNN BIBREF3 . From a high level perspective we simplify all the discussed text comprehension models by removing all transformations past the attention step. Instead we use the attention directly to compute the answer probability.\n\n## Evaluation\n\nIn this section we evaluate our model on the CNN, Daily Mail and CBT datasets.",
+      "metadata": {
+        "char_start": 13332,
+        "chunk_index": 46,
+        "end_sentence": 93,
+        "token_count": 346,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "start_sentence": 85,
+        "char_end": 15077,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md"
+      },
+      "distance": 0.42044347524642944
+    },
+    {
+      "content": "To see this, the computation of attention scores can be rewritten as follows. With the un-shifted covariance matrix of the projected $\\overrightarrow{H}\\ ||\\ \\overleftarrow{H}$, Att-BiLSTM-CNN correlates past and future context for each token in a dot-product, multiplicative manner. One advantage of the multi-head self-attentive mechanism is that it only needs to be computed once per sequence, and the matrix computations are highly parallelizable, resulting in little computation time overhead. Moreover, in Section SECREF4, the attention weights provide a better understanding of how the model learns to tackle sequence-labeling NER.\n\n## Experiments ::: Datasets\n\nOntoNotes 5.0 Fine-Grained NER – a million-token corpus with diverse sources of newswires, web, broadcast news, broadcast conversations, magazines, and telephone conversations BIBREF20, BIBREF21. Some are transcriptions of talk shows, and some are translations from Chinese or Arabic. The dataset contains 18 fine-grained entity types, including hard ones such as law, event, and work-of-art. All the diversities and noisiness require that models are robust across broad domains and able to capture a multitude of linguistic patterns for complex entities. WNUT 2017 Emerging NER – a dataset providing maximally diverse, noisy, and drifting user-generated text BIBREF22. The training set consists of previously annotated tweets – social media text with non-standard spellings, abbreviations, and unreliable capitalization BIBREF23; the development set consists of newly sampled YouTube comments; the test set includes text newly drawn from Twitter, Reddit, and StackExchange. Besides drawing new samples from diverse topics across different sources, the shared task also filtered out text containing surface forms of entities seen in the training set.",
+      "metadata": {
+        "end_sentence": 83,
+        "extension": ".md",
+        "char_start": 14335,
+        "token_count": 380,
+        "chunk_index": 71,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "filename": "Remedying BiLSTM-CNN Deficiency in Modeling Cross-Context for NER..md",
+        "char_end": 16155,
+        "start_sentence": 74
+      },
+      "distance": 0.42074674367904663
+    },
+    {
+      "content": "UPDMN BIBREF16 uses an LSTM classifier as base model and incorporates attributes as a separate deep memory network that uses other related documents as memory. NSC BIBREF7 uses a hierarchical LSTM classifier as base model and incorporates attributes using the bias-attention method on both word- and sentence-level LSTMs. DUPMN BIBREF17 also uses a hierarchical LSTM as base model and incorporates attributes as two separate deep memory network, one for each attribute. PMA BIBREF14 is similar to NSC but uses external features such as the ranking preference method of a specific user. HCSC BIBREF9 uses a combination of BiLSTM and CNN as base model, incorporates attributes using the bias-attention method, and also considers the existence of cold start entities. CMA BIBREF15 uses a combination of LSTM and hierarchical attention classifier as base model, incorporates attributes using the bias-attention method, and does this separately for user and product. Notice that most of these models, especially the later ones, use the bias-attention method to represent and inject attributes, but also employ a more complex model architecture to enjoy a boost in performance. Results are summarized in Table TABREF33. On all three datasets, our best results outperform all previous models based on accuracy and RMSE. Among our four models, CHIM-embedding performs the best in terms of accuracy, with performance increases of 2.4%, 1.3%, and 1.6% on IMDB, Yelp 2013, and Yelp 2014, respectively. CHIM-classifier performs the best in terms of RMSE, outperforming all other models on both Yelp 2013 and 2014 datasets. Among our models, CHIM-attention mechanism performs the worst, which shows similar results to our previous experiment (see Figure FIGREF25).",
+      "metadata": {
+        "token_count": 391,
+        "extension": ".md",
+        "chunk_index": 83,
+        "char_end": 20886,
+        "end_sentence": 104,
+        "char_start": 19134,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Rethinking Attribute Representation and Injection for Sentiment Classification.md",
+        "start_sentence": 93,
+        "filename": "Rethinking Attribute Representation and Injection for Sentiment Classification.md"
+      },
+      "distance": 0.42151933908462524
+    },
+    {
+      "content": "Notably, the neural approaches show comparable results to the TILE-Clique model in terms of F1, demonstrating a balanced performance in terms of Precision and Recall. Furthermore, the CNN model shows a significant improvement compared to the other non neural baselines in terms of the AUC value (p < 0.05).\n\n## Robustness of the model across time\n\nControversy is expected to change over time. Some issues become controversial, others cease to be so. To investigate robustness of controversy detection models with respect to changes over time, we evaluate model performance in two variants: trained and tested on 2018, or trained on the 2009 Wikipedia data and tested on the 2018 Wikipedia data. Table 3 shows the results for each of the text-based detection models. Within year, the hierarchical attention model (HAN) outperforms all other models on Recall, F1 and AUC, losing Precision to the CNN and SVM models. However, our main interest is the robustness when a model is trained on a different year (2009) than the test set (2018). These between year experiments show a superior score for the HAN model compared to the non-neural models on Recall, and show significant improvements on F1 (p < 0.05) and AUC (p < 0.05), losing only to the SVM model on Precision (non significantly). In terms of robustness, we can also take the percentage change between the within year and between year experiment into account (were smaller absolute changes are preferable), shown by the delta values. With regard to temporal sensitivity, the CNN shows the least change across all four metrics. In Figure 1, we show the pooled results for the lexical and neural models to illustrate the overall increase in robustness by neural approaches.",
+      "metadata": {
+        "token_count": 381,
+        "chunk_index": 38,
+        "char_start": 11134,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "filename": "Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "char_end": 12861,
+        "start_sentence": 70,
+        "end_sentence": 80,
+        "extension": ".md"
+      },
+      "distance": 0.42177700996398926
+    },
+    {
+      "content": "In each reasoning layer, NR lets the question representation interact with each fact representation as reasoning process. Finally, all temporary reasoning clues are pooled as answer representation. AR. The Attentive Reader BIBREF2 is implemented by modeling the whole D as a word sequence – without specific sentence / snippet representations – using an LSTM. Attention mechanism is implemented at word representation level. Overall, baselines Addition and Addition-proj do not involve complex composition and inference. NR and AR represent the top-performing deep neural networks in QA tasks.\n\n## HABCNN Variants\n\nIn addition to the main architectures described above, we also explore two variants of ABCHNN, inspired by BIBREF21 and BIBREF2 , respectively. Variant-I: As RNNs are widely recognized as a competitor of CNNs in sentence modeling, similar with BIBREF21 , we replace the sentence-CNN in Figure FIGREF3 by a GRU while keeping other parts unchanged. Variant-II: How to model attention at the granularity of words was shown in BIBREF2 ; see their paper for details. We develop their attention idea and model attention at the granularity of sentence and snippet. Our attention gives different weights to sentences/snippets (not words), then computes the document representation as a weighted average of all sentence/snippet representations.\n\n## Results\n\nTable TABREF16 lists the performance of baselines, HABCNN-TE variants, HABCNN systems in the first, second and last block, respectively (we only report variants for top-performing HABCNN-TE). Consistently, our HABCNN systems outperform all baselines, especially surpass the two competitive deep learning based systems AR and NR.",
+      "metadata": {
+        "filename": "Attention-Based Convolutional Neural Network for Machine Comprehension.md",
+        "start_sentence": 144,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Attention-Based Convolutional Neural Network for Machine Comprehension.md",
+        "chunk_index": 72,
+        "end_sentence": 155,
+        "char_start": 21298,
+        "char_end": 22991,
+        "extension": ".md",
+        "token_count": 346
+      },
+      "distance": 0.4218428134918213
+    },
+    {
+      "content": "Each data set consists of different 300 000 examples, see Table TABREF7 for examples. These data sets were split into training, validation and test sets for our experiments ($60 \\%, 10 \\%, 30 \\%$, respectively).\n\n## Experiments\n\nFor experiments with both data sets we used an established NMT architecture BIBREF10 based on LSTMs (long short-term memory cells) and implementing the attention mechanism. After a small grid search we decided to inherit most of the hyperparameters of the model from the best results achieved in BIBREF3 where -to-Mizar translation is learned. We used relatively small LSTM cells consisting of 2 layers with 128 units. The “scaled Luong” version of the attention mechanism was used, as well as dropout with rate equal $0.2$. The number of training steps was 10000. (This setting was used for all our experiments described below.)\n\n## Experiments ::: AIM data set\n\nFirst, NMT models were trained for each of the 20 rewrite rules in the AIM data set. It turned out that the models, as long as the number of examples was greater than 1000, were able to learn the rewriting task very well, reaching $90\\%$ of accuracy on separated test sets. This means that the task of applying single rewrite step seems relatively easy to learn by NMT. See Table TABREF11 for all the results. We also run an experiment on the joint set of all rewrite rules (consisting of 41396 examples). Here the task was more difficult as a model needed not only to apply rewriting correctly, but also choose “the right” rewrite rule applicable for a given term.",
+      "metadata": {
+        "token_count": 365,
+        "char_end": 6611,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Can Neural Networks Learn Symbolic Rewriting.md",
+        "chunk_index": 19,
+        "start_sentence": 33,
+        "end_sentence": 43,
+        "char_start": 5052,
+        "filename": "Can Neural Networks Learn Symbolic Rewriting.md"
+      },
+      "distance": 0.422066867351532
+    },
+    {
+      "content": "Our model does not need any similar heuristics.\n\n## Dynamic Entity Representation\n\nThe Dynamic Entity Representation model BIBREF12 has a complex architecture also based on the weighted attention mechanism and max-pooling over contextual embeddings of vectors for each named entity.\n\n## Pointer Networks\n\nOur model architecture was inspired by ptrnet BIBREF9 in using an attention mechanism to select the answer in the context rather than to blend words from the context into an answer representation. While a ptrnet consists of an encoder as well as a decoder, which uses the attention to select the output at each step, our model outputs the answer in a single step. Furthermore, the pointer networks assume that no input in the sequence appears more than once, which is not the case in our settings.\n\n## Summary\n\nOur model combines the best features of the architectures mentioned above. We use recurrent networks to “read” the document and the query as done in BIBREF1 , BIBREF7 , BIBREF12 and we use attention in a way similar to ptrnet. We also use summation of attention weights in a way similar to MenNN BIBREF3 . From a high level perspective we simplify all the discussed text comprehension models by removing all transformations past the attention step. Instead we use the attention directly to compute the answer probability.\n\n## Evaluation\n\nIn this section we evaluate our model on the CNN, Daily Mail and CBT datasets. We show that despite the model's simplicity its ensembles achieve state-of-the-art performance on each of these datasets.\n\n## Training Details\n\nTo train the model we used stochastic gradient descent with the ADAM update rule BIBREF14 and learning rate of INLINEFORM0 or INLINEFORM1 .",
+      "metadata": {
+        "char_end": 15361,
+        "extension": ".md",
+        "end_sentence": 94,
+        "start_sentence": 87,
+        "token_count": 347,
+        "chunk_index": 48,
+        "char_start": 13644,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md"
+      },
+      "distance": 0.4226974844932556
+    }
+  ],
+  "question_id": "df7fb8e6e44c9c5af3f19dde762c75cbf2f8452f",
+  "paper_id": "1603.01547",
+  "paper_title": "Text Understanding with the Attention Sum Reader Network",
+  "qa": {
+    "question": "What is the performance of their model?",
+    "question_id": "df7fb8e6e44c9c5af3f19dde762c75cbf2f8452f",
+    "nlp_background": "",
+    "topic_background": "",
+    "paper_read": "",
+    "search_query": "",
+    "question_writer": "c1fbdd7a261021041f75fbe00a55b4c386ebbbb4",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "CNN dataset our single model with best validation accuracy achieves a test accuracy of 69.5%",
+            "In named entity prediction our best single model with accuracy of 68.6%"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "On the CNN dataset our single model with best validation accuracy achieves a test accuracy of 69.5%. The average performance of the top 20% models according to validation accuracy is 69.9% which is even 0.5% better than the single best-validation model. This shows that there were many models that performed better on test set than the best-validation model. Fusing multiple models then gives a significant further increase in accuracy on both CNN and Daily Mail datasets..",
+            "CBT. In named entity prediction our best single model with accuracy of 68.6% performs 2% absolute better than the MenNN with self supervision, the averaging ensemble performs 4% absolute better than the best previous result. In common noun prediction our single models is 0.4% absolute better than MenNN however the ensemble improves the performance to 69% which is 6% absolute better than MenNN."
+          ],
+          "highlighted_evidence": [
+            "On the CNN dataset our single model with best validation accuracy achieves a test accuracy of 69.5%.",
+            "CBT. In named entity prediction our best single model with accuracy of 68.6% performs 2% absolute better than the MenNN with self supervision, the averaging ensemble performs 4% absolute better than the best previous result."
+          ]
+        },
+        "annotation_id": "244353c653ddb1c9b020f722216ceec7852f63d9",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "The different AS Reader models had average test accuracy of 71,35% and AS Reader (avg ensemble) had the highest test accuracy between all tested models with 75.4%\n\nIn case of Daily Mail average was  75.55% and greedy assemble had the highest value with 77.7%\nCBT NE average was 69.65% and greedy ensemble had the highest value of 71% \n\nCBT CN had average of 65.5% and avg assemble had the highest value of 68.9%\n",
+          "evidence": [
+            "Performance of our models on the CNN and Daily Mail datasets is summarized in Table TABREF27 , Table TABREF28 shows results on the CBT dataset. The tables also list performance of other published models that were evaluated on these datasets. Ensembles of our models set new state-of-the-art results on all evaluated datasets.",
+            "FLOAT SELECTED: Table 4: Results of our AS Reader on the CNN and Daily Mail datasets. Results for models marked with † are taken from (Hermann et al., 2015), results of models marked with ‡ are taken from (Hill et al., 2015). Performance of ‡models was evaluated only on CNN dataset.",
+            "FLOAT SELECTED: Table 5: Results of our AS Reader on the CBT datasets. Results marked with ‡ are taken from (Hill et al., 2015). (∗)Human results were collected on 10% of the test set."
+          ],
+          "highlighted_evidence": [
+            "Performance of our models on the CNN and Daily Mail datasets is summarized in Table TABREF27 , Table TABREF28 shows results on the CBT dataset. The tables also list performance of other published models that were evaluated on these datasets. Ensembles of our models set new state-of-the-art results on all evaluated datasets.",
+            "FLOAT SELECTED: Table 4: Results of our AS Reader on the CNN and Daily Mail datasets. Results for models marked with † are taken from (Hermann et al., 2015), results of models marked with ‡ are taken from (Hill et al., 2015). Performance of ‡models was evaluated only on CNN dataset.",
+            "FLOAT SELECTED: Table 5: Results of our AS Reader on the CBT datasets. Results marked with ‡ are taken from (Hill et al., 2015). (∗)Human results were collected on 10% of the test set."
+          ]
+        },
+        "annotation_id": "5b32f4b82c57681e85d14b0506d1be1171baa707",
+        "worker_id": "a0b403873302db7cada39008f04d01155ef68f4f"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What is the performance of the Attention Sum Reader model on CNN, Daily Mail, and Children's Book Test datasets?",
+      "key_terms_used": [
+        "Attention Sum Reader",
+        "CNN, Daily Mail, and Children's Book Test datasets"
+      ],
+      "rationale": "The paper introduces the Attention Sum Reader (AS Reader) model, which is the main contribution. The performance is evaluated on three specific datasets: CNN, Daily Mail, and Children's Book Test (CBT). These terms uniquely identify the work without using the paper title directly, as the AS Reader with pointer sum attention mechanism is the core innovation being evaluated on these cloze-style reading comprehension benchmarks.",
+      "confidence": "high"
+    }
+  }
+}

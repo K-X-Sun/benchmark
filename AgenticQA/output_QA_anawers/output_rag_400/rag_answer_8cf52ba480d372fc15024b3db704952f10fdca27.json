@@ -1,0 +1,816 @@
+{
+  "question": "What are the baselines for the Enhanced LSTM (ESIM) model with character embedding on Ubuntu dialogue corpus?",
+  "answer": "\n\nBased on the provided context, the baseline for the Enhanced LSTM (ESIM) model with character embedding on Ubuntu dialogue corpus is the original ESIM model (without character embedding and without the enhanced word representation).\n\nSpecifically, the context states:\n\n- \"The experimental results have shown that the proposed method has significantly improved the performance of original ESIM model and obtained state-of-the-art results on both Ubuntu Dialogue Corpus and Douban Conversation Corpus\" [Source 2]\n\n- \"For the task of next utterance selection, the proposed method has demonstrated a significant performance improvement against original ESIM and the new model has achieved state-of-the-art results on both Ubuntu dialogue corpus and Douban conversation corpus\" [Source 21]\n\n- \"It can be seen from table TABREF23 that character embedding enhances the performance of original ESIM\" [Source 10, 12, 16, 17, 26]\n\n- \"Our baseline adopts ESIM which uses a Bi-LSTM encoder layer and a Bi-LSTM inference composition layer which are connected by an attention layer to model the relation between hypothesis and premise\" [Source 39]\n\n- \"On Ubuntu Dialogue Corpus (V2), the improvement to the previous best baseline model (single) on INLINEFORM0 is 3.8%\" [Source 3]\n\nThe paper describes ESIM as \"Chen et al's Enhanced LSTM method,\" and the baseline refers to the original implementation without the character embedding or enhanced word representation features that the authors added. The paper's main contribution is enhancing the ESIM model with character embedding and a new word representation method that combines pre-trained word embeddings with task-specific embeddings generated on the training set.\n\nThe baseline ESIM model itself is described as using \"a Bi-LSTM encoder layer and a Bi-LSTM inference composition layer which are connected by an attention layer to model the relation between hypothesis and premise\" [Source 39].",
+  "sources": [
+    {
+      "content": "# Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus\n\n## Abstract\n\nUbuntu dialogue corpus is the largest public available dialogue corpus to make it feasible to build end-to-end deep neural network models directly from the conversation data. One challenge of Ubuntu dialogue corpus is the large number of out-of-vocabulary words. In this paper we proposed a method which combines the general pre-trained word embedding vectors with those generated on the task-specific training set to address this issue. We integrated character embedding into Chen et al's Enhanced LSTM method (ESIM) and used it to evaluate the effectiveness of our proposed method. For the task of next utterance selection, the proposed method has demonstrated a significant performance improvement against original ESIM and the new model has achieved state-of-the-art results on both Ubuntu dialogue corpus and Douban conversation corpus. In addition, we investigated the performance impact of end-of-utterance and end-of-turn token tags.\n\n## Introduction\n\nThe ability for a machine to converse with human in a natural and coherent manner is one of challenging goals in AI and natural language understanding. One problem in chat-oriented human-machine dialog system is to reply a message within conversation contexts. Existing methods can be divided into two categories: retrieval-based methods BIBREF0 , BIBREF1 , BIBREF2 and generation based methods BIBREF3 . The former is to rank a list of candidates and select a good response. For the latter, encoder-decoder framework BIBREF3 or statistical translation method BIBREF4 are usually used to generate a response. It is not easy to main the fluency of the generated texts. Ubuntu dialogue corpus BIBREF5 is the public largest unstructured multi-turns dialogue corpus which consists of about one-million two-person conversations. The size of the corpus makes it attractive for the exploration of deep neural network modeling in the context of dialogue systems. Most deep neural networks use word embedding as the first layer.",
+      "metadata": {
+        "token_count": 390,
+        "char_start": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "end_sentence": 13,
+        "chunk_index": 0,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "start_sentence": 0,
+        "char_end": 2072,
+        "extension": ".md"
+      },
+      "distance": 0.271404504776001
+    },
+    {
+      "content": "The experimental results have shown that the proposed method has significantly improved the performance of original ESIM model and obtained state-of-the-art results on both Ubuntu Dialogue Corpus and Douban Conversation Corpus BIBREF11 . On Ubuntu Dialogue Corpus (V2), the improvement to the previous best baseline model (single) on INLINEFORM0 is 3.8% and our ensemble model on INLINEFORM1 is 75.9%. On Douban Conversation Corpus, the improvement to the previous best model (single) on INLINEFORM2 is 3.6%. Our contributions in this paper are summarized below:\n\nThe rest paper is organized as follows. In Section SECREF2 , we review the related work. In Section SECREF3 we provide an overview of ESIM (baseline) model and describe our methods to address out-of-vocabulary issues. In Section SECREF4 , we conduct extensive experiments to show the effectiveness of the proposed method. Finally we conclude with remarks and summarize our findings and outline future research directions.\n\n## Related work\n\nCharacter-level representation has been widely used in information retrieval, tagging, language modeling and question answering. BIBREF12 represented a word based on character trigram in convolution neural network for web-search ranking. BIBREF7 represented a word by the sum of the vector representation of character n-gram. Santos et al BIBREF13 , BIBREF14 and BIBREF8 used convolution neural network to generate character-level representation (embedding) of a word. The former combined both word-level and character-level representation for part-of-speech and name entity tagging tasks while the latter used only character-level representation for language modeling. BIBREF15 employed a deep bidirectional GRU network to learn character-level representation and then concatenated word-level and character-level representation vectors together. BIBREF16 used a fine-grained gating mechanism to combine the word-level and character-level representation for reading comprehension.",
+      "metadata": {
+        "char_end": 5679,
+        "end_sentence": 42,
+        "chunk_index": 5,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "start_sentence": 29,
+        "char_start": 3694,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "token_count": 392,
+        "extension": ".md"
+      },
+      "distance": 0.29675763845443726
+    },
+    {
+      "content": "Ubuntu dialogue corpus also contains many technical words (e.g. “ctrl+alt+f1\", “/dev/sdb1\"). The ubuntu corpus (V2) contains 823057 unique tokens whereas only 22% tokens occur in the pre-built GloVe word vectors. Although character-level representation which models sub-word morphologies can alleviate this problem to some extent BIBREF6 , BIBREF7 , BIBREF8 , character-level representation still have limitations: learn only morphological and orthographic similarity, other than semantic similarity (e.g. `car' and `bmw') and it cannot be applied to Asian languages (e.g. Chinese characters). In this paper, we generate word embedding vectors on the training corpus based on word2vec BIBREF9 . Then we propose an algorithm to combine the generated one with the pre-trained word embedding vectors on a large general text corpus based on vector concatenation. The new word representation maintains information learned from both general text corpus and task-domain. The nice property of the algorithm is simplicity and little extra computational cost will be added. It can address word out-of-vocabulary issue effectively. This method can be applied to most NLP deep neural network models and is language-independent. We integrated our methods with ESIM(baseline model) BIBREF10 . The experimental results have shown that the proposed method has significantly improved the performance of original ESIM model and obtained state-of-the-art results on both Ubuntu Dialogue Corpus and Douban Conversation Corpus BIBREF11 . On Ubuntu Dialogue Corpus (V2), the improvement to the previous best baseline model (single) on INLINEFORM0 is 3.8% and our ensemble model on INLINEFORM1 is 75.9%. On Douban Conversation Corpus, the improvement to the previous best model (single) on INLINEFORM2 is 3.6%. Our contributions in this paper are summarized below:\n\nThe rest paper is organized as follows.",
+      "metadata": {
+        "start_sentence": 18,
+        "end_sentence": 32,
+        "char_end": 4298,
+        "chunk_index": 3,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "extension": ".md",
+        "char_start": 2415,
+        "token_count": 399
+      },
+      "distance": 0.3136979937553406
+    },
+    {
+      "content": "Table TABREF23 and Table TABREF24 show the performance comparison of our model and others on Ubuntu Dialogue Corpus V2 and Douban conversation corpus, respectively. On Douban conversation corpus, FastText BIBREF7 pre-trained Chinese embedding vectors are used in ESIM + enhanced word vector whereas word2vec generated on training set is used in baseline model (ESIM). It can be seen from table TABREF23 that character embedding enhances the performance of original ESIM. Enhanced Word representation in algorithm SECREF12 improves the performance further and has shown that the proposed method is effective. Most models (RNN, CNN, LSTM, BiLSTM, Dual-Encoder) which encode the whole context (or response) into compact vectors before matching do not perform well. INLINEFORM0 directly models sequential structure of multi utterances in context and achieves good performance whereas ESIM implicitly makes use of end-of-utterance(__eou__) and end-of-turn (__eot__) token tags as shown in subsection SECREF41 .\n\n## Evaluation of several word embedding representations\n\nIn this section we evaluated word representation with the following cases on Ubuntu Dialogue corpus and compared them with that in algorithm SECREF12 . Used the fixed pre-trained GloVe vectors . Word embedding were initialized by GloVe vectors and then updated during the training. Generated word2vec embeddings on the training set BIBREF9 and updated them during the training (dropout). Used the pre-built ConceptNet NumberBatch BIBREF39 . Used the fixed pre-built FastText vectors where word vectors for out-of-vocabulary words were computed based on built model. Enhanced word representation in algorithm SECREF12 . We used gensim to generate word2vec embeddings of dim 100. It can be observed that tuning word embedding vectors during the training obtained the worse performance. The ensemble of word embedding from ConceptNet NumberBatch did not perform well since it still suffers from out-of-vocabulary issues.",
+      "metadata": {
+        "chunk_index": 37,
+        "char_end": 18004,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "start_sentence": 122,
+        "extension": ".md",
+        "char_start": 16022,
+        "token_count": 400,
+        "end_sentence": 136,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md"
+      },
+      "distance": 0.32231318950653076
+    },
+    {
+      "content": "Then we propose an algorithm to combine the generated one with the pre-trained word embedding vectors on a large general text corpus based on vector concatenation. The new word representation maintains information learned from both general text corpus and task-domain. The nice property of the algorithm is simplicity and little extra computational cost will be added. It can address word out-of-vocabulary issue effectively. This method can be applied to most NLP deep neural network models and is language-independent. We integrated our methods with ESIM(baseline model) BIBREF10 . The experimental results have shown that the proposed method has significantly improved the performance of original ESIM model and obtained state-of-the-art results on both Ubuntu Dialogue Corpus and Douban Conversation Corpus BIBREF11 . On Ubuntu Dialogue Corpus (V2), the improvement to the previous best baseline model (single) on INLINEFORM0 is 3.8% and our ensemble model on INLINEFORM1 is 75.9%. On Douban Conversation Corpus, the improvement to the previous best model (single) on INLINEFORM2 is 3.6%. Our contributions in this paper are summarized below:\n\nThe rest paper is organized as follows. In Section SECREF2 , we review the related work. In Section SECREF3 we provide an overview of ESIM (baseline) model and describe our methods to address out-of-vocabulary issues. In Section SECREF4 , we conduct extensive experiments to show the effectiveness of the proposed method. Finally we conclude with remarks and summarize our findings and outline future research directions.\n\n## Related work\n\nCharacter-level representation has been widely used in information retrieval, tagging, language modeling and question answering. BIBREF12 represented a word based on character trigram in convolution neural network for web-search ranking. BIBREF7 represented a word by the sum of the vector representation of character n-gram.",
+      "metadata": {
+        "start_sentence": 23,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "extension": ".md",
+        "char_start": 3110,
+        "chunk_index": 4,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "end_sentence": 38,
+        "char_end": 5024,
+        "token_count": 376
+      },
+      "distance": 0.3279411196708679
+    },
+    {
+      "content": "In the prediction layer, the number of hidden units with ReLu activation was set to 256. We did not use dropout and regularization. Word embedding matrix was initialized with pre-trained 300-dimensional GloVe vectors BIBREF28 . For character-level embedding, we used one hot encoding with 69 characters (68 ASCII characters plus one unknown character). Both word embedding and character embedding matrix were fixed during the training. After algorithm SECREF12 was applied, the remaining out-of-vocabulary words were initialized as zero vectors. We used Stanford PTBTokenizer BIBREF32 on the Ubuntu corpus. The same hyper-parameter settings are applied to both Ubuntu Dialogue and Douban conversation corpus. For the ensemble model, we use the average prediction output of models with different runs. On both corpuses, the dimension of word2vec vectors generated on the training set is 100.\n\n## Overall Results\n\nSince the output scores are used for ranking candidates, we use Recall@k (recall at position k in 10 candidates, denotes as R@1, R@2 below), P@1 (precision at position 1), MAP(mean average precision) BIBREF33 , MRR (Mean Reciprocal Rank) BIBREF34 to measure the model performance. Table TABREF23 and Table TABREF24 show the performance comparison of our model and others on Ubuntu Dialogue Corpus V2 and Douban conversation corpus, respectively. On Douban conversation corpus, FastText BIBREF7 pre-trained Chinese embedding vectors are used in ESIM + enhanced word vector whereas word2vec generated on training set is used in baseline model (ESIM). It can be seen from table TABREF23 that character embedding enhances the performance of original ESIM. Enhanced Word representation in algorithm SECREF12 improves the performance further and has shown that the proposed method is effective.",
+      "metadata": {
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "start_sentence": 112,
+        "token_count": 389,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "char_end": 16630,
+        "chunk_index": 30,
+        "char_start": 14829,
+        "end_sentence": 125,
+        "extension": ".md"
+      },
+      "distance": 0.3309573531150818
+    },
+    {
+      "content": "Both word embedding and character embedding matrix were fixed during the training. After algorithm SECREF12 was applied, the remaining out-of-vocabulary words were initialized as zero vectors. We used Stanford PTBTokenizer BIBREF32 on the Ubuntu corpus. The same hyper-parameter settings are applied to both Ubuntu Dialogue and Douban conversation corpus. For the ensemble model, we use the average prediction output of models with different runs. On both corpuses, the dimension of word2vec vectors generated on the training set is 100.\n\n## Overall Results\n\nSince the output scores are used for ranking candidates, we use Recall@k (recall at position k in 10 candidates, denotes as R@1, R@2 below), P@1 (precision at position 1), MAP(mean average precision) BIBREF33 , MRR (Mean Reciprocal Rank) BIBREF34 to measure the model performance. Table TABREF23 and Table TABREF24 show the performance comparison of our model and others on Ubuntu Dialogue Corpus V2 and Douban conversation corpus, respectively. On Douban conversation corpus, FastText BIBREF7 pre-trained Chinese embedding vectors are used in ESIM + enhanced word vector whereas word2vec generated on training set is used in baseline model (ESIM). It can be seen from table TABREF23 that character embedding enhances the performance of original ESIM. Enhanced Word representation in algorithm SECREF12 improves the performance further and has shown that the proposed method is effective. Most models (RNN, CNN, LSTM, BiLSTM, Dual-Encoder) which encode the whole context (or response) into compact vectors before matching do not perform well.",
+      "metadata": {
+        "char_end": 16784,
+        "end_sentence": 126,
+        "start_sentence": 116,
+        "extension": ".md",
+        "token_count": 349,
+        "char_start": 15182,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "chunk_index": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md"
+      },
+      "distance": 0.3464468717575073
+    },
+    {
+      "content": "As a result, 6,670 context-response pairs were left on the test set. Some statistics of Douban conversation corpus are shown below:\n\n## Implementation details\n\nOur model was implemented based on Tensorflow BIBREF30 . ADAM optimization algorithm BIBREF31 was used for training. The initial learning rate was set to 0.001 and exponentially decayed during the training . The batch size was 128. The number of hidden units of biLSTM for character-level embedding was set to 40. We used 200 hidden units for both context representation layers and matching aggregation layers. In the prediction layer, the number of hidden units with ReLu activation was set to 256. We did not use dropout and regularization. Word embedding matrix was initialized with pre-trained 300-dimensional GloVe vectors BIBREF28 . For character-level embedding, we used one hot encoding with 69 characters (68 ASCII characters plus one unknown character). Both word embedding and character embedding matrix were fixed during the training. After algorithm SECREF12 was applied, the remaining out-of-vocabulary words were initialized as zero vectors. We used Stanford PTBTokenizer BIBREF32 on the Ubuntu corpus. The same hyper-parameter settings are applied to both Ubuntu Dialogue and Douban conversation corpus. For the ensemble model, we use the average prediction output of models with different runs. On both corpuses, the dimension of word2vec vectors generated on the training set is 100.\n\n## Overall Results\n\nSince the output scores are used for ranking candidates, we use Recall@k (recall at position k in 10 candidates, denotes as R@1, R@2 below), P@1 (precision at position 1), MAP(mean average precision) BIBREF33 , MRR (Mean Reciprocal Rank) BIBREF34 to measure the model performance.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 29,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "char_start": 14258,
+        "token_count": 398,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "end_sentence": 121,
+        "char_end": 16022,
+        "start_sentence": 105
+      },
+      "distance": 0.3509712815284729
+    },
+    {
+      "content": "The model used the last utterance (a single-turn message) for response selection. On Ubuntu dialogue corpus, BIBREF5 proposed Long Short-Term Memory(LSTM) BIBREF20 siamese-style neural architecture to embed both context and response into vectors and response were selected based on the similarity of embedded vectors. BIBREF21 built an ensemble of convolution neural network (CNN) BIBREF22 and Bi-directional LSTM. BIBREF19 employed a deep neural network structure BIBREF23 where CNN was applied to extract features after bi-directional LSTM layer. BIBREF24 treated each turn in multi-turn context as an unit and joined word sequence view and utterance sequence view together by deep neural networks. BIBREF11 explicitly used multi-turn structural info on Ubuntu dialogue corpus to propose a sequential matching method: match each utterance and response first on both word and sub-sequence levels and then aggregate the matching information by recurrent neural network. The latest developments have shown that attention and matching aggregation are effective in NLP tasks such as question/answering and natural language inference. BIBREF25 introduced context-to-query and query-to-context attentions mechanisms and employed bi-directional LSTM network to capture the interactions among the context words conditioned on the query. BIBREF26 compared a word in one sentence and the corresponding attended word in the other sentence and aggregated the comparison vectors by summation. BIBREF10 enhanced local inference information by the vector difference and element-wise product between the word in premise an the attended word in hypothesis and aggregated local matching information by LSTM neural network and obtained the state-of-the-art results on the Stanford Natural Language Inference (SNLI) Corpus. BIBREF27 introduced several local matching mechanisms before aggregation, other than only word-by-word matching.\n\n## Our model\n\nIn this section, we first review ESIM model BIBREF10 and introduce our modifications and extensions.",
+      "metadata": {
+        "char_end": 8774,
+        "token_count": 399,
+        "extension": ".md",
+        "chunk_index": 11,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "end_sentence": 62,
+        "char_start": 6740,
+        "start_sentence": 52,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md"
+      },
+      "distance": 0.3513544797897339
+    },
+    {
+      "content": "On both corpuses, the dimension of word2vec vectors generated on the training set is 100.\n\n## Overall Results\n\nSince the output scores are used for ranking candidates, we use Recall@k (recall at position k in 10 candidates, denotes as R@1, R@2 below), P@1 (precision at position 1), MAP(mean average precision) BIBREF33 , MRR (Mean Reciprocal Rank) BIBREF34 to measure the model performance. Table TABREF23 and Table TABREF24 show the performance comparison of our model and others on Ubuntu Dialogue Corpus V2 and Douban conversation corpus, respectively. On Douban conversation corpus, FastText BIBREF7 pre-trained Chinese embedding vectors are used in ESIM + enhanced word vector whereas word2vec generated on training set is used in baseline model (ESIM). It can be seen from table TABREF23 that character embedding enhances the performance of original ESIM. Enhanced Word representation in algorithm SECREF12 improves the performance further and has shown that the proposed method is effective. Most models (RNN, CNN, LSTM, BiLSTM, Dual-Encoder) which encode the whole context (or response) into compact vectors before matching do not perform well. INLINEFORM0 directly models sequential structure of multi utterances in context and achieves good performance whereas ESIM implicitly makes use of end-of-utterance(__eou__) and end-of-turn (__eot__) token tags as shown in subsection SECREF41 .\n\n## Evaluation of several word embedding representations\n\nIn this section we evaluated word representation with the following cases on Ubuntu Dialogue corpus and compared them with that in algorithm SECREF12 . Used the fixed pre-trained GloVe vectors . Word embedding were initialized by GloVe vectors and then updated during the training. Generated word2vec embeddings on the training set BIBREF9 and updated them during the training (dropout).",
+      "metadata": {
+        "token_count": 397,
+        "start_sentence": 121,
+        "chunk_index": 36,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "extension": ".md",
+        "end_sentence": 130,
+        "char_end": 17474,
+        "char_start": 15630
+      },
+      "distance": 0.3520854711532593
+    },
+    {
+      "content": "On Ubuntu dialogue corpus, BIBREF5 proposed Long Short-Term Memory(LSTM) BIBREF20 siamese-style neural architecture to embed both context and response into vectors and response were selected based on the similarity of embedded vectors. BIBREF21 built an ensemble of convolution neural network (CNN) BIBREF22 and Bi-directional LSTM. BIBREF19 employed a deep neural network structure BIBREF23 where CNN was applied to extract features after bi-directional LSTM layer. BIBREF24 treated each turn in multi-turn context as an unit and joined word sequence view and utterance sequence view together by deep neural networks. BIBREF11 explicitly used multi-turn structural info on Ubuntu dialogue corpus to propose a sequential matching method: match each utterance and response first on both word and sub-sequence levels and then aggregate the matching information by recurrent neural network. The latest developments have shown that attention and matching aggregation are effective in NLP tasks such as question/answering and natural language inference. BIBREF25 introduced context-to-query and query-to-context attentions mechanisms and employed bi-directional LSTM network to capture the interactions among the context words conditioned on the query. BIBREF26 compared a word in one sentence and the corresponding attended word in the other sentence and aggregated the comparison vectors by summation. BIBREF10 enhanced local inference information by the vector difference and element-wise product between the word in premise an the attended word in hypothesis and aggregated local matching information by LSTM neural network and obtained the state-of-the-art results on the Stanford Natural Language Inference (SNLI) Corpus. BIBREF27 introduced several local matching mechanisms before aggregation, other than only word-by-word matching.\n\n## Our model\n\nIn this section, we first review ESIM model BIBREF10 and introduce our modifications and extensions.",
+      "metadata": {
+        "start_sentence": 53,
+        "token_count": 382,
+        "char_start": 6822,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "char_end": 8774,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "chunk_index": 12,
+        "end_sentence": 62,
+        "extension": ".md"
+      },
+      "distance": 0.3528999090194702
+    },
+    {
+      "content": "The same hyper-parameter settings are applied to both Ubuntu Dialogue and Douban conversation corpus. For the ensemble model, we use the average prediction output of models with different runs. On both corpuses, the dimension of word2vec vectors generated on the training set is 100.\n\n## Overall Results\n\nSince the output scores are used for ranking candidates, we use Recall@k (recall at position k in 10 candidates, denotes as R@1, R@2 below), P@1 (precision at position 1), MAP(mean average precision) BIBREF33 , MRR (Mean Reciprocal Rank) BIBREF34 to measure the model performance. Table TABREF23 and Table TABREF24 show the performance comparison of our model and others on Ubuntu Dialogue Corpus V2 and Douban conversation corpus, respectively. On Douban conversation corpus, FastText BIBREF7 pre-trained Chinese embedding vectors are used in ESIM + enhanced word vector whereas word2vec generated on training set is used in baseline model (ESIM). It can be seen from table TABREF23 that character embedding enhances the performance of original ESIM. Enhanced Word representation in algorithm SECREF12 improves the performance further and has shown that the proposed method is effective. Most models (RNN, CNN, LSTM, BiLSTM, Dual-Encoder) which encode the whole context (or response) into compact vectors before matching do not perform well. INLINEFORM0 directly models sequential structure of multi utterances in context and achieves good performance whereas ESIM implicitly makes use of end-of-utterance(__eou__) and end-of-turn (__eot__) token tags as shown in subsection SECREF41 .\n\n## Evaluation of several word embedding representations\n\nIn this section we evaluated word representation with the following cases on Ubuntu Dialogue corpus and compared them with that in algorithm SECREF12 . Used the fixed pre-trained GloVe vectors .",
+      "metadata": {
+        "chunk_index": 34,
+        "start_sentence": 119,
+        "char_start": 15436,
+        "token_count": 394,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "char_end": 17281,
+        "extension": ".md",
+        "end_sentence": 128
+      },
+      "distance": 0.3531222939491272
+    },
+    {
+      "content": "This low number is likely due to the fact that the Ubuntu Dialogues corpus contains heavy terminology from the Ubuntu operating system and user packages. In addition, the Ubuntu conversations contain a significant amount of typos and grammar errors, further complicating analysis. Context-dependent embeddings such as ElMo BIBREF15 may help alleviate this issue, as character-level RNNs can better deal with typos and detect sub word-level elements such morphemes. Due to time requirements, there were no targeted evaluations of memory coherence other than perplexity, which evaluates overall coherence of the conversation. This form of specific evaluation may be achievable through a synethetic dataset of responses, for example, \"What is your profession? I am a doctor.</s>What do you do for work?</s>I am a doctor.\" This sort of example would require direct storage of the profession of a given speaker. However, the Ubuntu Dialogue corpus contains complicated utterances in a specific domain, and thus does not lend well to synthesized utterances from a simpler conversational domain. In addition, synthetic conversations like the one above do not sound overly natural, as a human speaker does not normally repeat a query for information after they have already asked for it. In that sense, it is difficult to directly evaluate dialogue coherence. Not reported in this paper was a separate implementation of the language model that achieved better results (62 perplexity). While this was the best performing model, it was written in a different environment than the language model reported here or the NTM-LM model. As such, comparing the NTM-LM to this value would be misleading. Since the NTM-LM is an augmentation of the existing LM language model implementation, we report perplexity results from that implementation instead for fair comparison. In that implementation, the addition of the NTM memory model improved performance.",
+      "metadata": {
+        "token_count": 370,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "start_sentence": 180,
+        "char_end": 27454,
+        "extension": ".md",
+        "char_start": 25517,
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "end_sentence": 193,
+        "chunk_index": 61
+      },
+      "distance": 0.36471670866012573
+    },
+    {
+      "content": "INLINEFORM0 directly models sequential structure of multi utterances in context and achieves good performance whereas ESIM implicitly makes use of end-of-utterance(__eou__) and end-of-turn (__eot__) token tags as shown in subsection SECREF41 .\n\n## Evaluation of several word embedding representations\n\nIn this section we evaluated word representation with the following cases on Ubuntu Dialogue corpus and compared them with that in algorithm SECREF12 . Used the fixed pre-trained GloVe vectors . Word embedding were initialized by GloVe vectors and then updated during the training. Generated word2vec embeddings on the training set BIBREF9 and updated them during the training (dropout). Used the pre-built ConceptNet NumberBatch BIBREF39 . Used the fixed pre-built FastText vectors where word vectors for out-of-vocabulary words were computed based on built model. Enhanced word representation in algorithm SECREF12 . We used gensim to generate word2vec embeddings of dim 100. It can be observed that tuning word embedding vectors during the training obtained the worse performance. The ensemble of word embedding from ConceptNet NumberBatch did not perform well since it still suffers from out-of-vocabulary issues. In order to get insights into the performance improvement of WP5, we show word coverage on Ubuntu Dialogue Corpus.\n\n__eou__ and __eot__ are missing from pre-trained GloVe vectors. But this two tokens play an important role in the model performance shown in subsection SECREF41 . For word2vec generated on the training set, the unique token coverage is low. Due to the limited size of training corpus, the word2vec representation power could be degraded to some extent.",
+      "metadata": {
+        "token_count": 340,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "extension": ".md",
+        "end_sentence": 140,
+        "start_sentence": 127,
+        "chunk_index": 38,
+        "char_end": 18473,
+        "char_start": 16784
+      },
+      "distance": 0.36968111991882324
+    },
+    {
+      "content": "Since the NTM-LM is an augmentation of the existing LM language model implementation, we report perplexity results from that implementation instead for fair comparison. In that implementation, the addition of the NTM memory model improved performance. For completeness, we report the existence of the outperforming language model here.\n\n## Conclusion\n\nWe establish memory modules as a valid means of storing relevant information for dialogue coherence, and show improved performance when compared to the sequence-to-sequence baseline and vanilla language model. We establish that augmenting these baseline architectures with NTM memory modules can provide a moderate bump in performance, at the cost of slower training speeds. The memory-augmented architectures described above should be modified for increased computational speed and a reduced number of parameters, in order to make each memory architecture more feasible to incorporate into future dialogue designs. In future work, the memory module could be applied to other domains such as summary generation. While memory modules are able to capture neural vectors of information, they may not easily capture specific words for later use. A possible future approach might combine memory module architectures with pointer softmax networks BIBREF16 to allow memory models to store information about which words from previous utterances of the conversation to use in future responses.\n\n## Appendix ::: Preprocessing\n\nWe construct a vocabulary of size 50,000 (pruning less frequent tokens) from the chosen Ubuntu Dialogues Corpus, and represent all missing tokens using a special unknown symbol <unk>. When processing conversations for input into a sequence-to-sequence based model, we split each conversation history into history and response, where response is the final utterance. To clarify, all utterances in each conversation history are separated by a special <\n\ns>symbol. A maximum of 170 tokens are allocated for the input history and 30 tokens are allocated for the maximum output response.",
+      "metadata": {
+        "char_start": 27202,
+        "token_count": 374,
+        "end_sentence": 202,
+        "chunk_index": 65,
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "extension": ".md",
+        "start_sentence": 192,
+        "char_end": 29254
+      },
+      "distance": 0.37006568908691406
+    },
+    {
+      "content": "For the ensemble model, we use the average prediction output of models with different runs. On both corpuses, the dimension of word2vec vectors generated on the training set is 100.\n\n## Overall Results\n\nSince the output scores are used for ranking candidates, we use Recall@k (recall at position k in 10 candidates, denotes as R@1, R@2 below), P@1 (precision at position 1), MAP(mean average precision) BIBREF33 , MRR (Mean Reciprocal Rank) BIBREF34 to measure the model performance. Table TABREF23 and Table TABREF24 show the performance comparison of our model and others on Ubuntu Dialogue Corpus V2 and Douban conversation corpus, respectively. On Douban conversation corpus, FastText BIBREF7 pre-trained Chinese embedding vectors are used in ESIM + enhanced word vector whereas word2vec generated on training set is used in baseline model (ESIM). It can be seen from table TABREF23 that character embedding enhances the performance of original ESIM. Enhanced Word representation in algorithm SECREF12 improves the performance further and has shown that the proposed method is effective. Most models (RNN, CNN, LSTM, BiLSTM, Dual-Encoder) which encode the whole context (or response) into compact vectors before matching do not perform well. INLINEFORM0 directly models sequential structure of multi utterances in context and achieves good performance whereas ESIM implicitly makes use of end-of-utterance(__eou__) and end-of-turn (__eot__) token tags as shown in subsection SECREF41 .\n\n## Evaluation of several word embedding representations\n\nIn this section we evaluated word representation with the following cases on Ubuntu Dialogue corpus and compared them with that in algorithm SECREF12 . Used the fixed pre-trained GloVe vectors . Word embedding were initialized by GloVe vectors and then updated during the training.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 15538,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "start_sentence": 120,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "chunk_index": 35,
+        "char_end": 17368,
+        "end_sentence": 129,
+        "token_count": 392
+      },
+      "distance": 0.37101972103118896
+    },
+    {
+      "content": "We used Stanford PTBTokenizer BIBREF32 on the Ubuntu corpus. The same hyper-parameter settings are applied to both Ubuntu Dialogue and Douban conversation corpus. For the ensemble model, we use the average prediction output of models with different runs. On both corpuses, the dimension of word2vec vectors generated on the training set is 100.\n\n## Overall Results\n\nSince the output scores are used for ranking candidates, we use Recall@k (recall at position k in 10 candidates, denotes as R@1, R@2 below), P@1 (precision at position 1), MAP(mean average precision) BIBREF33 , MRR (Mean Reciprocal Rank) BIBREF34 to measure the model performance. Table TABREF23 and Table TABREF24 show the performance comparison of our model and others on Ubuntu Dialogue Corpus V2 and Douban conversation corpus, respectively. On Douban conversation corpus, FastText BIBREF7 pre-trained Chinese embedding vectors are used in ESIM + enhanced word vector whereas word2vec generated on training set is used in baseline model (ESIM). It can be seen from table TABREF23 that character embedding enhances the performance of original ESIM. Enhanced Word representation in algorithm SECREF12 improves the performance further and has shown that the proposed method is effective. Most models (RNN, CNN, LSTM, BiLSTM, Dual-Encoder) which encode the whole context (or response) into compact vectors before matching do not perform well.",
+      "metadata": {
+        "token_count": 314,
+        "chunk_index": 33,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "char_end": 16784,
+        "end_sentence": 126,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "start_sentence": 118,
+        "char_start": 15375
+      },
+      "distance": 0.3730272054672241
+    },
+    {
+      "content": "While this was the best performing model, it was written in a different environment than the language model reported here or the NTM-LM model. As such, comparing the NTM-LM to this value would be misleading. Since the NTM-LM is an augmentation of the existing LM language model implementation, we report perplexity results from that implementation instead for fair comparison. In that implementation, the addition of the NTM memory model improved performance. For completeness, we report the existence of the outperforming language model here.\n\n## Conclusion\n\nWe establish memory modules as a valid means of storing relevant information for dialogue coherence, and show improved performance when compared to the sequence-to-sequence baseline and vanilla language model. We establish that augmenting these baseline architectures with NTM memory modules can provide a moderate bump in performance, at the cost of slower training speeds. The memory-augmented architectures described above should be modified for increased computational speed and a reduced number of parameters, in order to make each memory architecture more feasible to incorporate into future dialogue designs. In future work, the memory module could be applied to other domains such as summary generation. While memory modules are able to capture neural vectors of information, they may not easily capture specific words for later use. A possible future approach might combine memory module architectures with pointer softmax networks BIBREF16 to allow memory models to store information about which words from previous utterances of the conversation to use in future responses.\n\n## Appendix ::: Preprocessing\n\nWe construct a vocabulary of size 50,000 (pruning less frequent tokens) from the chosen Ubuntu Dialogues Corpus, and represent all missing tokens using a special unknown symbol <unk>. When processing conversations for input into a sequence-to-sequence based model, we split each conversation history into history and response, where response is the final utterance. To clarify, all utterances in each conversation history are separated by a special <\n\ns>symbol.",
+      "metadata": {
+        "char_end": 29133,
+        "end_sentence": 201,
+        "token_count": 392,
+        "chunk_index": 64,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "char_start": 26994,
+        "extension": ".md",
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "start_sentence": 190
+      },
+      "distance": 0.3750452995300293
+    },
+    {
+      "content": "In that implementation, the addition of the NTM memory model improved performance. For completeness, we report the existence of the outperforming language model here.\n\n## Conclusion\n\nWe establish memory modules as a valid means of storing relevant information for dialogue coherence, and show improved performance when compared to the sequence-to-sequence baseline and vanilla language model. We establish that augmenting these baseline architectures with NTM memory modules can provide a moderate bump in performance, at the cost of slower training speeds. The memory-augmented architectures described above should be modified for increased computational speed and a reduced number of parameters, in order to make each memory architecture more feasible to incorporate into future dialogue designs. In future work, the memory module could be applied to other domains such as summary generation. While memory modules are able to capture neural vectors of information, they may not easily capture specific words for later use. A possible future approach might combine memory module architectures with pointer softmax networks BIBREF16 to allow memory models to store information about which words from previous utterances of the conversation to use in future responses.\n\n## Appendix ::: Preprocessing\n\nWe construct a vocabulary of size 50,000 (pruning less frequent tokens) from the chosen Ubuntu Dialogues Corpus, and represent all missing tokens using a special unknown symbol <unk>. When processing conversations for input into a sequence-to-sequence based model, we split each conversation history into history and response, where response is the final utterance. To clarify, all utterances in each conversation history are separated by a special <\n\ns>symbol. A maximum of 170 tokens are allocated for the input history and 30 tokens are allocated for the maximum output response. When inputting conversation dialogues into a language model-based implementation, the entire conversation history is kept intact, and is formatted for a maximum conversation length of 200 tokens.",
+      "metadata": {
+        "start_sentence": 193,
+        "extension": ".md",
+        "token_count": 380,
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "char_start": 27371,
+        "char_end": 29450,
+        "end_sentence": 203,
+        "chunk_index": 66,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md"
+      },
+      "distance": 0.38083815574645996
+    },
+    {
+      "content": "This form of specific evaluation may be achievable through a synethetic dataset of responses, for example, \"What is your profession? I am a doctor.</s>What do you do for work?</s>I am a doctor.\" This sort of example would require direct storage of the profession of a given speaker. However, the Ubuntu Dialogue corpus contains complicated utterances in a specific domain, and thus does not lend well to synthesized utterances from a simpler conversational domain. In addition, synthetic conversations like the one above do not sound overly natural, as a human speaker does not normally repeat a query for information after they have already asked for it. In that sense, it is difficult to directly evaluate dialogue coherence. Not reported in this paper was a separate implementation of the language model that achieved better results (62 perplexity). While this was the best performing model, it was written in a different environment than the language model reported here or the NTM-LM model. As such, comparing the NTM-LM to this value would be misleading. Since the NTM-LM is an augmentation of the existing LM language model implementation, we report perplexity results from that implementation instead for fair comparison. In that implementation, the addition of the NTM memory model improved performance. For completeness, we report the existence of the outperforming language model here.\n\n## Conclusion\n\nWe establish memory modules as a valid means of storing relevant information for dialogue coherence, and show improved performance when compared to the sequence-to-sequence baseline and vanilla language model. We establish that augmenting these baseline architectures with NTM memory modules can provide a moderate bump in performance, at the cost of slower training speeds. The memory-augmented architectures described above should be modified for increased computational speed and a reduced number of parameters, in order to make each memory architecture more feasible to incorporate into future dialogue designs. In future work, the memory module could be applied to other domains such as summary generation.",
+      "metadata": {
+        "token_count": 393,
+        "extension": ".md",
+        "char_end": 28266,
+        "end_sentence": 197,
+        "char_start": 26141,
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "start_sentence": 184,
+        "chunk_index": 62
+      },
+      "distance": 0.38281524181365967
+    },
+    {
+      "content": "For the task of next utterance selection, the proposed method has demonstrated a significant performance improvement against original ESIM and the new model has achieved state-of-the-art results on both Ubuntu dialogue corpus and Douban conversation corpus. In addition, we investigated the performance impact of end-of-utterance and end-of-turn token tags.\n\n## Introduction\n\nThe ability for a machine to converse with human in a natural and coherent manner is one of challenging goals in AI and natural language understanding. One problem in chat-oriented human-machine dialog system is to reply a message within conversation contexts. Existing methods can be divided into two categories: retrieval-based methods BIBREF0 , BIBREF1 , BIBREF2 and generation based methods BIBREF3 . The former is to rank a list of candidates and select a good response. For the latter, encoder-decoder framework BIBREF3 or statistical translation method BIBREF4 are usually used to generate a response. It is not easy to main the fluency of the generated texts. Ubuntu dialogue corpus BIBREF5 is the public largest unstructured multi-turns dialogue corpus which consists of about one-million two-person conversations. The size of the corpus makes it attractive for the exploration of deep neural network modeling in the context of dialogue systems. Most deep neural networks use word embedding as the first layer. They either use fixed pre-trained word embedding vectors generated on a large text corpus or learn word embedding for the specific task. The former is lack of flexibility of domain adaptation. The latter requires a very large training corpus and significantly increases model training time. Word out-of-vocabulary issue occurs for both cases. Ubuntu dialogue corpus also contains many technical words (e.g. “ctrl+alt+f1\", “/dev/sdb1\"). The ubuntu corpus (V2) contains 823057 unique tokens whereas only 22% tokens occur in the pre-built GloVe word vectors.",
+      "metadata": {
+        "char_end": 2628,
+        "token_count": 388,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "char_start": 676,
+        "start_sentence": 4,
+        "extension": ".md",
+        "end_sentence": 19,
+        "chunk_index": 1,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md"
+      },
+      "distance": 0.38303351402282715
+    },
+    {
+      "content": "We establish that augmenting these baseline architectures with NTM memory modules can provide a moderate bump in performance, at the cost of slower training speeds. The memory-augmented architectures described above should be modified for increased computational speed and a reduced number of parameters, in order to make each memory architecture more feasible to incorporate into future dialogue designs. In future work, the memory module could be applied to other domains such as summary generation. While memory modules are able to capture neural vectors of information, they may not easily capture specific words for later use. A possible future approach might combine memory module architectures with pointer softmax networks BIBREF16 to allow memory models to store information about which words from previous utterances of the conversation to use in future responses.\n\n## Appendix ::: Preprocessing\n\nWe construct a vocabulary of size 50,000 (pruning less frequent tokens) from the chosen Ubuntu Dialogues Corpus, and represent all missing tokens using a special unknown symbol <unk>. When processing conversations for input into a sequence-to-sequence based model, we split each conversation history into history and response, where response is the final utterance. To clarify, all utterances in each conversation history are separated by a special <\n\ns>symbol. A maximum of 170 tokens are allocated for the input history and 30 tokens are allocated for the maximum output response. When inputting conversation dialogues into a language model-based implementation, the entire conversation history is kept intact, and is formatted for a maximum conversation length of 200 tokens. As for all maximum lengths specified here, an utterance which exceeds the maximum length is pruned, and extra tokens are not included in the perplexity calculation.",
+      "metadata": {
+        "chunk_index": 68,
+        "extension": ".md",
+        "char_start": 27764,
+        "start_sentence": 195,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "char_end": 29615,
+        "end_sentence": 204,
+        "token_count": 344,
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md"
+      },
+      "distance": 0.387640118598938
+    },
+    {
+      "content": "In that sense, it is difficult to directly evaluate dialogue coherence. Not reported in this paper was a separate implementation of the language model that achieved better results (62 perplexity). While this was the best performing model, it was written in a different environment than the language model reported here or the NTM-LM model. As such, comparing the NTM-LM to this value would be misleading. Since the NTM-LM is an augmentation of the existing LM language model implementation, we report perplexity results from that implementation instead for fair comparison. In that implementation, the addition of the NTM memory model improved performance. For completeness, we report the existence of the outperforming language model here.\n\n## Conclusion\n\nWe establish memory modules as a valid means of storing relevant information for dialogue coherence, and show improved performance when compared to the sequence-to-sequence baseline and vanilla language model. We establish that augmenting these baseline architectures with NTM memory modules can provide a moderate bump in performance, at the cost of slower training speeds. The memory-augmented architectures described above should be modified for increased computational speed and a reduced number of parameters, in order to make each memory architecture more feasible to incorporate into future dialogue designs. In future work, the memory module could be applied to other domains such as summary generation. While memory modules are able to capture neural vectors of information, they may not easily capture specific words for later use. A possible future approach might combine memory module architectures with pointer softmax networks BIBREF16 to allow memory models to store information about which words from previous utterances of the conversation to use in future responses.\n\n## Appendix ::: Preprocessing\n\nWe construct a vocabulary of size 50,000 (pruning less frequent tokens) from the chosen Ubuntu Dialogues Corpus, and represent all missing tokens using a special unknown symbol <unk>.",
+      "metadata": {
+        "start_sentence": 188,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "char_end": 28855,
+        "char_start": 26797,
+        "chunk_index": 63,
+        "extension": ".md",
+        "end_sentence": 199,
+        "token_count": 375,
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md"
+      },
+      "distance": 0.39021623134613037
+    },
+    {
+      "content": "BIBREF25 introduced context-to-query and query-to-context attentions mechanisms and employed bi-directional LSTM network to capture the interactions among the context words conditioned on the query. BIBREF26 compared a word in one sentence and the corresponding attended word in the other sentence and aggregated the comparison vectors by summation. BIBREF10 enhanced local inference information by the vector difference and element-wise product between the word in premise an the attended word in hypothesis and aggregated local matching information by LSTM neural network and obtained the state-of-the-art results on the Stanford Natural Language Inference (SNLI) Corpus. BIBREF27 introduced several local matching mechanisms before aggregation, other than only word-by-word matching.\n\n## Our model\n\nIn this section, we first review ESIM model BIBREF10 and introduce our modifications and extensions. Then we introduce a string matching algorithm for out-of-vocabulary words.\n\n## ESIM model\n\nIn our notation, given a context with multi-turns INLINEFORM0 with length INLINEFORM1 and a response INLINEFORM2 with length INLINEFORM3 where INLINEFORM4 and INLINEFORM5 is the INLINEFORM6 th and INLINEFORM7 th word in context and response, respectively. For next utterance selection, the response is selected based on estimating a conditional probability INLINEFORM8 which represents the confidence of selecting INLINEFORM9 from the context INLINEFORM10 . Figure FIGREF6 shows high-level overview of our model and its details will be explained in the following sections. Word Representation Layer. Each word in context and response is mapped into INLINEFORM0 -dimensional vector space. We construct this vector space with word-embedding and character-composed embedding. The character-composed embedding, which is newly introduced here and was not part of the original forumulation of ESIM, is generated by concatenating the final state vector of the forward and backward direction of bi-directional LSTM (BiLSTM).",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "chunk_index": 18,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "token_count": 390,
+        "char_start": 7871,
+        "extension": ".md",
+        "end_sentence": 69,
+        "char_end": 9882,
+        "start_sentence": 59
+      },
+      "distance": 0.3907654285430908
+    },
+    {
+      "content": "In Section SECREF2 , we review the related work. In Section SECREF3 we provide an overview of ESIM (baseline) model and describe our methods to address out-of-vocabulary issues. In Section SECREF4 , we conduct extensive experiments to show the effectiveness of the proposed method. Finally we conclude with remarks and summarize our findings and outline future research directions.\n\n## Related work\n\nCharacter-level representation has been widely used in information retrieval, tagging, language modeling and question answering. BIBREF12 represented a word based on character trigram in convolution neural network for web-search ranking. BIBREF7 represented a word by the sum of the vector representation of character n-gram. Santos et al BIBREF13 , BIBREF14 and BIBREF8 used convolution neural network to generate character-level representation (embedding) of a word. The former combined both word-level and character-level representation for part-of-speech and name entity tagging tasks while the latter used only character-level representation for language modeling. BIBREF15 employed a deep bidirectional GRU network to learn character-level representation and then concatenated word-level and character-level representation vectors together. BIBREF16 used a fine-grained gating mechanism to combine the word-level and character-level representation for reading comprehension. Character-level representation can help address out-of-vocabulary issue to some extent for western languages, which is mainly used to capture character ngram similarity. The other work related to enrich word representation is to combine the pre-built embedding produced by GloVe and word2vec with structured knowledge from semantic network ConceptNet BIBREF17 and merge them into a common representation BIBREF18 . The method obtained very good performance on word-similarity evaluations. But it is not very clear how useful the method is for other tasks such as question answering. Furthermore, this method does not directly address out-of-vocabulary issue.",
+      "metadata": {
+        "char_start": 4298,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "chunk_index": 6,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "start_sentence": 33,
+        "token_count": 387,
+        "extension": ".md",
+        "end_sentence": 47,
+        "char_end": 6338
+      },
+      "distance": 0.3916422128677368
+    },
+    {
+      "content": "After algorithm SECREF12 was applied, the remaining out-of-vocabulary words were initialized as zero vectors. We used Stanford PTBTokenizer BIBREF32 on the Ubuntu corpus. The same hyper-parameter settings are applied to both Ubuntu Dialogue and Douban conversation corpus. For the ensemble model, we use the average prediction output of models with different runs. On both corpuses, the dimension of word2vec vectors generated on the training set is 100.\n\n## Overall Results\n\nSince the output scores are used for ranking candidates, we use Recall@k (recall at position k in 10 candidates, denotes as R@1, R@2 below), P@1 (precision at position 1), MAP(mean average precision) BIBREF33 , MRR (Mean Reciprocal Rank) BIBREF34 to measure the model performance. Table TABREF23 and Table TABREF24 show the performance comparison of our model and others on Ubuntu Dialogue Corpus V2 and Douban conversation corpus, respectively. On Douban conversation corpus, FastText BIBREF7 pre-trained Chinese embedding vectors are used in ESIM + enhanced word vector whereas word2vec generated on training set is used in baseline model (ESIM). It can be seen from table TABREF23 that character embedding enhances the performance of original ESIM. Enhanced Word representation in algorithm SECREF12 improves the performance further and has shown that the proposed method is effective. Most models (RNN, CNN, LSTM, BiLSTM, Dual-Encoder) which encode the whole context (or response) into compact vectors before matching do not perform well.",
+      "metadata": {
+        "start_sentence": 117,
+        "chunk_index": 32,
+        "char_start": 15265,
+        "char_end": 16784,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "token_count": 336,
+        "end_sentence": 126,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md"
+      },
+      "distance": 0.3941504955291748
+    },
+    {
+      "content": "For completeness, we report the existence of the outperforming language model here.\n\n## Conclusion\n\nWe establish memory modules as a valid means of storing relevant information for dialogue coherence, and show improved performance when compared to the sequence-to-sequence baseline and vanilla language model. We establish that augmenting these baseline architectures with NTM memory modules can provide a moderate bump in performance, at the cost of slower training speeds. The memory-augmented architectures described above should be modified for increased computational speed and a reduced number of parameters, in order to make each memory architecture more feasible to incorporate into future dialogue designs. In future work, the memory module could be applied to other domains such as summary generation. While memory modules are able to capture neural vectors of information, they may not easily capture specific words for later use. A possible future approach might combine memory module architectures with pointer softmax networks BIBREF16 to allow memory models to store information about which words from previous utterances of the conversation to use in future responses.\n\n## Appendix ::: Preprocessing\n\nWe construct a vocabulary of size 50,000 (pruning less frequent tokens) from the chosen Ubuntu Dialogues Corpus, and represent all missing tokens using a special unknown symbol <unk>. When processing conversations for input into a sequence-to-sequence based model, we split each conversation history into history and response, where response is the final utterance. To clarify, all utterances in each conversation history are separated by a special <\n\ns>symbol. A maximum of 170 tokens are allocated for the input history and 30 tokens are allocated for the maximum output response. When inputting conversation dialogues into a language model-based implementation, the entire conversation history is kept intact, and is formatted for a maximum conversation length of 200 tokens. As for all maximum lengths specified here, an utterance which exceeds the maximum length is pruned, and extra tokens are not included in the perplexity calculation.",
+      "metadata": {
+        "start_sentence": 194,
+        "token_count": 397,
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "chunk_index": 67,
+        "extension": ".md",
+        "char_start": 27454,
+        "char_end": 29615,
+        "end_sentence": 204
+      },
+      "distance": 0.39606571197509766
+    },
+    {
+      "content": "It is not easy to main the fluency of the generated texts. Ubuntu dialogue corpus BIBREF5 is the public largest unstructured multi-turns dialogue corpus which consists of about one-million two-person conversations. The size of the corpus makes it attractive for the exploration of deep neural network modeling in the context of dialogue systems. Most deep neural networks use word embedding as the first layer. They either use fixed pre-trained word embedding vectors generated on a large text corpus or learn word embedding for the specific task. The former is lack of flexibility of domain adaptation. The latter requires a very large training corpus and significantly increases model training time. Word out-of-vocabulary issue occurs for both cases. Ubuntu dialogue corpus also contains many technical words (e.g. “ctrl+alt+f1\", “/dev/sdb1\"). The ubuntu corpus (V2) contains 823057 unique tokens whereas only 22% tokens occur in the pre-built GloVe word vectors. Although character-level representation which models sub-word morphologies can alleviate this problem to some extent BIBREF6 , BIBREF7 , BIBREF8 , character-level representation still have limitations: learn only morphological and orthographic similarity, other than semantic similarity (e.g. `car' and `bmw') and it cannot be applied to Asian languages (e.g. Chinese characters). In this paper, we generate word embedding vectors on the training corpus based on word2vec BIBREF9 . Then we propose an algorithm to combine the generated one with the pre-trained word embedding vectors on a large general text corpus based on vector concatenation. The new word representation maintains information learned from both general text corpus and task-domain. The nice property of the algorithm is simplicity and little extra computational cost will be added. It can address word out-of-vocabulary issue effectively. This method can be applied to most NLP deep neural network models and is language-independent.",
+      "metadata": {
+        "end_sentence": 27,
+        "chunk_index": 2,
+        "token_count": 390,
+        "start_sentence": 10,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "char_end": 3631,
+        "char_start": 1661,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md"
+      },
+      "distance": 0.39647549390792847
+    },
+    {
+      "content": "BIBREF11 explicitly used multi-turn structural info on Ubuntu dialogue corpus to propose a sequential matching method: match each utterance and response first on both word and sub-sequence levels and then aggregate the matching information by recurrent neural network. The latest developments have shown that attention and matching aggregation are effective in NLP tasks such as question/answering and natural language inference. BIBREF25 introduced context-to-query and query-to-context attentions mechanisms and employed bi-directional LSTM network to capture the interactions among the context words conditioned on the query. BIBREF26 compared a word in one sentence and the corresponding attended word in the other sentence and aggregated the comparison vectors by summation. BIBREF10 enhanced local inference information by the vector difference and element-wise product between the word in premise an the attended word in hypothesis and aggregated local matching information by LSTM neural network and obtained the state-of-the-art results on the Stanford Natural Language Inference (SNLI) Corpus. BIBREF27 introduced several local matching mechanisms before aggregation, other than only word-by-word matching.\n\n## Our model\n\nIn this section, we first review ESIM model BIBREF10 and introduce our modifications and extensions. Then we introduce a string matching algorithm for out-of-vocabulary words.\n\n## ESIM model\n\nIn our notation, given a context with multi-turns INLINEFORM0 with length INLINEFORM1 and a response INLINEFORM2 with length INLINEFORM3 where INLINEFORM4 and INLINEFORM5 is the INLINEFORM6 th and INLINEFORM7 th word in context and response, respectively. For next utterance selection, the response is selected based on estimating a conditional probability INLINEFORM8 which represents the confidence of selecting INLINEFORM9 from the context INLINEFORM10 . Figure FIGREF6 shows high-level overview of our model and its details will be explained in the following sections. Word Representation Layer.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "extension": ".md",
+        "start_sentence": 57,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "chunk_index": 16,
+        "char_end": 9465,
+        "char_start": 7441,
+        "token_count": 384,
+        "end_sentence": 66
+      },
+      "distance": 0.3980675935745239
+    },
+    {
+      "content": "Then we introduce a string matching algorithm for out-of-vocabulary words.\n\n## ESIM model\n\nIn our notation, given a context with multi-turns INLINEFORM0 with length INLINEFORM1 and a response INLINEFORM2 with length INLINEFORM3 where INLINEFORM4 and INLINEFORM5 is the INLINEFORM6 th and INLINEFORM7 th word in context and response, respectively. For next utterance selection, the response is selected based on estimating a conditional probability INLINEFORM8 which represents the confidence of selecting INLINEFORM9 from the context INLINEFORM10 . Figure FIGREF6 shows high-level overview of our model and its details will be explained in the following sections. Word Representation Layer. Each word in context and response is mapped into INLINEFORM0 -dimensional vector space. We construct this vector space with word-embedding and character-composed embedding. The character-composed embedding, which is newly introduced here and was not part of the original forumulation of ESIM, is generated by concatenating the final state vector of the forward and backward direction of bi-directional LSTM (BiLSTM). Finally, we concatenate word embedding and character-composed embedding as word representation. Context Representation Layer. As in base model, context and response embedding vector sequences are fed into BiLSTM. Here BiLSTM learns to represent word and its local sequence context. We concatenate the hidden states at each time step for both directions as local context-aware new word representation, denoted by INLINEFORM0 and INLINEFORM1 for context and response, respectively. DISPLAYFORM0 \n\n where INLINEFORM0 is word vector representation from the previous layer. Attention Matching Layer. As in ESIM model, the co-attention matrix INLINEFORM0 where INLINEFORM1 . INLINEFORM2 computes the similarity of hidden states between context and response. For each word in context, we find the most relevant response word by computing the attended response vector in Equation EQREF8 . The similar operation is used to compute attended context vector in Equation .",
+      "metadata": {
+        "start_sentence": 63,
+        "token_count": 400,
+        "char_start": 8774,
+        "end_sentence": 80,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "chunk_index": 20,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "extension": ".md",
+        "char_end": 10842
+      },
+      "distance": 0.3987751603126526
+    },
+    {
+      "content": "The only modification made to accommodate the fact that we train the model with text in nearly a thousand languages, rather than one, is that language embedding vectors are concatenated to the inputs of the LSTMs at each time step and the hidden layer before the softmax. We used three separate embeddings for these levels, in an attempt to capture different types of information about languages. The model structure is summarized in fig:model. In our experiments we use 1024-dimensional LSTMs, 128-dimensional character embeddings, and 64-dimensional language embeddings. Layer normalization BIBREF5 is used, but no dropout or other regularization since the amount of data is very large (about 3 billion characters) and training examples are seen at most twice. For smaller models early stopping is used. We use Adam BIBREF6 for optimization. Training takes between an hour and a few days on a K40 GPU, depending on the data size.\n\n## Results\n\nIn this section, we present several experiments with the model described. For exploring the language vector space, we use hierarchical agglomerative clustering for visualization. For measuring performance, we use cross-entropy on held out-data. For this, we use a set of the 128 most commonly translated Bible verses, to ensure that the held-out set is as large and overlapping as possible among languages.\n\n## Model capacity\n\nOur first experiment tries to answer what happens when more and more languages are added to the model. There are two settings: adding languages in a random order, or adding the most closely related languages first. Cross-entropy plots for these settings are shown in fig:random and fig:swe. In both cases, the model degrades gracefully (or even improves) for a number of languages, but then degrades linearly (i.e. exponential growth of perplexity) with exponentially increasing number of languages.",
+      "metadata": {
+        "chunk_index": 29,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Continuous multilinguality with language vectors.md",
+        "char_end": 9060,
+        "token_count": 380,
+        "start_sentence": 36,
+        "char_start": 7188,
+        "filename": "Continuous multilinguality with language vectors.md",
+        "end_sentence": 49,
+        "extension": ".md"
+      },
+      "distance": 0.4008703827857971
+    },
+    {
+      "content": "BIBREF26 compared a word in one sentence and the corresponding attended word in the other sentence and aggregated the comparison vectors by summation. BIBREF10 enhanced local inference information by the vector difference and element-wise product between the word in premise an the attended word in hypothesis and aggregated local matching information by LSTM neural network and obtained the state-of-the-art results on the Stanford Natural Language Inference (SNLI) Corpus. BIBREF27 introduced several local matching mechanisms before aggregation, other than only word-by-word matching.\n\n## Our model\n\nIn this section, we first review ESIM model BIBREF10 and introduce our modifications and extensions. Then we introduce a string matching algorithm for out-of-vocabulary words.\n\n## ESIM model\n\nIn our notation, given a context with multi-turns INLINEFORM0 with length INLINEFORM1 and a response INLINEFORM2 with length INLINEFORM3 where INLINEFORM4 and INLINEFORM5 is the INLINEFORM6 th and INLINEFORM7 th word in context and response, respectively. For next utterance selection, the response is selected based on estimating a conditional probability INLINEFORM8 which represents the confidence of selecting INLINEFORM9 from the context INLINEFORM10 . Figure FIGREF6 shows high-level overview of our model and its details will be explained in the following sections. Word Representation Layer. Each word in context and response is mapped into INLINEFORM0 -dimensional vector space. We construct this vector space with word-embedding and character-composed embedding. The character-composed embedding, which is newly introduced here and was not part of the original forumulation of ESIM, is generated by concatenating the final state vector of the forward and backward direction of bi-directional LSTM (BiLSTM). Finally, we concatenate word embedding and character-composed embedding as word representation. Context Representation Layer. As in base model, context and response embedding vector sequences are fed into BiLSTM.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "token_count": 391,
+        "end_sentence": 72,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "extension": ".md",
+        "start_sentence": 60,
+        "char_start": 8070,
+        "char_end": 10095,
+        "chunk_index": 19
+      },
+      "distance": 0.40187597274780273
+    },
+    {
+      "content": "Reads are facilitated via content-based addressing, where a cosine similarity mechanism selects entries that most resemble the query. The Neural Turing Machine utilized can be found as an existing Github implementation. In further investigations, we refer to this model as the NTM-LM system.\n\n## Baselines\n\nAs a reliable baseline, we will evaluate a vanilla sequence-to-sequence GRU dialogue architecture, with the same hyper-parameters as our chosen model. We refer this this baseline as Seq2Seq. In addition, we report results for a vanilla GRU language model (LM). Finally, we include a more recent baseline, the Hierarchical Encoder-Decoder (HRED) system which is trained for the same number of epochs, same batch size, and with the same encoder and decoder size as the Seq2Seq baseline . As previously mentioned, we refer to our first proposed memory architecture as D-NTMS and to our second memory architecture as NTM-LM.\n\n## Evaluation\n\nTo evaluate the performance of each dialogue baseline against the proposed models, we use the Ubuntu Dialogue Corpus BIBREF14, chosen for its rich vocabulary size, diversity of responses, and dependence of each utterance on previous ones (coherence required). We perform perplexity evaluation using a held-out validation set. The results are reported in Table TABREF3. Perplexity is reported per word. For reference, a randomly-initialized model would receive a perplexity of 50,000 for our chosen vocabulary size. We also report generated examples from the model, shown in Table TABREF15.\n\n## Results\n\nSee Table TABREF3 for details on model and baseline perplexity. To begin, it is worth noting that all of the above architectures were trained in a similar environment, with the exception of HRED, which was trained using an existing Github implementation implementation. Overall, the NTM-LM architecture performed the best of all model architectures, whereas the sequence-to-sequence architecture performed the worst.",
+      "metadata": {
+        "char_start": 20149,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "chunk_index": 53,
+        "start_sentence": 138,
+        "char_end": 22113,
+        "token_count": 398,
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "end_sentence": 151,
+        "extension": ".md"
+      },
+      "distance": 0.4021241068840027
+    },
+    {
+      "content": "Stop words are removed and the words are lemmatized.\n\n## Experimental Setting ::: Experimental Scenario\n\nWe use logistic regression (LR) and Support Vector Machines (SVM) from the scikit-learn library BIBREF28 as the baseline classification models. As a baseline RNN, the LSTM network from the Keras library was applied BIBREF29. Both LSTM and MCD LSTM networks consist of an embedding layer, LSTM layer, and a fully connected layer within the Word2Vec and ELMo embeddings. The embedding layer was not used in TF-IDF and Universal Sentence encoding. To tune the parameters of LR (i.e. liblinear and lbfgs for the solver functions and the number of component $C$ from $0.01$ to 100) and SVM (i.e. the rbf for the kernel function, the number of components $C$ from $0.01$ to 100 and the gamma $\\gamma $ values from $0.01$ to 100), we utilized the random search approach BIBREF30 implemented in scikit-learn. In order to obtain best architectures for the LSTM and MCD LSTM models, various number of units, batch size, dropout rates and so on were fine-tuned.\n\n## Evaluation and Results\n\nWe first describe experiments comparing different word representations, followed by sentence embeddings, and finally the visualization of predictive uncertainty.\n\n## Evaluation and Results ::: Word Embedding\n\nIn the first set of experiments, we represented the text with word embeddings (sparse TF-IDF BIBREF31 or dense word2vec BIBREF32, and ELMo BIBREF33). We utilise the gensim library BIBREF34 for word2vec model, the scikit-learn for TFIDF, and the ELMo pretrained model from TensorFlow Hub. We compared different classification models using these word embeddings.",
+      "metadata": {
+        "start_sentence": 107,
+        "char_start": 16320,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Prediction Uncertainty Estimation for Hate Speech Classification.md",
+        "extension": ".md",
+        "char_end": 17974,
+        "chunk_index": 46,
+        "token_count": 396,
+        "filename": "Prediction Uncertainty Estimation for Hate Speech Classification.md",
+        "end_sentence": 114
+      },
+      "distance": 0.4023537039756775
+    },
+    {
+      "content": "Common typos are corrected and typical contractions and hash-tags are expanded. Stop words are removed and the words are lemmatized.\n\n## Experimental Setting ::: Experimental Scenario\n\nWe use logistic regression (LR) and Support Vector Machines (SVM) from the scikit-learn library BIBREF28 as the baseline classification models. As a baseline RNN, the LSTM network from the Keras library was applied BIBREF29. Both LSTM and MCD LSTM networks consist of an embedding layer, LSTM layer, and a fully connected layer within the Word2Vec and ELMo embeddings. The embedding layer was not used in TF-IDF and Universal Sentence encoding. To tune the parameters of LR (i.e. liblinear and lbfgs for the solver functions and the number of component $C$ from $0.01$ to 100) and SVM (i.e. the rbf for the kernel function, the number of components $C$ from $0.01$ to 100 and the gamma $\\gamma $ values from $0.01$ to 100), we utilized the random search approach BIBREF30 implemented in scikit-learn. In order to obtain best architectures for the LSTM and MCD LSTM models, various number of units, batch size, dropout rates and so on were fine-tuned.\n\n## Evaluation and Results\n\nWe first describe experiments comparing different word representations, followed by sentence embeddings, and finally the visualization of predictive uncertainty.\n\n## Evaluation and Results ::: Word Embedding\n\nIn the first set of experiments, we represented the text with word embeddings (sparse TF-IDF BIBREF31 or dense word2vec BIBREF32, and ELMo BIBREF33).",
+      "metadata": {
+        "end_sentence": 112,
+        "token_count": 363,
+        "chunk_index": 45,
+        "char_start": 16240,
+        "filename": "Prediction Uncertainty Estimation for Hate Speech Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Prediction Uncertainty Estimation for Hate Speech Classification.md",
+        "char_end": 17763,
+        "extension": ".md",
+        "start_sentence": 106
+      },
+      "distance": 0.40315836668014526
+    },
+    {
+      "content": "As such, it has access to a stable representation of the input message history when formulating a final response. We explore two distinct memory architectures with different properties, and compare their differences and benefits. We evaluate our proposed memory systems using perplexity evaluation, and compare them to competitive baselines.\n\n## Recent Work\n\nvinyals2015neural train a sequence-to-sequence LSTM-based dialogue model on messages from an IT help-desk chat service, as well as the OpenSubtitles corpus, which contains subtitles from popular movies. This model was able to answer philosophical questions and performed well with common sense reasoning. Similarly, serban2016building train a hierarchical LSTM architecture (HRED) on the MovieTriples dataset, which contains examples of the form (utterance #1, utterance #2, utterance #3). However, this dataset is small and does not have conversations of larger length. They show that using a context recurrent neural network (RNN) to read representations at the utterance-level allows for a more top-down perspective on the dialogue history. Finally, serban2017hierarchical build a dialogue system which injects diversity into output responses (VHRED) through the use of a latent variable for variational inference BIBREF3. They argue that the injection of information from the latent variables during inference increases response coherence without degrading response quality. They train the full system on the Twitter Dialogue corpus, which contains generic multi-turn conversations from public Twitter accounts. They also train on the Ubuntu Dialogue Corpus, a collection of multi-turn vocabulary-rich conversations extracted from Ubuntu chat logs. du2018variational adapt from the VHRED architecture by increasing the influence of the latent variables on the output utterance. In this work, a backwards RNN carries information from future timesteps to present ones, such that a backward state contains a summary of all future utterances the model is required to generate.",
+      "metadata": {
+        "end_sentence": 39,
+        "chunk_index": 13,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "char_end": 6629,
+        "start_sentence": 28,
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "token_count": 393,
+        "char_start": 4593,
+        "extension": ".md"
+      },
+      "distance": 0.4035412669181824
+    },
+    {
+      "content": "The model is a two-layer LSTM without attention, a hidden dimension of 1,204, and word embeddings of dimension 200 for the 50,000 most frequent words. It was trained on a corpus from German Wikipedia, totalling 819 million words. The 50,000 most-frequent words in this corpus are used as the vocabulary and embedded in 200-dimensional vector space. The model reaches a perplexity of 37.96 on this dataset. We use unigram and bigram language models that use the same corpus with Laplace smoothing as baselines. The probability of test sentences according to the language models is computed using the chain rule:\n\nEach of these log probabilities can be read from the softmax outputs of the LSTM, or directly estimated in the case of the unigram and bigram models. We also tried normalizing for unigram frequency as proposed by BIBREF20 but found like BIBREF6 that it did not improve results for the LSTM.\n\n## Results ::: Main Classification Task\n\nFigure FIGREF11 shows the distribution of the log probability scores predicted by the LSTM and the distribution of the grammaticality scores given by humans. Figure FIGREF16 presents the distributions and average of the AUC values computed per template (50 in total), both for the models' log probability scores and the human grammaticality scores. Performances are rather modest, with a mean AUC of 0.56 for the LTSM and of 0.58 for humans, compared to the chance score of 0.5 for the unigram and bigram models. As expected, the n-gram baselines perform exactly at chance, confirming that they do not represent verb argument structures and that LMs need a deeper encoding to be able capture syntax within sentences.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Modeling German Verb Argument Structures LSTMs vs. Humans.md",
+        "filename": "Modeling German Verb Argument Structures LSTMs vs. Humans.md",
+        "token_count": 380,
+        "extension": ".md",
+        "start_sentence": 91,
+        "char_start": 16051,
+        "end_sentence": 100,
+        "char_end": 17713,
+        "chunk_index": 59
+      },
+      "distance": 0.40377992391586304
+    },
+    {
+      "content": "We evaluate our proposed memory systems using perplexity evaluation, and compare them to competitive baselines.\n\n## Recent Work\n\nvinyals2015neural train a sequence-to-sequence LSTM-based dialogue model on messages from an IT help-desk chat service, as well as the OpenSubtitles corpus, which contains subtitles from popular movies. This model was able to answer philosophical questions and performed well with common sense reasoning. Similarly, serban2016building train a hierarchical LSTM architecture (HRED) on the MovieTriples dataset, which contains examples of the form (utterance #1, utterance #2, utterance #3). However, this dataset is small and does not have conversations of larger length. They show that using a context recurrent neural network (RNN) to read representations at the utterance-level allows for a more top-down perspective on the dialogue history. Finally, serban2017hierarchical build a dialogue system which injects diversity into output responses (VHRED) through the use of a latent variable for variational inference BIBREF3. They argue that the injection of information from the latent variables during inference increases response coherence without degrading response quality. They train the full system on the Twitter Dialogue corpus, which contains generic multi-turn conversations from public Twitter accounts. They also train on the Ubuntu Dialogue Corpus, a collection of multi-turn vocabulary-rich conversations extracted from Ubuntu chat logs. du2018variational adapt from the VHRED architecture by increasing the influence of the latent variables on the output utterance. In this work, a backwards RNN carries information from future timesteps to present ones, such that a backward state contains a summary of all future utterances the model is required to generate. The authors constrain this backward state at each time step to be a latent variable, and minimize the KL loss to restrict information flow. At inference, all backward state latent variables are sampled from and decoded to the output response.",
+      "metadata": {
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "start_sentence": 30,
+        "char_start": 4823,
+        "chunk_index": 14,
+        "char_end": 6872,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "token_count": 398,
+        "end_sentence": 41
+      },
+      "distance": 0.4052680730819702
+    },
+    {
+      "content": "Our model outperforms ELMo significantly and reaches a new state-of-the-art result. Textual Entailment (TE) is a task to determine the relationship between a hypothesis and a premise. The Stanford Natural Language Inference (SNLI) corpus BIBREF26 provides approximately 550K hypothesis/premise pairs. Our baseline adopts ESIM BIBREF27 which uses a Bi-LSTM encoder layer and a Bi-LSTM inference composition layer which are connected by an attention layer to model the relation between hypothesis and premise. Our ESuLMo outperforms ELMo by 0.8% in terms of accuracy. Though our performance does not reach the state-of-the-art, it is second-best in all single models according to the SNLI leaderboard .\n\n## Discussion\n\nSubword Vocabulary Size Tables TABREF5 and TABREF10 show the performance of ESuLMo drops with the vocabulary size increases . We explain the trend that neural network pipeline especially CNN would fail to capture necessary details of building word embeddings as more subwords are introduced. Subword Segmentation Algorithms Tables TABREF5 and TABREF10 show that ESuLMo based on both ULM and BPE segmentation with 500 subwords outperform the original ELMo, and BPE is consistently better than ULM on all evaluations under the same settings. We notice that BPE can give static subword segmentation for the same word in different sentences, while ULM cannot. It suggests that ESuLMo is sensitive to segmentation consistency. We also analyze the subword vocabularies from two algorithms and find that the overlapping rates for 500, 1K and 2K sizes are 60.2%, 55.1% and 51.9% respectively. This indicates subword mechanism can stably work in different vocabularies.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 58,
+        "end_sentence": 69,
+        "filename": "Subword ELMo.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Subword ELMo.md",
+        "char_start": 10237,
+        "token_count": 385,
+        "char_end": 11915,
+        "chunk_index": 41
+      },
+      "distance": 0.4064590334892273
+    },
+    {
+      "content": "In addition, we report results for a vanilla GRU language model (LM). Finally, we include a more recent baseline, the Hierarchical Encoder-Decoder (HRED) system which is trained for the same number of epochs, same batch size, and with the same encoder and decoder size as the Seq2Seq baseline . As previously mentioned, we refer to our first proposed memory architecture as D-NTMS and to our second memory architecture as NTM-LM.\n\n## Evaluation\n\nTo evaluate the performance of each dialogue baseline against the proposed models, we use the Ubuntu Dialogue Corpus BIBREF14, chosen for its rich vocabulary size, diversity of responses, and dependence of each utterance on previous ones (coherence required). We perform perplexity evaluation using a held-out validation set. The results are reported in Table TABREF3. Perplexity is reported per word. For reference, a randomly-initialized model would receive a perplexity of 50,000 for our chosen vocabulary size. We also report generated examples from the model, shown in Table TABREF15.\n\n## Results\n\nSee Table TABREF3 for details on model and baseline perplexity. To begin, it is worth noting that all of the above architectures were trained in a similar environment, with the exception of HRED, which was trained using an existing Github implementation implementation. Overall, the NTM-LM architecture performed the best of all model architectures, whereas the sequence-to-sequence architecture performed the worst. The proposed NTM-LM outperformed the DNTM-S architecture. After one epoch of training, the perplexity evaluated on the validation set was 68.50 for the proposed memory-augmented NTM-LM architecture. This is a 0.68 perplexity improvement over the vanilla language model without the NTM augmentation.\n\n## Discussion\n\nOverall, the HRED baseline was top performing among all tested architectures.",
+      "metadata": {
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "start_sentence": 142,
+        "char_start": 20647,
+        "token_count": 390,
+        "chunk_index": 54,
+        "char_end": 22506,
+        "end_sentence": 154,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md"
+      },
+      "distance": 0.406832754611969
+    },
+    {
+      "content": "Here the pre-trainined word vectors can be from known methods such as GloVe BIBREF28 , word2vec BIBREF9 and FastText BIBREF7 .\n\n[H] InputInputOutputOutput A dictionary with word embedding vectors of dimension INLINEFORM0 for INLINEFORM1 . INLINEFORM2 \n\n INLINEFORM0 INLINEFORM1 INLINEFORM2 INLINEFORM3 res INLINEFORM4 INLINEFORM5 INLINEFORM6 INLINEFORM7 res INLINEFORM8 res INLINEFORM9 Return res Combine pre-trained word embedding with those generated on training set.\n\nwhere INLINEFORM0 is vector concatenation operator. The remaining words which are in INLINEFORM1 and are not in the above output dictionary are initialized with zero vectors. The above algorithm not only alleviates out-of-vocabulary issue but also enriches word embedding representation.\n\n## Dataset\n\nWe evaluate our model on the public Ubuntu Dialogue Corpus V2 BIBREF29 since this corpus is designed for response selection study of multi turns human-computer conversations. The corpus is constructed from Ubuntu IRC chat logs. The training set consists of 1 million INLINEFORM0 triples where the original context and corresponding response are labeled as positive and negative response are selected randomly on the dataset. On both validation and test sets, each context contains one positive response and 9 negative responses. Some statistics of this corpus are presented in Table TABREF15 . Douban conversation corpus BIBREF11 which are constructed from Douban group (a popular social networking service in China) is also used in experiments. Response candidates on the test set are collected by Lucene retrieval model, other than negative sampling without human judgment on Ubuntu Dialogue Corpus. That is, the last turn of each Douban dialogue with additional keywords extracted from the context on the test set was used as query to retrieve 10 response candidates from the Lucene index set (Details are referred to section 4 in BIBREF11 ).",
+      "metadata": {
+        "start_sentence": 93,
+        "extension": ".md",
+        "token_count": 389,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "chunk_index": 26,
+        "end_sentence": 103,
+        "char_start": 12221,
+        "char_end": 14139
+      },
+      "distance": 0.4070918560028076
+    },
+    {
+      "content": "This problem is not theoretical, and may be solved using future optimizations of a chosen deep learning framework. For Pytorch, we observed a slowdown for a segmented dialogue history versus a complete history. Of all models, the HRED architecture utilized pre-trained GloVe vectors as an initialization for its input word embedding matrix. This feature likely improved performance of the HRED in comparison to other systems, such as the vanilla sequence-to-sequence. However, in separate experiments, GloVe vectors only managed a 5% coverage of all words in the vocabulary. This low number is likely due to the fact that the Ubuntu Dialogues corpus contains heavy terminology from the Ubuntu operating system and user packages. In addition, the Ubuntu conversations contain a significant amount of typos and grammar errors, further complicating analysis. Context-dependent embeddings such as ElMo BIBREF15 may help alleviate this issue, as character-level RNNs can better deal with typos and detect sub word-level elements such morphemes. Due to time requirements, there were no targeted evaluations of memory coherence other than perplexity, which evaluates overall coherence of the conversation. This form of specific evaluation may be achievable through a synethetic dataset of responses, for example, \"What is your profession? I am a doctor.</s>What do you do for work?</s>I am a doctor.\" This sort of example would require direct storage of the profession of a given speaker. However, the Ubuntu Dialogue corpus contains complicated utterances in a specific domain, and thus does not lend well to synthesized utterances from a simpler conversational domain. In addition, synthetic conversations like the one above do not sound overly natural, as a human speaker does not normally repeat a query for information after they have already asked for it. In that sense, it is difficult to directly evaluate dialogue coherence. Not reported in this paper was a separate implementation of the language model that achieved better results (62 perplexity).",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 24942,
+        "chunk_index": 60,
+        "start_sentence": 175,
+        "token_count": 389,
+        "filename": "Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Memory-Augmented Recurrent Networks for Dialogue Coherence.md",
+        "end_sentence": 189,
+        "char_end": 26994
+      },
+      "distance": 0.40982651710510254
+    },
+    {
+      "content": "The corpus is constructed from Ubuntu IRC chat logs. The training set consists of 1 million INLINEFORM0 triples where the original context and corresponding response are labeled as positive and negative response are selected randomly on the dataset. On both validation and test sets, each context contains one positive response and 9 negative responses. Some statistics of this corpus are presented in Table TABREF15 . Douban conversation corpus BIBREF11 which are constructed from Douban group (a popular social networking service in China) is also used in experiments. Response candidates on the test set are collected by Lucene retrieval model, other than negative sampling without human judgment on Ubuntu Dialogue Corpus. That is, the last turn of each Douban dialogue with additional keywords extracted from the context on the test set was used as query to retrieve 10 response candidates from the Lucene index set (Details are referred to section 4 in BIBREF11 ). For the performance measurement on test set, we ignored samples with all negative responses or all positive responses. As a result, 6,670 context-response pairs were left on the test set. Some statistics of Douban conversation corpus are shown below:\n\n## Implementation details\n\nOur model was implemented based on Tensorflow BIBREF30 . ADAM optimization algorithm BIBREF31 was used for training. The initial learning rate was set to 0.001 and exponentially decayed during the training . The batch size was 128. The number of hidden units of biLSTM for character-level embedding was set to 40. We used 200 hidden units for both context representation layers and matching aggregation layers. In the prediction layer, the number of hidden units with ReLu activation was set to 256. We did not use dropout and regularization. Word embedding matrix was initialized with pre-trained 300-dimensional GloVe vectors BIBREF28 .",
+      "metadata": {
+        "token_count": 391,
+        "filename": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "char_start": 13168,
+        "extension": ".md",
+        "end_sentence": 114,
+        "char_end": 15057,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus.md",
+        "start_sentence": 97,
+        "chunk_index": 28
+      },
+      "distance": 0.4103158712387085
+    },
+    {
+      "content": "As a baseline RNN, the LSTM network from the Keras library was applied BIBREF29. Both LSTM and MCD LSTM networks consist of an embedding layer, LSTM layer, and a fully connected layer within the Word2Vec and ELMo embeddings. The embedding layer was not used in TF-IDF and Universal Sentence encoding. To tune the parameters of LR (i.e. liblinear and lbfgs for the solver functions and the number of component $C$ from $0.01$ to 100) and SVM (i.e. the rbf for the kernel function, the number of components $C$ from $0.01$ to 100 and the gamma $\\gamma $ values from $0.01$ to 100), we utilized the random search approach BIBREF30 implemented in scikit-learn. In order to obtain best architectures for the LSTM and MCD LSTM models, various number of units, batch size, dropout rates and so on were fine-tuned.\n\n## Evaluation and Results\n\nWe first describe experiments comparing different word representations, followed by sentence embeddings, and finally the visualization of predictive uncertainty.\n\n## Evaluation and Results ::: Word Embedding\n\nIn the first set of experiments, we represented the text with word embeddings (sparse TF-IDF BIBREF31 or dense word2vec BIBREF32, and ELMo BIBREF33). We utilise the gensim library BIBREF34 for word2vec model, the scikit-learn for TFIDF, and the ELMo pretrained model from TensorFlow Hub. We compared different classification models using these word embeddings. The results are presented in Table TABREF32. The architecture of LSTM and MCD LSTM neural networks contains an embedding layer, LSTM layer, and fully-connected layer (i.e. dense layer) for word2vec and ELMo word embeddings.",
+      "metadata": {
+        "chunk_index": 47,
+        "extension": ".md",
+        "start_sentence": 108,
+        "end_sentence": 116,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Prediction Uncertainty Estimation for Hate Speech Classification.md",
+        "token_count": 394,
+        "char_start": 16569,
+        "filename": "Prediction Uncertainty Estimation for Hate Speech Classification.md",
+        "char_end": 18198
+      },
+      "distance": 0.41125428676605225
+    },
+    {
+      "content": "Second, linguistic knowledge, including related annotated lexicons or corpora, may not even be available for a specific low-resource language. Due to these limitations, we focus on computationally motivated subword tokenization approaches in this work. In this paper, we propose Embedding from Subword-aware Language Models (ESuLMo), which takes subword as input to augment word representation and release a sizeable pre-trained language model research communities. Evaluations show that the pre-trained language models of ESuLMo outperform all RNN-based language models, including ELMo, in terms of PPL and ESuLMo outperforms state-of-the-art results in three of four downstream NLP tasks.\n\n## General Language Model\n\nThe overall architecture of our subword-aware language model shows in Figure FIGREF1. It consists of four parts, word segmentation, word-level CNN, highway network and sentence-level RNN. Given a sentence $S = \\lbrace W_1, W_2, ... , W_n\\rbrace $, we first use a segmentation algorithm to divide each word into a sequence of subwords BIBREF13, BIBREF14.\n\nwhere $M_i$ is the output of the segmentation algorithm, $x_{i, j}$ is the subword unit and $f$ represents the segmentation algorithm. Then a look-up table is applied to transform the subword sequence into subword embeddings BIBREF15. To further augment the word representation from the subwords, we apply a narrow convolution between subword embeddings and several kernels.\n\nwhere $Concat$ is the concatenation operation for all the input vectors, $\\mathbf {K}_i$ is convolution kernel and $g$ is CNN-MaxPooling operation. A highway network BIBREF16 is then applied to the output of CNN.",
+      "metadata": {
+        "start_sentence": 15,
+        "char_end": 4641,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Subword ELMo.md",
+        "extension": ".md",
+        "filename": "Subword ELMo.md",
+        "chunk_index": 11,
+        "end_sentence": 23,
+        "char_start": 2978,
+        "token_count": 374
+      },
+      "distance": 0.4113401770591736
+    },
+    {
+      "content": "We set the embedding size and dimension of the LSTM hidden state to 500 for machine translation and 400 for headline generation. The mini-batch size is 64 for machine translation and 256 for headline generation. For other hyperparameters, we followed the configurations described in BIBREF34 . We constructed the vocabulary set by using Byte-Pair-Encoding (BPE) BIBREF37 because BPE is a currently widely-used technique for vocabulary construction. We set the number of BPE merge operations to 16K for machine translation and 5K for headline generation.\n\n## Conclusion\n\nIn this paper, we incorporated character information with RNN language models. Based on the research in the field of word embedding construction BIBREF0 , we focused on character INLINEFORM0 -gram embeddings to construct word embeddings. We used multi-dimensional self-attention BIBREF11 to encode character INLINEFORM1 -gram embeddings. Our proposed char INLINEFORM2 -MS-vec improved the performance of state-of-the-art RNN language models and achieved the best perplexities on Penn Treebank, WikiText-2, and WikiText-103. Moreover, we investigated the effect of char INLINEFORM3 -MS-vec on application tasks, specifically, machine translation and headline generation. Our experiments show that char INLINEFORM4 -MS-vec also improved the performance of a neural encoder-decoder on both tasks.\n\n## Acknowledgments\n\nThis work was supported by JSPS KAKENHI Grant Number JP18K18119. We would like to thank the anonymous reviewers for their helpful suggestions and comments.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 143,
+        "chunk_index": 60,
+        "char_end": 21177,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Character n-gram Embeddings to Improve RNN Language Models.md",
+        "end_sentence": 153,
+        "char_start": 19636,
+        "token_count": 338,
+        "filename": "Character n-gram Embeddings to Improve RNN Language Models.md"
+      },
+      "distance": 0.4120302200317383
+    },
+    {
+      "content": "Our baseline adopts ESIM BIBREF27 which uses a Bi-LSTM encoder layer and a Bi-LSTM inference composition layer which are connected by an attention layer to model the relation between hypothesis and premise. Our ESuLMo outperforms ELMo by 0.8% in terms of accuracy. Though our performance does not reach the state-of-the-art, it is second-best in all single models according to the SNLI leaderboard .\n\n## Discussion\n\nSubword Vocabulary Size Tables TABREF5 and TABREF10 show the performance of ESuLMo drops with the vocabulary size increases . We explain the trend that neural network pipeline especially CNN would fail to capture necessary details of building word embeddings as more subwords are introduced. Subword Segmentation Algorithms Tables TABREF5 and TABREF10 show that ESuLMo based on both ULM and BPE segmentation with 500 subwords outperform the original ELMo, and BPE is consistently better than ULM on all evaluations under the same settings. We notice that BPE can give static subword segmentation for the same word in different sentences, while ULM cannot. It suggests that ESuLMo is sensitive to segmentation consistency. We also analyze the subword vocabularies from two algorithms and find that the overlapping rates for 500, 1K and 2K sizes are 60.2%, 55.1% and 51.9% respectively. This indicates subword mechanism can stably work in different vocabularies. Task Independent vs. Task Specific To discover the necessary training progress, we show the accuracy in SNLI and PPL for language model in Figure FIGREF15. The training curves show that our ESuLMo helps ESIM reach stable accuracy for SNLI while the corresponding PPL of the language model is far away from convergence.",
+      "metadata": {
+        "chunk_index": 43,
+        "extension": ".md",
+        "end_sentence": 71,
+        "start_sentence": 61,
+        "token_count": 383,
+        "char_start": 10538,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Subword ELMo.md",
+        "filename": "Subword ELMo.md",
+        "char_end": 12234
+      },
+      "distance": 0.4122575521469116
+    },
+    {
+      "content": "We implemented GMNTM according the descriptions in their papers by our own. For SLRTM, we implemented it in C++ using Eigen and Intel MKL. For the sake of fairness, similar to BIBREF12 , we set the word embedding size, topic embedding size, and LSTM hidden layer size to be 128, 128, and 600 respectively. In the experiment, we tested the performances of SLRTM and the baselines with respect to different number of topics INLINEFORM0 , i.e., INLINEFORM1 . In initialization (values of INLINEFORM2 and INLINEFORM3 ), the LSTM weight matrices were initialized as orthogonal matrices, the word/topic embeddings were randomly sampled from the uniform distribution INLINEFORM4 and are fined-tuned through the training process, INLINEFORM5 and INLINEFORM6 were both set to INLINEFORM7 . The mini-batch size in Algorithm SECREF15 was set as INLINEFORM8 , and we ran the E-Step of the algorithm for only one iteration for efficiently consideration, which leads to the final convergence after about 6 epochs for both datasets. Gradient clipping with a clip value of 20 was used during the optimization of LSTM weights. Asynchronous stochastic gradient descent BIBREF32 with Adagrad was used to perform multi-thread parallel training. We measure the performances of different topic models according to the perplexity per word on the test set, defined as INLINEFORM0 , where INLINEFORM1 is the number of words in document INLINEFORM2 . The experimental results are summarized in Table TABREF33 . Based on the table, we have the following discussions:\n\nOur proposed SLRTM consistently outperforms the baseline models by significant margins, showing its outstanding ability in modelling the generative process of documents.",
+      "metadata": {
+        "char_start": 16069,
+        "filename": "Sentence Level Recurrent Topic Model Letting Topics Speak for Themselves.md",
+        "end_sentence": 102,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sentence Level Recurrent Topic Model Letting Topics Speak for Themselves.md",
+        "chunk_index": 67,
+        "start_sentence": 92,
+        "extension": ".md",
+        "token_count": 364,
+        "char_end": 17780
+      },
+      "distance": 0.4136234521865845
+    },
+    {
+      "content": "For the sake of fairness, similar to BIBREF12 , we set the word embedding size, topic embedding size, and LSTM hidden layer size to be 128, 128, and 600 respectively. In the experiment, we tested the performances of SLRTM and the baselines with respect to different number of topics INLINEFORM0 , i.e., INLINEFORM1 . In initialization (values of INLINEFORM2 and INLINEFORM3 ), the LSTM weight matrices were initialized as orthogonal matrices, the word/topic embeddings were randomly sampled from the uniform distribution INLINEFORM4 and are fined-tuned through the training process, INLINEFORM5 and INLINEFORM6 were both set to INLINEFORM7 . The mini-batch size in Algorithm SECREF15 was set as INLINEFORM8 , and we ran the E-Step of the algorithm for only one iteration for efficiently consideration, which leads to the final convergence after about 6 epochs for both datasets. Gradient clipping with a clip value of 20 was used during the optimization of LSTM weights. Asynchronous stochastic gradient descent BIBREF32 with Adagrad was used to perform multi-thread parallel training. We measure the performances of different topic models according to the perplexity per word on the test set, defined as INLINEFORM0 , where INLINEFORM1 is the number of words in document INLINEFORM2 . The experimental results are summarized in Table TABREF33 . Based on the table, we have the following discussions:\n\nOur proposed SLRTM consistently outperforms the baseline models by significant margins, showing its outstanding ability in modelling the generative process of documents.",
+      "metadata": {
+        "char_end": 17780,
+        "end_sentence": 102,
+        "token_count": 331,
+        "filename": "Sentence Level Recurrent Topic Model Letting Topics Speak for Themselves.md",
+        "extension": ".md",
+        "char_start": 16208,
+        "start_sentence": 94,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sentence Level Recurrent Topic Model Letting Topics Speak for Themselves.md",
+        "chunk_index": 69
+      },
+      "distance": 0.41398143768310547
+    },
+    {
+      "content": "We hypothesize that contextualized word embeddings might inherently capture these logic rules due to increasing the effective context size for the CNN layer in kim2014convolutional. Following the recent success of ELMo BIBREF0 in sentiment analysis, we utilize the TensorFlow Hub implementation of ELMo and feed these contextualized embeddings into our CNN model. We fine-tune the ELMo LSTM weights along with the CNN weights on the downstream CNN task. As in [sec:hu]Section sec:hu, we check performance with and without the final projection into the rule-regularized space. We present our results in [tab:elmo]Table tab:elmo. Switching to ELMo word embeddings improves performance by 2.9 percentage points on an average, corresponding to about 53 test sentences. Of these, about 32 sentences (60% of the improvement) correspond to A-but-B and negation style sentences, which is substantial when considering that only 24.5% of test sentences include these discourse relations ([tab:sst2]Table tab:sst2). As further evidence that ELMo helps on these specific constructions, the non-ELMo baseline model (no-project, no-distill) gets 255 sentences wrong in the test corpus on average, only 89 (34.8%) of which are A-but-B style or negations.\n\n## Crowdsourced Experiments\n\nWe conduct a crowdsourced analysis that reveals that SST2 data has significant levels of ambiguity even for human labelers. We discover that ELMo's performance improvements over the baseline are robust across varying levels of ambiguity, whereas the advantage of hu2016harnessing is reversed in sentences of low ambiguity (restricting to A-but-B style sentences). Our crowdsourced experiment was conducted on Figure Eight.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Revisiting the Importance of Encoding Logic Rules in Sentiment Classification.md",
+        "char_end": 9388,
+        "chunk_index": 30,
+        "char_start": 7695,
+        "end_sentence": 48,
+        "filename": "Revisiting the Importance of Encoding Logic Rules in Sentiment Classification.md",
+        "token_count": 380,
+        "start_sentence": 39,
+        "extension": ".md"
+      },
+      "distance": 0.4142172336578369
+    }
+  ],
+  "question_id": "8cf52ba480d372fc15024b3db704952f10fdca27",
+  "paper_id": "1802.02614",
+  "paper_title": "Enhance word representation for out-of-vocabulary on Ubuntu dialogue corpus",
+  "qa": {
+    "question": "what are the baselines?",
+    "question_id": "8cf52ba480d372fc15024b3db704952f10fdca27",
+    "nlp_background": "",
+    "topic_background": "",
+    "paper_read": "",
+    "search_query": "",
+    "question_writer": "c1fbdd7a261021041f75fbe00a55b4c386ebbbb4",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "ESIM"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "In this paper, we generate word embedding vectors on the training corpus based on word2vec BIBREF9 . Then we propose an algorithm to combine the generated one with the pre-trained word embedding vectors on a large general text corpus based on vector concatenation. The new word representation maintains information learned from both general text corpus and task-domain. The nice property of the algorithm is simplicity and little extra computational cost will be added. It can address word out-of-vocabulary issue effectively. This method can be applied to most NLP deep neural network models and is language-independent. We integrated our methods with ESIM(baseline model) BIBREF10 . The experimental results have shown that the proposed method has significantly improved the performance of original ESIM model and obtained state-of-the-art results on both Ubuntu Dialogue Corpus and Douban Conversation Corpus BIBREF11 . On Ubuntu Dialogue Corpus (V2), the improvement to the previous best baseline model (single) on INLINEFORM0 is 3.8% and our ensemble model on INLINEFORM1 is 75.9%. On Douban Conversation Corpus, the improvement to the previous best model (single) on INLINEFORM2 is 3.6%."
+          ],
+          "highlighted_evidence": [
+            "We integrated our methods with ESIM(baseline model) BIBREF10 ."
+          ]
+        },
+        "annotation_id": "19aac5c9b07ed87a132198dc2c28783e81b2f1d8",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "ESIM"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "In this paper, we generate word embedding vectors on the training corpus based on word2vec BIBREF9 . Then we propose an algorithm to combine the generated one with the pre-trained word embedding vectors on a large general text corpus based on vector concatenation. The new word representation maintains information learned from both general text corpus and task-domain. The nice property of the algorithm is simplicity and little extra computational cost will be added. It can address word out-of-vocabulary issue effectively. This method can be applied to most NLP deep neural network models and is language-independent. We integrated our methods with ESIM(baseline model) BIBREF10 . The experimental results have shown that the proposed method has significantly improved the performance of original ESIM model and obtained state-of-the-art results on both Ubuntu Dialogue Corpus and Douban Conversation Corpus BIBREF11 . On Ubuntu Dialogue Corpus (V2), the improvement to the previous best baseline model (single) on INLINEFORM0 is 3.8% and our ensemble model on INLINEFORM1 is 75.9%. On Douban Conversation Corpus, the improvement to the previous best model (single) on INLINEFORM2 is 3.6%."
+          ],
+          "highlighted_evidence": [
+            " We integrated our methods with ESIM(baseline model) BIBREF10 . "
+          ]
+        },
+        "annotation_id": "fef93a742c1c7d5bb3db6240b63ebf2e34ba6421",
+        "worker_id": "34c35a1877e453ecaebcf625df3ef788e1953cc4"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What are the baselines for the Enhanced LSTM (ESIM) model with character embedding on Ubuntu dialogue corpus?",
+      "key_terms_used": [
+        "Enhanced LSTM (ESIM)",
+        "character embedding",
+        "Ubuntu dialogue corpus"
+      ],
+      "rationale": "The paper's main contribution is integrating character embedding into Chen et al.'s Enhanced LSTM method (ESIM) and evaluating it on Ubuntu dialogue corpus. These three terms uniquely identify the work: ESIM is the base model being enhanced, character embedding is the key modification, and Ubuntu dialogue corpus is the primary evaluation dataset. These terms distinguish this work from other dialogue and NLP models.",
+      "confidence": "high"
+    }
+  }
+}

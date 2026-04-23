@@ -1,0 +1,824 @@
+{
+  "question": "In the BioASQ 5B Task B Phase B dataset for biomedical question answering, are answers guaranteed to be substrings of the provided text snippets? If not, what is the coverage of answers being substrings?",
+  "answer": "\n\nBased on the context provided, the answer to your question is:\n\nNo, answers in the BioASQ 5B Task B Phase B dataset are not guaranteed to be exact substrings of the provided text snippets.\n\nSeveral pieces of evidence support this:\n\n1. In Source 2, the authors mention: \"For list questions, the system's responses are interpreted as a set of answers to the list question. Precision and recall are computed by comparing the given answers to the gold-standard answers.\" This implies that the gold-standard answers might not match exactly to text in the snippets.\n\n2. In Source 3, the authors state: \"Note that this approach is not perfect as it can produce false positives (e.g., the answer is mentioned in a sentence which does not answer the question) and false negatives (e.g., a sentence answers the question, but the exact string used is not in the synonym list).\" This directly indicates that the exact answer string might not be present in the snippets.\n\n3. Source 7 explicitly states: \"Note that the performance numbers are not final, as the provided synonyms in the gold-standard answers will be updated as a manual step, in order to reflect valid responses by the participating systems. This has not been done by the time of writing.\" This confirms that the gold-standard answers use synonyms rather than requiring exact string matches.\n\n4. The authors' approach acknowledges this limitation: \"We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions\" [Source 5, 10].\n\nThe context does not provide a specific percentage for the coverage of answers being exact substrings. However, it clearly indicates that the gold-standard answers use synonyms, and the organizers plan to update these synonyms to better align with the responses from participating systems. This means the coverage of answers being exact substrings is less than 100%, though the exact proportion is not specified in the provided context.",
+  "sources": [
+    {
+      "content": "# Neural Question Answering at BioASQ 5B\n\n## Abstract\n\nThis paper describes our submission to the 2017 BioASQ challenge. We participated in Task B, Phase B which is concerned with biomedical question answering (QA). We focus on factoid and list question, using an extractive QA model, that is, we restrict our system to output substrings of the provided text snippets. At the core of our system, we use FastQA, a state-of-the-art neural QA system. We extended it with biomedical word embeddings and changed its answer layer to be able to answer list questions in addition to factoid questions. We pre-trained the model on a large-scale open-domain QA dataset, SQuAD, and then fine-tuned the parameters on the BioASQ training set. With our approach, we achieve state-of-the-art results on factoid questions and competitive results on list questions.\n\n## Introduction\n\nBioASQ is a semantic indexing, question answering (QA) and information extraction challenge BIBREF0 . We participated in Task B of the challenge which is concerned with biomedical QA. More specifically, our system participated in Task B, Phase B: Given a question and gold-standard snippets (i.e., pieces of text that contain the answer(s) to the question), the system is asked to return a list of answer candidates. The fifth BioASQ challenge is taking place at the time of writing. Five batches of 100 questions each were released every two weeks. Participating systems have 24 hours to submit their results. At the time of writing, all batches had been released. The questions are categorized into different question types: factoid, list, summary and yes/no. Our work concentrates on answering factoid and list questions. For factoid questions, the system's responses are interpreted as a ranked list of answer candidates. They are evaluated using mean-reciprocal rank (MRR).",
+      "metadata": {
+        "chunk_index": 0,
+        "char_end": 1846,
+        "char_start": 0,
+        "token_count": 393,
+        "extension": ".md",
+        "end_sentence": 16,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "start_sentence": 0
+      },
+      "distance": 0.3298530578613281
+    },
+    {
+      "content": "We participated in Task B of the challenge which is concerned with biomedical QA. More specifically, our system participated in Task B, Phase B: Given a question and gold-standard snippets (i.e., pieces of text that contain the answer(s) to the question), the system is asked to return a list of answer candidates. The fifth BioASQ challenge is taking place at the time of writing. Five batches of 100 questions each were released every two weeks. Participating systems have 24 hours to submit their results. At the time of writing, all batches had been released. The questions are categorized into different question types: factoid, list, summary and yes/no. Our work concentrates on answering factoid and list questions. For factoid questions, the system's responses are interpreted as a ranked list of answer candidates. They are evaluated using mean-reciprocal rank (MRR). For list questions, the system's responses are interpreted as a set of answers to the list question. Precision and recall are computed by comparing the given answers to the gold-standard answers. F1 score, i.e., the harmonic mean of precision and recall, is used as the official evaluation measure . Most existing biomedical QA systems employ a traditional QA pipeline, similar in structure to the baseline system by weissenborn2013answering. They consist of several discrete steps, e.g., named-entity recognition, question classification, and candidate answer scoring. These systems require a large amount of resources and feature engineering that is specific to the biomedical domain. For example, OAQA BIBREF1 , which has been very successful in last year's challenge, uses a biomedical parser, entity tagger and a thesaurus to retrieve synonyms. Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task.",
+      "metadata": {
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "char_end": 2819,
+        "start_sentence": 7,
+        "chunk_index": 1,
+        "char_start": 969,
+        "token_count": 377,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "extension": ".md",
+        "end_sentence": 24
+      },
+      "distance": 0.3471318483352661
+    },
+    {
+      "content": "During fine-tuning, we extract answer spans from the BioASQ training data by looking for occurrences of the gold standard answer in the provided snippets. Note that this approach is not perfect as it can produce false positives (e.g., the answer is mentioned in a sentence which does not answer the question) and false negatives (e.g., a sentence answers the question, but the exact string used is not in the synonym list). Because BioASQ usually contains multiple snippets for a given question, we process all snippets independently and then aggregate the answer spans, sorting globally according to their probability $p_{span}^{i, j}$ . During the inference phase, we retrieve the top 20 answers span via beam search with beam size 20. From this sorted list of answer strings, we remove all duplicate strings. For factoid questions, we output the top five answer strings as our ranked list of answer candidates. For list questions, we use a probability cutoff threshold $t$ , such that $\\lbrace (i, j)|p_{span}^{i, j} \\ge t\\rbrace $ is the set of answers. We set $t$ to be the threshold for which the list F1 score on the development set is optimized. In order to further tweak the performance of our systems, we built a model ensemble. For this, we trained five single models using 5-fold cross-validation on the entire training set. These models are combined by averaging their start and end scores before computing the span probabilities (Equations 8 - 10 ). As a result, we submit two systems to the challenge: The best single model (according to its development set) and the model ensemble. We implemented our system using TensorFlow BIBREF7 .",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 355,
+        "start_sentence": 50,
+        "end_sentence": 62,
+        "char_start": 6317,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "chunk_index": 21,
+        "char_end": 7968,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md"
+      },
+      "distance": 0.379009485244751
+    },
+    {
+      "content": "During the inference phase, we retrieve the top 20 answers span via beam search with beam size 20. From this sorted list of answer strings, we remove all duplicate strings. For factoid questions, we output the top five answer strings as our ranked list of answer candidates. For list questions, we use a probability cutoff threshold $t$ , such that $\\lbrace (i, j)|p_{span}^{i, j} \\ge t\\rbrace $ is the set of answers. We set $t$ to be the threshold for which the list F1 score on the development set is optimized. In order to further tweak the performance of our systems, we built a model ensemble. For this, we trained five single models using 5-fold cross-validation on the entire training set. These models are combined by averaging their start and end scores before computing the span probabilities (Equations 8 - 10 ). As a result, we submit two systems to the challenge: The best single model (according to its development set) and the model ensemble. We implemented our system using TensorFlow BIBREF7 . It was trained on an NVidia GForce Titan X GPU.\n\n## Results & discussion\n\nWe report the results for all five test batches of BioASQ 5 (Task 5b, Phase B) in Table 1 . Note that the performance numbers are not final, as the provided synonyms in the gold-standard answers will be updated as a manual step, in order to reflect valid responses by the participating systems. This has not been done by the time of writing. Note also that – in contrast to previous BioASQ challenges – systems are no longer allowed to provide an own list of synonyms in this year's challenge. In general, the single and ensemble system are performing very similar relative to the rest of field: Their ranks are almost always right next to each other. Between the two, the ensemble model performed slightly better on average.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "token_count": 396,
+        "char_start": 6956,
+        "char_end": 8768,
+        "end_sentence": 68,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "chunk_index": 22,
+        "start_sentence": 53
+      },
+      "distance": 0.4075648784637451
+    },
+    {
+      "content": "For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions. We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions.\n\n## Model\n\nOur system is a neural network which takes as input a question and a context (i.e., the snippets) and outputs start and end pointers to tokens in the context. At its core, we use FastQA BIBREF2 , a state-of-the-art neural QA system. In the following, we describe our changes to the architecture and how the network is trained.\n\n## Network architecture\n\nIn the input layer, the context and question tokens are mapped to high-dimensional word vectors. Our word vectors consists of three components, which are concatenated to form a single vector:\n\nGloVe embedding: We use 300-dimensional GloVe embeddings BIBREF4 which have been trained on a large collection of web documents. Character embedding: This embedding is computed by a 1-dimensional convolutional neural network from the characters of the words, as introduced by seo2016bidirectional. Biomedical Word2Vec embeddings: We use the biomedical word embeddings provided by biomedicalword2vec. These are 200-dimensional Word2Vec embeddings BIBREF5 which were trained on $\\approx 10$ million PubMed abstracts. To the embedding vectors, we concatenate a one-hot encoding of the question type (list or factoid). Note that these features are identical for all tokens.",
+      "metadata": {
+        "chunk_index": 7,
+        "start_sentence": 26,
+        "char_end": 4810,
+        "char_start": 2984,
+        "end_sentence": 38,
+        "extension": ".md",
+        "token_count": 397,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "filename": "Neural Question Answering at BioASQ 5B.md"
+      },
+      "distance": 0.4078613519668579
+    },
+    {
+      "content": "In comparison, the latter two rely on access to a memory storing data from previous tasks, which is not always feasible in real-world applications (e.g. due to data privacy concerns).\n\n## Data Set\n\nWe use squad v1.1 BIBREF2 as the source domain data for pre-training the comprehension model. It contains over 100K extractive (context, question, answer) triples with only answerable questions. To create the target domain data, we leverage msmarco BIBREF1, a large RC data set where questions are sampled from Bing™ search queries and answers are manually generated by users based on passages in web documents. We apply LDA topic model BIBREF22 to passages in msmarco and learn 100 topics. Given the topics, we label them and select 6 salient domains: biomedical (ms -bm), computing (ms -cp), film (ms -fm), finance (ms -fn), law (ms -lw) and music (ms -ms). A QA pair is categorised into one of these domains if its passage's top-topic belongs to them. We create multiple (context, question, answer) training examples if a QA pair has multiple contexts, and filter them to keep only extractive examples. In addition to the msmarco data sets, we also experiment with a real biomedical comprehension data set: bioasq BIBREF25. Each question in bioasq is associated with a set of snippets as context, and the snippets are single sentences extracted from a scientific publication's abstract/title in PubMed Central™. There are four types of questions: factoid, list, yes/no, and summary. As our focus is on extractive RC, we use only the extractive factoid questions from bioasq. As before, we create multiple training examples for QA pairs with multiple contexts.",
+      "metadata": {
+        "chunk_index": 30,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_end": 8527,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "extension": ".md",
+        "token_count": 382,
+        "start_sentence": 40,
+        "end_sentence": 51,
+        "char_start": 6866
+      },
+      "distance": 0.4193781614303589
+    },
+    {
+      "content": "Note that the performance numbers are not final, as the provided synonyms in the gold-standard answers will be updated as a manual step, in order to reflect valid responses by the participating systems. This has not been done by the time of writing. Note also that – in contrast to previous BioASQ challenges – systems are no longer allowed to provide an own list of synonyms in this year's challenge. In general, the single and ensemble system are performing very similar relative to the rest of field: Their ranks are almost always right next to each other. Between the two, the ensemble model performed slightly better on average. On factoid questions, our system has been very successful, winning three out of five batches. On list questions, however, the relative performance varies significantly. We expect our system to perform better on factoid questions than list questions, because our pre-training dataset (SQuAD) does not contain any list questions. Starting with batch 3, we also submitted responses to yes/no questions by always answering yes. Because of a very skewed class distribution in the BioASQ dataset, this is a strong baseline. Because this is done merely to have baseline performance for this question type and because of the naivety of the method, we do not list or discuss the results here.\n\n## Conclusion\n\nIn this paper, we summarized the system design of our BioASQ 5B submission for factoid and list questions. We use a neural architecture which is trained end-to-end on the QA task. This approach has not been applied to BioASQ questions in previous challenges. Our results show that our approach achieves state-of-the art results on factoid questions and competitive results on list questions.",
+      "metadata": {
+        "end_sentence": 77,
+        "start_sentence": 64,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "char_end": 9860,
+        "token_count": 340,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "chunk_index": 24,
+        "char_start": 8134,
+        "extension": ".md"
+      },
+      "distance": 0.421139121055603
+    },
+    {
+      "content": "For this, we trained five single models using 5-fold cross-validation on the entire training set. These models are combined by averaging their start and end scores before computing the span probabilities (Equations 8 - 10 ). As a result, we submit two systems to the challenge: The best single model (according to its development set) and the model ensemble. We implemented our system using TensorFlow BIBREF7 . It was trained on an NVidia GForce Titan X GPU.\n\n## Results & discussion\n\nWe report the results for all five test batches of BioASQ 5 (Task 5b, Phase B) in Table 1 . Note that the performance numbers are not final, as the provided synonyms in the gold-standard answers will be updated as a manual step, in order to reflect valid responses by the participating systems. This has not been done by the time of writing. Note also that – in contrast to previous BioASQ challenges – systems are no longer allowed to provide an own list of synonyms in this year's challenge. In general, the single and ensemble system are performing very similar relative to the rest of field: Their ranks are almost always right next to each other. Between the two, the ensemble model performed slightly better on average. On factoid questions, our system has been very successful, winning three out of five batches. On list questions, however, the relative performance varies significantly. We expect our system to perform better on factoid questions than list questions, because our pre-training dataset (SQuAD) does not contain any list questions. Starting with batch 3, we also submitted responses to yes/no questions by always answering yes. Because of a very skewed class distribution in the BioASQ dataset, this is a strong baseline.",
+      "metadata": {
+        "token_count": 356,
+        "char_start": 7556,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "start_sentence": 59,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "extension": ".md",
+        "char_end": 9286,
+        "end_sentence": 73,
+        "chunk_index": 23
+      },
+      "distance": 0.4277181625366211
+    },
+    {
+      "content": "A QA pair is categorised into one of these domains if its passage's top-topic belongs to them. We create multiple (context, question, answer) training examples if a QA pair has multiple contexts, and filter them to keep only extractive examples. In addition to the msmarco data sets, we also experiment with a real biomedical comprehension data set: bioasq BIBREF25. Each question in bioasq is associated with a set of snippets as context, and the snippets are single sentences extracted from a scientific publication's abstract/title in PubMed Central™. There are four types of questions: factoid, list, yes/no, and summary. As our focus is on extractive RC, we use only the extractive factoid questions from bioasq. As before, we create multiple training examples for QA pairs with multiple contexts. For each target domain, we split the examples into 70%/15%/15% training/development/test partitions. We present some statistics for the data sets in Table TABREF2.\n\n## Methodology\n\nWe first pre-train a general domain RC model on squad, our source domain. Given the pre-trained model, we then perform fine-tuning (finetune) on the msmarco and bioasq data sets: 7 target domains in total. By fine-tuning we mean taking the pre-trained model parameters as initial parameters and update them accordingly based on data from the new domain. To reduce forgetting on the source domain (squad), we experiment with incorporating auxiliary penalty terms (e.g. L2 between new and old parameters) to the standard cross entropy loss to regularise the fine-tuning process. We explore 3 modern RC models in our experiments: QANet BIBREF10; decaNLP BIBREF11; and BERT BIBREF12.",
+      "metadata": {
+        "char_start": 7724,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "token_count": 380,
+        "chunk_index": 32,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "start_sentence": 45,
+        "extension": ".md",
+        "char_end": 9388,
+        "end_sentence": 58
+      },
+      "distance": 0.42772042751312256
+    },
+    {
+      "content": "Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task. We build upon FastQA BIBREF2 , an extractive factoid QA system which achieves state-of-the-art results on QA benchmarks that provide large amounts of training data. For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions. We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions.\n\n## Model\n\nOur system is a neural network which takes as input a question and a context (i.e., the snippets) and outputs start and end pointers to tokens in the context. At its core, we use FastQA BIBREF2 , a state-of-the-art neural QA system. In the following, we describe our changes to the architecture and how the network is trained.\n\n## Network architecture\n\nIn the input layer, the context and question tokens are mapped to high-dimensional word vectors. Our word vectors consists of three components, which are concatenated to form a single vector:\n\nGloVe embedding: We use 300-dimensional GloVe embeddings BIBREF4 which have been trained on a large collection of web documents. Character embedding: This embedding is computed by a 1-dimensional convolutional neural network from the characters of the words, as introduced by seo2016bidirectional. Biomedical Word2Vec embeddings: We use the biomedical word embeddings provided by biomedicalword2vec.",
+      "metadata": {
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "char_end": 4540,
+        "start_sentence": 24,
+        "chunk_index": 6,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "extension": ".md",
+        "token_count": 398,
+        "char_start": 2696,
+        "end_sentence": 35
+      },
+      "distance": 0.42852920293807983
+    },
+    {
+      "content": "BIBREF9 suggest combining gem with optimisation based meta-learning to overcome forgetting. Among these three methods, only that of BIBREF8 assumes zero access to previous data. In comparison, the latter two rely on access to a memory storing data from previous tasks, which is not always feasible in real-world applications (e.g. due to data privacy concerns).\n\n## Data Set\n\nWe use squad v1.1 BIBREF2 as the source domain data for pre-training the comprehension model. It contains over 100K extractive (context, question, answer) triples with only answerable questions. To create the target domain data, we leverage msmarco BIBREF1, a large RC data set where questions are sampled from Bing™ search queries and answers are manually generated by users based on passages in web documents. We apply LDA topic model BIBREF22 to passages in msmarco and learn 100 topics. Given the topics, we label them and select 6 salient domains: biomedical (ms -bm), computing (ms -cp), film (ms -fm), finance (ms -fn), law (ms -lw) and music (ms -ms). A QA pair is categorised into one of these domains if its passage's top-topic belongs to them. We create multiple (context, question, answer) training examples if a QA pair has multiple contexts, and filter them to keep only extractive examples. In addition to the msmarco data sets, we also experiment with a real biomedical comprehension data set: bioasq BIBREF25. Each question in bioasq is associated with a set of snippets as context, and the snippets are single sentences extracted from a scientific publication's abstract/title in PubMed Central™. There are four types of questions: factoid, list, yes/no, and summary.",
+      "metadata": {
+        "char_start": 6688,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "chunk_index": 29,
+        "end_sentence": 49,
+        "token_count": 380,
+        "char_end": 8350,
+        "extension": ".md",
+        "start_sentence": 38
+      },
+      "distance": 0.4299207329750061
+    },
+    {
+      "content": "Given the small amount of training data, not surprisingly, a disproportionately large number of teams fielded rule-based systems. Conditional random field-based (CRF) systems BIBREF9 however did better even with the limited amount of training data BIBREF10. Other i2b2/n2c2 challenges focused on coreference resolution BIBREF11, temporal relation extraction BIBREF12, drug event extraction BIBREF13 on medical records, and extracting family history BIBREF14. Even though the text was largely unstructured, they benefited from punctuation and capitalization, section headings and other cues in written domain which are unavailable in audio to the same extent. With the goal of creating an automated medical scribe, we broke down the task into modular components, including ASR and speaker diarization which are described elsewhere BIBREF15. In this work, we investigate the task of extracting relevant clinical concepts from transcripts. Our key contributions include: (i) defining three tasks – the Medications Task, the Symptoms Task, and the Conditions Task along with principles employed in developing the annotation guidelines for them (Section SECREF2); (ii) measuring the label quality using inter-labeler agreements and refining the quality iteratively (Section SECREF3), (iii) evaluating the performance of the state-of-the-art models on these tasks (Section SECREF4), and (iv) a comprehensive analysis of the performance of the models including manual error categorization (Section SECREF5). The corpus we have created in this work is based on private, proprietary data that cannot be publicly shared. Instead, we are sharing the learnings from our experience that might be useful for the wider community as well as the detailed labeling guidelines as supplementary material in the extended version of this paper on arxiv.org.\n\n## Corpus Development\n\nThe corpus of labeled conversations for this work was developed in conjunction with providers and medical scribes.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 18,
+        "filename": "The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "start_sentence": 24,
+        "token_count": 391,
+        "char_end": 5949,
+        "char_start": 3974,
+        "end_sentence": 32
+      },
+      "distance": 0.4341062307357788
+    },
+    {
+      "content": "These systems require a large amount of resources and feature engineering that is specific to the biomedical domain. For example, OAQA BIBREF1 , which has been very successful in last year's challenge, uses a biomedical parser, entity tagger and a thesaurus to retrieve synonyms. Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task. We build upon FastQA BIBREF2 , an extractive factoid QA system which achieves state-of-the-art results on QA benchmarks that provide large amounts of training data. For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions. We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions.\n\n## Model\n\nOur system is a neural network which takes as input a question and a context (i.e., the snippets) and outputs start and end pointers to tokens in the context. At its core, we use FastQA BIBREF2 , a state-of-the-art neural QA system. In the following, we describe our changes to the architecture and how the network is trained.\n\n## Network architecture\n\nIn the input layer, the context and question tokens are mapped to high-dimensional word vectors.",
+      "metadata": {
+        "start_sentence": 22,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "char_end": 4044,
+        "extension": ".md",
+        "chunk_index": 4,
+        "token_count": 353,
+        "end_sentence": 32,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "char_start": 2416
+      },
+      "distance": 0.43423569202423096
+    },
+    {
+      "content": "This naturally raises the question of how well state-of-art techniques will perform in helping the broader population of clinicians such as primary care providers. One might expect that the task of extracting clinical concepts from audio faces challenges similar to the domain of unstructured clinical texts. In that domain, one of the earliest public-domain tasks is the i2b2 relations challenge, defined on a small corpus of written discharge summaries consisting of 394 reports for training, 477 for test, and 877 for evaluation BIBREF8. Given the small amount of training data, not surprisingly, a disproportionately large number of teams fielded rule-based systems. Conditional random field-based (CRF) systems BIBREF9 however did better even with the limited amount of training data BIBREF10. Other i2b2/n2c2 challenges focused on coreference resolution BIBREF11, temporal relation extraction BIBREF12, drug event extraction BIBREF13 on medical records, and extracting family history BIBREF14. Even though the text was largely unstructured, they benefited from punctuation and capitalization, section headings and other cues in written domain which are unavailable in audio to the same extent. With the goal of creating an automated medical scribe, we broke down the task into modular components, including ASR and speaker diarization which are described elsewhere BIBREF15. In this work, we investigate the task of extracting relevant clinical concepts from transcripts.",
+      "metadata": {
+        "token_count": 303,
+        "char_start": 3433,
+        "char_end": 4911,
+        "extension": ".md",
+        "start_sentence": 21,
+        "end_sentence": 29,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "chunk_index": 15,
+        "filename": "The Medical Scribe Corpus Development and Model Performance Analyses.md"
+      },
+      "distance": 0.43442803621292114
+    },
+    {
+      "content": "Character embedding: This embedding is computed by a 1-dimensional convolutional neural network from the characters of the words, as introduced by seo2016bidirectional. Biomedical Word2Vec embeddings: We use the biomedical word embeddings provided by biomedicalword2vec. These are 200-dimensional Word2Vec embeddings BIBREF5 which were trained on $\\approx 10$ million PubMed abstracts. To the embedding vectors, we concatenate a one-hot encoding of the question type (list or factoid). Note that these features are identical for all tokens. Following our embedding layer, we invoke FastQA in order to compute start and end scores for all context tokens. Because end scores are conditioned on the chosen start, there are $O(n^2)$ end scores where $n$ is the number of context tokens. We denote the start index by $i \\in [1, n]$ , the end index by $j \\in [i, n]$ , the start scores by $y_{start}^{i}$ , and end scores by $y_{end}^{i, j}$ . In our output layer, the start, end, and span probabilities are computed as: \n\n$$p_{start}^i = \\sigma (y_{start}^i)$$   (Eq. 8) \n\n$$p_{end}^{i, \\cdot } = softmax(y_{end}^{i, \\cdot })$$   (Eq. 9) \n\nwhere $\\sigma $ denotes the sigmoid function. By computing the start probability via the sigmoid rather than softmax function (as used in FastQA), we enable the model to output multiple spans as likely answer spans. This generalizes the factoid QA network to list questions.\n\n## Training & decoding\n\nWe define our loss as the cross-entropy of the correct start and end indices. In the case of multiple occurrences of the same answer, we only minimize the span of the lowest loss.",
+      "metadata": {
+        "start_sentence": 34,
+        "chunk_index": 12,
+        "char_start": 4269,
+        "end_sentence": 45,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "char_end": 5884,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "token_count": 399,
+        "extension": ".md"
+      },
+      "distance": 0.43497467041015625
+    },
+    {
+      "content": "Other i2b2/n2c2 challenges focused on coreference resolution BIBREF11, temporal relation extraction BIBREF12, drug event extraction BIBREF13 on medical records, and extracting family history BIBREF14. Even though the text was largely unstructured, they benefited from punctuation and capitalization, section headings and other cues in written domain which are unavailable in audio to the same extent. With the goal of creating an automated medical scribe, we broke down the task into modular components, including ASR and speaker diarization which are described elsewhere BIBREF15. In this work, we investigate the task of extracting relevant clinical concepts from transcripts. Our key contributions include: (i) defining three tasks – the Medications Task, the Symptoms Task, and the Conditions Task along with principles employed in developing the annotation guidelines for them (Section SECREF2); (ii) measuring the label quality using inter-labeler agreements and refining the quality iteratively (Section SECREF3), (iii) evaluating the performance of the state-of-the-art models on these tasks (Section SECREF4), and (iv) a comprehensive analysis of the performance of the models including manual error categorization (Section SECREF5). The corpus we have created in this work is based on private, proprietary data that cannot be publicly shared. Instead, we are sharing the learnings from our experience that might be useful for the wider community as well as the detailed labeling guidelines as supplementary material in the extended version of this paper on arxiv.org.\n\n## Corpus Development\n\nThe corpus of labeled conversations for this work was developed in conjunction with providers and medical scribes. In our first attempt, we annotated all the relevant clinical information with a comprehensive ontology that was designed for generating clinical notes using a slot-filling approach.",
+      "metadata": {
+        "char_start": 4232,
+        "start_sentence": 26,
+        "char_end": 6131,
+        "end_sentence": 33,
+        "extension": ".md",
+        "chunk_index": 20,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "filename": "The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "token_count": 368
+      },
+      "distance": 0.437529981136322
+    },
+    {
+      "content": "BIBREF8 , BIBREF9 A variety of features (e.g., word INLINEFORM1 -grams, word embeddings, sentiment, and topic models) as well as extensive medical resources (e.g., UMLS, lexicons of ADRs, drug lists, and lists of known drug-side effect pairs) were explored. Task 2: Classification of Tweets for Medication Intake\n\nTask 2 was formulated as follows: given a tweet, determine if it mentions personal medication intake, possible medication intake, or no intake is mentioned. This was a multi-class classification problem with three classes:\n\nThe official evaluation metric for this task was micro-averaged F-score of the class 1 (intake) and class 2 (possible intake): INLINEFORM0 INLINEFORM1 \n\nInformation on how the data was collected and annotated was not available until after the evaluation. Two labeled datasets were provided to the participants: a training set containing 8,000 tweets and a development set containing 2,260 tweets. As for Task 1, the training and development sets were distributed through tweet IDs and a download script. Around 95% of the tweets were accessible through download. Again, we removed duplicate and near-duplicate messages. A separate test set of 7,513 tweets was provided without labels at the evaluation period. This set was distributed to the participants, in full, by email. Table TABREF7 shows the number of instances we used for training and testing our model. For each task, three submissions were allowed from each participating team.\n\n## System Description\n\nBoth our systems, for Task 1 and Task 2, share the same classification framework and feature pool. The specific configurations of features and parameters were chosen for each task separately through cross-validation experiments (see Section SECREF31 ).\n\n## Machine Learning Framework\n\nFor both tasks, we trained linear-kernel Support Vector Machine (SVM) classifiers.",
+      "metadata": {
+        "token_count": 395,
+        "char_end": 8078,
+        "start_sentence": 41,
+        "extension": ".md",
+        "char_start": 6209,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/NRC-Canada at SMM4H Shared Task Classifying Tweets Mentioning Adverse Drug Reactions and Medication Intake.md",
+        "filename": "NRC-Canada at SMM4H Shared Task Classifying Tweets Mentioning Adverse Drug Reactions and Medication Intake.md",
+        "chunk_index": 23,
+        "end_sentence": 52
+      },
+      "distance": 0.4381020665168762
+    },
+    {
+      "content": "Given a passage and answer as inputs to the model, the task is to generate a semantically coherent question for the given answer. In the past, question generation has been tackled using rule-based approaches such as question templates BIBREF0 or utilizing named entity information and predictive argument structures of sentences BIBREF1. Recently, neural-based approaches have accomplished impressive results BIBREF2, BIBREF3, BIBREF4 for the task of question generation. The availability of large-scale machine reading comprehension datasets such as SQuAD BIBREF5, NewsQA BIBREF6, MSMARCO BIBREF7 etc. have facilitated research in question answering task. SQuAD BIBREF5 dataset itself has been the de facto choice for most of the previous works in question generation. However, 90% of the questions in SQuAD can be answered from a single sentence BIBREF8, hence former QG systems trained on SQuAD are not capable of distilling and utilizing information from multiple sentences. Recently released multi-hop datasets such as QAngaroo BIBREF9, ComplexWebQuestions BIBREF10 and HotPotQA BIBREF11 are more suitable for building QG systems that required to gather and utilize information across multiple documents as opposed to a single paragraph or sentence. In multi-hop question answering, one has to reason over multiple relevant sentences from different paragraphs to answer a given question. We refer to these relevant sentences as supporting facts in the context. Hence, we frame Multi-hop question generation as the task of generating the question conditioned on the information gathered from reasoning over all the supporting facts across multiple paragraphs/documents. Since this task requires assembling and summarizing information from multiple relevant documents in contrast to a single sentence/paragraph, therefore, it is more challenging than the existing single-hop QG task. Further, the presence of irrelevant information makes it difficult to capture the supporting facts required for question generation.",
+      "metadata": {
+        "end_sentence": 19,
+        "char_end": 3487,
+        "start_sentence": 8,
+        "token_count": 394,
+        "filename": "Reinforced Multi-task Approach for Multi-hop Question Generation.md",
+        "char_start": 1467,
+        "extension": ".md",
+        "chunk_index": 7,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reinforced Multi-task Approach for Multi-hop Question Generation.md"
+      },
+      "distance": 0.4381377696990967
+    },
+    {
+      "content": "Conditional random field-based (CRF) systems BIBREF9 however did better even with the limited amount of training data BIBREF10. Other i2b2/n2c2 challenges focused on coreference resolution BIBREF11, temporal relation extraction BIBREF12, drug event extraction BIBREF13 on medical records, and extracting family history BIBREF14. Even though the text was largely unstructured, they benefited from punctuation and capitalization, section headings and other cues in written domain which are unavailable in audio to the same extent. With the goal of creating an automated medical scribe, we broke down the task into modular components, including ASR and speaker diarization which are described elsewhere BIBREF15. In this work, we investigate the task of extracting relevant clinical concepts from transcripts. Our key contributions include: (i) defining three tasks – the Medications Task, the Symptoms Task, and the Conditions Task along with principles employed in developing the annotation guidelines for them (Section SECREF2); (ii) measuring the label quality using inter-labeler agreements and refining the quality iteratively (Section SECREF3), (iii) evaluating the performance of the state-of-the-art models on these tasks (Section SECREF4), and (iv) a comprehensive analysis of the performance of the models including manual error categorization (Section SECREF5). The corpus we have created in this work is based on private, proprietary data that cannot be publicly shared. Instead, we are sharing the learnings from our experience that might be useful for the wider community as well as the detailed labeling guidelines as supplementary material in the extended version of this paper on arxiv.org.\n\n## Corpus Development\n\nThe corpus of labeled conversations for this work was developed in conjunction with providers and medical scribes. In our first attempt, we annotated all the relevant clinical information with a comprehensive ontology that was designed for generating clinical notes using a slot-filling approach.",
+      "metadata": {
+        "start_sentence": 25,
+        "chunk_index": 19,
+        "char_end": 6131,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "char_start": 4104,
+        "end_sentence": 33,
+        "token_count": 398,
+        "filename": "The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "extension": ".md"
+      },
+      "distance": 0.43878328800201416
+    },
+    {
+      "content": "One might expect that the task of extracting clinical concepts from audio faces challenges similar to the domain of unstructured clinical texts. In that domain, one of the earliest public-domain tasks is the i2b2 relations challenge, defined on a small corpus of written discharge summaries consisting of 394 reports for training, 477 for test, and 877 for evaluation BIBREF8. Given the small amount of training data, not surprisingly, a disproportionately large number of teams fielded rule-based systems. Conditional random field-based (CRF) systems BIBREF9 however did better even with the limited amount of training data BIBREF10. Other i2b2/n2c2 challenges focused on coreference resolution BIBREF11, temporal relation extraction BIBREF12, drug event extraction BIBREF13 on medical records, and extracting family history BIBREF14. Even though the text was largely unstructured, they benefited from punctuation and capitalization, section headings and other cues in written domain which are unavailable in audio to the same extent. With the goal of creating an automated medical scribe, we broke down the task into modular components, including ASR and speaker diarization which are described elsewhere BIBREF15. In this work, we investigate the task of extracting relevant clinical concepts from transcripts. Our key contributions include: (i) defining three tasks – the Medications Task, the Symptoms Task, and the Conditions Task along with principles employed in developing the annotation guidelines for them (Section SECREF2); (ii) measuring the label quality using inter-labeler agreements and refining the quality iteratively (Section SECREF3), (iii) evaluating the performance of the state-of-the-art models on these tasks (Section SECREF4), and (iv) a comprehensive analysis of the performance of the models including manual error categorization (Section SECREF5).",
+      "metadata": {
+        "start_sentence": 22,
+        "char_start": 3597,
+        "end_sentence": 30,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "token_count": 388,
+        "chunk_index": 16,
+        "filename": "The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "char_end": 5475
+      },
+      "distance": 0.4391564130783081
+    },
+    {
+      "content": "Recently, neural-based approaches have accomplished impressive results BIBREF2, BIBREF3, BIBREF4 for the task of question generation. The availability of large-scale machine reading comprehension datasets such as SQuAD BIBREF5, NewsQA BIBREF6, MSMARCO BIBREF7 etc. have facilitated research in question answering task. SQuAD BIBREF5 dataset itself has been the de facto choice for most of the previous works in question generation. However, 90% of the questions in SQuAD can be answered from a single sentence BIBREF8, hence former QG systems trained on SQuAD are not capable of distilling and utilizing information from multiple sentences. Recently released multi-hop datasets such as QAngaroo BIBREF9, ComplexWebQuestions BIBREF10 and HotPotQA BIBREF11 are more suitable for building QG systems that required to gather and utilize information across multiple documents as opposed to a single paragraph or sentence. In multi-hop question answering, one has to reason over multiple relevant sentences from different paragraphs to answer a given question. We refer to these relevant sentences as supporting facts in the context. Hence, we frame Multi-hop question generation as the task of generating the question conditioned on the information gathered from reasoning over all the supporting facts across multiple paragraphs/documents. Since this task requires assembling and summarizing information from multiple relevant documents in contrast to a single sentence/paragraph, therefore, it is more challenging than the existing single-hop QG task. Further, the presence of irrelevant information makes it difficult to capture the supporting facts required for question generation. The explicit information about the supporting facts in the document is not often readily available, which makes the task more complex. In this work, we provide an alternative to get the supporting facts information from the document with the help of multi-task learning. Table TABREF1 gives sample examples from SQuAD and HotPotQA dataset.",
+      "metadata": {
+        "start_sentence": 10,
+        "end_sentence": 22,
+        "extension": ".md",
+        "chunk_index": 8,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Reinforced Multi-task Approach for Multi-hop Question Generation.md",
+        "char_start": 1805,
+        "char_end": 3827,
+        "token_count": 396,
+        "filename": "Reinforced Multi-task Approach for Multi-hop Question Generation.md"
+      },
+      "distance": 0.44129085540771484
+    },
+    {
+      "content": "In their task, a question-answer based model achieved an F-score of 0.80. This naturally raises the question of how well state-of-art techniques will perform in helping the broader population of clinicians such as primary care providers. One might expect that the task of extracting clinical concepts from audio faces challenges similar to the domain of unstructured clinical texts. In that domain, one of the earliest public-domain tasks is the i2b2 relations challenge, defined on a small corpus of written discharge summaries consisting of 394 reports for training, 477 for test, and 877 for evaluation BIBREF8. Given the small amount of training data, not surprisingly, a disproportionately large number of teams fielded rule-based systems. Conditional random field-based (CRF) systems BIBREF9 however did better even with the limited amount of training data BIBREF10. Other i2b2/n2c2 challenges focused on coreference resolution BIBREF11, temporal relation extraction BIBREF12, drug event extraction BIBREF13 on medical records, and extracting family history BIBREF14. Even though the text was largely unstructured, they benefited from punctuation and capitalization, section headings and other cues in written domain which are unavailable in audio to the same extent. With the goal of creating an automated medical scribe, we broke down the task into modular components, including ASR and speaker diarization which are described elsewhere BIBREF15. In this work, we investigate the task of extracting relevant clinical concepts from transcripts.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 323,
+        "filename": "The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "chunk_index": 14,
+        "end_sentence": 29,
+        "start_sentence": 20,
+        "char_end": 4911,
+        "char_start": 3359,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The Medical Scribe Corpus Development and Model Performance Analyses.md"
+      },
+      "distance": 0.44246673583984375
+    },
+    {
+      "content": "This is an advantage compared to smaller machine understanding datasets like MCTest BIBREF4 that have only hundreds of training examples and therefore the best performing systems usually rely on hand-crafted features BIBREF5 , BIBREF6 . In the first part of this article we introduce the task at hand and the main aspects of the relevant datasets. Then we present our own model to tackle the problem. Subsequently we compare the model to previously proposed architectures and finally describe the experimental results on the performance of our model.\n\n## Task and datasets\n\nIn this section we introduce the task that we are seeking to solve and relevant large-scale datasets that have recently been introduced for this task.\n\n## Formal Task Description\n\nThe task consists of answering a cloze-style question, the answer to which depends on the understanding of a context document provided with the question. The model is also provided with a set of possible answers from which the correct one is to be selected. This can be formalized as follows:\n\nThe training data consist of tuples INLINEFORM0 , where INLINEFORM1 is a question, INLINEFORM2 is a document that contains the answer to question INLINEFORM3 , INLINEFORM4 is a set of possible answers and INLINEFORM5 is the ground truth answer. Both INLINEFORM6 and INLINEFORM7 are sequences of words from vocabulary INLINEFORM8 . We also assume that all possible answers are words from the vocabulary, that is INLINEFORM9 , and that the ground truth answer INLINEFORM10 appears in the document, that is INLINEFORM11 .\n\n## Datasets\n\nWe will now briefly summarize important features of the datasets. The first two datasets BIBREF1 were constructed from a large number of news articles from the CNN and Daily Mail websites. The main body of each article forms a context, while the cloze-style question is formed from one of short highlight sentences, appearing at the top of each article page.",
+      "metadata": {
+        "end_sentence": 26,
+        "chunk_index": 10,
+        "token_count": 383,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "char_end": 4728,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "char_start": 2788,
+        "start_sentence": 17
+      },
+      "distance": 0.4430050253868103
+    },
+    {
+      "content": "THYME BIBREF15 , a corpus annotated with temporal information—or consist of small datasets resulting from shared tasks like the i2b2 and ShARe/CLEF. In addition, stringent access policies hamper reproduction efforts, impede scientific oversight and limit collaboration, not only between institutions but also more broadly between the clinical and NLP communities. There are known cases of datasets that had been used in published research (including reproduction) in its full form, like MiPACQ, Blulab, EMC Dutch Clinical Corpus and 2010 i2b2/VA BIBREF16 , BIBREF17 , BIBREF18 , BIBREF19 , but were later trimmed down or made unavailable, likely due to legal issues. Even if these datasets were still available in full, their small size is still a concern, and the comments above regarding sampling bias certainly apply. For example, a named entity recognizer trained on 2010 i2b2/VA data, which consists of 841 annotated patient records from three different specialty areas, will due to its size only contain a small portion of possible named entities. Similarly, in linking clinical concepts to an ontology, where the number of output classes is larger BIBREF20 , the small amount of training data is a major obstacle to deployment of systems suitable for general use.\n\n## Protecting the individual\n\nClinical notes contain detailed information about patient-clinician encounters in which patients confide not only their health complaints, but also their lifestyle choices and possibly stigmatizing conditions. This confidential relationship is legally protected in US by the HIPAA privacy rule in the case of individuals' medical data. In EU, the conditions for scientific usage of health data are set out in the General Data Protection Regulation (GDPR).",
+      "metadata": {
+        "char_end": 6062,
+        "start_sentence": 26,
+        "token_count": 371,
+        "chunk_index": 19,
+        "end_sentence": 33,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Short Review of Ethical Challenges in Clinical Natural Language Processing.md",
+        "char_start": 4304,
+        "extension": ".md",
+        "filename": "A Short Review of Ethical Challenges in Clinical Natural Language Processing.md"
+      },
+      "distance": 0.44386744499206543
+    },
+    {
+      "content": "The following excerpt shows an example sentence mentioning multiple bioassays (with different study protocols):\n\nWith the exception of the first study (experiment 1), which had group sizes of 12, all other studies had group sizes of 8. For this experiment we did not distinguish between publications describing a single or multiple studies. Instead, our focus was on retrieving all text segments (which may be related to multiple studies) relevant to each of the criteria. For each MC, if a document contained multiple studies with different labels, we discarded that document from our analysis of that criteria; if a document contained multiple studies with the same label, we simply combine all those labels into a single label. Table TABREF8 shows the final size of the dataset.\n\n## Approach\n\nIn this section we describe the method we have used for retrieving text segments related to the criteria described in the previous section. The intuition is based off question answering systems. We treat the criteria descriptions (Table TABREF5 ) as the question and the text segments within the publication that discusses the criteria as the answer. Given a full text publication, the goal is to find the text segments most likely to contain the answer. We represent the criteria descriptions and text segments extracted from the documents as vectors of features, and utilize relatedness measures to retrieve text segments most similar to the descriptions. A similar step is typically performed by most question answering (QA) systems – in QA systems both the input documents and the question are represented as a sequence of embedding vectors and a retrieval system then compares the document and question representations to retrieve text segments most likely containing the answer BIBREF9 . To account for the variations in language that can be used to describe the criteria, we represent words as vectors generated using Word2Vec BIBREF7 . The following two excerpts show two different ways MC 6 was described in text:\n\nAnimals were killed 24 h after being injected and their uteri were removed and weighed.",
+      "metadata": {
+        "start_sentence": 63,
+        "token_count": 393,
+        "char_start": 11094,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "char_end": 13202,
+        "filename": "Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "extension": ".md",
+        "end_sentence": 74,
+        "chunk_index": 37
+      },
+      "distance": 0.4444093704223633
+    },
+    {
+      "content": "To create the target domain data, we leverage msmarco BIBREF1, a large RC data set where questions are sampled from Bing™ search queries and answers are manually generated by users based on passages in web documents. We apply LDA topic model BIBREF22 to passages in msmarco and learn 100 topics. Given the topics, we label them and select 6 salient domains: biomedical (ms -bm), computing (ms -cp), film (ms -fm), finance (ms -fn), law (ms -lw) and music (ms -ms). A QA pair is categorised into one of these domains if its passage's top-topic belongs to them. We create multiple (context, question, answer) training examples if a QA pair has multiple contexts, and filter them to keep only extractive examples. In addition to the msmarco data sets, we also experiment with a real biomedical comprehension data set: bioasq BIBREF25. Each question in bioasq is associated with a set of snippets as context, and the snippets are single sentences extracted from a scientific publication's abstract/title in PubMed Central™. There are four types of questions: factoid, list, yes/no, and summary. As our focus is on extractive RC, we use only the extractive factoid questions from bioasq. As before, we create multiple training examples for QA pairs with multiple contexts. For each target domain, we split the examples into 70%/15%/15% training/development/test partitions. We present some statistics for the data sets in Table TABREF2.\n\n## Methodology\n\nWe first pre-train a general domain RC model on squad, our source domain. Given the pre-trained model, we then perform fine-tuning (finetune) on the msmarco and bioasq data sets: 7 target domains in total.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 391,
+        "start_sentence": 42,
+        "char_start": 7259,
+        "end_sentence": 54,
+        "chunk_index": 31,
+        "filename": "Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md",
+        "char_end": 8914,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Forget Me Not Reducing Catastrophic Forgetting for Domain Adaptation in Reading Comprehension.md"
+      },
+      "distance": 0.4447266459465027
+    },
+    {
+      "content": "Also, as opposed to selecting a random sentence from a text as in BIBREF3 ), the question can be formed from a specific part of the document, such as a short summary or a list of tags. Since such sentences often paraphrase in a condensed form what was said in the text, they are particularly suitable for testing text comprehension BIBREF1 . An important property of cloze-style questions is that a large amount of such questions can be automatically generated from real world documents. This opens the task to data-hungry techniques such as deep learning. This is an advantage compared to smaller machine understanding datasets like MCTest BIBREF4 that have only hundreds of training examples and therefore the best performing systems usually rely on hand-crafted features BIBREF5 , BIBREF6 . In the first part of this article we introduce the task at hand and the main aspects of the relevant datasets. Then we present our own model to tackle the problem. Subsequently we compare the model to previously proposed architectures and finally describe the experimental results on the performance of our model.\n\n## Task and datasets\n\nIn this section we introduce the task that we are seeking to solve and relevant large-scale datasets that have recently been introduced for this task.\n\n## Formal Task Description\n\nThe task consists of answering a cloze-style question, the answer to which depends on the understanding of a context document provided with the question. The model is also provided with a set of possible answers from which the correct one is to be selected. This can be formalized as follows:\n\nThe training data consist of tuples INLINEFORM0 , where INLINEFORM1 is a question, INLINEFORM2 is a document that contains the answer to question INLINEFORM3 , INLINEFORM4 is a set of possible answers and INLINEFORM5 is the ground truth answer. Both INLINEFORM6 and INLINEFORM7 are sequences of words from vocabulary INLINEFORM8 .",
+      "metadata": {
+        "char_start": 2231,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "token_count": 381,
+        "char_end": 4167,
+        "extension": ".md",
+        "start_sentence": 13,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "chunk_index": 6,
+        "end_sentence": 23
+      },
+      "distance": 0.4458555579185486
+    },
+    {
+      "content": "Most existing biomedical QA systems employ a traditional QA pipeline, similar in structure to the baseline system by weissenborn2013answering. They consist of several discrete steps, e.g., named-entity recognition, question classification, and candidate answer scoring. These systems require a large amount of resources and feature engineering that is specific to the biomedical domain. For example, OAQA BIBREF1 , which has been very successful in last year's challenge, uses a biomedical parser, entity tagger and a thesaurus to retrieve synonyms. Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task. We build upon FastQA BIBREF2 , an extractive factoid QA system which achieves state-of-the-art results on QA benchmarks that provide large amounts of training data. For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions. We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions.\n\n## Model\n\nOur system is a neural network which takes as input a question and a context (i.e., the snippets) and outputs start and end pointers to tokens in the context. At its core, we use FastQA BIBREF2 , a state-of-the-art neural QA system.",
+      "metadata": {
+        "char_start": 2146,
+        "extension": ".md",
+        "end_sentence": 31,
+        "char_end": 3827,
+        "token_count": 365,
+        "chunk_index": 3,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "start_sentence": 20
+      },
+      "distance": 0.447381854057312
+    },
+    {
+      "content": "In that domain, one of the earliest public-domain tasks is the i2b2 relations challenge, defined on a small corpus of written discharge summaries consisting of 394 reports for training, 477 for test, and 877 for evaluation BIBREF8. Given the small amount of training data, not surprisingly, a disproportionately large number of teams fielded rule-based systems. Conditional random field-based (CRF) systems BIBREF9 however did better even with the limited amount of training data BIBREF10. Other i2b2/n2c2 challenges focused on coreference resolution BIBREF11, temporal relation extraction BIBREF12, drug event extraction BIBREF13 on medical records, and extracting family history BIBREF14. Even though the text was largely unstructured, they benefited from punctuation and capitalization, section headings and other cues in written domain which are unavailable in audio to the same extent. With the goal of creating an automated medical scribe, we broke down the task into modular components, including ASR and speaker diarization which are described elsewhere BIBREF15. In this work, we investigate the task of extracting relevant clinical concepts from transcripts. Our key contributions include: (i) defining three tasks – the Medications Task, the Symptoms Task, and the Conditions Task along with principles employed in developing the annotation guidelines for them (Section SECREF2); (ii) measuring the label quality using inter-labeler agreements and refining the quality iteratively (Section SECREF3), (iii) evaluating the performance of the state-of-the-art models on these tasks (Section SECREF4), and (iv) a comprehensive analysis of the performance of the models including manual error categorization (Section SECREF5). The corpus we have created in this work is based on private, proprietary data that cannot be publicly shared.",
+      "metadata": {
+        "filename": "The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "char_end": 5585,
+        "start_sentence": 23,
+        "extension": ".md",
+        "chunk_index": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "token_count": 385,
+        "end_sentence": 31,
+        "char_start": 3742
+      },
+      "distance": 0.4475979804992676
+    },
+    {
+      "content": "BIBREF7 \n\nTwo labeled datasets were provided to the participants: a training set containing 10,822 tweets and a development set containing 4,845 tweets. These datasets were distributed as lists of tweet IDs, and the participants needed to download the tweets using the provided Python script. However, only about 60–70% of the tweets were accessible at the time of download (May 2017). The training set contained several hundreds of duplicate or near-duplicate messages, which we decided to remove. Near-duplicates were defined as tweets containing mostly the same text but differing in user mentions, punctuation, or other non-essential context. A separate test set of 9,961 tweets was provided without labels at the evaluation period. This set was distributed to the participants, in full, by email. Table TABREF1 shows the number of instances we used for training and testing our model. Task 1 was a rerun of the shared task organized in 2016. BIBREF7 The best result obtained in 2016 was INLINEFORM0 . BIBREF8 The participants in the 2016 challenge employed various statistical machine learning techniques, such as Support Vector Machines, Maximum Entropy classifiers, Random Forests, and other ensembles. BIBREF8 , BIBREF9 A variety of features (e.g., word INLINEFORM1 -grams, word embeddings, sentiment, and topic models) as well as extensive medical resources (e.g., UMLS, lexicons of ADRs, drug lists, and lists of known drug-side effect pairs) were explored. Task 2: Classification of Tweets for Medication Intake\n\nTask 2 was formulated as follows: given a tweet, determine if it mentions personal medication intake, possible medication intake, or no intake is mentioned.",
+      "metadata": {
+        "chunk_index": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/NRC-Canada at SMM4H Shared Task Classifying Tweets Mentioning Adverse Drug Reactions and Medication Intake.md",
+        "end_sentence": 42,
+        "char_start": 4999,
+        "start_sentence": 30,
+        "filename": "NRC-Canada at SMM4H Shared Task Classifying Tweets Mentioning Adverse Drug Reactions and Medication Intake.md",
+        "extension": ".md",
+        "token_count": 382,
+        "char_end": 6680
+      },
+      "distance": 0.44782930612564087
+    },
+    {
+      "content": "Since such sentences often paraphrase in a condensed form what was said in the text, they are particularly suitable for testing text comprehension BIBREF1 . An important property of cloze-style questions is that a large amount of such questions can be automatically generated from real world documents. This opens the task to data-hungry techniques such as deep learning. This is an advantage compared to smaller machine understanding datasets like MCTest BIBREF4 that have only hundreds of training examples and therefore the best performing systems usually rely on hand-crafted features BIBREF5 , BIBREF6 . In the first part of this article we introduce the task at hand and the main aspects of the relevant datasets. Then we present our own model to tackle the problem. Subsequently we compare the model to previously proposed architectures and finally describe the experimental results on the performance of our model.\n\n## Task and datasets\n\nIn this section we introduce the task that we are seeking to solve and relevant large-scale datasets that have recently been introduced for this task.\n\n## Formal Task Description\n\nThe task consists of answering a cloze-style question, the answer to which depends on the understanding of a context document provided with the question. The model is also provided with a set of possible answers from which the correct one is to be selected. This can be formalized as follows:\n\nThe training data consist of tuples INLINEFORM0 , where INLINEFORM1 is a question, INLINEFORM2 is a document that contains the answer to question INLINEFORM3 , INLINEFORM4 is a set of possible answers and INLINEFORM5 is the ground truth answer. Both INLINEFORM6 and INLINEFORM7 are sequences of words from vocabulary INLINEFORM8 . We also assume that all possible answers are words from the vocabulary, that is INLINEFORM9 , and that the ground truth answer INLINEFORM10 appears in the document, that is INLINEFORM11 .\n\n## Datasets\n\nWe will now briefly summarize important features of the datasets.",
+      "metadata": {
+        "start_sentence": 14,
+        "token_count": 394,
+        "extension": ".md",
+        "chunk_index": 7,
+        "end_sentence": 24,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "char_end": 4435,
+        "char_start": 2416,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md"
+      },
+      "distance": 0.4478754997253418
+    },
+    {
+      "content": "A more ambitious approach mapped ASR transcripts to clinical notes by adopting a machine translation approach BIBREF6. However this performed poorly. To address the difficulty in accessing clinical data, researchers have experimented with synthetic data to develop a system for documenting nurse-initiated telephone conversations for congestive heart failure patients who are undergoing telemonitoring after they have been discharged from the hospital BIBREF7. In their task, a question-answer based model achieved an F-score of 0.80. This naturally raises the question of how well state-of-art techniques will perform in helping the broader population of clinicians such as primary care providers. One might expect that the task of extracting clinical concepts from audio faces challenges similar to the domain of unstructured clinical texts. In that domain, one of the earliest public-domain tasks is the i2b2 relations challenge, defined on a small corpus of written discharge summaries consisting of 394 reports for training, 477 for test, and 877 for evaluation BIBREF8. Given the small amount of training data, not surprisingly, a disproportionately large number of teams fielded rule-based systems. Conditional random field-based (CRF) systems BIBREF9 however did better even with the limited amount of training data BIBREF10. Other i2b2/n2c2 challenges focused on coreference resolution BIBREF11, temporal relation extraction BIBREF12, drug event extraction BIBREF13 on medical records, and extracting family history BIBREF14. Even though the text was largely unstructured, they benefited from punctuation and capitalization, section headings and other cues in written domain which are unavailable in audio to the same extent. With the goal of creating an automated medical scribe, we broke down the task into modular components, including ASR and speaker diarization which are described elsewhere BIBREF15.",
+      "metadata": {
+        "token_count": 385,
+        "chunk_index": 12,
+        "start_sentence": 17,
+        "char_start": 2898,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "filename": "The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "extension": ".md",
+        "char_end": 4814,
+        "end_sentence": 28
+      },
+      "distance": 0.4481937289237976
+    },
+    {
+      "content": "With the goal of creating an automated medical scribe, we broke down the task into modular components, including ASR and speaker diarization which are described elsewhere BIBREF15. In this work, we investigate the task of extracting relevant clinical concepts from transcripts. Our key contributions include: (i) defining three tasks – the Medications Task, the Symptoms Task, and the Conditions Task along with principles employed in developing the annotation guidelines for them (Section SECREF2); (ii) measuring the label quality using inter-labeler agreements and refining the quality iteratively (Section SECREF3), (iii) evaluating the performance of the state-of-the-art models on these tasks (Section SECREF4), and (iv) a comprehensive analysis of the performance of the models including manual error categorization (Section SECREF5). The corpus we have created in this work is based on private, proprietary data that cannot be publicly shared. Instead, we are sharing the learnings from our experience that might be useful for the wider community as well as the detailed labeling guidelines as supplementary material in the extended version of this paper on arxiv.org.\n\n## Corpus Development\n\nThe corpus of labeled conversations for this work was developed in conjunction with providers and medical scribes. In our first attempt, we annotated all the relevant clinical information with a comprehensive ontology that was designed for generating clinical notes using a slot-filling approach. This was found to be an extremely challenging task for the medical scribe labelers; it required a lot of cognitive processing, took a long time to label, and the results still had many discrepancies in quality and inter-labeler agreement.\n\n## Corpus Development ::: Annotation Guidelines\n\nThe corpus described in this paper was annotated using certain guiding principles, described below. First, the cognitive load on the labelers needs to be reasonably low to ensure high inter-labeler agreement.",
+      "metadata": {
+        "char_start": 4633,
+        "extension": ".md",
+        "token_count": 373,
+        "filename": "The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "end_sentence": 35,
+        "chunk_index": 22,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "start_sentence": 28,
+        "char_end": 6629
+      },
+      "distance": 0.4486405849456787
+    },
+    {
+      "content": "This opens the task to data-hungry techniques such as deep learning. This is an advantage compared to smaller machine understanding datasets like MCTest BIBREF4 that have only hundreds of training examples and therefore the best performing systems usually rely on hand-crafted features BIBREF5 , BIBREF6 . In the first part of this article we introduce the task at hand and the main aspects of the relevant datasets. Then we present our own model to tackle the problem. Subsequently we compare the model to previously proposed architectures and finally describe the experimental results on the performance of our model.\n\n## Task and datasets\n\nIn this section we introduce the task that we are seeking to solve and relevant large-scale datasets that have recently been introduced for this task.\n\n## Formal Task Description\n\nThe task consists of answering a cloze-style question, the answer to which depends on the understanding of a context document provided with the question. The model is also provided with a set of possible answers from which the correct one is to be selected. This can be formalized as follows:\n\nThe training data consist of tuples INLINEFORM0 , where INLINEFORM1 is a question, INLINEFORM2 is a document that contains the answer to question INLINEFORM3 , INLINEFORM4 is a set of possible answers and INLINEFORM5 is the ground truth answer. Both INLINEFORM6 and INLINEFORM7 are sequences of words from vocabulary INLINEFORM8 . We also assume that all possible answers are words from the vocabulary, that is INLINEFORM9 , and that the ground truth answer INLINEFORM10 appears in the document, that is INLINEFORM11 .\n\n## Datasets\n\nWe will now briefly summarize important features of the datasets. The first two datasets BIBREF1 were constructed from a large number of news articles from the CNN and Daily Mail websites. The main body of each article forms a context, while the cloze-style question is formed from one of short highlight sentences, appearing at the top of each article page.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md",
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "char_end": 4728,
+        "start_sentence": 16,
+        "token_count": 398,
+        "char_start": 2719,
+        "chunk_index": 9,
+        "end_sentence": 26
+      },
+      "distance": 0.4512491226196289
+    },
+    {
+      "content": "Furthermore, for three out of the six criteria, a model trained solely on the relevant sentences outperforms a model which utilizes full text. The results of our evaluation support the intuition that semantic relatedness to criteria descriptions can help in identifying text sequences discussing sought after information. There are two main contributions of this work. We present an unsupervised method that employs representation learning to identify text segments from publication full text which are relevant to/contain specific sought after information (such as number of dose groups). In addition, we explore a new dataset which hasn't been previously used in the field of information extraction. The remainder of this paper is organized as follows. In the following section we provide more details of the task and the dataset used in this study. In Section SECREF3 we describe our approach. In Section SECREF4 we evaluate our model and discuss our results. In Section SECREF5 we compare our work to existing approaches. Finally, in Section SECREF6 we provide ideas for further study.\n\n## The Task and the Data\n\nThis section provides more details about the specific task and the dataset used in our study which motivated the development of our model.\n\n## Task Description\n\nSignificant efforts in toxicology research are being devoted towards developing new in vitro methods for testing chemicals due to the large number of untested chemicals in use ( INLINEFORM0 75,000-80,000 BIBREF8 , BIBREF1 ) and the cost and time required by existing in vivo methods (2-3 years and millions of dollars per chemical BIBREF8 ). To facilitate the development of novel in vitro methods and assess the adherence to existing study guidelines, a curated database of high-quality in vivo rodent uterotrophic bioassay data extracted from research publications has recently been developed and published BIBREF1 .",
+      "metadata": {
+        "char_start": 6572,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "token_count": 371,
+        "end_sentence": 47,
+        "chunk_index": 17,
+        "extension": ".md",
+        "filename": "Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "start_sentence": 36,
+        "char_end": 8469
+      },
+      "distance": 0.45165956020355225
+    },
+    {
+      "content": "To address the difficulty in accessing clinical data, researchers have experimented with synthetic data to develop a system for documenting nurse-initiated telephone conversations for congestive heart failure patients who are undergoing telemonitoring after they have been discharged from the hospital BIBREF7. In their task, a question-answer based model achieved an F-score of 0.80. This naturally raises the question of how well state-of-art techniques will perform in helping the broader population of clinicians such as primary care providers. One might expect that the task of extracting clinical concepts from audio faces challenges similar to the domain of unstructured clinical texts. In that domain, one of the earliest public-domain tasks is the i2b2 relations challenge, defined on a small corpus of written discharge summaries consisting of 394 reports for training, 477 for test, and 877 for evaluation BIBREF8. Given the small amount of training data, not surprisingly, a disproportionately large number of teams fielded rule-based systems. Conditional random field-based (CRF) systems BIBREF9 however did better even with the limited amount of training data BIBREF10. Other i2b2/n2c2 challenges focused on coreference resolution BIBREF11, temporal relation extraction BIBREF12, drug event extraction BIBREF13 on medical records, and extracting family history BIBREF14. Even though the text was largely unstructured, they benefited from punctuation and capitalization, section headings and other cues in written domain which are unavailable in audio to the same extent. With the goal of creating an automated medical scribe, we broke down the task into modular components, including ASR and speaker diarization which are described elsewhere BIBREF15. In this work, we investigate the task of extracting relevant clinical concepts from transcripts.",
+      "metadata": {
+        "char_end": 4911,
+        "char_start": 3048,
+        "end_sentence": 29,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "filename": "The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "start_sentence": 19,
+        "extension": ".md",
+        "chunk_index": 13,
+        "token_count": 374
+      },
+      "distance": 0.45205366611480713
+    },
+    {
+      "content": "For example, recently we have seen increased interest in constructing extractive machine reading comprehension datasets such as SQuAD BIBREF2 and NewsQA BIBREF3 . Given a document and a question, the expected answer is a short span in the document. Question context usually contains sufficient information for identifying evidence sentences that entail question-answer pairs. For example, 90.2% questions in SQuAD reported by Min BIBREF4 are answerable from the content of a single sentence. Even in some multi-turn conversation tasks, the existing models BIBREF5 mostly focus on retrieval-based response matching. In this paper, we focus on multiple-choice reading comprehension datasets such as RACE BIBREF6 in which each question comes with a set of answer options. The correct answer for most questions may not appear in the original passage which makes the task more challenging and allow a rich type of questions such as passage summarization and attitude analysis. This requires a more in-depth understanding of a single document and leverage external world knowledge to answer these questions. Besides, comparing to traditional reading comprehension problem, we need to fully consider passage-question-answer triplets instead of passage-question pairwise matching. In this paper, we propose a new model, Dual Co-Matching Network, to match a question-answer pair to a given passage bidirectionally. Our network leverages the latest breakthrough in NLP: BERT BIBREF7 contextual embedding. In the origin BERT paper, the final hidden vector corresponding to first input token ([CLS]) is used as the aggregation representation and then a standard classification loss is computed with a classification layer. We think this method is too rough to handle the passage-question-answer triplet because it only roughly concatenates the passage and question as the first sequence and uses question as the second sequence, without considering the relationship between the question and the passage. So we propose a new method to model the relationship among the passage, the question and the candidate answer.",
+      "metadata": {
+        "char_start": 1476,
+        "filename": "Dual Co-Matching Network for Multi-choice Reading Comprehension.md",
+        "char_end": 3579,
+        "extension": ".md",
+        "chunk_index": 2,
+        "start_sentence": 9,
+        "token_count": 393,
+        "end_sentence": 22,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dual Co-Matching Network for Multi-choice Reading Comprehension.md"
+      },
+      "distance": 0.452333927154541
+    },
+    {
+      "content": "The dataset includes parallel text in German and English from five diverse domains (Medical, Law, Koran, IT, Subtitles; as discussed in Section SECREF2), available via OPUS BIBREF32, BIBREF33. In a preliminary analysis of the data we found that in both the original train/dev/test split by BIBREF8 and in the more recent split by BIBREF29 there was overlap between the training data and the dev/test data. Fixing these issues is important, as it may affect the conclusions one draws from experiments with this dataset. For example, as overlapping development sets favor memorization of the training set, one may choose checkpoints and report results on over-fitting models. This is especially relevant with neural sequence-to-sequence models, as they are highly susceptible to memorization BIBREF34 and hallucination BIBREF35, as confirmed by BIBREF29. To create a better experimental setting to test generalization within and across domains, we create a new data split where we ensure that no such overlap between the training, development and test sets occur. We started from the split of BIBREF29 as it included newer versions of some of the datasets. Furthermore, we did not allow more than one translation of a given source or target sentence, as such cases were very frequent in the dataset and usually stand for duplicate sentence pairs (See Table TABREF24). For example, applying this filtering reduced the size of the Koran corpus from 533,128 sentence pairs to only 17,982. Finally, following BIBREF29 we cap the subtitles corpus to 500,000 sentence pairs as it is much larger than the rest.",
+      "metadata": {
+        "filename": "Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "chunk_index": 71,
+        "end_sentence": 85,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Domain Clusters in Pretrained Language Models.md",
+        "start_sentence": 76,
+        "char_end": 17134,
+        "extension": ".md",
+        "token_count": 360,
+        "char_start": 15532
+      },
+      "distance": 0.4527056813240051
+    },
+    {
+      "content": "From this dataset we extracted more than 21M question-answer entries. Since the extracted information form the DBpedia n-triples does not represent a natural language, we added to the extracted n-triples answers with dialogues from the OpenSubtitles dataset BIBREF18 . Since this dataset is stored in an XML structure with time codes, only sentences were extracted, where the first sentence ends with a question mark and the second sentence does not end with a question mark. Additionally, to ensure a better consistency between an question and the answer, the second sentence has to follow the first sentence by less than 20 seconds. From the 14M sentence corpus of question-answer pairs provided by the OpenNMT project, we used 5M dialogue entries to modify the language generation part. Table TABREF10 shows some examples from the OpenSubtitles dataset.\n\n## Evaluation Dataset\n\nFor the automatic evaluation of the QA system, we used 10,000 entries extracted from the DBpedia Infobox Property repository (Table TABREF5 ).\n\n## Evaluation Metrics\n\nThe automatic evaluation of the proposed QA system is based on the correspondence between the generated answer and gold standard. For the automatic evaluation we used the BLEU BIBREF19 , METEOR BIBREF20 and chrF BIBREF21 metrics. BLEU (Bilingual Evaluation Understudy) is calculated for individual generated segments (n-grams) by comparing them with a dataset of of the gold standard. Considering the shortness of the questions, we report besides the four-gram overlap (BLEU) also scores based on the unigram overlap (BLEU-1). Those scores, between 0 and 100 (perfect overlap), are then averaged over the whole evaluation dataset to reach an estimate of the overall quality of the generated answers.",
+      "metadata": {
+        "chunk_index": 31,
+        "end_sentence": 79,
+        "extension": ".md",
+        "token_count": 374,
+        "char_end": 12730,
+        "start_sentence": 70,
+        "filename": "Translating Questions into Answers using DBPedia n-triples.md",
+        "char_start": 10982,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Translating Questions into Answers using DBPedia n-triples.md"
+      },
+      "distance": 0.453202486038208
+    },
+    {
+      "content": "BIBREF5 ( BIBREF5 ) present a KBQA system named QUINT, which collects query templates for specific dependency structures from question-answer pairs. Furthermore, it rewrites the dependency parsing results for questions with conjunctions, and then performs sub-question answering and answer stitching. BIBREF15 ( BIBREF15 ) decompose questions by using a huge number of triple-level templates extracted by distant supervision. Compared with these approaches, our approach predicts all kinds of query substructures (usually 1 to 4 triples) contained in the question, making full use of the training data. Also, our merging method can handle questions with unseen query structures, having a larger coverage and a more stable performance. Semantic parsing-based approaches translate questions into formal queries using bottom up parsing BIBREF11 or staged query graph generation BIBREF14 . gAnswer BIBREF10 , BIBREF16 builds up semantic query graph for question analysis and utilize subgraph matching for disambiguation. Recent studies combine parsing based approaches with neural networks, to enhance the ability for structure disambiguation. BIBREF0 ( BIBREF0 ), BIBREF2 ( BIBREF2 ) and BIBREF4 ( BIBREF4 ) build query graphs by staged query generation, and follow an encode-and-compare framework to rank candidate queries with neural networks. These approaches try to learn entire representations for questions with different query structures by using a single network. Thus, they may suffer from the lack of training data, especially for questions with rarely appeared structures. By contrast, our approach utilizes multiple networks to learn predictors for different query substructures, which can gain a stable performance with limited training data. Also, our approach does not require manually-written rules, and performs stably with noisy linking results.\n\n## Conclusion\n\nIn this paper, we introduced SubQG, a formal query generation approach based on frequent query substructures.",
+      "metadata": {
+        "filename": "Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "end_sentence": 171,
+        "extension": ".md",
+        "start_sentence": 160,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Leveraging Frequent Query Substructures to Generate Formal Queries for Complex Question Answering.md",
+        "chunk_index": 72,
+        "char_end": 26585,
+        "token_count": 395,
+        "char_start": 24598
+      },
+      "distance": 0.45327985286712646
+    },
+    {
+      "content": "Even though the text was largely unstructured, they benefited from punctuation and capitalization, section headings and other cues in written domain which are unavailable in audio to the same extent. With the goal of creating an automated medical scribe, we broke down the task into modular components, including ASR and speaker diarization which are described elsewhere BIBREF15. In this work, we investigate the task of extracting relevant clinical concepts from transcripts. Our key contributions include: (i) defining three tasks – the Medications Task, the Symptoms Task, and the Conditions Task along with principles employed in developing the annotation guidelines for them (Section SECREF2); (ii) measuring the label quality using inter-labeler agreements and refining the quality iteratively (Section SECREF3), (iii) evaluating the performance of the state-of-the-art models on these tasks (Section SECREF4), and (iv) a comprehensive analysis of the performance of the models including manual error categorization (Section SECREF5). The corpus we have created in this work is based on private, proprietary data that cannot be publicly shared. Instead, we are sharing the learnings from our experience that might be useful for the wider community as well as the detailed labeling guidelines as supplementary material in the extended version of this paper on arxiv.org.\n\n## Corpus Development\n\nThe corpus of labeled conversations for this work was developed in conjunction with providers and medical scribes. In our first attempt, we annotated all the relevant clinical information with a comprehensive ontology that was designed for generating clinical notes using a slot-filling approach. This was found to be an extremely challenging task for the medical scribe labelers; it required a lot of cognitive processing, took a long time to label, and the results still had many discrepancies in quality and inter-labeler agreement.\n\n## Corpus Development ::: Annotation Guidelines\n\nThe corpus described in this paper was annotated using certain guiding principles, described below.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "token_count": 386,
+        "char_end": 6520,
+        "filename": "The Medical Scribe Corpus Development and Model Performance Analyses.md",
+        "extension": ".md",
+        "char_start": 4433,
+        "start_sentence": 27,
+        "chunk_index": 21,
+        "end_sentence": 34
+      },
+      "distance": 0.45340216159820557
+    },
+    {
+      "content": "Table TABREF8 shows the final size of the dataset.\n\n## Approach\n\nIn this section we describe the method we have used for retrieving text segments related to the criteria described in the previous section. The intuition is based off question answering systems. We treat the criteria descriptions (Table TABREF5 ) as the question and the text segments within the publication that discusses the criteria as the answer. Given a full text publication, the goal is to find the text segments most likely to contain the answer. We represent the criteria descriptions and text segments extracted from the documents as vectors of features, and utilize relatedness measures to retrieve text segments most similar to the descriptions. A similar step is typically performed by most question answering (QA) systems – in QA systems both the input documents and the question are represented as a sequence of embedding vectors and a retrieval system then compares the document and question representations to retrieve text segments most likely containing the answer BIBREF9 . To account for the variations in language that can be used to describe the criteria, we represent words as vectors generated using Word2Vec BIBREF7 . The following two excerpts show two different ways MC 6 was described in text:\n\nAnimals were killed 24 h after being injected and their uteri were removed and weighed. All animals were euthanized by exposure to ethyl ether 24 h after the final treatment. We hypothesize that the use of word embedding features will allow us to detect relevant words which are not present in the criteria descriptions. BIBREF10 have shown that an important feature of Word2Vec embeddings is that similar words will have similar vectors because they appear in similar contexts. We utilize this feature to calculate similarity between the criteria descriptions and text segments (such as sentences) extracted from each document. A high-level overview of our approach is shown in Figure FIGREF9 .",
+      "metadata": {
+        "char_end": 13810,
+        "filename": "Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "token_count": 372,
+        "end_sentence": 79,
+        "start_sentence": 67,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "chunk_index": 39,
+        "extension": ".md",
+        "char_start": 11825
+      },
+      "distance": 0.4537779688835144
+    },
+    {
+      "content": "It is the first dataset released for the IQA task. The images are taken from NYU-Depth V2 dataset BIBREF17. The dataset is small with a total of 1449 images. The question bank includes 12468 question-answer pairs with 2483 unique questions. The questions have been generated by human annotations and confined within 9 question templates using annotations of the NYU-Depth dataset. VQA Dataset: The Visual Question Answering (VQA) dataset BIBREF0 is one of the largest datasets collected from the MS-COCO BIBREF18 dataset. The VQA dataset contains at least 3 questions per image with 10 answers per question. The dataset contains 614,163 questions in the form of open-ended and multiple choice. In multiple choice questions, the answers can be classified as: 1) Correct Answer, 2) Plausible Answer, 3) Popular Answers and 4) Random Answers. Recently, VQA V2 dataset BIBREF0 is released with additional confusing images. The VQA sample images and questions are shown in Fig. SECREF2 in 1st row and 1st column. Visual Madlibs: The Visual Madlibs dataset BIBREF15 presents a different form of template for the Image Question Answering task. One of the forms is the fill in the blanks type, where the system needs to supplement the words to complete the sentence and it mostly targets people, objects, appearances, activities and interactions. The Visual Madlibs samples are shown in Fig. SECREF2 in 1st row and 2nd column. Visual7W: The Visual7W dataset BIBREF8 is also based on the MS-COCO dataset. It contains 47,300 COCO images with 327,939 question-answer pairs.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 5971,
+        "start_sentence": 28,
+        "char_start": 4408,
+        "end_sentence": 43,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Visual Question Answering using Deep Learning A Survey and Performance Analysis.md",
+        "chunk_index": 12,
+        "filename": "Visual Question Answering using Deep Learning A Survey and Performance Analysis.md",
+        "token_count": 392
+      },
+      "distance": 0.4543294906616211
+    },
+    {
+      "content": "A command or search query-like fragment is not well-formed.\n\n## MQR Dataset Construction and Analysis\n\nWe construct our Multi-Domain Question Rewriting (MQR) dataset from human contributed Stack Exchange question edit histories. Stack Exchange is a question answering platform where users post and answer questions as a community. Stack Exchange has its own standard of good questions, and their standard aligns well with our definition of well-formed questions. If questions on Stack Exchange do not meet their quality standards, members of the community often volunteer to edit the questions. Such edits typically correct spelling and grammatical errors while making the question more explicit and easier to understand. We use 303 sub areas from Stack Exchange data dumps. The full list of area names is in the appendix. We do not include Stack Overflow because it is too specific to programming related questions. We also exclude all questions under the following language sub areas: Chinese, German, Spanish, Russian, Japanese, Korean, Latin, Ukrainian. This ensures that the questions in MQR are mostly English sentences. Having questions from 303 Stack Exchange sites makes the MQR dataset cover a broad range of domains. We use “PostHistory.xml” and “Posts.xml” tables of each Stack Exchange site data dump. If a question appears in both “PostHistory.xml” and “Posts.xml”, it means the question was modified. We treat the most up-to-date Stack Exchange questions as a well formed-question and treat its version from “PostHistory.xml” as ill-formed. “PostHistory.xml” only keeps one edit for each question, so the MQR dataset does not contain duplicated questions. The questions in the Stack Exchange raw data dumps do not always fulfill our data quality requirements. For example, some questions after rewriting are still not explicit. Sometimes rewriting introduces or deletes new information and cannot be done correctly without more context or the question description.",
+      "metadata": {
+        "char_start": 7678,
+        "chunk_index": 13,
+        "extension": ".md",
+        "token_count": 378,
+        "char_end": 9658,
+        "filename": "How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "end_sentence": 74,
+        "start_sentence": 58,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md"
+      },
+      "distance": 0.4544607400894165
+    },
+    {
+      "content": "Each publication contains on average 3.7 studies (separate bioassays), 194 publications contain a single study, while the rest contain two or more studies (with 82 being the most bioassays per publication). The following excerpt shows an example sentence mentioning multiple bioassays (with different study protocols):\n\nWith the exception of the first study (experiment 1), which had group sizes of 12, all other studies had group sizes of 8. For this experiment we did not distinguish between publications describing a single or multiple studies. Instead, our focus was on retrieving all text segments (which may be related to multiple studies) relevant to each of the criteria. For each MC, if a document contained multiple studies with different labels, we discarded that document from our analysis of that criteria; if a document contained multiple studies with the same label, we simply combine all those labels into a single label. Table TABREF8 shows the final size of the dataset.\n\n## Approach\n\nIn this section we describe the method we have used for retrieving text segments related to the criteria described in the previous section. The intuition is based off question answering systems. We treat the criteria descriptions (Table TABREF5 ) as the question and the text segments within the publication that discusses the criteria as the answer. Given a full text publication, the goal is to find the text segments most likely to contain the answer. We represent the criteria descriptions and text segments extracted from the documents as vectors of features, and utilize relatedness measures to retrieve text segments most similar to the descriptions. A similar step is typically performed by most question answering (QA) systems – in QA systems both the input documents and the question are represented as a sequence of embedding vectors and a retrieval system then compares the document and question representations to retrieve text segments most likely containing the answer BIBREF9 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "extension": ".md",
+        "char_end": 12884,
+        "start_sentence": 62,
+        "filename": "Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "token_count": 375,
+        "chunk_index": 36,
+        "char_start": 10887,
+        "end_sentence": 72
+      },
+      "distance": 0.45455414056777954
+    },
+    {
+      "content": "For example, OAQA BIBREF1 , which has been very successful in last year's challenge, uses a biomedical parser, entity tagger and a thesaurus to retrieve synonyms. Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task. We build upon FastQA BIBREF2 , an extractive factoid QA system which achieves state-of-the-art results on QA benchmarks that provide large amounts of training data. For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions. We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions.\n\n## Model\n\nOur system is a neural network which takes as input a question and a context (i.e., the snippets) and outputs start and end pointers to tokens in the context. At its core, we use FastQA BIBREF2 , a state-of-the-art neural QA system. In the following, we describe our changes to the architecture and how the network is trained.\n\n## Network architecture\n\nIn the input layer, the context and question tokens are mapped to high-dimensional word vectors. Our word vectors consists of three components, which are concatenated to form a single vector:\n\nGloVe embedding: We use 300-dimensional GloVe embeddings BIBREF4 which have been trained on a large collection of web documents.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 382,
+        "chunk_index": 5,
+        "start_sentence": 23,
+        "end_sentence": 33,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "char_end": 4269,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "char_start": 2533
+      },
+      "distance": 0.4547884464263916
+    },
+    {
+      "content": "Given a full text publication, the goal is to find the text segments most likely to contain the answer. We represent the criteria descriptions and text segments extracted from the documents as vectors of features, and utilize relatedness measures to retrieve text segments most similar to the descriptions. A similar step is typically performed by most question answering (QA) systems – in QA systems both the input documents and the question are represented as a sequence of embedding vectors and a retrieval system then compares the document and question representations to retrieve text segments most likely containing the answer BIBREF9 . To account for the variations in language that can be used to describe the criteria, we represent words as vectors generated using Word2Vec BIBREF7 . The following two excerpts show two different ways MC 6 was described in text:\n\nAnimals were killed 24 h after being injected and their uteri were removed and weighed. All animals were euthanized by exposure to ethyl ether 24 h after the final treatment. We hypothesize that the use of word embedding features will allow us to detect relevant words which are not present in the criteria descriptions. BIBREF10 have shown that an important feature of Word2Vec embeddings is that similar words will have similar vectors because they appear in similar contexts. We utilize this feature to calculate similarity between the criteria descriptions and text segments (such as sentences) extracted from each document. A high-level overview of our approach is shown in Figure FIGREF9 . We use the following method to retrieve the most relevant text segments:\n\nSegment extraction: First, we break each document down into shorter sequences such as sentences or word sequences of fixed length. While the first option (sentences) results in text which is easier to process, it has the disadvantage of resulting in sequences of varying length which may affect the resulting similarity value. However, for simplicity, in this study we utilize the sentence version.",
+      "metadata": {
+        "chunk_index": 40,
+        "start_sentence": 70,
+        "filename": "Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "end_sentence": 82,
+        "token_count": 381,
+        "char_start": 12241,
+        "char_end": 14283,
+        "extension": ".md"
+      },
+      "distance": 0.45515358448028564
+    },
+    {
+      "content": "Instead, our focus was on retrieving all text segments (which may be related to multiple studies) relevant to each of the criteria. For each MC, if a document contained multiple studies with different labels, we discarded that document from our analysis of that criteria; if a document contained multiple studies with the same label, we simply combine all those labels into a single label. Table TABREF8 shows the final size of the dataset.\n\n## Approach\n\nIn this section we describe the method we have used for retrieving text segments related to the criteria described in the previous section. The intuition is based off question answering systems. We treat the criteria descriptions (Table TABREF5 ) as the question and the text segments within the publication that discusses the criteria as the answer. Given a full text publication, the goal is to find the text segments most likely to contain the answer. We represent the criteria descriptions and text segments extracted from the documents as vectors of features, and utilize relatedness measures to retrieve text segments most similar to the descriptions. A similar step is typically performed by most question answering (QA) systems – in QA systems both the input documents and the question are represented as a sequence of embedding vectors and a retrieval system then compares the document and question representations to retrieve text segments most likely containing the answer BIBREF9 . To account for the variations in language that can be used to describe the criteria, we represent words as vectors generated using Word2Vec BIBREF7 . The following two excerpts show two different ways MC 6 was described in text:\n\nAnimals were killed 24 h after being injected and their uteri were removed and weighed. All animals were euthanized by exposure to ethyl ether 24 h after the final treatment. We hypothesize that the use of word embedding features will allow us to detect relevant words which are not present in the criteria descriptions.",
+      "metadata": {
+        "filename": "Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "char_end": 13435,
+        "end_sentence": 76,
+        "char_start": 11435,
+        "token_count": 375,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "start_sentence": 65,
+        "chunk_index": 38,
+        "extension": ".md"
+      },
+      "distance": 0.45538294315338135
+    },
+    {
+      "content": "In the first part of this article we introduce the task at hand and the main aspects of the relevant datasets. Then we present our own model to tackle the problem. Subsequently we compare the model to previously proposed architectures and finally describe the experimental results on the performance of our model.\n\n## Task and datasets\n\nIn this section we introduce the task that we are seeking to solve and relevant large-scale datasets that have recently been introduced for this task.\n\n## Formal Task Description\n\nThe task consists of answering a cloze-style question, the answer to which depends on the understanding of a context document provided with the question. The model is also provided with a set of possible answers from which the correct one is to be selected. This can be formalized as follows:\n\nThe training data consist of tuples INLINEFORM0 , where INLINEFORM1 is a question, INLINEFORM2 is a document that contains the answer to question INLINEFORM3 , INLINEFORM4 is a set of possible answers and INLINEFORM5 is the ground truth answer. Both INLINEFORM6 and INLINEFORM7 are sequences of words from vocabulary INLINEFORM8 . We also assume that all possible answers are words from the vocabulary, that is INLINEFORM9 , and that the ground truth answer INLINEFORM10 appears in the document, that is INLINEFORM11 .\n\n## Datasets\n\nWe will now briefly summarize important features of the datasets. The first two datasets BIBREF1 were constructed from a large number of news articles from the CNN and Daily Mail websites. The main body of each article forms a context, while the cloze-style question is formed from one of short highlight sentences, appearing at the top of each article page. Specifically, the question is created by replacing a named entity from the summary sentence (e.g. “Producer X will not press charges against Jeremy Clarkson, his lawyer says.”).",
+      "metadata": {
+        "start_sentence": 18,
+        "token_count": 372,
+        "char_start": 3025,
+        "filename": "Text Understanding with the Attention Sum Reader Network.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Text Understanding with the Attention Sum Reader Network.md",
+        "extension": ".md",
+        "char_end": 4906,
+        "end_sentence": 27,
+        "chunk_index": 11
+      },
+      "distance": 0.45628052949905396
+    },
+    {
+      "content": "Hierarchical attention networks BIBREF10 : It is the state-of-the-art RNN-based document classifier. Following their method, the documents were segmented into shorter sentences of 100 words, and hierarchically encoded with bi-directional RNNs. FastText BIBREF11 : It is the state-of-the-art baseline for text classification, which simply takes n-gram features and classifies sentences by hierarchical softmax. We used the word embedding version but did not use the bigram version because the other models for comparison do not use bigram inputs.\n\n## Hyperparameters\n\nThe setup of the hyperparameters in our experiments is shown in Table TABREF22 . They were tuned on the development set of 4,000 reviews, 2,000 from another subset in the public Ctrip data pack, and the other 2,000 randomly chosen from the review data of Rakuten Ichiba. We aligned the sizes of the feature vectors of the words and the documents in different models for a fair comparison. All the embeddings are initialized randomly with the uniform distribution. All of the models were trained by RMSprop BIBREF12 with mini-batches of 100 samples. The learning rate and decay term were set as 0.001 and 0.9 respectively, also tuned on the development set.\n\n## Text Preprocess\n\nWe segmented the documents into words by Jieba and Juman++ BIBREF13 , respectively for Chinese and Japanese. We zero-padded the length of the sentences, words, and radical sequences of the characters as 500, 4 and 3, respectively. We split the Chinese characters in CJK Unified Ideographs of ISO/IEC 10646-1:2000 character set, until there is no component can be split further, according to CHISE Character Structure Information Database .",
+      "metadata": {
+        "chunk_index": 31,
+        "char_end": 11671,
+        "extension": ".md",
+        "char_start": 9986,
+        "end_sentence": 81,
+        "start_sentence": 71,
+        "filename": "Radical-level Ideograph Encoder for RNN-based Sentiment Analysis of Chinese and Japanese.md",
+        "token_count": 393,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Radical-level Ideograph Encoder for RNN-based Sentiment Analysis of Chinese and Japanese.md"
+      },
+      "distance": 0.4562920331954956
+    }
+  ],
+  "question_id": "a526c63fc8dc1b79702b481b77e3922d7002d973",
+  "paper_id": "1706.08568",
+  "paper_title": "Neural Question Answering at BioASQ 5B",
+  "qa": {
+    "question": "Are answers in this dataset guaranteed to be substrings of the text? If not, what is the coverage of answers being substrings?",
+    "question_id": "a526c63fc8dc1b79702b481b77e3922d7002d973",
+    "nlp_background": "five",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "question",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": true,
+          "free_form_answer": "",
+          "evidence": [
+            "BioASQ is a semantic indexing, question answering (QA) and information extraction challenge BIBREF0 . We participated in Task B of the challenge which is concerned with biomedical QA. More specifically, our system participated in Task B, Phase B: Given a question and gold-standard snippets (i.e., pieces of text that contain the answer(s) to the question), the system is asked to return a list of answer candidates."
+          ],
+          "highlighted_evidence": [
+            "More specifically, our system participated in Task B, Phase B: Given a question and gold-standard snippets (i.e., pieces of text that contain the answer(s) to the question), the system is asked to return a list of answer candidates."
+          ]
+        },
+        "annotation_id": "2ca29ac18fdb31592cbd37a3c51357c4498713ec",
+        "worker_id": "ca2a4695129d0180768a955fb5910d639f79aa34"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "evidence": [
+            "The questions are categorized into different question types: factoid, list, summary and yes/no. Our work concentrates on answering factoid and list questions. For factoid questions, the system's responses are interpreted as a ranked list of answer candidates. They are evaluated using mean-reciprocal rank (MRR). For list questions, the system's responses are interpreted as a set of answers to the list question. Precision and recall are computed by comparing the given answers to the gold-standard answers. F1 score, i.e., the harmonic mean of precision and recall, is used as the official evaluation measure ."
+          ],
+          "highlighted_evidence": [
+            "The questions are categorized into different question types: factoid, list, summary and yes/no."
+          ],
+          "yes_no": null,
+          "free_form_answer": "No, the answers can also be summaries or yes/no.",
+          "extractive_spans": []
+        },
+        "annotation_id": "b82c3c516f21a6b8592f8adff34baf590b1282b6",
+        "worker_id": "4857c606a55a83454e8d81ffe17e05cf8bc4b75f"
+      },
+      {
+        "answer": {
+          "unanswerable": true,
+          "evidence": [],
+          "highlighted_evidence": [],
+          "yes_no": null,
+          "free_form_answer": "",
+          "extractive_spans": []
+        },
+        "annotation_id": "beca733a2ae3c9397cd187e03dc43d5b68aedbb9",
+        "worker_id": "c7d4a630661cd719ea504dba56393f78278b296b"
+      }
+    ],
+    "question_writer": "50d8b4a941c26b89482c94ab324b5a274f9ced66",
+    "augmented_result": {
+      "augmented_question": "In the BioASQ 5B Task B Phase B dataset for biomedical question answering, are answers guaranteed to be substrings of the provided text snippets? If not, what is the coverage of answers being substrings?",
+      "key_terms_used": [
+        "BioASQ 5B Task B Phase B",
+        "biomedical question answering",
+        "text snippets"
+      ],
+      "rationale": "The question asks about the dataset used in this work. The paper focuses on BioASQ 5B Task B Phase B, which is the specific challenge task for biomedical QA. The term 'text snippets' is the specific terminology used in the paper for the provided text passages. These identifiers uniquely specify the dataset and task without using the paper title.",
+      "confidence": "high"
+    }
+  }
+}

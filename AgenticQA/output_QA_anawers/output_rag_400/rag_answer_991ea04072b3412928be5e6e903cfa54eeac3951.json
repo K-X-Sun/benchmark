@@ -1,0 +1,833 @@
+{
+  "question": "Why does wider beam search hurt neural machine translation systems trained with locally-normalized models?",
+  "answer": "\n\nBased on the provided context, the reason wider beam search hurts neural machine translation (NMT) systems trained with locally-normalized models is due to \"label bias\" in the locally normalized model structure.\n\nLocally normalized NMT models estimate the probability of generating an output sequence using a left-to-right factorization. As explained in Source 34 and Source 37, this creates \"label bias,\" where:\n\n\"For any partial output sequence, let us call [the distribution over completions], where [the range] ranges over all possible completions of [the partial sequence], the suffix distribution of [the partial sequence]. The suffix distribution must sum to one, so if the model overestimates [a probability], there is no way for the suffix distribution to downgrade it.\"\n\nThis means the model cannot properly adjust its probability estimates for longer sequences once it has overestimated the probability of short sequences (including the empty translation). Specifically, Source 28 explains:\n\n\"At each time step, the score of [a token] puts a limit on the total remaining score a translation can have; in the figure, the empty translation has score [X], so that no translation can have score lower than [Y]. This lays a heavy burden on the model to correctly guess the total score of the whole translation at the outset.\"\n\nThe key consequence is that wider beam search doesn't solve the problem - it exacerbates it. As stated in Source 21:\n\n\"Even if a translation ending at time [t] scores higher than a longer translation, as long as it does not fall within the top [k] when compared with partial translations of length [l] (or complete translations of length at most [m]), it will be pruned and unable to block the longer translation. But if we widen the beam ([n]), then translation accuracy will suffer.\"\n\nSource 42 confirms this is fundamentally a modeling problem rather than a search problem: \"Our claim, hinted at by BIBREF0, is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other.\"\n\nThe evidence shows that for more than 50% of sentences, the model assigns its global best score to the empty translation (Source 42, Source 22). The root cause isn't beam search size - it's that \"vanilla NMT in its current form requires just the right amount of beam search errors, which, from a modelling perspective, is a highly unsatisfactory conclusion indeed\" (Source 42).\n\nThis is why simple heuristics like length normalization \"does not fix the fundamental modelling problem\" (Source 1, Source 2, Source 3) - it masks the symptom but doesn't address the underlying label bias caused by the locally normalized training objective.",
+  "sources": [
+    {
+      "content": "This suggests that while length normalization biases search towards translations of roughly the correct length, it does not fix the fundamental modelling problem.\n\n## Related Work\n\nOther researchers have also noted that large beam sizes yield shorter translations BIBREF19 . BIBREF20 argue that this model error is due to the locally normalized maximum likelihood training objective in NMT that underestimates the margin between the correct translation and shorter ones if trained with regularization and finite data. A similar argument was made by BIBREF10 who pointed out the difficulty for a locally normalized model to estimate the “budget” for all remaining (longer) translations. BIBREF21 demonstrated that NMT models are often poorly calibrated, and that that can cause the length deficiency. BIBREF5 argued that uncertainty caused by noisy training data may play a role. BIBREF22 showed that the consistent best string problem for RNNs is decidable. We provide an alternative DFS algorithm that relies on the monotonic nature of model scores rather than consistency, and that often converges in practice. To the best of our knowledge, this is the first work that reports the exact number of search errors in NMT as prior work often relied on approximations, e.g. via INLINEFORM0 -best lists BIBREF3 or constraints BIBREF4 .\n\n## Conclusion\n\nWe have presented an exact inference scheme for NMT. Exact search may not be practical, but it allowed us to discover deficiencies in widely used NMT models. We linked deteriorating BLEU scores of large beams with the reduction of search errors and showed that the model often prefers the empty translation – an evidence of NMT's failure to properly model adequacy. Our investigations into length constrained exact search suggested that simple heuristics like length normalization are unlikely to remedy the problem satisfactorily.\n\n## Acknowledgments\n\nThis work was supported by the U.K.",
+      "metadata": {
+        "char_start": 11152,
+        "char_end": 13089,
+        "end_sentence": 80,
+        "start_sentence": 70,
+        "chunk_index": 31,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "token_count": 384,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md"
+      },
+      "distance": 0.2999039888381958
+    },
+    {
+      "content": "TABREF19 ), but it is not able to match our best BLEU score under Beam-10 search. This suggests that while length normalization biases search towards translations of roughly the correct length, it does not fix the fundamental modelling problem.\n\n## Related Work\n\nOther researchers have also noted that large beam sizes yield shorter translations BIBREF19 . BIBREF20 argue that this model error is due to the locally normalized maximum likelihood training objective in NMT that underestimates the margin between the correct translation and shorter ones if trained with regularization and finite data. A similar argument was made by BIBREF10 who pointed out the difficulty for a locally normalized model to estimate the “budget” for all remaining (longer) translations. BIBREF21 demonstrated that NMT models are often poorly calibrated, and that that can cause the length deficiency. BIBREF5 argued that uncertainty caused by noisy training data may play a role. BIBREF22 showed that the consistent best string problem for RNNs is decidable. We provide an alternative DFS algorithm that relies on the monotonic nature of model scores rather than consistency, and that often converges in practice. To the best of our knowledge, this is the first work that reports the exact number of search errors in NMT as prior work often relied on approximations, e.g. via INLINEFORM0 -best lists BIBREF3 or constraints BIBREF4 .\n\n## Conclusion\n\nWe have presented an exact inference scheme for NMT. Exact search may not be practical, but it allowed us to discover deficiencies in widely used NMT models. We linked deteriorating BLEU scores of large beams with the reduction of search errors and showed that the model often prefers the empty translation – an evidence of NMT's failure to properly model adequacy.",
+      "metadata": {
+        "char_start": 11070,
+        "end_sentence": 79,
+        "char_end": 12866,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "chunk_index": 30,
+        "start_sentence": 69,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "token_count": 368
+      },
+      "distance": 0.309529185295105
+    },
+    {
+      "content": "The generalized scheme finds the best model scores for each translation length INLINEFORM1 in a certain range (e.g. zero to 1.2 times the source sentence length). The initial lower bounds are derived from the Beam-10 hypothesis INLINEFORM2 as follows: DISPLAYFORM0 \n\nExact search under length normalization does not suffer from the length deficiency anymore (last row in Tab. TABREF19 ), but it is not able to match our best BLEU score under Beam-10 search. This suggests that while length normalization biases search towards translations of roughly the correct length, it does not fix the fundamental modelling problem.\n\n## Related Work\n\nOther researchers have also noted that large beam sizes yield shorter translations BIBREF19 . BIBREF20 argue that this model error is due to the locally normalized maximum likelihood training objective in NMT that underestimates the margin between the correct translation and shorter ones if trained with regularization and finite data. A similar argument was made by BIBREF10 who pointed out the difficulty for a locally normalized model to estimate the “budget” for all remaining (longer) translations. BIBREF21 demonstrated that NMT models are often poorly calibrated, and that that can cause the length deficiency. BIBREF5 argued that uncertainty caused by noisy training data may play a role. BIBREF22 showed that the consistent best string problem for RNNs is decidable. We provide an alternative DFS algorithm that relies on the monotonic nature of model scores rather than consistency, and that often converges in practice. To the best of our knowledge, this is the first work that reports the exact number of search errors in NMT as prior work often relied on approximations, e.g. via INLINEFORM0 -best lists BIBREF3 or constraints BIBREF4 .\n\n## Conclusion\n\nWe have presented an exact inference scheme for NMT.",
+      "metadata": {
+        "start_sentence": 67,
+        "token_count": 384,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_end": 12553,
+        "extension": ".md",
+        "chunk_index": 28,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_start": 10694,
+        "end_sentence": 77
+      },
+      "distance": 0.3523350954055786
+    },
+    {
+      "content": "BIBREF20 argue that this model error is due to the locally normalized maximum likelihood training objective in NMT that underestimates the margin between the correct translation and shorter ones if trained with regularization and finite data. A similar argument was made by BIBREF10 who pointed out the difficulty for a locally normalized model to estimate the “budget” for all remaining (longer) translations. BIBREF21 demonstrated that NMT models are often poorly calibrated, and that that can cause the length deficiency. BIBREF5 argued that uncertainty caused by noisy training data may play a role. BIBREF22 showed that the consistent best string problem for RNNs is decidable. We provide an alternative DFS algorithm that relies on the monotonic nature of model scores rather than consistency, and that often converges in practice. To the best of our knowledge, this is the first work that reports the exact number of search errors in NMT as prior work often relied on approximations, e.g. via INLINEFORM0 -best lists BIBREF3 or constraints BIBREF4 .\n\n## Conclusion\n\nWe have presented an exact inference scheme for NMT. Exact search may not be practical, but it allowed us to discover deficiencies in widely used NMT models. We linked deteriorating BLEU scores of large beams with the reduction of search errors and showed that the model often prefers the empty translation – an evidence of NMT's failure to properly model adequacy. Our investigations into length constrained exact search suggested that simple heuristics like length normalization are unlikely to remedy the problem satisfactorily.\n\n## Acknowledgments\n\nThis work was supported by the U.K.",
+      "metadata": {
+        "start_sentence": 71,
+        "end_sentence": 80,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_start": 11427,
+        "chunk_index": 32,
+        "token_count": 337,
+        "char_end": 13089,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md"
+      },
+      "distance": 0.355415940284729
+    },
+    {
+      "content": "The initial lower bounds are derived from the Beam-10 hypothesis INLINEFORM2 as follows: DISPLAYFORM0 \n\nExact search under length normalization does not suffer from the length deficiency anymore (last row in Tab. TABREF19 ), but it is not able to match our best BLEU score under Beam-10 search. This suggests that while length normalization biases search towards translations of roughly the correct length, it does not fix the fundamental modelling problem.\n\n## Related Work\n\nOther researchers have also noted that large beam sizes yield shorter translations BIBREF19 . BIBREF20 argue that this model error is due to the locally normalized maximum likelihood training objective in NMT that underestimates the margin between the correct translation and shorter ones if trained with regularization and finite data. A similar argument was made by BIBREF10 who pointed out the difficulty for a locally normalized model to estimate the “budget” for all remaining (longer) translations. BIBREF21 demonstrated that NMT models are often poorly calibrated, and that that can cause the length deficiency. BIBREF5 argued that uncertainty caused by noisy training data may play a role. BIBREF22 showed that the consistent best string problem for RNNs is decidable. We provide an alternative DFS algorithm that relies on the monotonic nature of model scores rather than consistency, and that often converges in practice. To the best of our knowledge, this is the first work that reports the exact number of search errors in NMT as prior work often relied on approximations, e.g. via INLINEFORM0 -best lists BIBREF3 or constraints BIBREF4 .\n\n## Conclusion\n\nWe have presented an exact inference scheme for NMT. Exact search may not be practical, but it allowed us to discover deficiencies in widely used NMT models.",
+      "metadata": {
+        "token_count": 370,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "extension": ".md",
+        "char_end": 12658,
+        "chunk_index": 29,
+        "end_sentence": 78,
+        "start_sentence": 68,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_start": 10857
+      },
+      "distance": 0.35618406534194946
+    },
+    {
+      "content": "Greedy and beam search both achieve reasonable BLEU scores but rely on a high number of search errors to not be affected by a serious NMT model error: For 51.8% of the sentences, NMT assigns the global best model score to the empty translation, i.e. a single INLINEFORM0 token. Fig. FIGREF10 visualizes the relationship between BLEU and the number of search errors. Large beam sizes reduce the number of search errors, but the BLEU score drops because translations are too short. Even a large beam size of 100 produces 53.62% search errors. Fig. FIGREF11 shows that beam search effectively reduces search errors with respect to greedy decoding to some degree, but is ineffective in reducing search errors even further. For example, Beam-10 yields 15.9% fewer search errors (absolute) than greedy decoding (57.68% vs. 73.58%), but Beam-100 improves search only slightly (53.62% search errors) despite being 10 times slower than beam-10. The problem of empty translations is also visible in the histogram over length ratios (Fig. FIGREF13 ). Beam search – although still slightly too short – roughly follows the reference distribution, but exact search has an isolated peak in INLINEFORM0 from the empty translations. Tab. TABREF14 demonstrates that the problems of search errors and empty translations are not specific to the Transformer base model and also occur with other architectures. Even a highly optimized Transformer Big model from our WMT18 shared task submission BIBREF15 has 25.8% empty translations. Fig. FIGREF15 shows that long source sentences are more affected by both beam search errors and the problem of empty translations. The global best translation is empty for almost all sentences longer than 40 tokens (green curve).",
+      "metadata": {
+        "end_sentence": 53,
+        "char_end": 8911,
+        "chunk_index": 19,
+        "start_sentence": 41,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "token_count": 395,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "extension": ".md",
+        "char_start": 7169
+      },
+      "distance": 0.35619670152664185
+    },
+    {
+      "content": "# Correcting Length Bias in Neural Machine Translation\n\n## Abstract\n\nWe study two problems in neural machine translation (NMT). First, in beam search, whereas a wider beam should in principle help translation, it often hurts NMT. Second, NMT has a tendency to produce translations that are too short. Here, we argue that these problems are closely related and both rooted in label bias. We show that correcting the brevity problem almost eliminates the beam problem; we compare some commonly-used methods for doing this, finding that a simple per-word reward works well; and we introduce a simple and quick way to tune this reward using the perceptron algorithm.\n\n## Introduction\n\nAlthough highly successful, neural machine translation (NMT) systems continue to be plagued by a number of problems. We focus on two here: the beam problem and the brevity problem. First, machine translation systems rely on heuristics to search through the intractably large space of possible translations. Most commonly, beam search is used during the decoding process. Traditional statistical machine translation systems often rely on large beams to find good translations. However, in neural machine translation, increasing the beam size has been shown to degrade performance. This is the last of the six challenges identified by BIBREF0 . The second problem, noted by several authors, is that NMT tends to generate translations that are too short. BIBREF1 and BIBREF0 address this by dividing translation scores by their length, inspired by work on audio chords BIBREF2 . A similar method is also used by Google's production system BIBREF3 . A third simple method used by various authors BIBREF4 , BIBREF5 , BIBREF6 is a tunable reward added for each output word. BIBREF7 and BIBREF8 propose variations of this reward that enable better guarantees during search.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "char_end": 1848,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "chunk_index": 0,
+        "token_count": 378,
+        "char_start": 0,
+        "start_sentence": 0,
+        "end_sentence": 15,
+        "extension": ".md"
+      },
+      "distance": 0.35692286491394043
+    },
+    {
+      "content": "Even a large beam size of 100 produces 53.62% search errors. Fig. FIGREF11 shows that beam search effectively reduces search errors with respect to greedy decoding to some degree, but is ineffective in reducing search errors even further. For example, Beam-10 yields 15.9% fewer search errors (absolute) than greedy decoding (57.68% vs. 73.58%), but Beam-100 improves search only slightly (53.62% search errors) despite being 10 times slower than beam-10. The problem of empty translations is also visible in the histogram over length ratios (Fig. FIGREF13 ). Beam search – although still slightly too short – roughly follows the reference distribution, but exact search has an isolated peak in INLINEFORM0 from the empty translations. Tab. TABREF14 demonstrates that the problems of search errors and empty translations are not specific to the Transformer base model and also occur with other architectures. Even a highly optimized Transformer Big model from our WMT18 shared task submission BIBREF15 has 25.8% empty translations. Fig. FIGREF15 shows that long source sentences are more affected by both beam search errors and the problem of empty translations. The global best translation is empty for almost all sentences longer than 40 tokens (green curve). Even without sentences where the model prefers the empty translation, a large amount of search errors remain (blue curve).\n\n## Results with Length Constraints\n\nTo find out more about the length deficiency we constrained exact search to certain translation lengths. Constraining search that way increases the run time as the INLINEFORM0 -bounds are lower. Therefore, all results in this section are conducted on only a subset of the test set to keep the runtime under control.",
+      "metadata": {
+        "char_start": 7649,
+        "chunk_index": 20,
+        "end_sentence": 56,
+        "start_sentence": 44,
+        "token_count": 376,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "extension": ".md",
+        "char_end": 9387
+      },
+      "distance": 0.35892176628112793
+    },
+    {
+      "content": "First, machine translation systems rely on heuristics to search through the intractably large space of possible translations. Most commonly, beam search is used during the decoding process. Traditional statistical machine translation systems often rely on large beams to find good translations. However, in neural machine translation, increasing the beam size has been shown to degrade performance. This is the last of the six challenges identified by BIBREF0 . The second problem, noted by several authors, is that NMT tends to generate translations that are too short. BIBREF1 and BIBREF0 address this by dividing translation scores by their length, inspired by work on audio chords BIBREF2 . A similar method is also used by Google's production system BIBREF3 . A third simple method used by various authors BIBREF4 , BIBREF5 , BIBREF6 is a tunable reward added for each output word. BIBREF7 and BIBREF8 propose variations of this reward that enable better guarantees during search. In this paper, we argue that these two problems are related (as hinted at by BIBREF0 ) and that both stem from label bias, an undesirable property of models that generate sentences word by word instead of all at once. The typical solution is to introduce a sentence-level correction to the model. We show that making such a correction almost completely eliminates the beam problem. We compare two commonly-used corrections, length normalization and a word reward, and show that the word reward is slightly better. Finally, instead of tuning the word reward using grid search, we introduce a way to learn it using a perceptron-like tuning method. We show that the optimal value is sensitive both to task and beam size, implying that it is important to tune for every model trained.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "extension": ".md",
+        "char_end": 2629,
+        "char_start": 862,
+        "chunk_index": 1,
+        "start_sentence": 6,
+        "token_count": 358,
+        "end_sentence": 21,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md"
+      },
+      "distance": 0.35955631732940674
+    },
+    {
+      "content": "Fig. FIGREF15 shows that long source sentences are more affected by both beam search errors and the problem of empty translations. The global best translation is empty for almost all sentences longer than 40 tokens (green curve). Even without sentences where the model prefers the empty translation, a large amount of search errors remain (blue curve).\n\n## Results with Length Constraints\n\nTo find out more about the length deficiency we constrained exact search to certain translation lengths. Constraining search that way increases the run time as the INLINEFORM0 -bounds are lower. Therefore, all results in this section are conducted on only a subset of the test set to keep the runtime under control. We first constrained search to translations longer than 0.25 times the source sentence length and thus excluded the empty translation from the search space. Although this mitigates the problem slightly (Fig. FIGREF16 ), it still results in a peak in the INLINEFORM1 cluster. This suggests that the problem of empty translations is the consequence of an inherent model bias towards shorter hypotheses and cannot be fixed with a length constraint. We then constrained exact search to either the length of the best Beam-10 hypothesis or the reference length. Tab. TABREF18 shows that exact search constrained to the Beam-10 hypothesis length does not improve over beam search, suggesting that any search errors between beam search score and global best score for that length are insignificant enough so as not to affect the BLEU score. The oracle experiment in which we constrained exact search to the correct reference length (last row in Tab. TABREF18 ) improved the BLEU score by 0.9 points. A popular method to counter the length bias in NMT is length normalization BIBREF6 , BIBREF7 which simply divides the sentence score by the sentence length. We can find the global best translations under length normalization by generalizing our exact inference scheme to length dependent lower bounds INLINEFORM0 .",
+      "metadata": {
+        "start_sentence": 52,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_start": 8681,
+        "chunk_index": 22,
+        "token_count": 394,
+        "extension": ".md",
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "end_sentence": 66,
+        "char_end": 10694
+      },
+      "distance": 0.3598262667655945
+    },
+    {
+      "content": "We then constrained exact search to either the length of the best Beam-10 hypothesis or the reference length. Tab. TABREF18 shows that exact search constrained to the Beam-10 hypothesis length does not improve over beam search, suggesting that any search errors between beam search score and global best score for that length are insignificant enough so as not to affect the BLEU score. The oracle experiment in which we constrained exact search to the correct reference length (last row in Tab. TABREF18 ) improved the BLEU score by 0.9 points. A popular method to counter the length bias in NMT is length normalization BIBREF6 , BIBREF7 which simply divides the sentence score by the sentence length. We can find the global best translations under length normalization by generalizing our exact inference scheme to length dependent lower bounds INLINEFORM0 . The generalized scheme finds the best model scores for each translation length INLINEFORM1 in a certain range (e.g. zero to 1.2 times the source sentence length). The initial lower bounds are derived from the Beam-10 hypothesis INLINEFORM2 as follows: DISPLAYFORM0 \n\nExact search under length normalization does not suffer from the length deficiency anymore (last row in Tab. TABREF19 ), but it is not able to match our best BLEU score under Beam-10 search. This suggests that while length normalization biases search towards translations of roughly the correct length, it does not fix the fundamental modelling problem.\n\n## Related Work\n\nOther researchers have also noted that large beam sizes yield shorter translations BIBREF19 . BIBREF20 argue that this model error is due to the locally normalized maximum likelihood training objective in NMT that underestimates the margin between the correct translation and shorter ones if trained with regularization and finite data.",
+      "metadata": {
+        "char_start": 9833,
+        "char_end": 11670,
+        "chunk_index": 24,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "start_sentence": 60,
+        "extension": ".md",
+        "token_count": 366,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "end_sentence": 71
+      },
+      "distance": 0.3630232810974121
+    },
+    {
+      "content": "Surprisingly, beam search fails to find these global best model scores in most cases, even with a very large beam size of 100. For more than 50% of the sentences, the model in fact assigns its global best score to the empty translation, revealing a massive failure of neural models in properly accounting for adequacy. We show by constraining search with a minimum translation length that at the root of the problem of empty translations lies an inherent bias towards shorter translations. We conclude that vanilla NMT in its current form requires just the right amount of beam search errors, which, from a modelling perspective, is a highly unsatisfactory conclusion indeed, as the model often prefers an empty translation.\n\n## Introduction\n\n[0]Now at Google. Neural machine translation BIBREF0 , BIBREF1 , BIBREF2 assigns the probability INLINEFORM0 of a translation INLINEFORM1 of length INLINEFORM2 over the target language vocabulary INLINEFORM3 for a source sentence INLINEFORM4 of length INLINEFORM5 over the source language vocabulary INLINEFORM6 via a left-to-right factorization using the chain rule: DISPLAYFORM0 \n\nThe task of finding the most likely translation INLINEFORM0 for a given source sentence INLINEFORM1 is known as the decoding or inference problem: DISPLAYFORM0 \n\nThe NMT search space is vast as it grows exponentially with the sequence length. For example, for a common vocabulary size of INLINEFORM0 , there are already more possible translations with 20 words or less than atoms in the observable universe ( INLINEFORM1 ). Thus, complete enumeration of the search space is impossible. The size of the NMT search space is perhaps the main reason why – besides some preliminary studies BIBREF3 , BIBREF4 , BIBREF5 – analyzing search errors in NMT has received only limited attention.",
+      "metadata": {
+        "chunk_index": 3,
+        "extension": ".md",
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "token_count": 374,
+        "char_start": 424,
+        "start_sentence": 3,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_end": 2233,
+        "end_sentence": 10
+      },
+      "distance": 0.36736905574798584
+    },
+    {
+      "content": "TABREF18 shows that exact search constrained to the Beam-10 hypothesis length does not improve over beam search, suggesting that any search errors between beam search score and global best score for that length are insignificant enough so as not to affect the BLEU score. The oracle experiment in which we constrained exact search to the correct reference length (last row in Tab. TABREF18 ) improved the BLEU score by 0.9 points. A popular method to counter the length bias in NMT is length normalization BIBREF6 , BIBREF7 which simply divides the sentence score by the sentence length. We can find the global best translations under length normalization by generalizing our exact inference scheme to length dependent lower bounds INLINEFORM0 . The generalized scheme finds the best model scores for each translation length INLINEFORM1 in a certain range (e.g. zero to 1.2 times the source sentence length). The initial lower bounds are derived from the Beam-10 hypothesis INLINEFORM2 as follows: DISPLAYFORM0 \n\nExact search under length normalization does not suffer from the length deficiency anymore (last row in Tab. TABREF19 ), but it is not able to match our best BLEU score under Beam-10 search. This suggests that while length normalization biases search towards translations of roughly the correct length, it does not fix the fundamental modelling problem.\n\n## Related Work\n\nOther researchers have also noted that large beam sizes yield shorter translations BIBREF19 . BIBREF20 argue that this model error is due to the locally normalized maximum likelihood training objective in NMT that underestimates the margin between the correct translation and shorter ones if trained with regularization and finite data. A similar argument was made by BIBREF10 who pointed out the difficulty for a locally normalized model to estimate the “budget” for all remaining (longer) translations.",
+      "metadata": {
+        "end_sentence": 72,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "extension": ".md",
+        "char_end": 11838,
+        "start_sentence": 62,
+        "char_start": 9948,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "token_count": 378,
+        "chunk_index": 25
+      },
+      "distance": 0.3680216073989868
+    },
+    {
+      "content": "We can find the global best translations under length normalization by generalizing our exact inference scheme to length dependent lower bounds INLINEFORM0 . The generalized scheme finds the best model scores for each translation length INLINEFORM1 in a certain range (e.g. zero to 1.2 times the source sentence length). The initial lower bounds are derived from the Beam-10 hypothesis INLINEFORM2 as follows: DISPLAYFORM0 \n\nExact search under length normalization does not suffer from the length deficiency anymore (last row in Tab. TABREF19 ), but it is not able to match our best BLEU score under Beam-10 search. This suggests that while length normalization biases search towards translations of roughly the correct length, it does not fix the fundamental modelling problem.\n\n## Related Work\n\nOther researchers have also noted that large beam sizes yield shorter translations BIBREF19 . BIBREF20 argue that this model error is due to the locally normalized maximum likelihood training objective in NMT that underestimates the margin between the correct translation and shorter ones if trained with regularization and finite data. A similar argument was made by BIBREF10 who pointed out the difficulty for a locally normalized model to estimate the “budget” for all remaining (longer) translations. BIBREF21 demonstrated that NMT models are often poorly calibrated, and that that can cause the length deficiency. BIBREF5 argued that uncertainty caused by noisy training data may play a role. BIBREF22 showed that the consistent best string problem for RNNs is decidable. We provide an alternative DFS algorithm that relies on the monotonic nature of model scores rather than consistency, and that often converges in practice.",
+      "metadata": {
+        "end_sentence": 76,
+        "extension": ".md",
+        "start_sentence": 66,
+        "char_end": 12265,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "token_count": 343,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_start": 10536,
+        "chunk_index": 27
+      },
+      "distance": 0.36901217699050903
+    },
+    {
+      "content": "As in our label-bias example, greedy search would prune the incorrect empty translation. More generally, consider beam search: at time step INLINEFORM0 , only the top INLINEFORM1 partial or complete translations are retained while the rest are pruned. (Implementations of beam search vary in the details, but this variant is simplest for the sake of argument.) Even if a translation ending at time INLINEFORM2 scores higher than a longer translation, as long as it does not fall within the top INLINEFORM3 when compared with partial translations of length INLINEFORM4 (or complete translations of length at most INLINEFORM5 ), it will be pruned and unable to block the longer translation. But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer. We call this problem (which is BIBREF0 's sixth challenge) the beam problem. Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other.\n\n## Correcting Length\n\nTo address the brevity problem, many designers of NMT systems add corrections to the model. These corrections are often presented as modifications to the search procedure. But, in our view, the brevity problem is essentially a modeling problem, and these corrections should be seen as modifications to the model (Section SECREF5 ). Furthermore, since the root of the problem is local normalization, our view is that these modifications should be trained as globally-normalized models (Section SECREF6 ).\n\n## Models\n\nWithout any length correction, the standard model score (higher is better) is: INLINEFORM0 \n\nTo our knowledge, there are three methods in common use for adjusting the model to favor longer sentences.",
+      "metadata": {
+        "start_sentence": 46,
+        "token_count": 356,
+        "end_sentence": 53,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "chunk_index": 25,
+        "char_end": 8348,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "extension": ".md",
+        "char_start": 6610
+      },
+      "distance": 0.36941999197006226
+    },
+    {
+      "content": "But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer. We call this problem (which is BIBREF0 's sixth challenge) the beam problem. Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other.\n\n## Correcting Length\n\nTo address the brevity problem, many designers of NMT systems add corrections to the model. These corrections are often presented as modifications to the search procedure. But, in our view, the brevity problem is essentially a modeling problem, and these corrections should be seen as modifications to the model (Section SECREF5 ). Furthermore, since the root of the problem is local normalization, our view is that these modifications should be trained as globally-normalized models (Section SECREF6 ).\n\n## Models\n\nWithout any length correction, the standard model score (higher is better) is: INLINEFORM0 \n\nTo our knowledge, there are three methods in common use for adjusting the model to favor longer sentences. Length normalization divides the score by INLINEFORM0 BIBREF0 , BIBREF1 , BIBREF2 : INLINEFORM1 \n\nGoogle's NMT system BIBREF3 relies on a more complicated correction: INLINEFORM0 \n\nFinally, some systems add a constant word reward BIBREF5 : INLINEFORM0 \n\nIf INLINEFORM0 , this reduces to the baseline model. The advantage of this simple reward is that it can be computed on partial translations, making it easier to integrate into beam search.\n\n## Training\n\nAll of the above modifications can be viewed as modifications to the base model so that it is no longer a locally-normalized probability model. To train this model, in principle, we should use something like the globally-normalized negative log-likelihood: INLINEFORM0 \n\n where INLINEFORM0 is the reference translation.",
+      "metadata": {
+        "chunk_index": 27,
+        "end_sentence": 56,
+        "char_end": 9125,
+        "start_sentence": 48,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "extension": ".md",
+        "char_start": 7299,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "token_count": 387
+      },
+      "distance": 0.37279975414276123
+    },
+    {
+      "content": "This lays a heavy burden on the model to correctly guess the total score of the whole translation at the outset. As in our label-bias example, greedy search would prune the incorrect empty translation. More generally, consider beam search: at time step INLINEFORM0 , only the top INLINEFORM1 partial or complete translations are retained while the rest are pruned. (Implementations of beam search vary in the details, but this variant is simplest for the sake of argument.) Even if a translation ending at time INLINEFORM2 scores higher than a longer translation, as long as it does not fall within the top INLINEFORM3 when compared with partial translations of length INLINEFORM4 (or complete translations of length at most INLINEFORM5 ), it will be pruned and unable to block the longer translation. But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer. We call this problem (which is BIBREF0 's sixth challenge) the beam problem. Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other.\n\n## Correcting Length\n\nTo address the brevity problem, many designers of NMT systems add corrections to the model. These corrections are often presented as modifications to the search procedure. But, in our view, the brevity problem is essentially a modeling problem, and these corrections should be seen as modifications to the model (Section SECREF5 ). Furthermore, since the root of the problem is local normalization, our view is that these modifications should be trained as globally-normalized models (Section SECREF6 ).\n\n## Models\n\nWithout any length correction, the standard model score (higher is better) is: INLINEFORM0 \n\nTo our knowledge, there are three methods in common use for adjusting the model to favor longer sentences.",
+      "metadata": {
+        "end_sentence": 53,
+        "char_start": 6497,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "extension": ".md",
+        "chunk_index": 24,
+        "start_sentence": 45,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "char_end": 8348,
+        "token_count": 378
+      },
+      "distance": 0.37346184253692627
+    },
+    {
+      "content": "The oracle experiment in which we constrained exact search to the correct reference length (last row in Tab. TABREF18 ) improved the BLEU score by 0.9 points. A popular method to counter the length bias in NMT is length normalization BIBREF6 , BIBREF7 which simply divides the sentence score by the sentence length. We can find the global best translations under length normalization by generalizing our exact inference scheme to length dependent lower bounds INLINEFORM0 . The generalized scheme finds the best model scores for each translation length INLINEFORM1 in a certain range (e.g. zero to 1.2 times the source sentence length). The initial lower bounds are derived from the Beam-10 hypothesis INLINEFORM2 as follows: DISPLAYFORM0 \n\nExact search under length normalization does not suffer from the length deficiency anymore (last row in Tab. TABREF19 ), but it is not able to match our best BLEU score under Beam-10 search. This suggests that while length normalization biases search towards translations of roughly the correct length, it does not fix the fundamental modelling problem.\n\n## Related Work\n\nOther researchers have also noted that large beam sizes yield shorter translations BIBREF19 . BIBREF20 argue that this model error is due to the locally normalized maximum likelihood training objective in NMT that underestimates the margin between the correct translation and shorter ones if trained with regularization and finite data. A similar argument was made by BIBREF10 who pointed out the difficulty for a locally normalized model to estimate the “budget” for all remaining (longer) translations. BIBREF21 demonstrated that NMT models are often poorly calibrated, and that that can cause the length deficiency. BIBREF5 argued that uncertainty caused by noisy training data may play a role. BIBREF22 showed that the consistent best string problem for RNNs is decidable.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 10220,
+        "end_sentence": 75,
+        "token_count": 386,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_end": 12110,
+        "chunk_index": 26,
+        "start_sentence": 63
+      },
+      "distance": 0.3794988989830017
+    },
+    {
+      "content": "We first constrained search to translations longer than 0.25 times the source sentence length and thus excluded the empty translation from the search space. Although this mitigates the problem slightly (Fig. FIGREF16 ), it still results in a peak in the INLINEFORM1 cluster. This suggests that the problem of empty translations is the consequence of an inherent model bias towards shorter hypotheses and cannot be fixed with a length constraint. We then constrained exact search to either the length of the best Beam-10 hypothesis or the reference length. Tab. TABREF18 shows that exact search constrained to the Beam-10 hypothesis length does not improve over beam search, suggesting that any search errors between beam search score and global best score for that length are insignificant enough so as not to affect the BLEU score. The oracle experiment in which we constrained exact search to the correct reference length (last row in Tab. TABREF18 ) improved the BLEU score by 0.9 points. A popular method to counter the length bias in NMT is length normalization BIBREF6 , BIBREF7 which simply divides the sentence score by the sentence length. We can find the global best translations under length normalization by generalizing our exact inference scheme to length dependent lower bounds INLINEFORM0 . The generalized scheme finds the best model scores for each translation length INLINEFORM1 in a certain range (e.g. zero to 1.2 times the source sentence length). The initial lower bounds are derived from the Beam-10 hypothesis INLINEFORM2 as follows: DISPLAYFORM0 \n\nExact search under length normalization does not suffer from the length deficiency anymore (last row in Tab. TABREF19 ), but it is not able to match our best BLEU score under Beam-10 search.",
+      "metadata": {
+        "end_sentence": 69,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "token_count": 360,
+        "char_start": 9387,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "start_sentence": 57,
+        "char_end": 11152,
+        "chunk_index": 23,
+        "extension": ".md"
+      },
+      "distance": 0.38094550371170044
+    },
+    {
+      "content": "A similar argument was made by BIBREF10 who pointed out the difficulty for a locally normalized model to estimate the “budget” for all remaining (longer) translations. BIBREF21 demonstrated that NMT models are often poorly calibrated, and that that can cause the length deficiency. BIBREF5 argued that uncertainty caused by noisy training data may play a role. BIBREF22 showed that the consistent best string problem for RNNs is decidable. We provide an alternative DFS algorithm that relies on the monotonic nature of model scores rather than consistency, and that often converges in practice. To the best of our knowledge, this is the first work that reports the exact number of search errors in NMT as prior work often relied on approximations, e.g. via INLINEFORM0 -best lists BIBREF3 or constraints BIBREF4 .\n\n## Conclusion\n\nWe have presented an exact inference scheme for NMT. Exact search may not be practical, but it allowed us to discover deficiencies in widely used NMT models. We linked deteriorating BLEU scores of large beams with the reduction of search errors and showed that the model often prefers the empty translation – an evidence of NMT's failure to properly model adequacy. Our investigations into length constrained exact search suggested that simple heuristics like length normalization are unlikely to remedy the problem satisfactorily.\n\n## Acknowledgments\n\nThis work was supported by the U.K. Engineering and Physical Sciences Research Council (EPSRC) grant EP/L027623/1 and has been performed using resources provided by the Cambridge Tier-2 system operated by the University of Cambridge Research Computing Service funded by EPSRC Tier-2 capital grant EP/P020259/1.",
+      "metadata": {
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_end": 13364,
+        "chunk_index": 33,
+        "extension": ".md",
+        "char_start": 11670,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "token_count": 357,
+        "end_sentence": 81,
+        "start_sentence": 72
+      },
+      "distance": 0.38177722692489624
+    },
+    {
+      "content": "More generally, consider beam search: at time step INLINEFORM0 , only the top INLINEFORM1 partial or complete translations are retained while the rest are pruned. (Implementations of beam search vary in the details, but this variant is simplest for the sake of argument.) Even if a translation ending at time INLINEFORM2 scores higher than a longer translation, as long as it does not fall within the top INLINEFORM3 when compared with partial translations of length INLINEFORM4 (or complete translations of length at most INLINEFORM5 ), it will be pruned and unable to block the longer translation. But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer. We call this problem (which is BIBREF0 's sixth challenge) the beam problem. Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other.\n\n## Correcting Length\n\nTo address the brevity problem, many designers of NMT systems add corrections to the model. These corrections are often presented as modifications to the search procedure. But, in our view, the brevity problem is essentially a modeling problem, and these corrections should be seen as modifications to the model (Section SECREF5 ). Furthermore, since the root of the problem is local normalization, our view is that these modifications should be trained as globally-normalized models (Section SECREF6 ).\n\n## Models\n\nWithout any length correction, the standard model score (higher is better) is: INLINEFORM0 \n\nTo our knowledge, there are three methods in common use for adjusting the model to favor longer sentences.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 6699,
+        "token_count": 339,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "chunk_index": 26,
+        "start_sentence": 47,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "end_sentence": 53,
+        "char_end": 8348
+      },
+      "distance": 0.386322021484375
+    },
+    {
+      "content": "We use our exact search to find the global best model scores under a Transformer base model for the entire WMT15 English-German test set. Surprisingly, beam search fails to find these global best model scores in most cases, even with a very large beam size of 100. For more than 50% of the sentences, the model in fact assigns its global best score to the empty translation, revealing a massive failure of neural models in properly accounting for adequacy. We show by constraining search with a minimum translation length that at the root of the problem of empty translations lies an inherent bias towards shorter translations. We conclude that vanilla NMT in its current form requires just the right amount of beam search errors, which, from a modelling perspective, is a highly unsatisfactory conclusion indeed, as the model often prefers an empty translation.\n\n## Introduction\n\n[0]Now at Google. Neural machine translation BIBREF0 , BIBREF1 , BIBREF2 assigns the probability INLINEFORM0 of a translation INLINEFORM1 of length INLINEFORM2 over the target language vocabulary INLINEFORM3 for a source sentence INLINEFORM4 of length INLINEFORM5 over the source language vocabulary INLINEFORM6 via a left-to-right factorization using the chain rule: DISPLAYFORM0 \n\nThe task of finding the most likely translation INLINEFORM0 for a given source sentence INLINEFORM1 is known as the decoding or inference problem: DISPLAYFORM0 \n\nThe NMT search space is vast as it grows exponentially with the sequence length. For example, for a common vocabulary size of INLINEFORM0 , there are already more possible translations with 20 words or less than atoms in the observable universe ( INLINEFORM1 ). Thus, complete enumeration of the search space is impossible.",
+      "metadata": {
+        "char_end": 2036,
+        "end_sentence": 9,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "token_count": 358,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_start": 286,
+        "extension": ".md",
+        "start_sentence": 2,
+        "chunk_index": 2
+      },
+      "distance": 0.3864162564277649
+    },
+    {
+      "content": "The problem of empty translations is also visible in the histogram over length ratios (Fig. FIGREF13 ). Beam search – although still slightly too short – roughly follows the reference distribution, but exact search has an isolated peak in INLINEFORM0 from the empty translations. Tab. TABREF14 demonstrates that the problems of search errors and empty translations are not specific to the Transformer base model and also occur with other architectures. Even a highly optimized Transformer Big model from our WMT18 shared task submission BIBREF15 has 25.8% empty translations. Fig. FIGREF15 shows that long source sentences are more affected by both beam search errors and the problem of empty translations. The global best translation is empty for almost all sentences longer than 40 tokens (green curve). Even without sentences where the model prefers the empty translation, a large amount of search errors remain (blue curve).\n\n## Results with Length Constraints\n\nTo find out more about the length deficiency we constrained exact search to certain translation lengths. Constraining search that way increases the run time as the INLINEFORM0 -bounds are lower. Therefore, all results in this section are conducted on only a subset of the test set to keep the runtime under control. We first constrained search to translations longer than 0.25 times the source sentence length and thus excluded the empty translation from the search space. Although this mitigates the problem slightly (Fig. FIGREF16 ), it still results in a peak in the INLINEFORM1 cluster. This suggests that the problem of empty translations is the consequence of an inherent model bias towards shorter hypotheses and cannot be fixed with a length constraint. We then constrained exact search to either the length of the best Beam-10 hypothesis or the reference length. Tab.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "end_sentence": 61,
+        "char_end": 9948,
+        "char_start": 8105,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "start_sentence": 47,
+        "chunk_index": 21,
+        "token_count": 359,
+        "extension": ".md"
+      },
+      "distance": 0.3880620002746582
+    },
+    {
+      "content": "# On NMT Search Errors and Model Errors: Cat Got Your Tongue?\n\n## Abstract\n\nWe report on search errors and model errors in neural machine translation (NMT). We present an exact inference procedure for neural sequence models based on a combination of beam search and depth-first search. We use our exact search to find the global best model scores under a Transformer base model for the entire WMT15 English-German test set. Surprisingly, beam search fails to find these global best model scores in most cases, even with a very large beam size of 100. For more than 50% of the sentences, the model in fact assigns its global best score to the empty translation, revealing a massive failure of neural models in properly accounting for adequacy. We show by constraining search with a minimum translation length that at the root of the problem of empty translations lies an inherent bias towards shorter translations. We conclude that vanilla NMT in its current form requires just the right amount of beam search errors, which, from a modelling perspective, is a highly unsatisfactory conclusion indeed, as the model often prefers an empty translation.\n\n## Introduction\n\n[0]Now at Google. Neural machine translation BIBREF0 , BIBREF1 , BIBREF2 assigns the probability INLINEFORM0 of a translation INLINEFORM1 of length INLINEFORM2 over the target language vocabulary INLINEFORM3 for a source sentence INLINEFORM4 of length INLINEFORM5 over the source language vocabulary INLINEFORM6 via a left-to-right factorization using the chain rule: DISPLAYFORM0 \n\nThe task of finding the most likely translation INLINEFORM0 for a given source sentence INLINEFORM1 is known as the decoding or inference problem: DISPLAYFORM0 \n\nThe NMT search space is vast as it grows exponentially with the sequence length.",
+      "metadata": {
+        "start_sentence": 0,
+        "extension": ".md",
+        "char_end": 1793,
+        "char_start": 0,
+        "chunk_index": 0,
+        "token_count": 367,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "end_sentence": 7
+      },
+      "distance": 0.38889265060424805
+    },
+    {
+      "content": "Although the model can learn not to prefer shorter translations by predicting a low probability for INLINEFORM0 early on, at each time step, the score of INLINEFORM1 puts a limit on the total remaining score a translation can have; in the figure, the empty translation has score INLINEFORM2 , so that no translation can have score lower than INLINEFORM3 . This lays a heavy burden on the model to correctly guess the total score of the whole translation at the outset. As in our label-bias example, greedy search would prune the incorrect empty translation. More generally, consider beam search: at time step INLINEFORM0 , only the top INLINEFORM1 partial or complete translations are retained while the rest are pruned. (Implementations of beam search vary in the details, but this variant is simplest for the sake of argument.) Even if a translation ending at time INLINEFORM2 scores higher than a longer translation, as long as it does not fall within the top INLINEFORM3 when compared with partial translations of length INLINEFORM4 (or complete translations of length at most INLINEFORM5 ), it will be pruned and unable to block the longer translation. But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer. We call this problem (which is BIBREF0 's sixth challenge) the beam problem. Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other.\n\n## Correcting Length\n\nTo address the brevity problem, many designers of NMT systems add corrections to the model. These corrections are often presented as modifications to the search procedure. But, in our view, the brevity problem is essentially a modeling problem, and these corrections should be seen as modifications to the model (Section SECREF5 ).",
+      "metadata": {
+        "char_end": 7964,
+        "start_sentence": 44,
+        "extension": ".md",
+        "chunk_index": 23,
+        "token_count": 375,
+        "end_sentence": 52,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "char_start": 6141
+      },
+      "distance": 0.389823317527771
+    },
+    {
+      "content": "These experiments were run on an Nvidia GeForce GTX 1080Ti. The tuning usually takes a few minutes to hours, which is just a fraction of the overall training time. We note that there are numerous optimizations that could be taken to speed this up even more, such as storing the decoding lattice for partial reuse. However, we leave this for future work.\n\n## Word reward vs. length normalization\n\nTuning the word reward score generally had higher METEOR scores than length normalization across all of our settings. With BLEU, length normalization beat the word reward on German-English and French–English, but tied on English-French and lost on Russian–English. For the largest beam of 1000, the tuned word reward had a higher BLEU than length normalization. Overall, the two methods have relatively similar performance, but the tuned word reward has the more theoretically justified, globally-normalized derivation – especially in the context of label bias' influence on the brevity problem.\n\n## Conclusion\n\nWe have explored simple and effective ways to alleviate or eliminate the beam problem. We showed that the beam problem can largely be explained by the brevity problem, which results from the locally-normalized structure of the model. We compared two corrections to the model and introduced a method to learn the parameters of these corrections. Because this method is helpful and easy, we hope to see it included to make stronger baseline NMT systems. We have argued that the brevity problem is an example of label bias, and that the solution is a very limited form of globally-normalized model. These can be seen as the simplest case of the more general problem of label bias and the more general solution of globally-normalized models for NMT BIBREF24 , BIBREF25 , BIBREF26 , BIBREF13 .",
+      "metadata": {
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "end_sentence": 167,
+        "token_count": 374,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "chunk_index": 71,
+        "char_end": 23735,
+        "start_sentence": 156,
+        "char_start": 21938
+      },
+      "distance": 0.39006543159484863
+    },
+    {
+      "content": "We note that there are numerous optimizations that could be taken to speed this up even more, such as storing the decoding lattice for partial reuse. However, we leave this for future work.\n\n## Word reward vs. length normalization\n\nTuning the word reward score generally had higher METEOR scores than length normalization across all of our settings. With BLEU, length normalization beat the word reward on German-English and French–English, but tied on English-French and lost on Russian–English. For the largest beam of 1000, the tuned word reward had a higher BLEU than length normalization. Overall, the two methods have relatively similar performance, but the tuned word reward has the more theoretically justified, globally-normalized derivation – especially in the context of label bias' influence on the brevity problem.\n\n## Conclusion\n\nWe have explored simple and effective ways to alleviate or eliminate the beam problem. We showed that the beam problem can largely be explained by the brevity problem, which results from the locally-normalized structure of the model. We compared two corrections to the model and introduced a method to learn the parameters of these corrections. Because this method is helpful and easy, we hope to see it included to make stronger baseline NMT systems. We have argued that the brevity problem is an example of label bias, and that the solution is a very limited form of globally-normalized model. These can be seen as the simplest case of the more general problem of label bias and the more general solution of globally-normalized models for NMT BIBREF24 , BIBREF25 , BIBREF26 , BIBREF13 . Some questions for future research are:\n\n## Acknowledgements\n\nThis research was supported in part by University of Southern California, subcontract 67108176 under DARPA contract HR0011-15-C-0115, and an Amazon Research Award to Chiang.",
+      "metadata": {
+        "char_start": 22102,
+        "end_sentence": 168,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "chunk_index": 72,
+        "char_end": 23971,
+        "start_sentence": 158,
+        "extension": ".md",
+        "token_count": 399,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md"
+      },
+      "distance": 0.3931400179862976
+    },
+    {
+      "content": "This situation parallels example of the previous section closely: if the model overestimates the probability of outputting </s>, it may proceed to ignore the rest of the input and generate a truncated translation. Figure FIGREF4 illustrates how this can happen. Although the model can learn not to prefer shorter translations by predicting a low probability for INLINEFORM0 early on, at each time step, the score of INLINEFORM1 puts a limit on the total remaining score a translation can have; in the figure, the empty translation has score INLINEFORM2 , so that no translation can have score lower than INLINEFORM3 . This lays a heavy burden on the model to correctly guess the total score of the whole translation at the outset. As in our label-bias example, greedy search would prune the incorrect empty translation. More generally, consider beam search: at time step INLINEFORM0 , only the top INLINEFORM1 partial or complete translations are retained while the rest are pruned. (Implementations of beam search vary in the details, but this variant is simplest for the sake of argument.) Even if a translation ending at time INLINEFORM2 scores higher than a longer translation, as long as it does not fall within the top INLINEFORM3 when compared with partial translations of length INLINEFORM4 (or complete translations of length at most INLINEFORM5 ), it will be pruned and unable to block the longer translation. But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer. We call this problem (which is BIBREF0 's sixth challenge) the beam problem. Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other.\n\n## Correcting Length\n\nTo address the brevity problem, many designers of NMT systems add corrections to the model. These corrections are often presented as modifications to the search procedure.",
+      "metadata": {
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "char_start": 5879,
+        "chunk_index": 21,
+        "char_end": 7804,
+        "start_sentence": 42,
+        "end_sentence": 51,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "token_count": 391,
+        "extension": ".md"
+      },
+      "distance": 0.3935313820838928
+    },
+    {
+      "content": "Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other.\n\n## Correcting Length\n\nTo address the brevity problem, many designers of NMT systems add corrections to the model. These corrections are often presented as modifications to the search procedure. But, in our view, the brevity problem is essentially a modeling problem, and these corrections should be seen as modifications to the model (Section SECREF5 ). Furthermore, since the root of the problem is local normalization, our view is that these modifications should be trained as globally-normalized models (Section SECREF6 ).\n\n## Models\n\nWithout any length correction, the standard model score (higher is better) is: INLINEFORM0 \n\nTo our knowledge, there are three methods in common use for adjusting the model to favor longer sentences. Length normalization divides the score by INLINEFORM0 BIBREF0 , BIBREF1 , BIBREF2 : INLINEFORM1 \n\nGoogle's NMT system BIBREF3 relies on a more complicated correction: INLINEFORM0 \n\nFinally, some systems add a constant word reward BIBREF5 : INLINEFORM0 \n\nIf INLINEFORM0 , this reduces to the baseline model. The advantage of this simple reward is that it can be computed on partial translations, making it easier to integrate into beam search.\n\n## Training\n\nAll of the above modifications can be viewed as modifications to the base model so that it is no longer a locally-normalized probability model. To train this model, in principle, we should use something like the globally-normalized negative log-likelihood: INLINEFORM0 \n\n where INLINEFORM0 is the reference translation. However, optimizing this is expensive, as it requires performing inference on every training example or heuristic approximations BIBREF12 , BIBREF13 .",
+      "metadata": {
+        "char_end": 9276,
+        "start_sentence": 50,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "extension": ".md",
+        "char_start": 7457,
+        "token_count": 382,
+        "end_sentence": 57,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "chunk_index": 29
+      },
+      "distance": 0.3962293267250061
+    },
+    {
+      "content": "We show by constraining search with a minimum translation length that at the root of the problem of empty translations lies an inherent bias towards shorter translations. We conclude that vanilla NMT in its current form requires just the right amount of beam search errors, which, from a modelling perspective, is a highly unsatisfactory conclusion indeed, as the model often prefers an empty translation.\n\n## Introduction\n\n[0]Now at Google. Neural machine translation BIBREF0 , BIBREF1 , BIBREF2 assigns the probability INLINEFORM0 of a translation INLINEFORM1 of length INLINEFORM2 over the target language vocabulary INLINEFORM3 for a source sentence INLINEFORM4 of length INLINEFORM5 over the source language vocabulary INLINEFORM6 via a left-to-right factorization using the chain rule: DISPLAYFORM0 \n\nThe task of finding the most likely translation INLINEFORM0 for a given source sentence INLINEFORM1 is known as the decoding or inference problem: DISPLAYFORM0 \n\nThe NMT search space is vast as it grows exponentially with the sequence length. For example, for a common vocabulary size of INLINEFORM0 , there are already more possible translations with 20 words or less than atoms in the observable universe ( INLINEFORM1 ). Thus, complete enumeration of the search space is impossible. The size of the NMT search space is perhaps the main reason why – besides some preliminary studies BIBREF3 , BIBREF4 , BIBREF5 – analyzing search errors in NMT has received only limited attention.",
+      "metadata": {
+        "char_end": 2233,
+        "start_sentence": 5,
+        "end_sentence": 10,
+        "chunk_index": 5,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_start": 743,
+        "token_count": 305,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md"
+      },
+      "distance": 0.3980370759963989
+    },
+    {
+      "content": "However, NMT systems are not exempt from limitations. The main is their tendence to overfit the training set due to their large number of parameters. This issue is common to many other tasks that use deep learning models and it is caused to a large extent by the way these models are trained: maximum likelihood estimation (MLE). As pointed out by Elbayad et al. BIBREF5, in the case of machine translation, MLE has two clear shortcomings that contribute to overfitting:\n\nSingle ground-truth reference: Usually, NMT models are trained with translation examples that have a single reference translation in the target language. MLE tries to give all the probability to the words of the ground-truth reference and zero to all others. Nevertheless, a translation that uses different words from the reference (e.g. paraphrase sentences, synonyms) can be equally correct. Standard MLE training is not able to leverage this type of information since it treats every word other than the ground truth as completely incorrect. Exposure biasBIBREF6: NMT models are trained with “teacher forcing”, which means that the previous word from the reference sentence is given as input to the decoder for the prediction of the next. This is done to speed up training convergence and avoid prediction drift. However, at test time, due to the fact that the reference is not available, the model has to rely on its own predictions and the performance can be drastically lower. Both these limitations can be mitigated with sufficient training data. In theory, MLE could achieve optimal performance with infinite training data, but in practice this is impossible as the available resources are always limited. In particular, when the training data are scarce such as in low-resource language pairs or specific translation domains, NMT models display a modest performance, and other traditional approaches (e.g., PBSMT)BIBREF7 often obtain better accuracies. As such, generalization of NMT systems still calls for significant improvement.",
+      "metadata": {
+        "char_start": 2603,
+        "token_count": 397,
+        "filename": "Regressing Word and Sentence Embeddings for Regularization of Neural Machine Translation.md",
+        "start_sentence": 14,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Regressing Word and Sentence Embeddings for Regularization of Neural Machine Translation.md",
+        "chunk_index": 9,
+        "char_end": 4617,
+        "end_sentence": 28,
+        "extension": ".md"
+      },
+      "distance": 0.3997337222099304
+    },
+    {
+      "content": "For more than 50% of the sentences, the model in fact assigns its global best score to the empty translation, revealing a massive failure of neural models in properly accounting for adequacy. We show by constraining search with a minimum translation length that at the root of the problem of empty translations lies an inherent bias towards shorter translations. We conclude that vanilla NMT in its current form requires just the right amount of beam search errors, which, from a modelling perspective, is a highly unsatisfactory conclusion indeed, as the model often prefers an empty translation.\n\n## Introduction\n\n[0]Now at Google. Neural machine translation BIBREF0 , BIBREF1 , BIBREF2 assigns the probability INLINEFORM0 of a translation INLINEFORM1 of length INLINEFORM2 over the target language vocabulary INLINEFORM3 for a source sentence INLINEFORM4 of length INLINEFORM5 over the source language vocabulary INLINEFORM6 via a left-to-right factorization using the chain rule: DISPLAYFORM0 \n\nThe task of finding the most likely translation INLINEFORM0 for a given source sentence INLINEFORM1 is known as the decoding or inference problem: DISPLAYFORM0 \n\nThe NMT search space is vast as it grows exponentially with the sequence length. For example, for a common vocabulary size of INLINEFORM0 , there are already more possible translations with 20 words or less than atoms in the observable universe ( INLINEFORM1 ). Thus, complete enumeration of the search space is impossible. The size of the NMT search space is perhaps the main reason why – besides some preliminary studies BIBREF3 , BIBREF4 , BIBREF5 – analyzing search errors in NMT has received only limited attention.",
+      "metadata": {
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "end_sentence": 10,
+        "extension": ".md",
+        "char_start": 551,
+        "token_count": 344,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "chunk_index": 4,
+        "char_end": 2233,
+        "start_sentence": 4
+      },
+      "distance": 0.40048056840896606
+    },
+    {
+      "content": "We call this problem (which is BIBREF0 's sixth challenge) the beam problem. Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other.\n\n## Correcting Length\n\nTo address the brevity problem, many designers of NMT systems add corrections to the model. These corrections are often presented as modifications to the search procedure. But, in our view, the brevity problem is essentially a modeling problem, and these corrections should be seen as modifications to the model (Section SECREF5 ). Furthermore, since the root of the problem is local normalization, our view is that these modifications should be trained as globally-normalized models (Section SECREF6 ).\n\n## Models\n\nWithout any length correction, the standard model score (higher is better) is: INLINEFORM0 \n\nTo our knowledge, there are three methods in common use for adjusting the model to favor longer sentences. Length normalization divides the score by INLINEFORM0 BIBREF0 , BIBREF1 , BIBREF2 : INLINEFORM1 \n\nGoogle's NMT system BIBREF3 relies on a more complicated correction: INLINEFORM0 \n\nFinally, some systems add a constant word reward BIBREF5 : INLINEFORM0 \n\nIf INLINEFORM0 , this reduces to the baseline model. The advantage of this simple reward is that it can be computed on partial translations, making it easier to integrate into beam search.\n\n## Training\n\nAll of the above modifications can be viewed as modifications to the base model so that it is no longer a locally-normalized probability model. To train this model, in principle, we should use something like the globally-normalized negative log-likelihood: INLINEFORM0 \n\n where INLINEFORM0 is the reference translation.",
+      "metadata": {
+        "start_sentence": 49,
+        "extension": ".md",
+        "token_count": 370,
+        "end_sentence": 56,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "chunk_index": 28,
+        "char_end": 9125,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "char_start": 7380
+      },
+      "distance": 0.4016583561897278
+    },
+    {
+      "content": "The typical solution is to introduce a sentence-level correction to the model. We show that making such a correction almost completely eliminates the beam problem. We compare two commonly-used corrections, length normalization and a word reward, and show that the word reward is slightly better. Finally, instead of tuning the word reward using grid search, we introduce a way to learn it using a perceptron-like tuning method. We show that the optimal value is sensitive both to task and beam size, implying that it is important to tune for every model trained. Fortunately, tuning is a quick post-training step.\n\n## Problem\n\nCurrent neural machine translation models are examples of locally normalized models, which estimate the probability of generating an output sequence INLINEFORM0 as INLINEFORM1 \n\nFor any partial output sequence INLINEFORM0 , let us call INLINEFORM1 , where INLINEFORM2 ranges over all possible completions of INLINEFORM3 , the suffix distribution of INLINEFORM4 . The suffix distribution must sum to one, so if the model overestimates INLINEFORM5 , there is no way for the suffix distribution to downgrade it. This is known as label bias BIBREF9 , BIBREF10 .\n\n## Label bias in sequence labeling\n\nLabel bias was originally identified in the context of HMMs and MEMMs for sequence-labeling tasks, where the input sequence INLINEFORM0 and output sequence INLINEFORM1 have the same length, and INLINEFORM2 is conditioned only on the partial input sequence INLINEFORM3 . In this case, since INLINEFORM4 has no knowledge of future inputs, it's much more likely to be incorrectly estimated. For example, suppose we had to translate, word-by-word, un hélicoptère to a helicopter (Figure FIGREF2 ). Given just the partial input un, there is no way to know whether to translate it as a or an. Therefore, the probability for the incorrect translation INLINEFORM5 will turn out to be an overestimate.",
+      "metadata": {
+        "char_end": 3981,
+        "extension": ".md",
+        "end_sentence": 28,
+        "chunk_index": 6,
+        "char_start": 2066,
+        "token_count": 391,
+        "start_sentence": 17,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md"
+      },
+      "distance": 0.40355122089385986
+    },
+    {
+      "content": "Without some form of length-normalization regular $ln$, beam search will favor shorter sequences over longer ones on average since a negative log-probability is added at each step, yielding lower (more negative) scores for longer sentences. Moreover, a coverage penalty $cp$ is also added to favor the sequence that cover the source sentence meaning as much as possible according to the attention weights BIBREF20.\n\nwhere $p_{i,j}$ is the attention probability of the $j$-th target word on the $i$-th source word. Parameters $\\alpha $ and $\\beta $ control the strength of the length normalization and the coverage penalty. Although $\\alpha $ can be used to control the compression ratio softly, we use the compression ratio $\\gamma $ to control the maximum length of decoding generation by hard requirements. When the decoding length $|S^{^{\\prime }}|$ is greater than $\\gamma |S|$, the decoding stops.\n\n## NMT with ESC\n\nIn this section, we first introduce the Transformer networks for machine translation. Then based on the fusion position of the backbone knowledge sequence, we propose three novel translation models: the backbone source-side fusion based NMT model (as shown in Figure FIGREF11), the backbone target-side based NMT model (as shown in Figure FIGREF12), and the backbone both-side based NMT. All of these models can make use of the source backbone knowledge generated by our sentence compression models.\n\n## NMT with ESC ::: Transformer Networks\n\nA Transformer NMT model consists of an encoder and a decoder, which fully rely on self-attention networks (SANs), to translate a sentence in one language into another language with equivalent meaning. Formally, one input sentence $x$=$\\lbrace x_1, \\cdots , x_J\\rbrace $ of length $J$ is first mapped into a sequence of word vectors.",
+      "metadata": {
+        "token_count": 384,
+        "chunk_index": 44,
+        "extension": ".md",
+        "char_end": 12252,
+        "start_sentence": 53,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Explicit Sentence Compression for Neural Machine Translation.md",
+        "filename": "Explicit Sentence Compression for Neural Machine Translation.md",
+        "end_sentence": 60,
+        "char_start": 10455
+      },
+      "distance": 0.4036714434623718
+    },
+    {
+      "content": "Figure FIGREF4 illustrates how this can happen. Although the model can learn not to prefer shorter translations by predicting a low probability for INLINEFORM0 early on, at each time step, the score of INLINEFORM1 puts a limit on the total remaining score a translation can have; in the figure, the empty translation has score INLINEFORM2 , so that no translation can have score lower than INLINEFORM3 . This lays a heavy burden on the model to correctly guess the total score of the whole translation at the outset. As in our label-bias example, greedy search would prune the incorrect empty translation. More generally, consider beam search: at time step INLINEFORM0 , only the top INLINEFORM1 partial or complete translations are retained while the rest are pruned. (Implementations of beam search vary in the details, but this variant is simplest for the sake of argument.) Even if a translation ending at time INLINEFORM2 scores higher than a longer translation, as long as it does not fall within the top INLINEFORM3 when compared with partial translations of length INLINEFORM4 (or complete translations of length at most INLINEFORM5 ), it will be pruned and unable to block the longer translation. But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer. We call this problem (which is BIBREF0 's sixth challenge) the beam problem. Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other.\n\n## Correcting Length\n\nTo address the brevity problem, many designers of NMT systems add corrections to the model. These corrections are often presented as modifications to the search procedure. But, in our view, the brevity problem is essentially a modeling problem, and these corrections should be seen as modifications to the model (Section SECREF5 ).",
+      "metadata": {
+        "token_count": 385,
+        "end_sentence": 52,
+        "start_sentence": 43,
+        "chunk_index": 22,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "char_end": 7964,
+        "char_start": 6093
+      },
+      "distance": 0.4050293564796448
+    },
+    {
+      "content": "These corrections are often presented as modifications to the search procedure. But, in our view, the brevity problem is essentially a modeling problem, and these corrections should be seen as modifications to the model (Section SECREF5 ). Furthermore, since the root of the problem is local normalization, our view is that these modifications should be trained as globally-normalized models (Section SECREF6 ).\n\n## Models\n\nWithout any length correction, the standard model score (higher is better) is: INLINEFORM0 \n\nTo our knowledge, there are three methods in common use for adjusting the model to favor longer sentences. Length normalization divides the score by INLINEFORM0 BIBREF0 , BIBREF1 , BIBREF2 : INLINEFORM1 \n\nGoogle's NMT system BIBREF3 relies on a more complicated correction: INLINEFORM0 \n\nFinally, some systems add a constant word reward BIBREF5 : INLINEFORM0 \n\nIf INLINEFORM0 , this reduces to the baseline model. The advantage of this simple reward is that it can be computed on partial translations, making it easier to integrate into beam search.\n\n## Training\n\nAll of the above modifications can be viewed as modifications to the base model so that it is no longer a locally-normalized probability model. To train this model, in principle, we should use something like the globally-normalized negative log-likelihood: INLINEFORM0 \n\n where INLINEFORM0 is the reference translation. However, optimizing this is expensive, as it requires performing inference on every training example or heuristic approximations BIBREF12 , BIBREF13 . Alternatively, we can adopt a two-tiered model, familiar from phrase-based translation BIBREF4 , first training INLINEFORM0 and then training INLINEFORM1 while keeping the parameters of INLINEFORM2 fixed, possibly on a smaller dataset.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "end_sentence": 58,
+        "char_end": 9512,
+        "chunk_index": 30,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "char_start": 7724,
+        "start_sentence": 51,
+        "token_count": 369
+      },
+      "distance": 0.40506213903427124
+    },
+    {
+      "content": "We present an exact inference procedure for neural sequence models based on a combination of beam search and depth-first search. We use our exact search to find the global best model scores under a Transformer base model for the entire WMT15 English-German test set. Surprisingly, beam search fails to find these global best model scores in most cases, even with a very large beam size of 100. For more than 50% of the sentences, the model in fact assigns its global best score to the empty translation, revealing a massive failure of neural models in properly accounting for adequacy. We show by constraining search with a minimum translation length that at the root of the problem of empty translations lies an inherent bias towards shorter translations. We conclude that vanilla NMT in its current form requires just the right amount of beam search errors, which, from a modelling perspective, is a highly unsatisfactory conclusion indeed, as the model often prefers an empty translation.\n\n## Introduction\n\n[0]Now at Google. Neural machine translation BIBREF0 , BIBREF1 , BIBREF2 assigns the probability INLINEFORM0 of a translation INLINEFORM1 of length INLINEFORM2 over the target language vocabulary INLINEFORM3 for a source sentence INLINEFORM4 of length INLINEFORM5 over the source language vocabulary INLINEFORM6 via a left-to-right factorization using the chain rule: DISPLAYFORM0 \n\nThe task of finding the most likely translation INLINEFORM0 for a given source sentence INLINEFORM1 is known as the decoding or inference problem: DISPLAYFORM0 \n\nThe NMT search space is vast as it grows exponentially with the sequence length. For example, for a common vocabulary size of INLINEFORM0 , there are already more possible translations with 20 words or less than atoms in the observable universe ( INLINEFORM1 ). Thus, complete enumeration of the search space is impossible.",
+      "metadata": {
+        "end_sentence": 9,
+        "extension": ".md",
+        "char_end": 2036,
+        "chunk_index": 1,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "token_count": 380,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_start": 157,
+        "start_sentence": 1
+      },
+      "distance": 0.4081498384475708
+    },
+    {
+      "content": "This in turn prevents the model from learning to concentrate all probability mass on a single token. Additionally, the model receives more training signal because the error function cannot easily saturate. Originally uniform label smoothing scheme was proposed in which the model is trained to assign INLINEFORM0 probability mass to he correct label, and spread the INLINEFORM1 probability mass uniformly over all classes BIBREF15 . Better results can be obtained with unigram smoothing which distributes the remaining probability mass proportionally to the marginal probability of classes BIBREF16 . In this contribution we propose a neighborhood smoothing scheme that uses the temporal structure of the transcripts: the remaining INLINEFORM2 probability mass is assigned to tokens neighboring in the transcript. Intuitively, this smoothing scheme helps the model to recover from beam search errors: the network is more likely to make mistakes that simply skip a character of the transcript. We have repeated the analysis of SoftMax temperature on beam search accuracy on a network trained with neighborhood smoothing in Figure FIGREF13 . We can observe two effects. First, the model is regularized and greedy decoding leads to nearly 3 percentage smaller error rate. Second, the entropy of network predictions is higher, allowing beam search to discover good solutions without the need for temperature control. Moreover, the since model is trained and evaluated with INLINEFORM0 we didn't have to control the emission of EOS token.\n\n## Solutions to Partial Transcripts Problem\n\nWhen a language model is used wide beam searches often yield incomplete transcripts. With narrow beams, the problem is less visible due to implicit hypothesis pruning. We illustrate a failed decoding in Table TABREF17 . The ground truth (first row) is the least probable transcript according both to the network and the language model. A width 100 beam search with a trigram language model finds the second transcript, which misses the beginning of the utterance. The last rows demonstrate severely incomplete transcriptions that may be discovered when decoding is performed with even wider beam sizes.",
+      "metadata": {
+        "chunk_index": 30,
+        "char_end": 12917,
+        "end_sentence": 77,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "token_count": 398,
+        "char_start": 10734,
+        "extension": ".md",
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "start_sentence": 62
+      },
+      "distance": 0.40868377685546875
+    },
+    {
+      "content": "In this paper, we argue that these two problems are related (as hinted at by BIBREF0 ) and that both stem from label bias, an undesirable property of models that generate sentences word by word instead of all at once. The typical solution is to introduce a sentence-level correction to the model. We show that making such a correction almost completely eliminates the beam problem. We compare two commonly-used corrections, length normalization and a word reward, and show that the word reward is slightly better. Finally, instead of tuning the word reward using grid search, we introduce a way to learn it using a perceptron-like tuning method. We show that the optimal value is sensitive both to task and beam size, implying that it is important to tune for every model trained. Fortunately, tuning is a quick post-training step.\n\n## Problem\n\nCurrent neural machine translation models are examples of locally normalized models, which estimate the probability of generating an output sequence INLINEFORM0 as INLINEFORM1 \n\nFor any partial output sequence INLINEFORM0 , let us call INLINEFORM1 , where INLINEFORM2 ranges over all possible completions of INLINEFORM3 , the suffix distribution of INLINEFORM4 . The suffix distribution must sum to one, so if the model overestimates INLINEFORM5 , there is no way for the suffix distribution to downgrade it. This is known as label bias BIBREF9 , BIBREF10 .\n\n## Label bias in sequence labeling\n\nLabel bias was originally identified in the context of HMMs and MEMMs for sequence-labeling tasks, where the input sequence INLINEFORM0 and output sequence INLINEFORM1 have the same length, and INLINEFORM2 is conditioned only on the partial input sequence INLINEFORM3 . In this case, since INLINEFORM4 has no knowledge of future inputs, it's much more likely to be incorrectly estimated. For example, suppose we had to translate, word-by-word, un hélicoptère to a helicopter (Figure FIGREF2 ).",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 16,
+        "end_sentence": 26,
+        "token_count": 396,
+        "char_end": 3782,
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "chunk_index": 5,
+        "char_start": 1848
+      },
+      "distance": 0.41141414642333984
+    },
+    {
+      "content": "We conclude that vanilla NMT in its current form requires just the right amount of beam search errors, which, from a modelling perspective, is a highly unsatisfactory conclusion indeed, as the model often prefers an empty translation.\n\n## Introduction\n\n[0]Now at Google. Neural machine translation BIBREF0 , BIBREF1 , BIBREF2 assigns the probability INLINEFORM0 of a translation INLINEFORM1 of length INLINEFORM2 over the target language vocabulary INLINEFORM3 for a source sentence INLINEFORM4 of length INLINEFORM5 over the source language vocabulary INLINEFORM6 via a left-to-right factorization using the chain rule: DISPLAYFORM0 \n\nThe task of finding the most likely translation INLINEFORM0 for a given source sentence INLINEFORM1 is known as the decoding or inference problem: DISPLAYFORM0 \n\nThe NMT search space is vast as it grows exponentially with the sequence length. For example, for a common vocabulary size of INLINEFORM0 , there are already more possible translations with 20 words or less than atoms in the observable universe ( INLINEFORM1 ). Thus, complete enumeration of the search space is impossible. The size of the NMT search space is perhaps the main reason why – besides some preliminary studies BIBREF3 , BIBREF4 , BIBREF5 – analyzing search errors in NMT has received only limited attention.",
+      "metadata": {
+        "chunk_index": 6,
+        "end_sentence": 10,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "token_count": 276,
+        "start_sentence": 6,
+        "char_start": 914,
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "extension": ".md",
+        "char_end": 2233
+      },
+      "distance": 0.4117375612258911
+    },
+    {
+      "content": "Furthermore, since the root of the problem is local normalization, our view is that these modifications should be trained as globally-normalized models (Section SECREF6 ).\n\n## Models\n\nWithout any length correction, the standard model score (higher is better) is: INLINEFORM0 \n\nTo our knowledge, there are three methods in common use for adjusting the model to favor longer sentences. Length normalization divides the score by INLINEFORM0 BIBREF0 , BIBREF1 , BIBREF2 : INLINEFORM1 \n\nGoogle's NMT system BIBREF3 relies on a more complicated correction: INLINEFORM0 \n\nFinally, some systems add a constant word reward BIBREF5 : INLINEFORM0 \n\nIf INLINEFORM0 , this reduces to the baseline model. The advantage of this simple reward is that it can be computed on partial translations, making it easier to integrate into beam search.\n\n## Training\n\nAll of the above modifications can be viewed as modifications to the base model so that it is no longer a locally-normalized probability model. To train this model, in principle, we should use something like the globally-normalized negative log-likelihood: INLINEFORM0 \n\n where INLINEFORM0 is the reference translation. However, optimizing this is expensive, as it requires performing inference on every training example or heuristic approximations BIBREF12 , BIBREF13 . Alternatively, we can adopt a two-tiered model, familiar from phrase-based translation BIBREF4 , first training INLINEFORM0 and then training INLINEFORM1 while keeping the parameters of INLINEFORM2 fixed, possibly on a smaller dataset. A variety of methods, like minimum error rate training BIBREF14 , BIBREF5 , are possible, but keeping with the globally-normalized negative log-likelihood, we obtain, for the constant word reward, the gradient: INLINEFORM3 \n\n where INLINEFORM0 is the 1-best translation.",
+      "metadata": {
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "char_end": 9783,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "start_sentence": 53,
+        "char_start": 7964,
+        "chunk_index": 32,
+        "extension": ".md",
+        "token_count": 386,
+        "end_sentence": 59
+      },
+      "distance": 0.41199904680252075
+    },
+    {
+      "content": "Beam search is the ubiquitous decoding algorithm for NMT, but it is prone to search errors as the number of active hypotheses is limited by INLINEFORM0 . In particular, beam search never compares partial hypotheses of different lengths with each other. As we will see in later sections, this is one of the main sources of search errors. However, in many cases, the model score found by beam search is a reasonable approximation to the global best model score. Let INLINEFORM1 be the model score found by beam search ( INLINEFORM2 in line 12, Alg. SECREF1 ), which is a lower bound on the global best model score: INLINEFORM3 . Furthermore, since the conditionals INLINEFORM4 in Eq. EQREF1 are log-probabilities and thus non-positive, expanding a partial hypothesis is guaranteed to result in a lower model score, i.e.: DISPLAYFORM0 \n\nConsequently, when we are interested in the global best hypothesis INLINEFORM0 , we only need to consider partial hypotheses with scores greater than INLINEFORM1 . In our exact decoding scheme we traverse the NMT search space in a depth-first order, but cut off branches along which the accumulated model score falls below INLINEFORM2 . During depth-first search (DFS), we update INLINEFORM3 when we find a better complete hypothesis. Alg. SECREF1 specifies the DFS algorithm formally. An important detail is that elements in INLINEFORM4 are ordered such that the loop in line 5 considers the INLINEFORM5 token first. This often updates INLINEFORM6 early on and leads to better pruning in subsequent recursive calls.\n\n## Results without Length Constraints\n\nWe conduct all our experiments in this section on the entire English-German WMT news-test2015 test set (2,169 sentences) with a Transformer base BIBREF13 model trained with Tensor2Tensor BIBREF14 on parallel WMT18 data excluding ParaCrawl.",
+      "metadata": {
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "end_sentence": 35,
+        "start_sentence": 23,
+        "char_end": 6844,
+        "extension": ".md",
+        "token_count": 392,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "char_start": 5013,
+        "chunk_index": 14
+      },
+      "distance": 0.41283369064331055
+    },
+    {
+      "content": "Interestingly, as the amount of training data decreases, the gains in BLEU using a tuned reward penalty increase with larger beam sizes. This suggests that the beam problem is more prevalent in lower-resource settings, likely due to the fact that less training data can increase the effects of label bias. Fortunately, the tuning process is very inexpensive. Although it requires decoding on a development dataset multiple times, we only need a small dataset. The time required for tuning our French–English and German–English systems is shown in Table TABREF13 . These experiments were run on an Nvidia GeForce GTX 1080Ti. The tuning usually takes a few minutes to hours, which is just a fraction of the overall training time. We note that there are numerous optimizations that could be taken to speed this up even more, such as storing the decoding lattice for partial reuse. However, we leave this for future work.\n\n## Word reward vs. length normalization\n\nTuning the word reward score generally had higher METEOR scores than length normalization across all of our settings. With BLEU, length normalization beat the word reward on German-English and French–English, but tied on English-French and lost on Russian–English. For the largest beam of 1000, the tuned word reward had a higher BLEU than length normalization. Overall, the two methods have relatively similar performance, but the tuned word reward has the more theoretically justified, globally-normalized derivation – especially in the context of label bias' influence on the brevity problem.\n\n## Conclusion\n\nWe have explored simple and effective ways to alleviate or eliminate the beam problem. We showed that the beam problem can largely be explained by the brevity problem, which results from the locally-normalized structure of the model. We compared two corrections to the model and introduced a method to learn the parameters of these corrections. Because this method is helpful and easy, we hope to see it included to make stronger baseline NMT systems.",
+      "metadata": {
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "extension": ".md",
+        "end_sentence": 165,
+        "char_end": 23398,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "token_count": 397,
+        "start_sentence": 151,
+        "char_start": 21374,
+        "chunk_index": 70
+      },
+      "distance": 0.4151734709739685
+    },
+    {
+      "content": "We have repeated the analysis of SoftMax temperature on beam search accuracy on a network trained with neighborhood smoothing in Figure FIGREF13 . We can observe two effects. First, the model is regularized and greedy decoding leads to nearly 3 percentage smaller error rate. Second, the entropy of network predictions is higher, allowing beam search to discover good solutions without the need for temperature control. Moreover, the since model is trained and evaluated with INLINEFORM0 we didn't have to control the emission of EOS token.\n\n## Solutions to Partial Transcripts Problem\n\nWhen a language model is used wide beam searches often yield incomplete transcripts. With narrow beams, the problem is less visible due to implicit hypothesis pruning. We illustrate a failed decoding in Table TABREF17 . The ground truth (first row) is the least probable transcript according both to the network and the language model. A width 100 beam search with a trigram language model finds the second transcript, which misses the beginning of the utterance. The last rows demonstrate severely incomplete transcriptions that may be discovered when decoding is performed with even wider beam sizes. We compare three strategies designed to prevent incomplete transcripts. The first strategy doesn't change the beam search criterion, but forbids emitting the EOS token unless its probability is within a set range of that of the most probable token. This strategy prevents truncations, but is inefficient against omissions in the middle of the transcript, such as the failure shown in Table TABREF17 . Alternatively, beam search criterion can be extended to promote long transcripts. A term depending on the transcript length was proposed for both CTC BIBREF3 and seq2seq BIBREF11 networks, but its usage was reported to be difficult because beam search was looping over parts of the recording and additional constraints were needed BIBREF11 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "extension": ".md",
+        "char_end": 13660,
+        "char_start": 11727,
+        "end_sentence": 82,
+        "chunk_index": 31,
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "start_sentence": 68,
+        "token_count": 368
+      },
+      "distance": 0.4177932143211365
+    },
+    {
+      "content": "Our pre-processing is as described by BIBREF15 and includes joint subword segmentation using byte pair encoding BIBREF16 with 32K merges. We report cased BLEU scores. An open-source implementation of our exact inference scheme is available in the SGNMT decoder BIBREF17 , BIBREF4 . Our main result is shown in Tab. TABREF9 . Greedy and beam search both achieve reasonable BLEU scores but rely on a high number of search errors to not be affected by a serious NMT model error: For 51.8% of the sentences, NMT assigns the global best model score to the empty translation, i.e. a single INLINEFORM0 token. Fig. FIGREF10 visualizes the relationship between BLEU and the number of search errors. Large beam sizes reduce the number of search errors, but the BLEU score drops because translations are too short. Even a large beam size of 100 produces 53.62% search errors. Fig. FIGREF11 shows that beam search effectively reduces search errors with respect to greedy decoding to some degree, but is ineffective in reducing search errors even further. For example, Beam-10 yields 15.9% fewer search errors (absolute) than greedy decoding (57.68% vs. 73.58%), but Beam-100 improves search only slightly (53.62% search errors) despite being 10 times slower than beam-10. The problem of empty translations is also visible in the histogram over length ratios (Fig. FIGREF13 ). Beam search – although still slightly too short – roughly follows the reference distribution, but exact search has an isolated peak in INLINEFORM0 from the empty translations. Tab. TABREF14 demonstrates that the problems of search errors and empty translations are not specific to the Transformer base model and also occur with other architectures.",
+      "metadata": {
+        "filename": "On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "end_sentence": 50,
+        "char_end": 8558,
+        "token_count": 400,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On NMT Search Errors and Model Errors Cat Got Your Tongue.md",
+        "start_sentence": 36,
+        "chunk_index": 18,
+        "extension": ".md",
+        "char_start": 6844
+      },
+      "distance": 0.41913527250289917
+    },
+    {
+      "content": "Smoothing techniques increase the entropy of a model's predictions, a technique that was used to promote exploration in reinforcement learning BIBREF26 , BIBREF27 , BIBREF28 . Label smoothing prevents saturating the SoftMax nonlinearity and results in better gradient flow to lower layers of the network BIBREF15 . A similar concept, in which training targets were set slightly below the range of the output nonlinearity was proposed in BIBREF29 . Our seq2seq networks are locally normalized, i.e. the speller produces a probability distribution at every step. Alternatively normalization can be performed globally on whole transcripts. In discriminative training of classical ASR systems normalization is performed over lattices BIBREF30 . In the case of recurrent networks lattices are replaced by beam search results. Global normalization has yielded important benefits on many NLP tasks including parsing and translation BIBREF31 , BIBREF32 . Global normalization is expensive, because each training step requires running beam search inference. It remains to be established whether globally normalized models can be approximated by cheaper to train locally normalized models with proper regularization such as label smoothing. Using source coverage vectors has been investigated in neural machine translation models. Past attentions vectors were used as auxiliary inputs in the emitting RNN either directly BIBREF33 , or as cumulative coverage information BIBREF34 . Coverage embeddings vectors associated with source words end modified during training were proposed in BIBREF35 . Our solution that employs a coverage penalty at decode time only is most similar to the one used by the Google Translation system BIBREF9 .\n\n## Conclusions\n\nWe have demonstrated that with efficient regularization and careful decoding the sequence-to-sequence approach to speech recognition can be competitive with other non-HMM techniques, such as CTC.",
+      "metadata": {
+        "char_end": 20475,
+        "token_count": 372,
+        "filename": "Towards better decoding and language model integration in sequence to sequence models.md",
+        "start_sentence": 116,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Towards better decoding and language model integration in sequence to sequence models.md",
+        "end_sentence": 129,
+        "char_start": 18537,
+        "chunk_index": 46,
+        "extension": ".md"
+      },
+      "distance": 0.4207746982574463
+    },
+    {
+      "content": "It indicates that the channel approach may not be able to effectively exploit the large search space in online decoding due to the limited conditioning context provided by partial target prefixes.\n\n## Experiments ::: Re-ranking\n\nNext, we switch to n-best re-ranking where we have the full target sentence available compared to online decoding. Noisy channel model re-ranking has been used by the top ranked entries of the WMT 2019 news translation shared task for English-German, German-English, Englsh-Russian and Russian-English BIBREF19. We compare to various baselines including right-to-left sequence to sequence models which are a popular choice for re-ranking and regularly feature in successful WMT submissions BIBREF20, BIBREF21, BIBREF22. Table TABREF20 shows that the noisy channel model outperforms the baseline () by up to 4.0 BLEU for very large beams, the ensemble by up to 2.9 BLEU () and the best right-to-left configuration by 1.4 BLEU (). The channel approach improves more than other methods with larger n-best lists by adding 2.4 BLEU from $k_1=5$ to $k_1=100$. Other methods improve a lot less with larger beams, e.g., has the next largest improvement of 1.4 BLEU when increasing the beam size but this is still significantly lower than for the noisy channel approach. Adding a language model benefits all settings (, , ) but the channel approach benefits most ( vs ). The direct model with a language model () performs better than for online decoding, likely because the constrained re-ranking setup mitigates explaining away effects (cf. Table TABREF16). Interestingly, both or give only modest improvements compared to .",
+      "metadata": {
+        "chunk_index": 61,
+        "char_start": 12814,
+        "end_sentence": 91,
+        "token_count": 365,
+        "filename": "Simple and Effective Noisy Channel Modeling for Neural Machine Translation.md",
+        "char_end": 14460,
+        "start_sentence": 82,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Simple and Effective Noisy Channel Modeling for Neural Machine Translation.md",
+        "extension": ".md"
+      },
+      "distance": 0.42192089557647705
+    },
+    {
+      "content": "The first three rows show that BPE embeddings perform worse than word embeddings, especially with smaller vocabulary size. For short BPE tokens, the context they meet during the embedding training is much more various than a complete word, and a direct translation of such token to a BPE token of another language would be very ambiguous. For word level embeddings, we compared different vocabulary sizes used for training the cross-lingual mapping (the second step in Section \"Cross-lingual Word Embedding\" ). Surprisingly, cross-lingual word embedding learned only on top 20k words is comparable to that of 200k words in the translation quality. We also increased the search vocabulary to more than 200k but the performance only degrades. This means that word-by-word translation with cross-lingual embedding depends highly on the frequent word mappings, and learning the mapping between rare words does not have a positive effect.\n\n## Conclusion\n\nIn this paper, we proposed a simple pipeline to greatly improve sentence translation based on cross-lingual word embedding. We achieved context-aware lexical choices using beam search with LM, and solved insertion/deletion/reordering problems using denoising autoencoder. Our novel insertion noise shows a promising performance even combined with other noise types. Our methods do not need back-translation steps but still outperforms costly unsupervised neural MT systems. In addition, we proved that for general translation purpose, an effective cross-lingual mapping can be learned using only a small set of frequent words, not on subword units. Our implementation of the LM integration and the denoising autoencoder is available online.\n\n## Acknowledgments\n\nThis work has received funding from the European Research Council (ERC) under the European Union's Horizon 2020 research and innovation programme, grant agreement No. 694537 (SEQCLAS).",
+      "metadata": {
+        "end_sentence": 107,
+        "chunk_index": 60,
+        "filename": "Improving Unsupervised Word-by-Word Translation with Language Model and Denoising Autoencoder.md",
+        "char_start": 14298,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improving Unsupervised Word-by-Word Translation with Language Model and Denoising Autoencoder.md",
+        "start_sentence": 97,
+        "char_end": 16195,
+        "token_count": 382
+      },
+      "distance": 0.4226798415184021
+    },
+    {
+      "content": "Across all language pairs, reward and norm have close METEOR scores, though the reward method wins out slightly. BLEU scores for reward and norm also increase over the baseline in most cases, despite BLEU's inherent bias towards shorter sentences. Most notably, whereas the baseline Russian–English system lost more than 20 BLEU points when the beam was increased to 1000, our tuned reward score resulted in a BLEU gain over any baseline beam size. Whereas in our baseline systems, the length ratio decreases with larger beam sizes, our tuned word reward results in length ratios of nearly 1.0 across all language pairs, mitigating many of the issues of the brevity problem. We note that the beam problem in NMT exists for relatively small beam sizes – especially when compared to traditional beam sizes in SMT systems. On our medium-resource Russian–English system, we investigate the full impact of this problem using a much larger beam size of 1000. In Table TABREF10 , we can see that the beam problem is particularly pronounced. The first row of the table shows the uncorrected, baseline score. From a beam of 10 to a beam of 1000, the drop in BLEU scores is over 20 points. This is largely due to the brevity problem discussed earlier. The second row of the table shows the length of the translated outputs compared to the lengths of the correct translations. Though the problem persists even at a beam size of 10, at a beam size of 1000, our baseline system generates less than one third the number of words that are in the correct translations. Furthermore, 37.3% of our translated outputs have sentences of length 0. In other words, the most likely translation is to immediately generate the stop symbol. This is the problem visualized in Figure FIGREF4 .",
+      "metadata": {
+        "token_count": 391,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Correcting Length Bias in Neural Machine Translation.md",
+        "filename": "Correcting Length Bias in Neural Machine Translation.md",
+        "chunk_index": 51,
+        "end_sentence": 114,
+        "start_sentence": 100,
+        "extension": ".md",
+        "char_start": 14812,
+        "char_end": 16577
+      },
+      "distance": 0.4236351251602173
+    }
+  ],
+  "question_id": "991ea04072b3412928be5e6e903cfa54eeac3951",
+  "paper_id": "1808.10006",
+  "paper_title": "Correcting Length Bias in Neural Machine Translation",
+  "qa": {
+    "question": "Why does wider beam search hurt NMT?",
+    "question_id": "991ea04072b3412928be5e6e903cfa54eeac3951",
+    "nlp_background": "five",
+    "topic_background": "unfamiliar",
+    "paper_read": "no",
+    "search_query": "bias",
+    "question_writer": "e8b24c3133e0bec0a6465e1f13acd3a5ed816b37",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "Using a wider beam increases the probability of a shorter translation to remain in the top k variants and eventually score higher than any longer and more accurate translation variant",
+          "evidence": [
+            "As in our label-bias example, greedy search would prune the incorrect empty translation. More generally, consider beam search: at time step INLINEFORM0 , only the top INLINEFORM1 partial or complete translations are retained while the rest are pruned. (Implementations of beam search vary in the details, but this variant is simplest for the sake of argument.) Even if a translation ending at time INLINEFORM2 scores higher than a longer translation, as long as it does not fall within the top INLINEFORM3 when compared with partial translations of length INLINEFORM4 (or complete translations of length at most INLINEFORM5 ), it will be pruned and unable to block the longer translation. But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer. We call this problem (which is BIBREF0 's sixth challenge) the beam problem. Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other."
+          ],
+          "highlighted_evidence": [
+            "More generally, consider beam search: at time step INLINEFORM0 , only the top INLINEFORM1 partial or complete translations are retained while the rest are pruned.",
+            "Even if a translation ending at time INLINEFORM2 scores higher than a longer translation, as long as it does not fall within the top INLINEFORM3 when compared with partial translations of length INLINEFORM4 (or complete translations of length at most INLINEFORM5 ), it will be pruned and unable to block the longer translation. But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer.",
+            "Wideing "
+          ]
+        },
+        "annotation_id": "2e187a49c157d5dbe63f323ebf903762336ff3a9",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "brevity problem"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We note that the beam problem in NMT exists for relatively small beam sizes – especially when compared to traditional beam sizes in SMT systems. On our medium-resource Russian–English system, we investigate the full impact of this problem using a much larger beam size of 1000. In Table TABREF10 , we can see that the beam problem is particularly pronounced. The first row of the table shows the uncorrected, baseline score. From a beam of 10 to a beam of 1000, the drop in BLEU scores is over 20 points. This is largely due to the brevity problem discussed earlier. The second row of the table shows the length of the translated outputs compared to the lengths of the correct translations. Though the problem persists even at a beam size of 10, at a beam size of 1000, our baseline system generates less than one third the number of words that are in the correct translations. Furthermore, 37.3% of our translated outputs have sentences of length 0. In other words, the most likely translation is to immediately generate the stop symbol. This is the problem visualized in Figure FIGREF4 ."
+          ],
+          "highlighted_evidence": [
+            "From a beam of 10 to a beam of 1000, the drop in BLEU scores is over 20 points. This is largely due to the brevity problem discussed earlier."
+          ]
+        },
+        "annotation_id": "ac8acf1a1b77d03b0d3572c668ea24988ef907be",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "if a translation ending at time INLINEFORM2 scores higher than a longer translation, as long as it does not fall within the top INLINEFORM3 when compared with partial translations of length INLINEFORM4 (or complete translations of length at most INLINEFORM5 ), it will be pruned and unable to block the longer translation. But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer. We call this problem (which is BIBREF0 's sixth challenge) the beam problem."
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "As in our label-bias example, greedy search would prune the incorrect empty translation. More generally, consider beam search: at time step INLINEFORM0 , only the top INLINEFORM1 partial or complete translations are retained while the rest are pruned. (Implementations of beam search vary in the details, but this variant is simplest for the sake of argument.) Even if a translation ending at time INLINEFORM2 scores higher than a longer translation, as long as it does not fall within the top INLINEFORM3 when compared with partial translations of length INLINEFORM4 (or complete translations of length at most INLINEFORM5 ), it will be pruned and unable to block the longer translation. But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer. We call this problem (which is BIBREF0 's sixth challenge) the beam problem. Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other."
+          ],
+          "highlighted_evidence": [
+            "As in our label-bias example, greedy search would prune the incorrect empty translation. More generally, consider beam search: at time step INLINEFORM0 , only the top INLINEFORM1 partial or complete translations are retained while the rest are pruned. (Implementations of beam search vary in the details, but this variant is simplest for the sake of argument.) Even if a translation ending at time INLINEFORM2 scores higher than a longer translation, as long as it does not fall within the top INLINEFORM3 when compared with partial translations of length INLINEFORM4 (or complete translations of length at most INLINEFORM5 ), it will be pruned and unable to block the longer translation. But if we widen the beam ( INLINEFORM6 ), then translation accuracy will suffer. We call this problem (which is BIBREF0 's sixth challenge) the beam problem. Our claim, hinted at by BIBREF0 , is that the brevity problem and the beam problem are essentially the same, and that solving one will solve the other."
+          ]
+        },
+        "annotation_id": "f898c6aeb12e316d09cc25bac30f2694a8792ac9",
+        "worker_id": "a0b403873302db7cada39008f04d01155ef68f4f"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "Why does wider beam search hurt neural machine translation systems trained with locally-normalized models?",
+      "key_terms_used": [
+        "neural machine translation",
+        "locally-normalized models"
+      ],
+      "rationale": "The document extensively discusses NMT systems as locally-normalized models that suffer from label bias, which is the root cause of the beam problem. The term 'locally-normalized models' is the key technical concept that distinguishes this work and explains why wider beams degrade performance, making it more specific than just saying 'NMT' alone.",
+      "confidence": "high"
+    }
+  }
+}

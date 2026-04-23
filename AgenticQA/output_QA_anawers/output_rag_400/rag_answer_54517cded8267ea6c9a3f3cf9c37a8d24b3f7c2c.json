@@ -1,0 +1,835 @@
+{
+  "question": "What LSTM, Recurrent Highway Network, and NAS architectures were reevaluated with hyperparameter tuning on Penn Treebank and Wikitext-2?",
+  "answer": "\n\nBased on the provided context, the following architectures were reevaluated with hyperparameter tuning on Penn Treebank and Wikitext-2:\n\n1. **LSTMs**: The authors tested LSTMs of various depths with parameter budgets of 10 million and 24 million parameters, matching the sizes of the Medium and Large LSTMs referenced in the literature. Specifically:\n   - Shallow LSTMs (at depths 1-2) performed especially well on Wikitext-2\n   - At 24M parameters, all LSTM depths obtained very similar results, reaching exp(4.065) [fixed,zerofill,precision=1] at depth 4\n   - A shallow LSTM-based model with only 10M parameters enjoyed a \"very comfortable margin\" over deeper models\n\n2. **Recurrent Highway Networks (RHNs)**: The authors specifically tested an RHN of depth 5 with parameter budgets of 10 million and 24 million parameters. As noted in the context: \"in our experiments even the RHN with only 10M parameters has better perplexity than the 24M one in the original publication.\" Deeper RHNs performed worse than LSTMs, with \"RHNs lagging all of them by a significant margin.\"\n\n3. **Neural Architecture Search (NAS)**: The context refers to \"NAS whose architecture was chosen based on its performance on this dataset\" (Penn Treebank). The NAS model \"does almost equally well, even better than in BIBREF1\" on Penn Treebank, but \"is not quite up there with the LSTM\" suggesting it might have overfitted to Penn Treebank. The context notes that \"NAS lags the other models by a surprising margin\" on Enwik8.\n\nThese architectures were evaluated with large-scale automatic black-box hyperparameter tuning across both Penn Treebank and Wikitext-2 datasets. The study found that standard LSTMs, when properly regularized, outperformed more recent models including RHNs and NAS, establishing a new state-of-the-art on both Penn Treebank and Wikitext-2 corpora [Sources 12, 20, 28].",
+  "sources": [
+    {
+      "content": "Unsurprisingly, NAS whose architecture was chosen based on its performance on this dataset does almost equally well, even better than in BIBREF1 .\n\n## Wikitext-2\n\nWikitext-2 is not much larger than Penn Treebank, so it is not surprising that even models tuned for Penn Treebank perform reasonably on this dataset, and this is in fact how results in previous works were produced. For a fairer comparison, we also tune hyperparameters on the same dataset. In Table TABREF14 , we report numbers for both approaches. All our results are well below the previous state of the are for models without dynamic evaluation or caching. That said, our best result, exp(4.188) [fixed,zerofill,precision=1] compares favourably even to the Neural Cache BIBREF6 whose innovations are fairly orthogonal to the base model. Shallow LSTMs do especially well here. Deeper models have gradually degrading perplexity, with RHNs lagging all of them by a significant margin. NAS is not quite up there with the LSTM suggesting its architecture might have overfitted to Penn Treebank, but data for deeper variants would be necessary to draw this conclusion.\n\n## Enwik8\n\nIn contrast to the previous datasets, our numbers on this task (reported in BPC, following convetion) are slightly off the state of the art. This is most likely due to optimisation being limited to 14 epochs which is about a tenth of what the model of BIBREF0 was trained for. Nevertheless, we match their smaller RHN with our models which are very close to each other. NAS lags the other models by a surprising margin at this task.\n\n## Analysis\n\nOn two of the three datasets, we improved previous results substantially by careful model specification and hyperparameter optimisation, but the improvement for RHNs is much smaller compared to that for LSTMs.",
+      "metadata": {
+        "token_count": 396,
+        "chunk_index": 33,
+        "char_start": 10291,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_end": 12090,
+        "start_sentence": 65,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "end_sentence": 75
+      },
+      "distance": 0.325375497341156
+    },
+    {
+      "content": "# On the State of the Art of Evaluation in Neural Language Models\n\n## Abstract\n\nOngoing innovations in recurrent neural network architectures have provided a steady influx of apparently state-of-the-art results on language modelling benchmarks. However, these have been evaluated using differing code bases and limited computational resources, which represent uncontrolled sources of experimental variation. We reevaluate several popular architectures and regularisation methods with large-scale automatic black-box hyperparameter tuning and arrive at the somewhat surprising conclusion that standard LSTM architectures, when properly regularised, outperform more recent models. We establish a new state of the art on the Penn Treebank and Wikitext-2 corpora, as well as strong baselines on the Hutter Prize dataset.\n\n## Introduction\n\nThe scientific process by which the deep learning research community operates is guided by empirical studies that evaluate the relative quality of models. Complicating matters, the measured performance of a model depends not only on its architecture (and data), but it can strongly depend on hyperparameter values that affect learning, regularisation, and capacity. This hyperparameter dependence is an often inadequately controlled source of variation in experiments, which creates a risk that empirically unsound claims will be reported. In this paper, we use a black-box hyperparameter optimisation technique to control for hyperparameter effects while comparing the relative performance of language modelling architectures based on LSTMs, Recurrent Highway Networks BIBREF0 and NAS BIBREF1 . We specify flexible, parameterised model families with the ability to adjust embedding and recurrent cell sizes for a given parameter budget and with fine grain control over regularisation and learning hyperparameters. Once hyperparameters have been properly controlled for, we find that LSTMs outperform the more recent models, contra the published claims.",
+      "metadata": {
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_start": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "start_sentence": 0,
+        "end_sentence": 8,
+        "chunk_index": 0,
+        "token_count": 354,
+        "char_end": 1989,
+        "extension": ".md"
+      },
+      "distance": 0.35335391759872437
+    },
+    {
+      "content": "The very same models benefited from down-projection on Wikitext-2, but even more so with gaps of about 10–18 points which is readily explained by the larger vocabulary size. We further measured the contribution of other features of the models in a series of experiments. See Table TABREF22 . To limit the number of resource used, in these experiments only individual features were evaluated (not their combinations) on Penn Treebank at the best depth for each architecture (LSTM or RHN) and parameter budget (10M or 24M) as determined above. First, we untied input and output embeddings which made perplexities worse by about 6 points across the board which is consistent with the results of BIBREF9 . Second, without variational dropout the RHN models suffer quite a bit since there remains no dropout at all in between the layers. The deep LSTM also sees a similar loss of perplexity as having intra-layer dropout does not in itself provide enough regularisation. Third, we were also interested in how recurrent dropout BIBREF12 would perform in lieu of variational dropout. Dropout masks were shared between time steps in both methods, and our results indicate no consistent advantage to either of them.\n\n## Model Selection\n\nWith a large number of hyperparameter combinations evaluated, the question of how much the tuner overfits arises. There are multiple sources of noise in play,\n\nnon-deterministic ordering of floating-point operations in optimised linear algebra routines,\n\ndifferent initialisation seeds,\n\nthe validation and test sets being finite samples from a infinite population. To assess the severity of these issues, we conducted the following experiment: models with the best hyperparameter settings for Penn Treebank and Wikitext-2 were retrained from scratch with various initialisation seeds and the validation and test scores were recorded.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "extension": ".md",
+        "chunk_index": 49,
+        "char_end": 15415,
+        "char_start": 13552,
+        "end_sentence": 94,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "start_sentence": 84,
+        "token_count": 372
+      },
+      "distance": 0.36817705631256104
+    },
+    {
+      "content": "We establish a new state of the art on the Penn Treebank and Wikitext-2 corpora, as well as strong baselines on the Hutter Prize dataset.\n\n## Introduction\n\nThe scientific process by which the deep learning research community operates is guided by empirical studies that evaluate the relative quality of models. Complicating matters, the measured performance of a model depends not only on its architecture (and data), but it can strongly depend on hyperparameter values that affect learning, regularisation, and capacity. This hyperparameter dependence is an often inadequately controlled source of variation in experiments, which creates a risk that empirically unsound claims will be reported. In this paper, we use a black-box hyperparameter optimisation technique to control for hyperparameter effects while comparing the relative performance of language modelling architectures based on LSTMs, Recurrent Highway Networks BIBREF0 and NAS BIBREF1 . We specify flexible, parameterised model families with the ability to adjust embedding and recurrent cell sizes for a given parameter budget and with fine grain control over regularisation and learning hyperparameters. Once hyperparameters have been properly controlled for, we find that LSTMs outperform the more recent models, contra the published claims. Our result is therefore a demonstration that replication failures can happen due to poorly controlled hyperparameter variation, and this paper joins other recent papers in warning of the under-acknowledged existence of replication failure in deep learning BIBREF2 , BIBREF3 . However, we do show that careful controls are possible, albeit at considerable computational cost. Several remarks can be made in light of these results. First, as (conditional) language models serve as the central building block of many tasks, including machine translation, there is little reason to expect that the problem of unreliable evaluation is unique to the tasks discussed here. However, in machine translation, carefully controlling for hyperparameter effects would be substantially more expensive because standard datasets are much larger.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 392,
+        "char_end": 2818,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "chunk_index": 3,
+        "char_start": 679,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "end_sentence": 13,
+        "start_sentence": 3
+      },
+      "distance": 0.3731280565261841
+    },
+    {
+      "content": "However, a shallow LSTM-based model with only 10M parameters enjoys a very comfortable margin over that, with deeper models following near the estimated noise range. At 24M, all depths obtain very similar results, reaching exp(4.065) [fixed,zerofill,precision=1] at depth 4. Unsurprisingly, NAS whose architecture was chosen based on its performance on this dataset does almost equally well, even better than in BIBREF1 .\n\n## Wikitext-2\n\nWikitext-2 is not much larger than Penn Treebank, so it is not surprising that even models tuned for Penn Treebank perform reasonably on this dataset, and this is in fact how results in previous works were produced. For a fairer comparison, we also tune hyperparameters on the same dataset. In Table TABREF14 , we report numbers for both approaches. All our results are well below the previous state of the are for models without dynamic evaluation or caching. That said, our best result, exp(4.188) [fixed,zerofill,precision=1] compares favourably even to the Neural Cache BIBREF6 whose innovations are fairly orthogonal to the base model. Shallow LSTMs do especially well here. Deeper models have gradually degrading perplexity, with RHNs lagging all of them by a significant margin. NAS is not quite up there with the LSTM suggesting its architecture might have overfitted to Penn Treebank, but data for deeper variants would be necessary to draw this conclusion.\n\n## Enwik8\n\nIn contrast to the previous datasets, our numbers on this task (reported in BPC, following convetion) are slightly off the state of the art. This is most likely due to optimisation being limited to 14 epochs which is about a tenth of what the model of BIBREF0 was trained for.",
+      "metadata": {
+        "chunk_index": 31,
+        "start_sentence": 63,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "end_sentence": 73,
+        "char_start": 10016,
+        "extension": ".md",
+        "char_end": 11710,
+        "token_count": 390
+      },
+      "distance": 0.3819102644920349
+    },
+    {
+      "content": "Our 24M version improves on that further. However, a shallow LSTM-based model with only 10M parameters enjoys a very comfortable margin over that, with deeper models following near the estimated noise range. At 24M, all depths obtain very similar results, reaching exp(4.065) [fixed,zerofill,precision=1] at depth 4. Unsurprisingly, NAS whose architecture was chosen based on its performance on this dataset does almost equally well, even better than in BIBREF1 .\n\n## Wikitext-2\n\nWikitext-2 is not much larger than Penn Treebank, so it is not surprising that even models tuned for Penn Treebank perform reasonably on this dataset, and this is in fact how results in previous works were produced. For a fairer comparison, we also tune hyperparameters on the same dataset. In Table TABREF14 , we report numbers for both approaches. All our results are well below the previous state of the are for models without dynamic evaluation or caching. That said, our best result, exp(4.188) [fixed,zerofill,precision=1] compares favourably even to the Neural Cache BIBREF6 whose innovations are fairly orthogonal to the base model. Shallow LSTMs do especially well here. Deeper models have gradually degrading perplexity, with RHNs lagging all of them by a significant margin. NAS is not quite up there with the LSTM suggesting its architecture might have overfitted to Penn Treebank, but data for deeper variants would be necessary to draw this conclusion.\n\n## Enwik8\n\nIn contrast to the previous datasets, our numbers on this task (reported in BPC, following convetion) are slightly off the state of the art.",
+      "metadata": {
+        "chunk_index": 30,
+        "start_sentence": 62,
+        "token_count": 368,
+        "char_start": 9974,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "extension": ".md",
+        "char_end": 11574,
+        "end_sentence": 72,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md"
+      },
+      "distance": 0.3838408589363098
+    },
+    {
+      "content": "In this paper, we use a black-box hyperparameter optimisation technique to control for hyperparameter effects while comparing the relative performance of language modelling architectures based on LSTMs, Recurrent Highway Networks BIBREF0 and NAS BIBREF1 . We specify flexible, parameterised model families with the ability to adjust embedding and recurrent cell sizes for a given parameter budget and with fine grain control over regularisation and learning hyperparameters. Once hyperparameters have been properly controlled for, we find that LSTMs outperform the more recent models, contra the published claims. Our result is therefore a demonstration that replication failures can happen due to poorly controlled hyperparameter variation, and this paper joins other recent papers in warning of the under-acknowledged existence of replication failure in deep learning BIBREF2 , BIBREF3 . However, we do show that careful controls are possible, albeit at considerable computational cost. Several remarks can be made in light of these results. First, as (conditional) language models serve as the central building block of many tasks, including machine translation, there is little reason to expect that the problem of unreliable evaluation is unique to the tasks discussed here. However, in machine translation, carefully controlling for hyperparameter effects would be substantially more expensive because standard datasets are much larger. Second, the research community should strive for more consensus about appropriate experimental methodology that balances costs of careful experimentation with the risks associated with false claims. Finally, more attention should be paid to hyperparameter sensitivity. Models that introduce many new hyperparameters or which perform well only in narrow ranges of hyperparameter settings should be identified as such as part of standard publication practice.\n\n## Models\n\nOur focus is on three recurrent architectures:\n\nOur aim is strictly to do better model comparisons for these architectures and we thus refrain from including techniques that are known to push perplexities even lower, but which are believed to be largely orthogonal to the question of the relative merits of these recurrent cells.",
+      "metadata": {
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_start": 1375,
+        "char_end": 3618,
+        "chunk_index": 5,
+        "token_count": 390,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "extension": ".md",
+        "end_sentence": 16,
+        "start_sentence": 6
+      },
+      "distance": 0.3864801526069641
+    },
+    {
+      "content": "We reevaluate several popular architectures and regularisation methods with large-scale automatic black-box hyperparameter tuning and arrive at the somewhat surprising conclusion that standard LSTM architectures, when properly regularised, outperform more recent models. We establish a new state of the art on the Penn Treebank and Wikitext-2 corpora, as well as strong baselines on the Hutter Prize dataset.\n\n## Introduction\n\nThe scientific process by which the deep learning research community operates is guided by empirical studies that evaluate the relative quality of models. Complicating matters, the measured performance of a model depends not only on its architecture (and data), but it can strongly depend on hyperparameter values that affect learning, regularisation, and capacity. This hyperparameter dependence is an often inadequately controlled source of variation in experiments, which creates a risk that empirically unsound claims will be reported. In this paper, we use a black-box hyperparameter optimisation technique to control for hyperparameter effects while comparing the relative performance of language modelling architectures based on LSTMs, Recurrent Highway Networks BIBREF0 and NAS BIBREF1 . We specify flexible, parameterised model families with the ability to adjust embedding and recurrent cell sizes for a given parameter budget and with fine grain control over regularisation and learning hyperparameters. Once hyperparameters have been properly controlled for, we find that LSTMs outperform the more recent models, contra the published claims. Our result is therefore a demonstration that replication failures can happen due to poorly controlled hyperparameter variation, and this paper joins other recent papers in warning of the under-acknowledged existence of replication failure in deep learning BIBREF2 , BIBREF3 . However, we do show that careful controls are possible, albeit at considerable computational cost. Several remarks can be made in light of these results.",
+      "metadata": {
+        "char_end": 2419,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "end_sentence": 11,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "chunk_index": 2,
+        "char_start": 408,
+        "token_count": 368,
+        "start_sentence": 2
+      },
+      "distance": 0.3868757486343384
+    },
+    {
+      "content": "At 24M, all depths obtain very similar results, reaching exp(4.065) [fixed,zerofill,precision=1] at depth 4. Unsurprisingly, NAS whose architecture was chosen based on its performance on this dataset does almost equally well, even better than in BIBREF1 .\n\n## Wikitext-2\n\nWikitext-2 is not much larger than Penn Treebank, so it is not surprising that even models tuned for Penn Treebank perform reasonably on this dataset, and this is in fact how results in previous works were produced. For a fairer comparison, we also tune hyperparameters on the same dataset. In Table TABREF14 , we report numbers for both approaches. All our results are well below the previous state of the are for models without dynamic evaluation or caching. That said, our best result, exp(4.188) [fixed,zerofill,precision=1] compares favourably even to the Neural Cache BIBREF6 whose innovations are fairly orthogonal to the base model. Shallow LSTMs do especially well here. Deeper models have gradually degrading perplexity, with RHNs lagging all of them by a significant margin. NAS is not quite up there with the LSTM suggesting its architecture might have overfitted to Penn Treebank, but data for deeper variants would be necessary to draw this conclusion.\n\n## Enwik8\n\nIn contrast to the previous datasets, our numbers on this task (reported in BPC, following convetion) are slightly off the state of the art. This is most likely due to optimisation being limited to 14 epochs which is about a tenth of what the model of BIBREF0 was trained for. Nevertheless, we match their smaller RHN with our models which are very close to each other.",
+      "metadata": {
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_end": 11803,
+        "token_count": 377,
+        "end_sentence": 74,
+        "start_sentence": 64,
+        "char_start": 10182,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "chunk_index": 32,
+        "extension": ".md"
+      },
+      "distance": 0.3912389278411865
+    },
+    {
+      "content": "On Penn Treebank, it improved results by about 2–5 perplexity points at depths 1 and 2 at 10M, and depth 1 at 24M, possibly by equipping the recurrent cells with more capacity. The very same models benefited from down-projection on Wikitext-2, but even more so with gaps of about 10–18 points which is readily explained by the larger vocabulary size. We further measured the contribution of other features of the models in a series of experiments. See Table TABREF22 . To limit the number of resource used, in these experiments only individual features were evaluated (not their combinations) on Penn Treebank at the best depth for each architecture (LSTM or RHN) and parameter budget (10M or 24M) as determined above. First, we untied input and output embeddings which made perplexities worse by about 6 points across the board which is consistent with the results of BIBREF9 . Second, without variational dropout the RHN models suffer quite a bit since there remains no dropout at all in between the layers. The deep LSTM also sees a similar loss of perplexity as having intra-layer dropout does not in itself provide enough regularisation. Third, we were also interested in how recurrent dropout BIBREF12 would perform in lieu of variational dropout. Dropout masks were shared between time steps in both methods, and our results indicate no consistent advantage to either of them.\n\n## Model Selection\n\nWith a large number of hyperparameter combinations evaluated, the question of how much the tuner overfits arises. There are multiple sources of noise in play,\n\nnon-deterministic ordering of floating-point operations in optimised linear algebra routines,\n\ndifferent initialisation seeds,\n\nthe validation and test sets being finite samples from a infinite population.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "token_count": 373,
+        "start_sentence": 83,
+        "char_start": 13375,
+        "chunk_index": 48,
+        "char_end": 15146,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "end_sentence": 93
+      },
+      "distance": 0.39288079738616943
+    },
+    {
+      "content": "However, these have been evaluated using differing code bases and limited computational resources, which represent uncontrolled sources of experimental variation. We reevaluate several popular architectures and regularisation methods with large-scale automatic black-box hyperparameter tuning and arrive at the somewhat surprising conclusion that standard LSTM architectures, when properly regularised, outperform more recent models. We establish a new state of the art on the Penn Treebank and Wikitext-2 corpora, as well as strong baselines on the Hutter Prize dataset.\n\n## Introduction\n\nThe scientific process by which the deep learning research community operates is guided by empirical studies that evaluate the relative quality of models. Complicating matters, the measured performance of a model depends not only on its architecture (and data), but it can strongly depend on hyperparameter values that affect learning, regularisation, and capacity. This hyperparameter dependence is an often inadequately controlled source of variation in experiments, which creates a risk that empirically unsound claims will be reported. In this paper, we use a black-box hyperparameter optimisation technique to control for hyperparameter effects while comparing the relative performance of language modelling architectures based on LSTMs, Recurrent Highway Networks BIBREF0 and NAS BIBREF1 . We specify flexible, parameterised model families with the ability to adjust embedding and recurrent cell sizes for a given parameter budget and with fine grain control over regularisation and learning hyperparameters. Once hyperparameters have been properly controlled for, we find that LSTMs outperform the more recent models, contra the published claims. Our result is therefore a demonstration that replication failures can happen due to poorly controlled hyperparameter variation, and this paper joins other recent papers in warning of the under-acknowledged existence of replication failure in deep learning BIBREF2 , BIBREF3 . However, we do show that careful controls are possible, albeit at considerable computational cost. Several remarks can be made in light of these results.",
+      "metadata": {
+        "char_end": 2419,
+        "end_sentence": 11,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "token_count": 392,
+        "start_sentence": 1,
+        "chunk_index": 1,
+        "extension": ".md",
+        "char_start": 245
+      },
+      "distance": 0.39660823345184326
+    },
+    {
+      "content": "The tuner is given control over the presence and size of the down-projection, and thus over the tradeoff between the number of embedding vs. recurrent cell parameters. Consequently, the cells' hidden size and the embedding size is determined by the actual parameter budget, depth and the input embedding ratio hyperparameter. For Enwik8 there are relatively few parameters in the embeddings since the vocabulary size is only 205. Here we choose not to share embeddings and to omit the down-projection unconditionally.\n\n## Penn Treebank\n\nWe tested LSTMs of various depths and an RHN of depth 5 with parameter budgets of 10 and 24 million matching the sizes of the Medium and Large LSTMs by BIBREF18 . The results are summarised in Table TABREF9 . Notably, in our experiments even the RHN with only 10M parameters has better perplexity than the 24M one in the original publication. Our 24M version improves on that further. However, a shallow LSTM-based model with only 10M parameters enjoys a very comfortable margin over that, with deeper models following near the estimated noise range. At 24M, all depths obtain very similar results, reaching exp(4.065) [fixed,zerofill,precision=1] at depth 4. Unsurprisingly, NAS whose architecture was chosen based on its performance on this dataset does almost equally well, even better than in BIBREF1 .\n\n## Wikitext-2\n\nWikitext-2 is not much larger than Penn Treebank, so it is not surprising that even models tuned for Penn Treebank perform reasonably on this dataset, and this is in fact how results in previous works were produced. For a fairer comparison, we also tune hyperparameters on the same dataset. In Table TABREF14 , we report numbers for both approaches.",
+      "metadata": {
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_end": 10804,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "token_count": 391,
+        "start_sentence": 56,
+        "end_sentence": 67,
+        "chunk_index": 27,
+        "extension": ".md",
+        "char_start": 9094
+      },
+      "distance": 0.39668601751327515
+    },
+    {
+      "content": "Instead of performing grid search on all the hyperparameters all at once, we chose to do grid search for the activations for the hidden layers, optimizers and the number of hidden layers and hidden neurons (done together). We coupled the number of hidden layers and the number of neurons since we believed that each of these hyperparameters interact with each other in improving the model training. We also did a K-fold Split for 3 splits at each step and picked the best hyperparameters which renders the highest accuracy.\n\n## Methods ::: Fine-tuning ::: Long Short Term Memory networks (LSTMs)\n\nLong Short Term Memory networks (LSTMs) is a special recurrent neural network (RNN) introduced by Hochreiter & Schmidhuber (1997)$^{8}$.\n\n\n\n(Christopher Olah. “Understanding LSTM Networks.”)\n\nThe chain-like nature of an RNN allows information to be passed from the beginning all the way to the end. The prediction at time step $t$ depends on all previous predictions at time step $t’ < t$. However, when a typical RNN is used in a larger context (i.e. a relatively large time steps), the RNN suffers from the issue of vanishing gradient descent $^{9}$. LSTMs, a special kind of RNN, can solve this long-term dependency problem.\n\n\n\n(Christopher Olah. “Understanding LSTM Networks.”)\n\nEach cell in a typical LSTMs network contains 3 gates (i.e., forget gate, input gate, and output gate) to decide whether or not information should be maintained in the cell state $C_t$. For CountVectorizer and TfidfVectorizer, each sample of text is converted into a 1-d feature vector of size 10000.",
+      "metadata": {
+        "char_end": 21253,
+        "char_start": 19672,
+        "token_count": 357,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fake News Detection with Different Models.md",
+        "start_sentence": 109,
+        "extension": ".md",
+        "filename": "Fake News Detection with Different Models.md",
+        "end_sentence": 115,
+        "chunk_index": 79
+      },
+      "distance": 0.40213507413864136
+    },
+    {
+      "content": "While it cannot be ruled out that our particular setup somehow favours LSTMs, we believe it is more likely that this effect arises due to the original RHN experimental condition having been tuned more extensively (this is nearly unavoidable during model development). Naturally, NAS benefitted only to a limited degree from our tuning, since the numbers of BIBREF1 were already produced by employing similar regularisation methods and a grid search. The small edge can be attributed to the suboptimality of grid search (see Section SECREF23 ). In summary, the three recurrent cell architectures are closely matched on all three datasets, with minuscule differences on Enwik8 where regularisation matters the least. These results support the claims of BIBREF21 , that capacities of various cells are very similar and their apparent differences result from trainability and regularisation. While comparing three similar architectures cannot prove this point, the inclusion of NAS certainly gives it more credence. This way we have two of the best human designed and one machine optimised cell that was the top performer among thousands of candidates.\n\n## The Effect of Individual Features\n\nDown-projection was found to be very beneficial by the tuner for some depth/budget combinations. On Penn Treebank, it improved results by about 2–5 perplexity points at depths 1 and 2 at 10M, and depth 1 at 24M, possibly by equipping the recurrent cells with more capacity. The very same models benefited from down-projection on Wikitext-2, but even more so with gaps of about 10–18 points which is readily explained by the larger vocabulary size. We further measured the contribution of other features of the models in a series of experiments. See Table TABREF22 .",
+      "metadata": {
+        "start_sentence": 76,
+        "end_sentence": 86,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "extension": ".md",
+        "char_end": 13844,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "chunk_index": 43,
+        "token_count": 361,
+        "char_start": 12090
+      },
+      "distance": 0.40590304136276245
+    },
+    {
+      "content": "To limit the number of resource used, in these experiments only individual features were evaluated (not their combinations) on Penn Treebank at the best depth for each architecture (LSTM or RHN) and parameter budget (10M or 24M) as determined above. First, we untied input and output embeddings which made perplexities worse by about 6 points across the board which is consistent with the results of BIBREF9 . Second, without variational dropout the RHN models suffer quite a bit since there remains no dropout at all in between the layers. The deep LSTM also sees a similar loss of perplexity as having intra-layer dropout does not in itself provide enough regularisation. Third, we were also interested in how recurrent dropout BIBREF12 would perform in lieu of variational dropout. Dropout masks were shared between time steps in both methods, and our results indicate no consistent advantage to either of them.\n\n## Model Selection\n\nWith a large number of hyperparameter combinations evaluated, the question of how much the tuner overfits arises. There are multiple sources of noise in play,\n\nnon-deterministic ordering of floating-point operations in optimised linear algebra routines,\n\ndifferent initialisation seeds,\n\nthe validation and test sets being finite samples from a infinite population. To assess the severity of these issues, we conducted the following experiment: models with the best hyperparameter settings for Penn Treebank and Wikitext-2 were retrained from scratch with various initialisation seeds and the validation and test scores were recorded. If during tuning, a model just got a lucky run due to a combination of UID19 and UID20 , then retraining with the same hyperparameters but with different seeds would fail to reproduce the same good results. There are a few notable things about the results.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "start_sentence": 87,
+        "token_count": 362,
+        "char_start": 13844,
+        "char_end": 15672,
+        "end_sentence": 96,
+        "chunk_index": 51,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "extension": ".md"
+      },
+      "distance": 0.4092228412628174
+    },
+    {
+      "content": "NAS lags the other models by a surprising margin at this task.\n\n## Analysis\n\nOn two of the three datasets, we improved previous results substantially by careful model specification and hyperparameter optimisation, but the improvement for RHNs is much smaller compared to that for LSTMs. While it cannot be ruled out that our particular setup somehow favours LSTMs, we believe it is more likely that this effect arises due to the original RHN experimental condition having been tuned more extensively (this is nearly unavoidable during model development). Naturally, NAS benefitted only to a limited degree from our tuning, since the numbers of BIBREF1 were already produced by employing similar regularisation methods and a grid search. The small edge can be attributed to the suboptimality of grid search (see Section SECREF23 ). In summary, the three recurrent cell architectures are closely matched on all three datasets, with minuscule differences on Enwik8 where regularisation matters the least. These results support the claims of BIBREF21 , that capacities of various cells are very similar and their apparent differences result from trainability and regularisation. While comparing three similar architectures cannot prove this point, the inclusion of NAS certainly gives it more credence. This way we have two of the best human designed and one machine optimised cell that was the top performer among thousands of candidates.\n\n## The Effect of Individual Features\n\nDown-projection was found to be very beneficial by the tuner for some depth/budget combinations. On Penn Treebank, it improved results by about 2–5 perplexity points at depths 1 and 2 at 10M, and depth 1 at 24M, possibly by equipping the recurrent cells with more capacity. The very same models benefited from down-projection on Wikitext-2, but even more so with gaps of about 10–18 points which is readily explained by the larger vocabulary size.",
+      "metadata": {
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_end": 13726,
+        "start_sentence": 75,
+        "end_sentence": 84,
+        "token_count": 394,
+        "chunk_index": 42,
+        "char_start": 11803,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "extension": ".md"
+      },
+      "distance": 0.40934669971466064
+    },
+    {
+      "content": "Shallow LSTMs do especially well here. Deeper models have gradually degrading perplexity, with RHNs lagging all of them by a significant margin. NAS is not quite up there with the LSTM suggesting its architecture might have overfitted to Penn Treebank, but data for deeper variants would be necessary to draw this conclusion.\n\n## Enwik8\n\nIn contrast to the previous datasets, our numbers on this task (reported in BPC, following convetion) are slightly off the state of the art. This is most likely due to optimisation being limited to 14 epochs which is about a tenth of what the model of BIBREF0 was trained for. Nevertheless, we match their smaller RHN with our models which are very close to each other. NAS lags the other models by a surprising margin at this task.\n\n## Analysis\n\nOn two of the three datasets, we improved previous results substantially by careful model specification and hyperparameter optimisation, but the improvement for RHNs is much smaller compared to that for LSTMs. While it cannot be ruled out that our particular setup somehow favours LSTMs, we believe it is more likely that this effect arises due to the original RHN experimental condition having been tuned more extensively (this is nearly unavoidable during model development). Naturally, NAS benefitted only to a limited degree from our tuning, since the numbers of BIBREF1 were already produced by employing similar regularisation methods and a grid search. The small edge can be attributed to the suboptimality of grid search (see Section SECREF23 ). In summary, the three recurrent cell architectures are closely matched on all three datasets, with minuscule differences on Enwik8 where regularisation matters the least. These results support the claims of BIBREF21 , that capacities of various cells are very similar and their apparent differences result from trainability and regularisation.",
+      "metadata": {
+        "end_sentence": 80,
+        "char_end": 12978,
+        "chunk_index": 37,
+        "char_start": 11095,
+        "token_count": 387,
+        "extension": ".md",
+        "start_sentence": 70,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md"
+      },
+      "distance": 0.4124128818511963
+    },
+    {
+      "content": "NAS is not quite up there with the LSTM suggesting its architecture might have overfitted to Penn Treebank, but data for deeper variants would be necessary to draw this conclusion.\n\n## Enwik8\n\nIn contrast to the previous datasets, our numbers on this task (reported in BPC, following convetion) are slightly off the state of the art. This is most likely due to optimisation being limited to 14 epochs which is about a tenth of what the model of BIBREF0 was trained for. Nevertheless, we match their smaller RHN with our models which are very close to each other. NAS lags the other models by a surprising margin at this task.\n\n## Analysis\n\nOn two of the three datasets, we improved previous results substantially by careful model specification and hyperparameter optimisation, but the improvement for RHNs is much smaller compared to that for LSTMs. While it cannot be ruled out that our particular setup somehow favours LSTMs, we believe it is more likely that this effect arises due to the original RHN experimental condition having been tuned more extensively (this is nearly unavoidable during model development). Naturally, NAS benefitted only to a limited degree from our tuning, since the numbers of BIBREF1 were already produced by employing similar regularisation methods and a grid search. The small edge can be attributed to the suboptimality of grid search (see Section SECREF23 ). In summary, the three recurrent cell architectures are closely matched on all three datasets, with minuscule differences on Enwik8 where regularisation matters the least. These results support the claims of BIBREF21 , that capacities of various cells are very similar and their apparent differences result from trainability and regularisation. While comparing three similar architectures cannot prove this point, the inclusion of NAS certainly gives it more credence.",
+      "metadata": {
+        "chunk_index": 39,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "end_sentence": 81,
+        "start_sentence": 72,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "extension": ".md",
+        "token_count": 374,
+        "char_start": 11240,
+        "char_end": 13102
+      },
+      "distance": 0.4133784770965576
+    },
+    {
+      "content": "Nevertheless, we match their smaller RHN with our models which are very close to each other. NAS lags the other models by a surprising margin at this task.\n\n## Analysis\n\nOn two of the three datasets, we improved previous results substantially by careful model specification and hyperparameter optimisation, but the improvement for RHNs is much smaller compared to that for LSTMs. While it cannot be ruled out that our particular setup somehow favours LSTMs, we believe it is more likely that this effect arises due to the original RHN experimental condition having been tuned more extensively (this is nearly unavoidable during model development). Naturally, NAS benefitted only to a limited degree from our tuning, since the numbers of BIBREF1 were already produced by employing similar regularisation methods and a grid search. The small edge can be attributed to the suboptimality of grid search (see Section SECREF23 ). In summary, the three recurrent cell architectures are closely matched on all three datasets, with minuscule differences on Enwik8 where regularisation matters the least. These results support the claims of BIBREF21 , that capacities of various cells are very similar and their apparent differences result from trainability and regularisation. While comparing three similar architectures cannot prove this point, the inclusion of NAS certainly gives it more credence. This way we have two of the best human designed and one machine optimised cell that was the top performer among thousands of candidates.\n\n## The Effect of Individual Features\n\nDown-projection was found to be very beneficial by the tuner for some depth/budget combinations. On Penn Treebank, it improved results by about 2–5 perplexity points at depths 1 and 2 at 10M, and depth 1 at 24M, possibly by equipping the recurrent cells with more capacity.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 11710,
+        "end_sentence": 83,
+        "char_end": 13552,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "token_count": 372,
+        "chunk_index": 41,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "start_sentence": 74
+      },
+      "distance": 0.41552597284317017
+    },
+    {
+      "content": "The results are summarised in Table TABREF9 . Notably, in our experiments even the RHN with only 10M parameters has better perplexity than the 24M one in the original publication. Our 24M version improves on that further. However, a shallow LSTM-based model with only 10M parameters enjoys a very comfortable margin over that, with deeper models following near the estimated noise range. At 24M, all depths obtain very similar results, reaching exp(4.065) [fixed,zerofill,precision=1] at depth 4. Unsurprisingly, NAS whose architecture was chosen based on its performance on this dataset does almost equally well, even better than in BIBREF1 .\n\n## Wikitext-2\n\nWikitext-2 is not much larger than Penn Treebank, so it is not surprising that even models tuned for Penn Treebank perform reasonably on this dataset, and this is in fact how results in previous works were produced. For a fairer comparison, we also tune hyperparameters on the same dataset. In Table TABREF14 , we report numbers for both approaches. All our results are well below the previous state of the are for models without dynamic evaluation or caching. That said, our best result, exp(4.188) [fixed,zerofill,precision=1] compares favourably even to the Neural Cache BIBREF6 whose innovations are fairly orthogonal to the base model. Shallow LSTMs do especially well here. Deeper models have gradually degrading perplexity, with RHNs lagging all of them by a significant margin.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_start": 9794,
+        "end_sentence": 71,
+        "start_sentence": 60,
+        "char_end": 11240,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "chunk_index": 29,
+        "token_count": 340
+      },
+      "distance": 0.4168536067008972
+    },
+    {
+      "content": "These results support the claims of BIBREF21 , that capacities of various cells are very similar and their apparent differences result from trainability and regularisation. While comparing three similar architectures cannot prove this point, the inclusion of NAS certainly gives it more credence. This way we have two of the best human designed and one machine optimised cell that was the top performer among thousands of candidates.\n\n## The Effect of Individual Features\n\nDown-projection was found to be very beneficial by the tuner for some depth/budget combinations. On Penn Treebank, it improved results by about 2–5 perplexity points at depths 1 and 2 at 10M, and depth 1 at 24M, possibly by equipping the recurrent cells with more capacity. The very same models benefited from down-projection on Wikitext-2, but even more so with gaps of about 10–18 points which is readily explained by the larger vocabulary size. We further measured the contribution of other features of the models in a series of experiments. See Table TABREF22 . To limit the number of resource used, in these experiments only individual features were evaluated (not their combinations) on Penn Treebank at the best depth for each architecture (LSTM or RHN) and parameter budget (10M or 24M) as determined above. First, we untied input and output embeddings which made perplexities worse by about 6 points across the board which is consistent with the results of BIBREF9 . Second, without variational dropout the RHN models suffer quite a bit since there remains no dropout at all in between the layers. The deep LSTM also sees a similar loss of perplexity as having intra-layer dropout does not in itself provide enough regularisation. Third, we were also interested in how recurrent dropout BIBREF12 would perform in lieu of variational dropout.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "start_sentence": 80,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "extension": ".md",
+        "token_count": 386,
+        "char_end": 14629,
+        "char_start": 12805,
+        "end_sentence": 91,
+        "chunk_index": 46
+      },
+      "distance": 0.41700804233551025
+    },
+    {
+      "content": "Naturally, NAS benefitted only to a limited degree from our tuning, since the numbers of BIBREF1 were already produced by employing similar regularisation methods and a grid search. The small edge can be attributed to the suboptimality of grid search (see Section SECREF23 ). In summary, the three recurrent cell architectures are closely matched on all three datasets, with minuscule differences on Enwik8 where regularisation matters the least. These results support the claims of BIBREF21 , that capacities of various cells are very similar and their apparent differences result from trainability and regularisation. While comparing three similar architectures cannot prove this point, the inclusion of NAS certainly gives it more credence. This way we have two of the best human designed and one machine optimised cell that was the top performer among thousands of candidates.\n\n## The Effect of Individual Features\n\nDown-projection was found to be very beneficial by the tuner for some depth/budget combinations. On Penn Treebank, it improved results by about 2–5 perplexity points at depths 1 and 2 at 10M, and depth 1 at 24M, possibly by equipping the recurrent cells with more capacity. The very same models benefited from down-projection on Wikitext-2, but even more so with gaps of about 10–18 points which is readily explained by the larger vocabulary size. We further measured the contribution of other features of the models in a series of experiments. See Table TABREF22 . To limit the number of resource used, in these experiments only individual features were evaluated (not their combinations) on Penn Treebank at the best depth for each architecture (LSTM or RHN) and parameter budget (10M or 24M) as determined above.",
+      "metadata": {
+        "char_end": 14094,
+        "chunk_index": 44,
+        "char_start": 12358,
+        "end_sentence": 87,
+        "token_count": 368,
+        "extension": ".md",
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "start_sentence": 77,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md"
+      },
+      "distance": 0.41702520847320557
+    },
+    {
+      "content": "We further measured the contribution of other features of the models in a series of experiments. See Table TABREF22 . To limit the number of resource used, in these experiments only individual features were evaluated (not their combinations) on Penn Treebank at the best depth for each architecture (LSTM or RHN) and parameter budget (10M or 24M) as determined above. First, we untied input and output embeddings which made perplexities worse by about 6 points across the board which is consistent with the results of BIBREF9 . Second, without variational dropout the RHN models suffer quite a bit since there remains no dropout at all in between the layers. The deep LSTM also sees a similar loss of perplexity as having intra-layer dropout does not in itself provide enough regularisation. Third, we were also interested in how recurrent dropout BIBREF12 would perform in lieu of variational dropout. Dropout masks were shared between time steps in both methods, and our results indicate no consistent advantage to either of them.\n\n## Model Selection\n\nWith a large number of hyperparameter combinations evaluated, the question of how much the tuner overfits arises. There are multiple sources of noise in play,\n\nnon-deterministic ordering of floating-point operations in optimised linear algebra routines,\n\ndifferent initialisation seeds,\n\nthe validation and test sets being finite samples from a infinite population. To assess the severity of these issues, we conducted the following experiment: models with the best hyperparameter settings for Penn Treebank and Wikitext-2 were retrained from scratch with various initialisation seeds and the validation and test scores were recorded. If during tuning, a model just got a lucky run due to a combination of UID19 and UID20 , then retraining with the same hyperparameters but with different seeds would fail to reproduce the same good results. There are a few notable things about the results.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 386,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_end": 15672,
+        "chunk_index": 50,
+        "end_sentence": 96,
+        "start_sentence": 85,
+        "char_start": 13726,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md"
+      },
+      "distance": 0.418340802192688
+    },
+    {
+      "content": "In contrast, each LSTM layer has its own recurrent connection and state. The same dropout variants are applied to all three model types, with the exception of intra-layer dropout which does not apply to RHNs since only the recurrent state is passed between the layers. For the recurrent states, all architectures use either variational dropout BIBREF11 or recurrent dropout BIBREF12 , unless explicitly noted otherwise.\n\n## Datasets\n\nWe compare models on three datasets. The smallest of them is the Penn Treebank corpus by BIBREF13 with preprocessing from BIBREF14 . We also include another word level corpus: Wikitext-2 by BIBREF15 . It is about twice the size of Penn Treebank with a larger vocabulary and much lighter preprocessing. The third corpus is Enwik8 from the Hutter Prize dataset BIBREF16 . Following common practice, we use the first 90 million characters for training, and the remaining 10 million evenly split between validation and test.\n\n## Training details\n\nWhen training word level models we follow common practice and use a batch size of 64, truncated backpropagation with 35 time steps, and we feed the final states from the previous batch as the initial state of the subsequent one. At the beginning of training and test time, the model starts with a zero state. To bias the model towards being able to easily start from such a state at test time, during training, with probability 0.01 a constant zero state is provided as the initial state. Optimisation is performed by Adam BIBREF17 with INLINEFORM0 but otherwise default parameters ( INLINEFORM1 , INLINEFORM2 ). Setting INLINEFORM3 so turns off the exponential moving average for the estimates of the means of the gradients and brings Adam very close to RMSProp without momentum, but due to Adam's bias correction, larger learning rates can be used. Batch size is set to 64.",
+      "metadata": {
+        "end_sentence": 40,
+        "start_sentence": 28,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "extension": ".md",
+        "char_start": 5189,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "token_count": 400,
+        "char_end": 7042,
+        "chunk_index": 14
+      },
+      "distance": 0.4187556505203247
+    },
+    {
+      "content": "This way we have two of the best human designed and one machine optimised cell that was the top performer among thousands of candidates.\n\n## The Effect of Individual Features\n\nDown-projection was found to be very beneficial by the tuner for some depth/budget combinations. On Penn Treebank, it improved results by about 2–5 perplexity points at depths 1 and 2 at 10M, and depth 1 at 24M, possibly by equipping the recurrent cells with more capacity. The very same models benefited from down-projection on Wikitext-2, but even more so with gaps of about 10–18 points which is readily explained by the larger vocabulary size. We further measured the contribution of other features of the models in a series of experiments. See Table TABREF22 . To limit the number of resource used, in these experiments only individual features were evaluated (not their combinations) on Penn Treebank at the best depth for each architecture (LSTM or RHN) and parameter budget (10M or 24M) as determined above. First, we untied input and output embeddings which made perplexities worse by about 6 points across the board which is consistent with the results of BIBREF9 . Second, without variational dropout the RHN models suffer quite a bit since there remains no dropout at all in between the layers. The deep LSTM also sees a similar loss of perplexity as having intra-layer dropout does not in itself provide enough regularisation. Third, we were also interested in how recurrent dropout BIBREF12 would perform in lieu of variational dropout. Dropout masks were shared between time steps in both methods, and our results indicate no consistent advantage to either of them.\n\n## Model Selection\n\nWith a large number of hyperparameter combinations evaluated, the question of how much the tuner overfits arises.",
+      "metadata": {
+        "start_sentence": 82,
+        "token_count": 382,
+        "extension": ".md",
+        "chunk_index": 47,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_end": 14894,
+        "end_sentence": 92,
+        "char_start": 13102,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md"
+      },
+      "distance": 0.4189300537109375
+    },
+    {
+      "content": "Deeper models have gradually degrading perplexity, with RHNs lagging all of them by a significant margin. NAS is not quite up there with the LSTM suggesting its architecture might have overfitted to Penn Treebank, but data for deeper variants would be necessary to draw this conclusion.\n\n## Enwik8\n\nIn contrast to the previous datasets, our numbers on this task (reported in BPC, following convetion) are slightly off the state of the art. This is most likely due to optimisation being limited to 14 epochs which is about a tenth of what the model of BIBREF0 was trained for. Nevertheless, we match their smaller RHN with our models which are very close to each other. NAS lags the other models by a surprising margin at this task.\n\n## Analysis\n\nOn two of the three datasets, we improved previous results substantially by careful model specification and hyperparameter optimisation, but the improvement for RHNs is much smaller compared to that for LSTMs. While it cannot be ruled out that our particular setup somehow favours LSTMs, we believe it is more likely that this effect arises due to the original RHN experimental condition having been tuned more extensively (this is nearly unavoidable during model development). Naturally, NAS benefitted only to a limited degree from our tuning, since the numbers of BIBREF1 were already produced by employing similar regularisation methods and a grid search. The small edge can be attributed to the suboptimality of grid search (see Section SECREF23 ). In summary, the three recurrent cell architectures are closely matched on all three datasets, with minuscule differences on Enwik8 where regularisation matters the least. These results support the claims of BIBREF21 , that capacities of various cells are very similar and their apparent differences result from trainability and regularisation. While comparing three similar architectures cannot prove this point, the inclusion of NAS certainly gives it more credence.",
+      "metadata": {
+        "chunk_index": 38,
+        "end_sentence": 81,
+        "start_sentence": 71,
+        "extension": ".md",
+        "char_start": 11134,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_end": 13102,
+        "token_count": 398,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md"
+      },
+      "distance": 0.42407047748565674
+    },
+    {
+      "content": "Note that this is different from BOW because the word vectors here are optimized for sentence representation.\n\n## Supervised\n\nConvolutional Neural Network (CNN) - This is a simple CNN proposed in [7]. Long Short Term Memory Network (LSTM) [14] - This is a vanilla LSTM based recurrent model, applied from start to the end of a tweet, and the last hidden vector is used as tweet representation. Bi-directional LSTM (BLSTM) [14] - This extends LSTM by using two LSTM networks, processing a tweet left-to-right and right-to-left respectively. Tweet is represented by concatenating the last hidden vector of both the LSTMs. FastText (FT) [8] - This is a simple architecture which averages the n-gram vectors to represent a tweet, followed by the softmax in the final layer. This simple model has been shown to be effective for the text classification task.\n\n## Experiments\n\nIn this section we perform an extensive evaluation of all the models in an attempt to find the significance of different representation models. Essentially we study every model (with optimal settings reported in the corresponding paper) with respect to the following three perspectives.\n\n## Results and Analysis\n\nFine-grained analysis of various supervised and unsupervised models discussed in Section SECREF3 , across various dimensions discussed in Section SECREF4 , is presented in Table TABREF30 . The codes used to conduct our experiments are publicly accessible at: https://github.com/ganeshjawahar/fine-tweet/.\n\n## Property Prediction Task Accuracy\n\nWe summarize the results of property prediction tasks in Table TABREF31 . Length prediction turns out to be a difficult task for most of the models. Models which rely on the recurrent architectures such as LSTM, STV, T2V have sufficient capacity to perform well in modeling the tweet length. Also BLSTM is the best in modeling slang words.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interpreting the Syntactic and Social Elements of the Tweet Representations via Elementary Property Prediction Tasks.md",
+        "char_end": 9307,
+        "filename": "Interpreting the Syntactic and Social Elements of the Tweet Representations via Elementary Property Prediction Tasks.md",
+        "end_sentence": 54,
+        "token_count": 385,
+        "start_sentence": 44,
+        "extension": ".md",
+        "char_start": 7440,
+        "chunk_index": 30
+      },
+      "distance": 0.4250250458717346
+    },
+    {
+      "content": "For Enwik8 there are relatively few parameters in the embeddings since the vocabulary size is only 205. Here we choose not to share embeddings and to omit the down-projection unconditionally.\n\n## Penn Treebank\n\nWe tested LSTMs of various depths and an RHN of depth 5 with parameter budgets of 10 and 24 million matching the sizes of the Medium and Large LSTMs by BIBREF18 . The results are summarised in Table TABREF9 . Notably, in our experiments even the RHN with only 10M parameters has better perplexity than the 24M one in the original publication. Our 24M version improves on that further. However, a shallow LSTM-based model with only 10M parameters enjoys a very comfortable margin over that, with deeper models following near the estimated noise range. At 24M, all depths obtain very similar results, reaching exp(4.065) [fixed,zerofill,precision=1] at depth 4. Unsurprisingly, NAS whose architecture was chosen based on its performance on this dataset does almost equally well, even better than in BIBREF1 .\n\n## Wikitext-2\n\nWikitext-2 is not much larger than Penn Treebank, so it is not surprising that even models tuned for Penn Treebank perform reasonably on this dataset, and this is in fact how results in previous works were produced. For a fairer comparison, we also tune hyperparameters on the same dataset. In Table TABREF14 , we report numbers for both approaches. All our results are well below the previous state of the are for models without dynamic evaluation or caching. That said, our best result, exp(4.188) [fixed,zerofill,precision=1] compares favourably even to the Neural Cache BIBREF6 whose innovations are fairly orthogonal to the base model.",
+      "metadata": {
+        "chunk_index": 28,
+        "token_count": 397,
+        "end_sentence": 69,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_end": 11095,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "start_sentence": 58,
+        "char_start": 9420
+      },
+      "distance": 0.42619049549102783
+    },
+    {
+      "content": "Recurrent Neural Networks (RNN) are a special type of neural network, which can be thought of as the addition of loops to the architecture. RNNs use back propagation in the training process to update the network weights in every layer. In our experimentation we used a powerful type of RNN known as Long Short-Term Memory Network (LSTM). Inspired by the work by BIBREF15 , we experiment with combining various LSTM models enhanced with a number of novel features in an ensemble. More specifically we introduce:\n\n## Features\n\nWe first elaborate into the details of the features derived to describe each user's tendency towards each class (Neutral, Racism or Sexism), as captured in their tweeting history. In total, we define the three features INLINEFORM0 , INLINEFORM1 , INLINEFORM2 , representing a user's tendency towards posting Neutral, Racist and Sexist content, respectively. We let INLINEFORM3 denote the set of tweets by user INLINEFORM4 , and use INLINEFORM5 , INLINEFORM6 and INLINEFORM7 to denote the subsets of those tweets that have been labeled as Neutral, Racist and Sexist respectively. Now, the features are calculated as INLINEFORM8 , INLINEFORM9 ,and INLINEFORM10 . Furthermore, we choose to model the input tweets in the form of vectors using word-based frequency vectorization. That is, the words in the corpus are indexed based on their frequency of appearance in the corpus, and the index value of each word in a tweet is used as one of the vector elements to describe that tweet. We note that this modelling choice provides us with a big advantage, because the model is independent of the language used for posting the message.\n\n## Classification\n\nTo improve classification ability we employ an ensemble of LSTM-based classifiers. In total the scheme comprises a number of classifiers (3 or 5), each receiving the vectorized tweets together with behavioural features (see Section SECREF5 ) as input.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 15353,
+        "chunk_index": 48,
+        "token_count": 396,
+        "end_sentence": 88,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Detecting Offensive Language in Tweets Using Deep Learning.md",
+        "filename": "Detecting Offensive Language in Tweets Using Deep Learning.md",
+        "char_start": 13428,
+        "start_sentence": 77
+      },
+      "distance": 0.4280111789703369
+    },
+    {
+      "content": "Other recent work has shown that Recurrent Neural Networks (RNNs), in particular Long Short–Term Memory networks (LSTMs), are effective in a wide range of language modeling tasks (e.g., BIBREF10 , BIBREF11 ). This seems to be due to their ability to capture long distance dependencies, which is something that Ngram language models can not do. BIBREF6 finds that external knowledge is necessary to detect humor in tweet based data. This might include information about book and movie titles, song lyrics, biographies of celebrities etc. and is necessary given the reliance on current events and popular culture in making certain kinds of jokes. We believe that Deep Learning techniques potentially offer improved handling of unknown words, long distance dependencies in text, and non–linear relationships among words and concepts. Moving forward we intend to explore a variety of these ideas and describe those briefly below.\n\n## Future Work\n\nOur current language model approach is effective but does not account for out of vocabulary words nor long distance dependencies. CNNs in combination with LSTMs seem to be a particularly promising way to overcome these limitations (e.g., BIBREF12 ) which we will explore and compare to our existing results. After evaluating CNNs and LSTMs we will explore how to include domain knowledge in these models. One possibility is to create word embeddings from domain specific materials and provide those to the CNNs along with more general text. Another is to investigate the use of Tree–Structured LSTMs BIBREF13 . These have the potential advantage of preserving non-linear structure in text, which may be helpful in recognizing some of the unusual variations of words and concepts that are characteristic of humor.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 14,
+        "token_count": 345,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "end_sentence": 49,
+        "filename": "Who's to say what's funny A computer using Language Models and Deep Learning, That's Who!.md",
+        "char_end": 7193,
+        "char_start": 5437,
+        "start_sentence": 39
+      },
+      "distance": 0.42905908823013306
+    },
+    {
+      "content": "Motivated by recent results from BIBREF21 , we compare models on the basis of the total number of trainable parameters as opposed to the number of hidden units. The tuner is given control over the presence and size of the down-projection, and thus over the tradeoff between the number of embedding vs. recurrent cell parameters. Consequently, the cells' hidden size and the embedding size is determined by the actual parameter budget, depth and the input embedding ratio hyperparameter. For Enwik8 there are relatively few parameters in the embeddings since the vocabulary size is only 205. Here we choose not to share embeddings and to omit the down-projection unconditionally.\n\n## Penn Treebank\n\nWe tested LSTMs of various depths and an RHN of depth 5 with parameter budgets of 10 and 24 million matching the sizes of the Medium and Large LSTMs by BIBREF18 . The results are summarised in Table TABREF9 . Notably, in our experiments even the RHN with only 10M parameters has better perplexity than the 24M one in the original publication. Our 24M version improves on that further. However, a shallow LSTM-based model with only 10M parameters enjoys a very comfortable margin over that, with deeper models following near the estimated noise range. At 24M, all depths obtain very similar results, reaching exp(4.065) [fixed,zerofill,precision=1] at depth 4. Unsurprisingly, NAS whose architecture was chosen based on its performance on this dataset does almost equally well, even better than in BIBREF1 .\n\n## Wikitext-2\n\nWikitext-2 is not much larger than Penn Treebank, so it is not surprising that even models tuned for Penn Treebank perform reasonably on this dataset, and this is in fact how results in previous works were produced.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 65,
+        "char_end": 10670,
+        "char_start": 8933,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "start_sentence": 55,
+        "chunk_index": 26,
+        "token_count": 395,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md"
+      },
+      "distance": 0.42969346046447754
+    },
+    {
+      "content": "The small edge can be attributed to the suboptimality of grid search (see Section SECREF23 ). In summary, the three recurrent cell architectures are closely matched on all three datasets, with minuscule differences on Enwik8 where regularisation matters the least. These results support the claims of BIBREF21 , that capacities of various cells are very similar and their apparent differences result from trainability and regularisation. While comparing three similar architectures cannot prove this point, the inclusion of NAS certainly gives it more credence. This way we have two of the best human designed and one machine optimised cell that was the top performer among thousands of candidates.\n\n## The Effect of Individual Features\n\nDown-projection was found to be very beneficial by the tuner for some depth/budget combinations. On Penn Treebank, it improved results by about 2–5 perplexity points at depths 1 and 2 at 10M, and depth 1 at 24M, possibly by equipping the recurrent cells with more capacity. The very same models benefited from down-projection on Wikitext-2, but even more so with gaps of about 10–18 points which is readily explained by the larger vocabulary size. We further measured the contribution of other features of the models in a series of experiments. See Table TABREF22 . To limit the number of resource used, in these experiments only individual features were evaluated (not their combinations) on Penn Treebank at the best depth for each architecture (LSTM or RHN) and parameter budget (10M or 24M) as determined above. First, we untied input and output embeddings which made perplexities worse by about 6 points across the board which is consistent with the results of BIBREF9 . Second, without variational dropout the RHN models suffer quite a bit since there remains no dropout at all in between the layers.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 391,
+        "char_end": 14385,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "start_sentence": 78,
+        "chunk_index": 45,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "end_sentence": 89,
+        "char_start": 12540
+      },
+      "distance": 0.4304769039154053
+    },
+    {
+      "content": "We coupled the number of hidden layers and the number of neurons since we believed that each of these hyperparameters interact with each other in improving the model training. We also did a K-fold Split for 3 splits at each step and picked the best hyperparameters which renders the highest accuracy.\n\n## Methods ::: Fine-tuning ::: Long Short Term Memory networks (LSTMs)\n\nLong Short Term Memory networks (LSTMs) is a special recurrent neural network (RNN) introduced by Hochreiter & Schmidhuber (1997)$^{8}$.\n\n\n\n(Christopher Olah. “Understanding LSTM Networks.”)\n\nThe chain-like nature of an RNN allows information to be passed from the beginning all the way to the end. The prediction at time step $t$ depends on all previous predictions at time step $t’ < t$. However, when a typical RNN is used in a larger context (i.e. a relatively large time steps), the RNN suffers from the issue of vanishing gradient descent $^{9}$. LSTMs, a special kind of RNN, can solve this long-term dependency problem.\n\n\n\n(Christopher Olah. “Understanding LSTM Networks.”)\n\nEach cell in a typical LSTMs network contains 3 gates (i.e., forget gate, input gate, and output gate) to decide whether or not information should be maintained in the cell state $C_t$. For CountVectorizer and TfidfVectorizer, each sample of text is converted into a 1-d feature vector of size 10000. As a result, the number of time steps (i.e. the maximum amount of word vectors for each sample) for these two can only be set to 1, as the pre-trained representations are done at the sample’s level.",
+      "metadata": {
+        "token_count": 361,
+        "end_sentence": 116,
+        "char_start": 19895,
+        "chunk_index": 80,
+        "filename": "Fake News Detection with Different Models.md",
+        "start_sentence": 110,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fake News Detection with Different Models.md",
+        "extension": ".md",
+        "char_end": 21452
+      },
+      "distance": 0.4311559200286865
+    },
+    {
+      "content": "We performed Grid Search strategy to find the best hyper-parameters such as activations, optimizers, number of hidden layers and number of hidden neurons. We had used Keras Sequential model and we used Dense Layers which contains connections to every hidden node in the next layer. Due to the limitation of computing resource, the grid search for Neural Networks is divided into three sequential steps. Instead of performing grid search on all the hyperparameters all at once, we chose to do grid search for the activations for the hidden layers, optimizers and the number of hidden layers and hidden neurons (done together). We coupled the number of hidden layers and the number of neurons since we believed that each of these hyperparameters interact with each other in improving the model training. We also did a K-fold Split for 3 splits at each step and picked the best hyperparameters which renders the highest accuracy.\n\n## Methods ::: Fine-tuning ::: Long Short Term Memory networks (LSTMs)\n\nLong Short Term Memory networks (LSTMs) is a special recurrent neural network (RNN) introduced by Hochreiter & Schmidhuber (1997)$^{8}$.\n\n\n\n(Christopher Olah. “Understanding LSTM Networks.”)\n\nThe chain-like nature of an RNN allows information to be passed from the beginning all the way to the end. The prediction at time step $t$ depends on all previous predictions at time step $t’ < t$. However, when a typical RNN is used in a larger context (i.e. a relatively large time steps), the RNN suffers from the issue of vanishing gradient descent $^{9}$.",
+      "metadata": {
+        "chunk_index": 76,
+        "token_count": 327,
+        "end_sentence": 113,
+        "char_start": 19269,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fake News Detection with Different Models.md",
+        "filename": "Fake News Detection with Different Models.md",
+        "start_sentence": 106,
+        "extension": ".md",
+        "char_end": 20822
+      },
+      "distance": 0.4320946931838989
+    },
+    {
+      "content": "In this way, recurrent neural networks can comprehend a sequence of arbitrary length into a fix-length vector and feed it to a softmax layer for text classification or other NLP tasks. However, gradient vector of INLINEFORM0 can grow or decay exponentially over long sequences during training, also known as the gradient exploding or vanishing problems, which makes it difficult to learn long-term dependencies and correlations for RNNs. BIBREF12 proposed Long Short-Term Memory Network (LSTM) to tackle the above problems. Apart from the internal hidden state INLINEFORM0 , LSTM also maintains a internal hidden memory cell and three gating mechanisms. While there are numerous variants of the standard LSTM, here we follow the implementation of BIBREF13 . At each time step INLINEFORM1 , states of the LSTM can be fully represented by five vectors in INLINEFORM2 , an input gate INLINEFORM3 , a forget gate INLINEFORM4 , an output gate INLINEFORM5 , the hidden state INLINEFORM6 and the memory cell INLINEFORM7 , which adhere to the following transition functions. DISPLAYFORM0 \n\n where INLINEFORM0 is the current input, INLINEFORM1 denotes logistic sigmoid function and INLINEFORM2 denotes element-wise multiplication. By selectively controlling portions of the memory cell INLINEFORM3 to update, erase and forget at each time step, LSTM can better comprehend long-term dependencies with respect to labels of the whole sequences.\n\n## A Generalized Architecture\n\nBased on the LSTM implementation of BIBREF13 , we propose a generalized multi-task learning architecture for text classification with four types of recurrent neural layers to convey information inside and among tasks. Figure FIGREF21 illustrates the structure design and information flows of our model, where three tasks are jointly learned in parallel. As Figure FIGREF21 shows, each task owns a LSTM-based Single Layer for intra-task learning. Pair-wise Coupling Layer and Local Fusion Layer are designed for direct and indirect inter-task interactions.",
+      "metadata": {
+        "start_sentence": 40,
+        "char_start": 7396,
+        "chunk_index": 23,
+        "token_count": 391,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "end_sentence": 50,
+        "char_end": 9417,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md"
+      },
+      "distance": 0.4337989091873169
+    },
+    {
+      "content": "RHN based models are typically conceived of as a single horizontal “highway” to emphasise how the recurrent state is processed through time. In Fig. FIGREF1 , we choose to draw their schema in a way that makes the differences from LSTMs immediately apparent. In a nutshell, the RHN state is passed from the topmost layer to the lowest layer of the next time step. In contrast, each LSTM layer has its own recurrent connection and state. The same dropout variants are applied to all three model types, with the exception of intra-layer dropout which does not apply to RHNs since only the recurrent state is passed between the layers. For the recurrent states, all architectures use either variational dropout BIBREF11 or recurrent dropout BIBREF12 , unless explicitly noted otherwise.\n\n## Datasets\n\nWe compare models on three datasets. The smallest of them is the Penn Treebank corpus by BIBREF13 with preprocessing from BIBREF14 . We also include another word level corpus: Wikitext-2 by BIBREF15 . It is about twice the size of Penn Treebank with a larger vocabulary and much lighter preprocessing. The third corpus is Enwik8 from the Hutter Prize dataset BIBREF16 . Following common practice, we use the first 90 million characters for training, and the remaining 10 million evenly split between validation and test.\n\n## Training details\n\nWhen training word level models we follow common practice and use a batch size of 64, truncated backpropagation with 35 time steps, and we feed the final states from the previous batch as the initial state of the subsequent one. At the beginning of training and test time, the model starts with a zero state. To bias the model towards being able to easily start from such a state at test time, during training, with probability 0.01 a constant zero state is provided as the initial state.",
+      "metadata": {
+        "end_sentence": 37,
+        "char_start": 4825,
+        "token_count": 396,
+        "chunk_index": 13,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_end": 6655,
+        "start_sentence": 25,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md"
+      },
+      "distance": 0.4341086745262146
+    },
+    {
+      "content": "That said, our best result, exp(4.188) [fixed,zerofill,precision=1] compares favourably even to the Neural Cache BIBREF6 whose innovations are fairly orthogonal to the base model. Shallow LSTMs do especially well here. Deeper models have gradually degrading perplexity, with RHNs lagging all of them by a significant margin. NAS is not quite up there with the LSTM suggesting its architecture might have overfitted to Penn Treebank, but data for deeper variants would be necessary to draw this conclusion.\n\n## Enwik8\n\nIn contrast to the previous datasets, our numbers on this task (reported in BPC, following convetion) are slightly off the state of the art. This is most likely due to optimisation being limited to 14 epochs which is about a tenth of what the model of BIBREF0 was trained for. Nevertheless, we match their smaller RHN with our models which are very close to each other. NAS lags the other models by a surprising margin at this task.\n\n## Analysis\n\nOn two of the three datasets, we improved previous results substantially by careful model specification and hyperparameter optimisation, but the improvement for RHNs is much smaller compared to that for LSTMs. While it cannot be ruled out that our particular setup somehow favours LSTMs, we believe it is more likely that this effect arises due to the original RHN experimental condition having been tuned more extensively (this is nearly unavoidable during model development). Naturally, NAS benefitted only to a limited degree from our tuning, since the numbers of BIBREF1 were already produced by employing similar regularisation methods and a grid search. The small edge can be attributed to the suboptimality of grid search (see Section SECREF23 ).",
+      "metadata": {
+        "char_start": 10915,
+        "token_count": 371,
+        "chunk_index": 36,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "end_sentence": 78,
+        "start_sentence": 69,
+        "char_end": 12634,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "extension": ".md"
+      },
+      "distance": 0.43439793586730957
+    },
+    {
+      "content": "However, RNNs are able to retain the long term information provided by some text sequence, making it work as a “memory”-based model. However while building a model, RNNs are not the best performers when it comes to preserving long term dependencies. For this reason we use Long Short Term Memory architectures (LSTM) networks which are able to learn a better language/text representation for longer sequences of text. We experiment with a few combinations for the hyper-parameters- number of RNN nodes, number of layers, epochs and time steps were chosen empirically. The input text content needs to be fed into our RNN in the form of word embeddings. The system was built using 2 hidden LSTM layers and each LSTM cell has 512 nodes. The input data is split into mini batches of 10 and trained for 100 epochs with a learning rate of $2 \\times 10^{-3}$. The sequence length was selected as 20. We use $cross-entropy$ or $softmax$ optimization technique BIBREF24 to compute the training loss, $Adam$ optimization technique BIBREF25 is used for updating weights. The system was trained on an Amazon Web Services EC2 Deep Learning instance using an Nvidia Tesla K80 GPU. The training takes about 4 hours.\n\n## Experimental Methodology ::: Experimental Setup ::: Text Generation and Sampling\n\nThe trained model is used to generate the email body based on the nature of the input. We varied the sampling technique of generating the new characters for the text generation. Generation phase. Feeding a word ($\\widehat{w_{0}}$) into the trained LSTM network model, will output the word most likely to occur after $\\widehat{w_{0}}$ as $\\widehat{w_{1}}$ depending on $P(\\widehat{w_{1}}~|~\\widehat{w_{0}})$.",
+      "metadata": {
+        "start_sentence": 100,
+        "char_start": 14578,
+        "char_end": 16273,
+        "filename": "Automated email Generation for Targeted Attacks using Natural Language.md",
+        "token_count": 397,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Automated email Generation for Targeted Attacks using Natural Language.md",
+        "extension": ".md",
+        "chunk_index": 31,
+        "end_sentence": 113
+      },
+      "distance": 0.43683212995529175
+    },
+    {
+      "content": "For a fairer comparison, we also tune hyperparameters on the same dataset. In Table TABREF14 , we report numbers for both approaches. All our results are well below the previous state of the are for models without dynamic evaluation or caching. That said, our best result, exp(4.188) [fixed,zerofill,precision=1] compares favourably even to the Neural Cache BIBREF6 whose innovations are fairly orthogonal to the base model. Shallow LSTMs do especially well here. Deeper models have gradually degrading perplexity, with RHNs lagging all of them by a significant margin. NAS is not quite up there with the LSTM suggesting its architecture might have overfitted to Penn Treebank, but data for deeper variants would be necessary to draw this conclusion.\n\n## Enwik8\n\nIn contrast to the previous datasets, our numbers on this task (reported in BPC, following convetion) are slightly off the state of the art. This is most likely due to optimisation being limited to 14 epochs which is about a tenth of what the model of BIBREF0 was trained for. Nevertheless, we match their smaller RHN with our models which are very close to each other. NAS lags the other models by a surprising margin at this task.\n\n## Analysis\n\nOn two of the three datasets, we improved previous results substantially by careful model specification and hyperparameter optimisation, but the improvement for RHNs is much smaller compared to that for LSTMs. While it cannot be ruled out that our particular setup somehow favours LSTMs, we believe it is more likely that this effect arises due to the original RHN experimental condition having been tuned more extensively (this is nearly unavoidable during model development). Naturally, NAS benefitted only to a limited degree from our tuning, since the numbers of BIBREF1 were already produced by employing similar regularisation methods and a grid search.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 77,
+        "chunk_index": 34,
+        "char_end": 12540,
+        "token_count": 399,
+        "char_start": 10670,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "start_sentence": 66,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md"
+      },
+      "distance": 0.4370110034942627
+    },
+    {
+      "content": "We had used Keras Sequential model and we used Dense Layers which contains connections to every hidden node in the next layer. Due to the limitation of computing resource, the grid search for Neural Networks is divided into three sequential steps. Instead of performing grid search on all the hyperparameters all at once, we chose to do grid search for the activations for the hidden layers, optimizers and the number of hidden layers and hidden neurons (done together). We coupled the number of hidden layers and the number of neurons since we believed that each of these hyperparameters interact with each other in improving the model training. We also did a K-fold Split for 3 splits at each step and picked the best hyperparameters which renders the highest accuracy.\n\n## Methods ::: Fine-tuning ::: Long Short Term Memory networks (LSTMs)\n\nLong Short Term Memory networks (LSTMs) is a special recurrent neural network (RNN) introduced by Hochreiter & Schmidhuber (1997)$^{8}$.\n\n\n\n(Christopher Olah. “Understanding LSTM Networks.”)\n\nThe chain-like nature of an RNN allows information to be passed from the beginning all the way to the end. The prediction at time step $t$ depends on all previous predictions at time step $t’ < t$. However, when a typical RNN is used in a larger context (i.e. a relatively large time steps), the RNN suffers from the issue of vanishing gradient descent $^{9}$. LSTMs, a special kind of RNN, can solve this long-term dependency problem.\n\n\n\n(Christopher Olah. “Understanding LSTM Networks.”)\n\nEach cell in a typical LSTMs network contains 3 gates (i.e., forget gate, input gate, and output gate) to decide whether or not information should be maintained in the cell state $C_t$.",
+      "metadata": {
+        "filename": "Fake News Detection with Different Models.md",
+        "chunk_index": 77,
+        "char_start": 19424,
+        "end_sentence": 114,
+        "token_count": 372,
+        "char_end": 21138,
+        "start_sentence": 107,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fake News Detection with Different Models.md"
+      },
+      "distance": 0.4378933906555176
+    },
+    {
+      "content": "Due to the limitation of computing resource, the grid search for Neural Networks is divided into three sequential steps. Instead of performing grid search on all the hyperparameters all at once, we chose to do grid search for the activations for the hidden layers, optimizers and the number of hidden layers and hidden neurons (done together). We coupled the number of hidden layers and the number of neurons since we believed that each of these hyperparameters interact with each other in improving the model training. We also did a K-fold Split for 3 splits at each step and picked the best hyperparameters which renders the highest accuracy.\n\n## Methods ::: Fine-tuning ::: Long Short Term Memory networks (LSTMs)\n\nLong Short Term Memory networks (LSTMs) is a special recurrent neural network (RNN) introduced by Hochreiter & Schmidhuber (1997)$^{8}$.\n\n\n\n(Christopher Olah. “Understanding LSTM Networks.”)\n\nThe chain-like nature of an RNN allows information to be passed from the beginning all the way to the end. The prediction at time step $t$ depends on all previous predictions at time step $t’ < t$. However, when a typical RNN is used in a larger context (i.e. a relatively large time steps), the RNN suffers from the issue of vanishing gradient descent $^{9}$. LSTMs, a special kind of RNN, can solve this long-term dependency problem.\n\n\n\n(Christopher Olah. “Understanding LSTM Networks.”)\n\nEach cell in a typical LSTMs network contains 3 gates (i.e., forget gate, input gate, and output gate) to decide whether or not information should be maintained in the cell state $C_t$. For CountVectorizer and TfidfVectorizer, each sample of text is converted into a 1-d feature vector of size 10000.",
+      "metadata": {
+        "token_count": 378,
+        "end_sentence": 115,
+        "char_end": 21253,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fake News Detection with Different Models.md",
+        "chunk_index": 78,
+        "filename": "Fake News Detection with Different Models.md",
+        "extension": ".md",
+        "char_start": 19551,
+        "start_sentence": 108
+      },
+      "distance": 0.4389244318008423
+    },
+    {
+      "content": "We also did a K-fold Split for 3 splits at each step and picked the best hyperparameters which renders the highest accuracy.\n\n## Methods ::: Fine-tuning ::: Long Short Term Memory networks (LSTMs)\n\nLong Short Term Memory networks (LSTMs) is a special recurrent neural network (RNN) introduced by Hochreiter & Schmidhuber (1997)$^{8}$.\n\n\n\n(Christopher Olah. “Understanding LSTM Networks.”)\n\nThe chain-like nature of an RNN allows information to be passed from the beginning all the way to the end. The prediction at time step $t$ depends on all previous predictions at time step $t’ < t$. However, when a typical RNN is used in a larger context (i.e. a relatively large time steps), the RNN suffers from the issue of vanishing gradient descent $^{9}$. LSTMs, a special kind of RNN, can solve this long-term dependency problem.\n\n\n\n(Christopher Olah. “Understanding LSTM Networks.”)\n\nEach cell in a typical LSTMs network contains 3 gates (i.e., forget gate, input gate, and output gate) to decide whether or not information should be maintained in the cell state $C_t$. For CountVectorizer and TfidfVectorizer, each sample of text is converted into a 1-d feature vector of size 10000. As a result, the number of time steps (i.e. the maximum amount of word vectors for each sample) for these two can only be set to 1, as the pre-trained representations are done at the sample’s level. By contrast, the number of time steps for Word2Vec can either be 1, if we simply take an average of the word embeddings, or the length of the sentence, where each word has an embedding and thus the pre-trained representations are done at the word’s level.",
+      "metadata": {
+        "token_count": 386,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fake News Detection with Different Models.md",
+        "extension": ".md",
+        "char_start": 20071,
+        "end_sentence": 117,
+        "start_sentence": 111,
+        "filename": "Fake News Detection with Different Models.md",
+        "char_end": 21708,
+        "chunk_index": 81
+      },
+      "distance": 0.4393113851547241
+    },
+    {
+      "content": "BIBREF20 demonstrated that the standard LSTM trained with appropriate hyperparameters outperformed various architectures such as Recurrent Highway Networks (RHN) BIBREF21 . In addition to several regularizations, BIBREF19 introduced Averaged Stochastic Gradient Descent (ASGD) BIBREF22 to train the 3-layered LSTM language model. As a result, their ASGD Weight-Dropped LSTM (AWD-LSTM) achieved state-of-the-art results on PTB and WT2. For WT103, BIBREF23 achieved the top score with the 4-layered QRNN. Thus, we used AWD-LSTM for PTB and WT2, and QRNN for WT103 as the base language models, respectively. We used their implementations for our experiments.\n\n## Results\n\nTable TABREF15 shows perplexities of the baselines and the proposed method. We varied INLINEFORM0 for char INLINEFORM1 -MS-vec from 2 to 4. For the baseline, we also applied two word embeddings to investigate the performance in the case where we use more kinds of word embeddings. In detail, we prepared INLINEFORM2 and used INLINEFORM3 instead of INLINEFORM4 in Equation . Table TABREF15 also shows the number of character INLINEFORM5 -grams in each dataset. This table indicates that char INLINEFORM6 -MS-vec improved the performance of state-of-the-art models except for char4-MS-vec on WT103. These results indicate that char INLINEFORM7 -MS-vec can raise the quality of word-level language models. In particular, Table TABREF15 shows that char3-MS-vec achieved the best scores consistently. In contrast, an additional word embedding did not improve the performance. This fact implies that the improvement of char INLINEFORM8 -MS-vec is caused by using character INLINEFORM9 -grams.",
+      "metadata": {
+        "filename": "Character n-gram Embeddings to Improve RNN Language Models.md",
+        "chunk_index": 42,
+        "char_start": 10951,
+        "start_sentence": 71,
+        "extension": ".md",
+        "char_end": 12607,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Character n-gram Embeddings to Improve RNN Language Models.md",
+        "token_count": 396,
+        "end_sentence": 85
+      },
+      "distance": 0.4397076368331909
+    },
+    {
+      "content": "Nevertheless, contextual information in CNNs is depended totally on kernel sizes. Thus, we appropriately modified the RCNN model presented in BIBREF92 in order to capture unbiased recurrent informative relationships within text, and we implemented a Bidirectional LSTM (BiLSTM) layer, which is fed with RoBERTa’s final hidden layer weights. The output of LSTM is concatenated with the embedded weights, and passed through a feedforward network and a max-pooling layer. Finally, softmax function is used for the output layer. Table TABREF12 shows the parameters used in training and Figure FIGREF13 demonstrates our method.\n\n## Experimental Results\n\nTo assess the performance of the proposed method we performed an exhaustive comparison with several advanced state-of-the-art methodologies along with published results. The used methodologies were appropriately implemented using the available codes and guidelines, and include: ELMo BIBREF64, USE BIBREF79, NBSVM BIBREF93, FastText BIBREF94, XLnet base cased model (XLnet) BIBREF88, BERT BIBREF18 in two setups: BERT base cased (BERT-Cased) and BERT base uncased (BERT-Uncased) models, and RoBERTa base model. The published results were acquired from the respective original publication (the reference publication is indicated in the respective tables). For the comparison we utilized benchmark datasets that include ironic, sarcastic and metaphoric expressions. Namely, we used the dataset provided in “Semantic Evaluation Workshop Task 3” (SemEval-2018) that contains ironic tweets BIBREF95; Riloff’s high quality sarcastic unbalanced dataset BIBREF96; a large dataset containing political comments from Reddit BIBREF97; and a SA dataset that contains tweets with various FL forms from “SemEval-2015 Task 11” BIBREF66.",
+      "metadata": {
+        "char_end": 29093,
+        "chunk_index": 121,
+        "token_count": 400,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md",
+        "start_sentence": 148,
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md",
+        "extension": ".md",
+        "end_sentence": 156,
+        "char_start": 27322
+      },
+      "distance": 0.439808189868927
+    },
+    {
+      "content": "The deep LSTM also sees a similar loss of perplexity as having intra-layer dropout does not in itself provide enough regularisation. Third, we were also interested in how recurrent dropout BIBREF12 would perform in lieu of variational dropout. Dropout masks were shared between time steps in both methods, and our results indicate no consistent advantage to either of them.\n\n## Model Selection\n\nWith a large number of hyperparameter combinations evaluated, the question of how much the tuner overfits arises. There are multiple sources of noise in play,\n\nnon-deterministic ordering of floating-point operations in optimised linear algebra routines,\n\ndifferent initialisation seeds,\n\nthe validation and test sets being finite samples from a infinite population. To assess the severity of these issues, we conducted the following experiment: models with the best hyperparameter settings for Penn Treebank and Wikitext-2 were retrained from scratch with various initialisation seeds and the validation and test scores were recorded. If during tuning, a model just got a lucky run due to a combination of UID19 and UID20 , then retraining with the same hyperparameters but with different seeds would fail to reproduce the same good results. There are a few notable things about the results. First, in our environment (Tensorflow with a single GPU) even with the same seed as the one used by the tuner, the effect of UID19 is almost as large as that of UID19 and UID20 combined. Second, the variance induced by UID19 and UID20 together is roughly equivalent to an absolute difference of 0.4 in perplexity on Penn Treebank and 0.5 on Wikitext-2. Third, the validation perplexities of the best checkpoints are about one standard deviation lower than the sample mean of the reruns, so the tuner could fit the noise only to a limited degree.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 14385,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "token_count": 377,
+        "start_sentence": 90,
+        "char_end": 16218,
+        "end_sentence": 99,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "chunk_index": 54
+      },
+      "distance": 0.4414660334587097
+    },
+    {
+      "content": "After preprocessing, we got about 0.53M parallel sentence pairs in all these four languages. The Penn Discourse Treebank (PDTB) It is the largest manually annotated corpus of discourse relations from Wall Street Journal. Each discourse relation has been annotated in three hierarchy levels. In this paper, we follow the previous conventional settings and focus on the second-level 11-ways classification.\n\n## Implicit discourse relation classification\n\nTo evaluate whether the extracted data is helpful to this task, we use a simple and effective bidirectional Long Short-Term Memory (LSTM) network. After being mapped to vectors, words are fed into the network sequentially. Hidden states of LSTM cell from different directions are averaged. The representations of two arguments from two separate bi-LSTMs are concatenated before being inputed into a softmax layer for prediction. Implementation: The model is implemented in Pytorch. All the parameters are initialized with uniform random. We employ cross-entropy as our cost function, Adagrad with learning rate of 0.01 as the optimization algorithm and set the dropout layers after embedding and ourput layer with drop rates of 0.5 and 0.2 respectively. The word vectors are pre-trained word embedding from Word2Vec. Settings: We follow the previous works and evaluate our data on second-level 11-ways classification on PDTB with 3 settings: BIBREF14 (denotes as PDTB-Lin) uses sections 2-21, 22 and 23 as train, dev and test set; BIBREF15 uses sections 2-20, 0-1 and 21-22 as train, dev and test set; Moreover, we also use 10-folds cross validation among sections 0-23 BIBREF16 .",
+      "metadata": {
+        "char_end": 8095,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Acquiring Annotated Data with Cross-lingual Explicitation for Implicit Discourse Relation Classification.md",
+        "token_count": 374,
+        "start_sentence": 33,
+        "chunk_index": 25,
+        "end_sentence": 44,
+        "char_start": 6461,
+        "filename": "Acquiring Annotated Data with Cross-lingual Explicitation for Implicit Discourse Relation Classification.md"
+      },
+      "distance": 0.44325053691864014
+    },
+    {
+      "content": "Long Short Term Memory Network (LSTM) [14] - This is a vanilla LSTM based recurrent model, applied from start to the end of a tweet, and the last hidden vector is used as tweet representation. Bi-directional LSTM (BLSTM) [14] - This extends LSTM by using two LSTM networks, processing a tweet left-to-right and right-to-left respectively. Tweet is represented by concatenating the last hidden vector of both the LSTMs. FastText (FT) [8] - This is a simple architecture which averages the n-gram vectors to represent a tweet, followed by the softmax in the final layer. This simple model has been shown to be effective for the text classification task.\n\n## Experiments\n\nIn this section we perform an extensive evaluation of all the models in an attempt to find the significance of different representation models. Essentially we study every model (with optimal settings reported in the corresponding paper) with respect to the following three perspectives.\n\n## Results and Analysis\n\nFine-grained analysis of various supervised and unsupervised models discussed in Section SECREF3 , across various dimensions discussed in Section SECREF4 , is presented in Table TABREF30 . The codes used to conduct our experiments are publicly accessible at: https://github.com/ganeshjawahar/fine-tweet/.\n\n## Property Prediction Task Accuracy\n\nWe summarize the results of property prediction tasks in Table TABREF31 . Length prediction turns out to be a difficult task for most of the models. Models which rely on the recurrent architectures such as LSTM, STV, T2V have sufficient capacity to perform well in modeling the tweet length. Also BLSTM is the best in modeling slang words. BLSTM outperforms the LSTM variant in all the tasks except `Content', which signifies the power of using the information flowing from both the directions of the tweet.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Interpreting the Syntactic and Social Elements of the Tweet Representations via Elementary Property Prediction Tasks.md",
+        "char_end": 9475,
+        "char_start": 7641,
+        "start_sentence": 45,
+        "token_count": 376,
+        "extension": ".md",
+        "chunk_index": 31,
+        "filename": "Interpreting the Syntactic and Social Elements of the Tweet Representations via Elementary Property Prediction Tasks.md",
+        "end_sentence": 55
+      },
+      "distance": 0.44376885890960693
+    },
+    {
+      "content": "All our results are well below the previous state of the are for models without dynamic evaluation or caching. That said, our best result, exp(4.188) [fixed,zerofill,precision=1] compares favourably even to the Neural Cache BIBREF6 whose innovations are fairly orthogonal to the base model. Shallow LSTMs do especially well here. Deeper models have gradually degrading perplexity, with RHNs lagging all of them by a significant margin. NAS is not quite up there with the LSTM suggesting its architecture might have overfitted to Penn Treebank, but data for deeper variants would be necessary to draw this conclusion.\n\n## Enwik8\n\nIn contrast to the previous datasets, our numbers on this task (reported in BPC, following convetion) are slightly off the state of the art. This is most likely due to optimisation being limited to 14 epochs which is about a tenth of what the model of BIBREF0 was trained for. Nevertheless, we match their smaller RHN with our models which are very close to each other. NAS lags the other models by a surprising margin at this task.\n\n## Analysis\n\nOn two of the three datasets, we improved previous results substantially by careful model specification and hyperparameter optimisation, but the improvement for RHNs is much smaller compared to that for LSTMs. While it cannot be ruled out that our particular setup somehow favours LSTMs, we believe it is more likely that this effect arises due to the original RHN experimental condition having been tuned more extensively (this is nearly unavoidable during model development). Naturally, NAS benefitted only to a limited degree from our tuning, since the numbers of BIBREF1 were already produced by employing similar regularisation methods and a grid search. The small edge can be attributed to the suboptimality of grid search (see Section SECREF23 ).",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_start": 10804,
+        "end_sentence": 78,
+        "start_sentence": 68,
+        "filename": "On the State of the Art of Evaluation in Neural Language Models.md",
+        "char_end": 12634,
+        "token_count": 391,
+        "extension": ".md",
+        "chunk_index": 35
+      },
+      "distance": 0.44414663314819336
+    },
+    {
+      "content": "DISPLAYFORM0 \n\nwhere INLINEFORM0 is usually a composition of an element-wise nonlinearity with an affine transformation of both INLINEFORM1 and INLINEFORM2 . In this way, recurrent neural networks can comprehend a sequence of arbitrary length into a fix-length vector and feed it to a softmax layer for text classification or other NLP tasks. However, gradient vector of INLINEFORM0 can grow or decay exponentially over long sequences during training, also known as the gradient exploding or vanishing problems, which makes it difficult to learn long-term dependencies and correlations for RNNs. BIBREF12 proposed Long Short-Term Memory Network (LSTM) to tackle the above problems. Apart from the internal hidden state INLINEFORM0 , LSTM also maintains a internal hidden memory cell and three gating mechanisms. While there are numerous variants of the standard LSTM, here we follow the implementation of BIBREF13 . At each time step INLINEFORM1 , states of the LSTM can be fully represented by five vectors in INLINEFORM2 , an input gate INLINEFORM3 , a forget gate INLINEFORM4 , an output gate INLINEFORM5 , the hidden state INLINEFORM6 and the memory cell INLINEFORM7 , which adhere to the following transition functions. DISPLAYFORM0 \n\n where INLINEFORM0 is the current input, INLINEFORM1 denotes logistic sigmoid function and INLINEFORM2 denotes element-wise multiplication. By selectively controlling portions of the memory cell INLINEFORM3 to update, erase and forget at each time step, LSTM can better comprehend long-term dependencies with respect to labels of the whole sequences.\n\n## A Generalized Architecture\n\nBased on the LSTM implementation of BIBREF13 , we propose a generalized multi-task learning architecture for text classification with four types of recurrent neural layers to convey information inside and among tasks. Figure FIGREF21 illustrates the structure design and information flows of our model, where three tasks are jointly learned in parallel.",
+      "metadata": {
+        "char_start": 7238,
+        "token_count": 384,
+        "chunk_index": 22,
+        "filename": "A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md",
+        "end_sentence": 48,
+        "char_end": 9215,
+        "extension": ".md",
+        "start_sentence": 39,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Generalized Recurrent Neural Architecture for Text Classification with Multi-Task Learning.md"
+      },
+      "distance": 0.44641196727752686
+    },
+    {
+      "content": "At this point it is also relevant to note the inherent difficulty of the challenge itself, which can be clearly noted by the fact that no solution thus far has been able to obtain an F-score above 0.93.\n\n## Description of our Recurrent Neural Network-based Approach\n\nThe power of neural networks comes from their ability to find data representations that are useful for classification. Recurrent Neural Networks (RNN) are a special type of neural network, which can be thought of as the addition of loops to the architecture. RNNs use back propagation in the training process to update the network weights in every layer. In our experimentation we used a powerful type of RNN known as Long Short-Term Memory Network (LSTM). Inspired by the work by BIBREF15 , we experiment with combining various LSTM models enhanced with a number of novel features in an ensemble. More specifically we introduce:\n\n## Features\n\nWe first elaborate into the details of the features derived to describe each user's tendency towards each class (Neutral, Racism or Sexism), as captured in their tweeting history. In total, we define the three features INLINEFORM0 , INLINEFORM1 , INLINEFORM2 , representing a user's tendency towards posting Neutral, Racist and Sexist content, respectively. We let INLINEFORM3 denote the set of tweets by user INLINEFORM4 , and use INLINEFORM5 , INLINEFORM6 and INLINEFORM7 to denote the subsets of those tweets that have been labeled as Neutral, Racist and Sexist respectively. Now, the features are calculated as INLINEFORM8 , INLINEFORM9 ,and INLINEFORM10 . Furthermore, we choose to model the input tweets in the form of vectors using word-based frequency vectorization. That is, the words in the corpus are indexed based on their frequency of appearance in the corpus, and the index value of each word in a tweet is used as one of the vector elements to describe that tweet.",
+      "metadata": {
+        "token_count": 393,
+        "start_sentence": 76,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Detecting Offensive Language in Tweets Using Deep Learning.md",
+        "char_end": 14933,
+        "char_start": 13042,
+        "filename": "Detecting Offensive Language in Tweets Using Deep Learning.md",
+        "chunk_index": 47,
+        "end_sentence": 86
+      },
+      "distance": 0.4468391537666321
+    }
+  ],
+  "question_id": "54517cded8267ea6c9a3f3cf9c37a8d24b3f7c2c",
+  "paper_id": "1707.05589",
+  "paper_title": "On the State of the Art of Evaluation in Neural Language Models",
+  "qa": {
+    "question": "what architectures were reevaluated?",
+    "question_id": "54517cded8267ea6c9a3f3cf9c37a8d24b3f7c2c",
+    "nlp_background": "",
+    "topic_background": "",
+    "paper_read": "",
+    "search_query": "",
+    "question_writer": "c1fbdd7a261021041f75fbe00a55b4c386ebbbb4",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "LSTMs",
+            "Recurrent Highway Networks",
+            "NAS"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "In this paper, we use a black-box hyperparameter optimisation technique to control for hyperparameter effects while comparing the relative performance of language modelling architectures based on LSTMs, Recurrent Highway Networks BIBREF0 and NAS BIBREF1 . We specify flexible, parameterised model families with the ability to adjust embedding and recurrent cell sizes for a given parameter budget and with fine grain control over regularisation and learning hyperparameters."
+          ],
+          "highlighted_evidence": [
+            "In this paper, we use a black-box hyperparameter optimisation technique to control for hyperparameter effects while comparing the relative performance of language modelling architectures based on LSTMs, Recurrent Highway Networks BIBREF0 and NAS BIBREF1 "
+          ]
+        },
+        "annotation_id": "190d7e87c35123512eadc3458a64fe1918cc8326",
+        "worker_id": "5053f146237e8fc8859ed3984b5d3f02f39266b7"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "Answer with content missing: (Architecture section missing) The Long Short-Term Memory, Recurrent Highway Network and NAS",
+          "evidence": [
+            "Our focus is on three recurrent architectures:"
+          ],
+          "highlighted_evidence": [
+            "Our focus is on three recurrent architectures:"
+          ]
+        },
+        "annotation_id": "1cd633dd6885760994a9c66c094cbb47707dd9b1",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "LSTM, RHN and NAS.",
+          "evidence": [
+            "FLOAT SELECTED: Table 1: Validation and test set perplexities on Penn Treebank for models with different numbers of parameters and depths. All results except those from Zaremba are with shared input and output embeddings. VD stands for Variational Dropout from Gal & Ghahramani (2016). †: parallel work."
+          ],
+          "highlighted_evidence": [
+            "FLOAT SELECTED: Table 1: Validation and test set perplexities on Penn Treebank for models with different numbers of parameters and depths. All results except those from Zaremba are with shared input and output embeddings. VD stands for Variational Dropout from Gal & Ghahramani (2016). †: parallel work."
+          ]
+        },
+        "annotation_id": "4c9ceec0b67856650ddc64fc81573f9939d8febc",
+        "worker_id": "34c35a1877e453ecaebcf625df3ef788e1953cc4"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What LSTM, Recurrent Highway Network, and NAS architectures were reevaluated with hyperparameter tuning on Penn Treebank and Wikitext-2?",
+      "key_terms_used": [
+        "LSTM",
+        "Recurrent Highway Network",
+        "NAS",
+        "hyperparameter tuning",
+        "Penn Treebank",
+        "Wikitext-2"
+      ],
+      "rationale": "The document explicitly states the three recurrent architectures compared are LSTMs, Recurrent Highway Networks (RHNs), and NAS. These are the specific model names that replace the vague 'architectures'. Adding the key datasets (Penn Treebank, Wikitext-2) and the distinguishing methodological approach (hyperparameter tuning) provides additional context that identifies this specific study.",
+      "confidence": "high"
+    }
+  }
+}

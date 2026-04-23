@@ -1,0 +1,879 @@
+{
+  "document_metadata": {
+    "title": "shadowKV.pdf",
+    "path": "\\\\10.239.140.116\\cgai_encode_nas\\project_backup\\AIAssistant\\Paper\\Short_term_memory\\shadowKV.pdf"
+  },
+  "overview": "**Executive Summary: shadowKV.pdf**\n\n**Core Contribution:** Introduces **ShadowKV**, a novel system for high-throughput long-context LLM inference. It addresses the critical bottleneck of KV cache memory footprint and access latency as sequence length increases.\n\n**Key Topics & Domains:**  \n- **Primary Domain:** Efficient LLM Inference Optimization  \n- **Specific Focus:** KV Cache Compression, Sparse Attention, CPU-GPU Offloading  \n- **Technical Methods:** Low-rank decomposition (SVD) of pre-RoPE keys, CPU offloading of value cache, landmark-based sparse KV selection, CUDA multi-stream overlap.\n\n**Unique Value:**  \n1.  **Combines Innovations:** Uniquely integrates **on-GPU low-rank key storage** (6x compression via SVD on pre-RoPE keys) with **CPU-offloaded full-value cache**, overcoming limitations of prior eviction, sparse attention, or naive offloading.  \n2.  **Accurate Sparse Selection:** Employs landmarks and outlier chunks (<0.3% of cache) to select minimal KV pairs (1.56% sparsity budget), maintaining accuracy.  \n3.  **Latency Mitigation:** Uses CUDA multi-streams to overlap GPU key reconstruction with CPU value fetching, reducing decoding latency by 2x vs naive offloading.\n\n**Question Coverage:**  \nThis document answers:  \n- *How* to reduce KV cache memory footprint and decode latency for long-context inference? (SVD compression, offloading, sparse selection).  \n- *What* are the key techniques? (Pre-RoPE low-rank keys, landmarks, outliers, multi-stream overlap).  \n- *What* are the empirical results? (>6x GPU memory reduction, up to 3.04x throughput gain, 6x larger batch size, maintained accuracy on RULER/LongBench/NIAH).  \n- *How* does it compare to baselines? (Outperforms Quest, Loki, InfiniGen in accuracy and efficiency).  \n- *What* configurations are used? (Chunk size=8, rank=160, outliers=48, 1.56% sparse budget).\n\n**Target Audience:**  \nResearchers and engineers focused on **LLM inference optimization**, particularly for **long-context applications** (multi-turn conversations, document QA, code generation). Ideal for those seeking methods to overcome GPU memory limitations.\n\n**Notable Findings/Claims:**  \n1.  **Memory Efficiency:** >6x reduction in GPU KV cache memory usage across models (Llama-3.8B-1M, GLM-4.9B-1M, Yi-9B-200K) and benchmarks (RULER, LongBench, NIAH).  \n2.  **Performance:** Supports 6x larger batch sizes and boosts throughput by up to 3.04x (A100, Llama-3.1-8B) vs. small batches. Outperforms baselines: 2.97x (Llama-3-8B-1M), 2.56x (GLM-4-9B-1M), 2.66x (Yi-9B-200K) on contexts up to 1M tokens.  \n3.  **Accuracy:** Maintains or improves accuracy vs. baselines (e.g., +1.56% avg on RULER for Yi-9B-200K vs Loki) across diverse tasks and extreme contexts (up to 1M tokens).  \n4.  **Theoretical Bandwidth:** Achieves equivalent bandwidth of 7.2 TB/s (3.6x A100 native BW).  \n5.  **Scalability & Robustness:** Effective for very long contexts (1M tokens), large models (Llama-3-70B-1M), and lower precision (FP8). Handles multi-turn conversations without degradation.  \n6.  **Extension:** ShadowKV+ extends the method to generated tokens via consistent low-rank projection, maintaining memory savings.\n\n**Word Count:** 398",
+  "summary_type": "hierarchical",
+  "total_chunks": 12,
+  "chunks": [
+    {
+      "chunk_id": 0,
+      "location": {
+        "start_sentence": 0,
+        "end_sentence": 72,
+        "char_start": 0,
+        "char_end": 14585,
+        "token_count": 3916
+      },
+      "summary": "Here is a retrieval-optimized summary for the provided document section:\n\n**Core Problem:** High-throughput long-context LLM inference is bottlenecked by KV cache memory footprint and access latency as sequence length increases.\n\n**Key Limitations of Prior Work:**\n1.  **KV Eviction:** Causes accuracy degradation (e.g., multi-turn conversations).\n2.  **Dynamic Sparse Attention:** Fails to reduce GPU memory footprint, limiting batch size.\n3.  **CPU Offloading (Naive):** Introduces significant decoding latency due to data fetching.\n\n**ShadowKV's Core Innovation:**\n1.  **Low-Rank Key Cache + Offloaded Value Cache:** Stores compressed pre-RoPE key cache (via SVD) on GPU; offloads full value cache to CPU. Pre-RoPE keys are exceptionally low-rank (6x compression possible without accuracy loss - Fig 5).\n2.  **Accurate KV Selection for Decoding:**\n    *   Uses landmarks (chunk-level approximations) and stored outlier chunks (<0.3%).\n    *   Selects minimal sparse KV pairs (1.56% sparsity budget) using cosine similarity to adjacent tokens.\n    *   Employs CUDA multi-streams to overlap key reconstruction on GPU with value fetching from CPU, reducing decoding latency by 2x vs naive offloading.\n\n**Key Claims & Results:**\n*   Supports up to **6× larger batch sizes** and boosts throughput by **up to 3.04×** (A100, Llama-3.1-8B) compared to small batches.\n*   Achieves **2.97×** (Llama-3-8B-1M), **2.56×** (GLM-4-9B-1M), **2.66×** (Yi-9B-200K) throughput gains on contexts up to 1M tokens.\n*   Surpasses performance achievable with infinite batch size under infinite GPU memory assumption.\n*   Maintains accuracy across RULER, LongBench, Needle In A Haystack benchmarks.\n\n**Methodological Details:**\n*   **Compression:** SVD applied to pre-RoPE key cache during pre-filling. Compression cost is linear and negligible for long sequences.\n*   **Selection:** Landmarks identify chunk indices; outliers stored statically. Cosine similarity guides selection within chunks.\n*   **Latency Mitigation:** Overlapping key reconstruction (GPU) and value fetching (CPU) via CUDA multi-streams.\n\n**Section's Definitive Answers:**\n*   What problem does ShadowKV solve? High-throughput long-context LLM inference bottlenecks from KV cache.\n*   What are the core techniques? Low-rank pre-RoPE key cache compression + value cache offloading; accurate sparse KV selection using landmarks/outliers; CUDA multi-stream overlap.\n*   What are the main results? 6x batch size increase, up to 3.04x throughput gain on A100, accuracy maintenance.\n*   How does it differ from prior work? Combines on-GPU low-rank key storage with CPU offloaded values and efficient decoding strategy, overcoming limitations of pure eviction, sparse attention, or naive offloading.\n\n**(Word Count: 248)**",
+      "metadata": {
+        "topics": [
+          "KV cache optimization for LLM inference",
+          "Low-rank approximation techniques",
+          "Sparse attention methods",
+          "GPU memory management strategies",
+          "High-throughput long-context processing"
+        ],
+        "terminology": {
+          "KV cache": "Key-value pairs storing previous activations to avoid recomputation during autoregressive generation",
+          "RoPE": "Rotary Position Embedding, a position encoding method that enhances low-rank properties of keys",
+          "SVD": "Singular Value Decomposition, used for low-rank compression of key caches",
+          "Sparse attention": "Attention mechanism computing with only a subset of selected KV pairs to reduce computation"
+        },
+        "entities": [
+          "ShadowKV",
+          "ByteDance Seed",
+          "Carnegie Mellon University",
+          "Llama-3.1-8B",
+          "Llama-3-8B-1M",
+          "GLM-4-9B-1M",
+          "Yi-9B-200K",
+          "Phi-3-Mini-128K",
+          "Qwen2-7B-128K",
+          "RULER",
+          "LongBench",
+          "Needle In A Haystack",
+          "A100 GPU"
+        ],
+        "quantitative": [
+          "6× larger batch sizes",
+          "3.04× throughput improvement",
+          "1.56% sparse budgets",
+          "0.3% outlier chunks",
+          "2 TB/s (PCIe)",
+          "7 TB/s equivalent bandwidth"
+        ],
+        "questions": [
+          "How does ShadowKV reduce GPU memory footprint for long-context LLM inference?",
+          "What is the performance improvement of ShadowKV compared to existing methods?",
+          "Why are pre-RoPE keys more amenable to low-rank compression than other components?",
+          "How does ShadowKV's KV selection strategy minimize decoding latency?",
+          "What experimental results validate ShadowKV's effectiveness across different models and contexts?"
+        ],
+        "references": [
+          "Figure 1: Singular value decay analysis",
+          "Figure 2: Bandwidth comparison",
+          "Figure 3: System architecture diagram",
+          "Figure 4: KV cache fetching comparisons",
+          "Figure 5: Accuracy/compression metrics"
+        ]
+      }
+    },
+    {
+      "chunk_id": 1,
+      "location": {
+        "start_sentence": 63,
+        "end_sentence": 121,
+        "char_start": 13057,
+        "char_end": 23622,
+        "token_count": 2874
+      },
+      "summary": "Here is a retrieval-optimized summary adhering to the specified requirements:\n\n**Core Contribution:** ShadowKV introduces a novel long-context LLM inference system using **low-rank decomposition of pre-RoPE keys (SVD, rank=6 compression)** and **CPU offloading of non-low-rank values**, combined with **accurate KV selection via landmark-based sparse attention**.\n\n**Key Observations & Claims:**\n1.  **Low-Rank Keys:** Pre-RoPE keys exhibit strong low-rank structure (validated via SVD on Llama-3.1-8B), enabling **6× compression without degradation**. Subspace similarity (`D(H₁,H₂) = ⟨H₁,H₂⟩/r`, Frobenius inner product) shows pre-RoPE keys within a sequence share subspaces, but not across sequences.\n2.  **KV Selection:** Post-RoPE keys show **high spatial locality** (mean cosine similarity ≥0.8 for 8-token chunks), allowing **landmarks (chunk means)** to approximate attention. Only **0.2–0.3% outlier tokens** (identified via min-chunk cosine similarity) require full retention on GPU.\n\n**Methodology:**\n*   **Pre-filling (Algorithm 1):** Stores low-rank `A∈R^{b×s×r}`, `B∈R^{b×h_{kv}×r×d}` for keys; segments post-RoPE keys into chunks, computes landmarks `C`; identifies outliers `I` via cosine similarity.\n*   **Decoding (Algorithm 2):** Uses landmarks to compute chunk scores; selects top-k chunks (`I`); fetches sparse values from CPU (`V_{sparse}`); reconstructs keys via `K_{sparse} = MatMul(A_I, B)`; leverages **temporal locality cache policy** to reduce rebuild overhead by 60%.\n\n**Unique Aspects:** Orthogonal to quantization (e.g., KIVI's 2-bit, Palu's low-rank offline); focuses on **dynamic low-rank structure** and **sparse selection** rather than static compression. Enables storing generated tokens as low-rank states.\n\n**Performance Claimed:** Achieves **>6× GPU KV cache memory reduction**, supports **6× larger batch sizes**, and increases inference throughput by **up to 3.04×** without accuracy loss on RULER/LongBench. Theoretical equivalent bandwidth reaches **7.2 TB/s (3.6× A100 BW)**.\n\n**Definitive Answers:** This section answers *how* ShadowKV reduces memory (low-rank keys + offloaded values), *why* it works (low-rank key structure & spatial locality), *what techniques* are used (SVD, landmark selection, sparse reconstruction, temporal caching), and *its claimed efficiency gains* (memory reduction, throughput increase).",
+      "metadata": {
+        "topics": [
+          "Low-rank KV cache compression",
+          "KV cache offloading strategies",
+          "Sparse attention optimization",
+          "Memory footprint reduction in LLMs",
+          "Temporal locality exploitation"
+        ],
+        "terminology": {
+          "ShadowKV": "A high-throughput long-context LLM inference system using low-rank key decomposition and value offloading",
+          "Cosine similarity metric D(H1,H2)": "Measures similarity between low-rank subspaces of projection matrices using Frobenius inner product",
+          "Pre-RoPE keys": "Key vectors before Rotary Positional Encoding application",
+          "Landmarks": "Chunk means used to approximate attention in sparse KV selection"
+        },
+        "entities": [
+          "ShadowKV",
+          "KIVI",
+          "Palu",
+          "Llama-3.1-8B",
+          "RoPE",
+          "SVD",
+          "PCIe",
+          "CUDA",
+          "RULER",
+          "LongBench",
+          "[5]",
+          "[9]",
+          "[30]",
+          "[38]",
+          "[60]"
+        ],
+        "quantitative": [
+          "6× compression without performance degradation",
+          "1.56% KV selection ratio",
+          "60% latency reduction with cache policy",
+          "3.04× throughput increase",
+          "7.2 TB/s equivalent bandwidth (3.6× A100 memory bandwidth)"
+        ],
+        "questions": [
+          "How does ShadowKV reduce GPU memory footprint for KV caches?",
+          "What is the cosine similarity metric D(H1,H2) used for in low-rank subspace comparison?",
+          "How does ShadowKV achieve sparse KV selection with landmarks?",
+          "What compression rates can be achieved using low-rank approximations of pre-RoPE keys?",
+          "How does temporal locality reduce latency overhead during decoding?"
+        ],
+        "references": [
+          "Figure 1",
+          "Algorithm 1",
+          "Algorithm 2",
+          "Section 3.1",
+          "Section 3.2",
+          "Section 4.1",
+          "Section 4.2",
+          "Appendix A.1",
+          "Appendix A.2",
+          "Appendix B.1"
+        ]
+      }
+    },
+    {
+      "chunk_id": 2,
+      "location": {
+        "start_sentence": 112,
+        "end_sentence": 123,
+        "char_start": 21062,
+        "char_end": 27090,
+        "token_count": 3993
+      },
+      "summary": "**Retrieval-Optimized Summary:**\n\n**Core Content:** This section details ShadowKV's bandwidth optimization strategy for KV cache during decoding. It introduces a formula for equivalent bandwidth (`eB = 2S·B_GPU/S/C + 2(K+O)C + (1-α)KCB_GPU/B_PCIe`) accounting for GPU memory bandwidth (`B_GPU`), PCIe bandwidth (`B_PCIe`), chunk size (`S`), selected chunks per head (`k`), value dimensions (`C`), outliers (`O`), and sparsity factor (`α`). A concrete calculation example (C=8, S=128K, K=256, O=48, B_PCIe=31.5 GB/s, B_GPU=2 TB/s) yields 7.2 TB/s (`eB`), 3.6× higher than A100 memory bandwidth.\n\n**Unique Contribution:** ShadowKV achieves high equivalent bandwidth by overlapping value cache fetching (via PCIe) with key cache reconstruction using low-rank projection (via SVD pre-RoPE keys: `K'Ψ` stored, reconstructed with `Ψ⊤`). It minimizes GPU memory for keys while moving values over PCIe.\n\n**Key Claims:** ShadowKV theoretically achieves significantly higher bandwidth (7.2 TB/s) than direct GPU access. Empirical results (Section 5) show it reduces GPU KV cache memory usage by >6× without accuracy loss across models (Llama-3-8B-1M, GLM-4-9B-1M, Llama-3.1-8B). It supports 6× larger batch sizes and increases inference throughput up to 3.04×.\n\n**Methodology:** Employs Algorithm 2: computes chunk scores (`S`), selects top-k chunks per head (`I`), gathers sparse values (`V_sparse`) from CPU, reconstructs keys via low-rank projection (`K_sparse = MatMul(Gather(A,I), B)` + RoPE). Standard attention runs on selected chunks and outliers.\n\n**Connections:** Relies on SVD for low-rank key projection (Section 3). Results in Table 1 demonstrate maintained accuracy across tasks (RULER, LongBench) vs. baselines (Loki, InfiniGen, Quest). Appendix A.2 covers memory savings; Appendix B.1 details system implementation.\n\n**Definitive Answers:** This section answers: *How does ShadowKV calculate equivalent bandwidth? What is the low-rank key reconstruction technique? What are the specific memory reduction and throughput gains? How does Algorithm 2 select chunks and reconstruct caches?*",
+      "metadata": {
+        "topics": [
+          "KV cache optimization",
+          "GPU memory bandwidth management",
+          "Attention mechanism acceleration",
+          "Low-rank projection techniques"
+        ],
+        "terminology": {
+          "ShadowKV": "Method for reducing GPU memory footprint of KV cache through selective chunk loading and low-rank reconstruction",
+          "PCIe bandwidth (BPCIe)": "Data transfer rate between CPU and GPU",
+          "GPU memory bandwidth (BGPU)": "Internal data transfer rate within GPU memory",
+          "RoPE": "Rotary Position Embedding technique for position encoding"
+        },
+        "entities": [
+          "ShadowKV",
+          "A100 GPU",
+          "Loki",
+          "InfiniGen",
+          "Quest",
+          "GLM-4-9B-1M",
+          "RULER benchmark"
+        ],
+        "quantitative": [
+          "6× reduction in GPU memory footprint",
+          "3.04× increase in inference throughput",
+          "7.2 TB/s equivalent bandwidth",
+          "3.6× higher than A100 memory bandwidth",
+          "C=8, S=128K, K=256, O=48",
+          "BPCIe=31.5 GB/s, BGPU=2 TB/s"
+        ],
+        "questions": [
+          "How does ShadowKV reduce GPU memory usage?",
+          "What is the equivalent bandwidth calculation for ShadowKV?",
+          "How does ShadowKV affect model accuracy?",
+          "What are the performance improvements of ShadowKV?",
+          "How does the low-rank projection reconstruction work?"
+        ],
+        "references": [
+          "Algorithm 2 ShadowKV Decoding",
+          "Equation 3: RoPE transformation using SVD",
+          "Appendix A.2: GPU memory savings",
+          "Appendix B.1: System implementation",
+          "[38]: PCIe bandwidth reference"
+        ]
+      }
+    },
+    {
+      "chunk_id": 3,
+      "location": {
+        "start_sentence": 114,
+        "end_sentence": 123,
+        "char_start": 21230,
+        "char_end": 27090,
+        "token_count": 3942
+      },
+      "summary": "[**ShadowKV Section Summary: Core Method & Empirical Validation**]\n\n**Core Technique:** Introduces **ShadowKV**, a KV cache compression method that overlaps value movement and key cache reconstruction. Key innovations:\n1.  **Low-Rank Projection:** Uses Singular Value Decomposition (SVD) on pre-RoPE context keys `K ∈ R^{s×d}` to compute right singular matrix `Ψ ∈ R^{d×r}`. Stores compressed keys as `K'Ψ ∈ R^{sq×r}` and reconstructs via `MatMul(K'sparse, Ψ^⊤)` when needed.\n2.  **Algorithm 2:** Decoding process involves:\n    *   Computing chunk attention scores (`P`, `S`), selecting top-k chunks per head (`I = ArgTopK`).\n    *   Gathering sparse values from CPU (`Vsparse`).\n    *   Reconstructing compressed keys (`Ksparse = MatMul(Gather(A, I), B)`) and applying RoPE.\n3.  **Bandwidth Claim:** Achieves high equivalent bandwidth (`eB`). Calculated as `7.2 TB/s` (vs. A100 `2 TB/s`), a **3.6× improvement**, enabling faster attention computation.\n\n**Empirical Validation (Section 5):**\n*   **Memory Reduction:** Reduces GPU KV cache memory usage by **over 6×** without accuracy degradation on Llama-3-8B-1M, GLM-4-9B-1M, Llama-3.1-8B models across RULER/LongBench benchmarks (Table 1).\n*   **Performance:** Supports **6× larger batch sizes** and increases inference throughput by **up to 3.04×** while maintaining model quality.\n*   **Component Effectiveness:** Ablation studies validate the contribution of each component (overlapping, projection).\n\n**Key Claims:** High equivalent bandwidth enables performance gains; significant memory savings achievable without accuracy loss using low-rank projection and CPU offloading.\n\n**Relationships:** Directly compares against methods like Loki, InfiniGen, Quest (Table 1), demonstrating superior or competitive accuracy with significant efficiency gains. Links low-rank approximation (SVD) to practical KV cache compression.\n\n**Definitive Answers:** This section definitively answers:\n*   *How* ShadowKV compresses keys (SVD projection, storage as `KΨ`, reconstruction via `Ψ^⊤`).\n*   The detailed decoding algorithm steps.\n*   The theoretical bandwidth calculation and result (7.2 TB/s).\n*   The empirical results: >6x memory reduction, up to 3.04x throughput increase, support for 6x larger batches.\n*   That accuracy is maintained across multiple models/benchmarks compared to baselines.\n\n**Word Count:** 198",
+      "metadata": {
+        "topics": [
+          "GPU memory optimization",
+          "KV cache compression",
+          "Attention mechanism acceleration",
+          "Low-rank projection techniques",
+          "Model inference efficiency"
+        ],
+        "terminology": {
+          "RoPE": "Rotary Position Embedding for encoding positional information in keys",
+          "SVD": "Singular Value Decomposition used for low-rank projections",
+          "KV cache": "Key-Value cache storing attention keys and values during decoding",
+          "equivalent bandwidth": "Theoretical bandwidth metric comparing memory subsystem performance"
+        },
+        "entities": [
+          "ShadowKV",
+          "RoPE",
+          "SVD",
+          "A100 GPU",
+          "RULER",
+          "LongBench",
+          "Llama-3-8B-1M",
+          "GLM-4-9B-1M",
+          "Llama-3.1-8B"
+        ],
+        "quantitative": [
+          "6× GPU memory reduction",
+          "3.04× throughput increase",
+          "7.2 TB/s equivalent bandwidth",
+          "2TB/s GPU memory bandwidth",
+          "31.5 GB/s PCIe bandwidth",
+          "C=8, S=128K, K=256, O=48 parameters"
+        ],
+        "questions": [
+          "How does ShadowKV reduce KV cache memory usage?",
+          "What is the equivalent bandwidth calculation for ShadowKV?",
+          "What performance improvements does ShadowKV achieve?",
+          "How does low-rank projection work in key cache reconstruction?",
+          "What are the empirical results across different models?"
+        ],
+        "references": [
+          "Algorithm 2: ShadowKV Decoding",
+          "Equation: eB=2SBGPU/S/C+2(K+O)C+(1−α)KCBGPU/BPCIe",
+          "Table 1: Performance comparison",
+          "Appendix A.2: GPU memory savings",
+          "Appendix B.1: System implementation"
+        ]
+      }
+    },
+    {
+      "chunk_id": 4,
+      "location": {
+        "start_sentence": 115,
+        "end_sentence": 132,
+        "char_start": 22089,
+        "char_end": 28301,
+        "token_count": 3999
+      },
+      "summary": "[Retrieval-Optimized Summary: Chunk 5 - Empirical Evaluation of ShadowKV]\n\n**Core Claims & Findings:**\n1.  **Theoretical Bandwidth:** ShadowKV achieves an equivalent bandwidth (`eB`) calculated as `2 * S_BGPU / (S/C + 2(K+O)C + (1−α)KCB_GPU/B_PCIe)`. For parameters C=8, S=128K, K=256, O=48, B_PCIe=31.5 GB/s, B_GPU=2 TB/s (A100), this yields `7.2 TB/s` - **3.6× higher** than native A100 memory bandwidth.\n2.  **GPU Memory Reduction:** ShadowKV reduces the GPU memory footprint of the KV cache by **over 6×** across multiple long-context models (Llama-3-8B-1M, GLM-4-9B-1M, Llama-3.1-8B, Yi-9B-200K) and benchmarks (RULER, LongBench, NIAH) **without accuracy degradation**.\n3.  **Throughput & Batch Size:** ShadowKV supports **6× larger batch sizes** and increases inference throughput by **up to 3.04×** compared to baselines, maintaining model quality.\n4.  **Ablation Validation:** Component effectiveness is validated via ablation studies (detailed in Section 5.3).\n5.  **Performance Leader:** Table 1 demonstrates ShadowKV consistently **maintains accuracy** while outperforming baselines (Quest, Loki, InfiniGen) on RULER and LongBench across diverse tasks (QA, Multi-hop, Reasoning, Summarization, Code).\n\n**Methodological Details:**\n*   **Models:** Evaluated on Llama-3-8B-1M, GLM-4-9B-1M, Llama-3.1-8B, Yi-9B-200K.\n*   **Benchmarks:** RULER, LongBench, Needle In A Haystack (NIAH).\n*   **ShadowKV Params:** Chunk size C=8, rank=160, outliers O=48.\n*   **Baselines:** Quest [45], Loki [39], InfiniGen [23] - tested in variants: full KV offload, value-only offload. ShadowKV fetches only values from CPU.\n*   **Sparse Budget:** Computation cost set to 1/16th of full attention for sparse KV selection during decoding.\n\n**Distinct Contributions:**\n*   Novel theoretical equivalent bandwidth calculation demonstrating potential acceleration.\n*   Empirical proof of **>6× KV cache memory reduction without accuracy loss** across diverse models/benchmarks.\n*   Significant throughput gains (**up to 3.04×**) and increased batch size support (6×).\n\n**Section's Definitive Answers:**\n*   *What empirical results validate ShadowKV?* Memory reduction (>6×), throughput increase (up to 3.04×), batch size increase (6×), accuracy maintenance, component ablation.\n*   *Which models/benchmarks were used?* Llama-3-8B-1M, GLM-4-9B-1M, Llama-3.1-8B, Yi-9B-200K; RULER, LongBench, NIAH.\n*   *What are the key hyperparameters?* C=8, rank=160, O=48.\n*   *Which baselines were compared?* Quest, Loki, InfiniGen (with full KV and value-only offload variants).\n*   *What is the theoretical bandwidth calculation?* Provided formula and example result (7.2 TB/s).",
+      "metadata": {
+        "topics": [
+          "KV cache optimization",
+          "GPU memory bandwidth analysis",
+          "Sparse attention mechanisms",
+          "Empirical evaluation of transformer acceleration"
+        ],
+        "terminology": {
+          "KV cache": "Key-value storage used in transformer models for efficient attention computation",
+          "Equivalent bandwidth": "Theoretical metric comparing data transfer rates between GPU memory and PCIe interfaces",
+          "Outliers": "Special tokens requiring full attention computation instead of sparse processing",
+          "ShadowKV": "Memory optimization system for KV caches using chunk-based processing"
+        },
+        "entities": [
+          "ShadowKV",
+          "A100 GPU",
+          "RULER benchmark",
+          "LongBench",
+          "Needle In A Haystack (NIAH)",
+          "Quest",
+          "Loki",
+          "InfiniGen",
+          "Llama-3-8B-1M",
+          "GLM-4-9B-1M",
+          "Llama-3.1-8B",
+          "Yi-9B-200K"
+        ],
+        "quantitative": [
+          "6× GPU memory reduction",
+          "3.04× throughput increase",
+          "7.2 TB/s equivalent bandwidth",
+          "256 top-k chunks",
+          "48 outliers",
+          "8 chunk size",
+          "160 rank",
+          "31.5 GB/s BPCIe",
+          "2 TB/s BGPU"
+        ],
+        "questions": [
+          "How does ShadowKV reduce GPU memory usage for KV caches?",
+          "What is the equivalent bandwidth calculation for ShadowKV?",
+          "How does ShadowKV compare to Quest, Loki and InfiniGen on benchmarks?",
+          "What are the performance improvements of ShadowKV in terms of batch size and throughput?",
+          "What are the accuracy results of ShadowKV on RULER and LongBench?"
+        ],
+        "references": [
+          "Appendix A.2",
+          "Section 5.1",
+          "Section 5.2",
+          "Section 5.3",
+          "Table 1",
+          "[13]",
+          "[12]",
+          "[31]",
+          "[3]",
+          "[17]",
+          "[4]",
+          "[20]",
+          "[45]",
+          "[39]",
+          "[23]"
+        ]
+      }
+    },
+    {
+      "chunk_id": 5,
+      "location": {
+        "start_sentence": 123,
+        "end_sentence": 176,
+        "char_start": 27083,
+        "char_end": 36998,
+        "token_count": 3995
+      },
+      "summary": "[Retrieval-Optimized Summary: Section 5.1-5.3 of shadowKV.pdf]\n\n**Core Content & Unique Contributions:**  \nThis section details the empirical evaluation of **ShadowKV**, a novel dynamic sparse attention method for long-context models. Key unique contributions demonstrated are:  \n1.  **Superior Robustness:** ShadowKV maintains performance under extreme context lengths (up to 1M tokens) and challenging tasks (multi-document QA, variable tracking), unlike baselines (Quest, Loki, InfiniGen).  \n2.  **Efficiency Gains:** Achieves **up to 3.04× higher generation throughput** and supports **up to 6× larger batch sizes** on A100 GPUs compared to full attention, even surpassing infinite-memory assumptions.  \n3.  **Multi-Turn Capability:** Successfully handles multi-turn conversations (Multi-NIAH benchmark), maintaining accuracy where eviction-based methods (SnapKV, StreamingLLM) fail due to context eviction.\n\n**Specific Findings & Methodology:**  \n*   **Setup:** Evaluated on 4 models (Llama-3-8B-1M, GLM-4-9B-1M, Llama-3.1-8B, Yi-9B-200K) across 3 benchmarks (RULER, LongBench, NIAH). ShadowKV configured with **chunk size=8, rank=160, outliers=48**.  \n*   **Baselines:** Compared against Quest, Loki, InfiniGen (with/without KV offloading). Sparse budget fixed at **1.56%** for comparison.  \n*   **Key Results:**  \n    *   Outperforms baselines on RULER (128K context) and LongBench across QA, summarization, code tasks.  \n    *   On NIAH, ShadowKV processes information accurately across 16K-1M token contexts.  \n    *   **Integration:** Compatible with MInference pre-filling, showing performance maintenance/scenarios of improvement on RULER (8K-256K).  \n*   **Efficiency Metrics:** Table 3 & 4 show throughput gains (e.g., Llama-3.1-8B: 472.77 → 1431.0 tokens/s @60K context, 2.94× gain) and scalability (ShadowKV functional at 488K context vs Full Attn OOM).  \n*   **Ablation:** Figure 8 shows ShadowKV consistently outperforms Quest under varying sparse budgets across tasks (NIAH multi-key, QA, Variable Tracking, Frequent Words).\n\n**Definitive Answers Enabled:**  \n*   *What models/benchmarks were used?* Llama-3-8B-1M, GLM-4-9B-1M, Llama-3.1-8B, Yi-9B-200K; RULER, LongBench, NIAH.  \n*   *How was ShadowKV configured?* Chunk size=8, rank=160, outliers=48, sparse budget=1.56%.  \n*   *What were the main performance claims?* Superior robustness under long context/multi-tasking, significant throughput gains (up to 3.04×), larger batch size support (up to 6×).  \n*   *How does it compare to baselines?* Outperforms Quest, Loki, InfiniGen consistently on evaluated benchmarks and tasks.  \n*   *What efficiency metrics were measured?* Generation throughput (tokens/s) and maximum scalable batch size under varying context lengths on A100 GPUs.",
+      "metadata": {
+        "topics": [
+          "Long-context model evaluation",
+          "Dynamic sparse attention methods",
+          "KV cache optimization techniques",
+          "Efficiency improvements in transformer inference"
+        ],
+        "terminology": {
+          "ShadowKV": "Proposed method for efficient long-context processing using sparse KV caching",
+          "Dynamic sparse attention": "Technique selecting a subset of key-value pairs during decoding to reduce computation",
+          "Sparse budget": "Percentage of KV pairs retained during sparse attention computation",
+          "KV cache offloading": "Method of moving key-value cache data between GPU and CPU memory"
+        },
+        "entities": [
+          "Llama-3-8B-1M",
+          "GLM-4-9B-1M",
+          "Llama-3.1-8B",
+          "Yi-9B-200K",
+          "RULER benchmark",
+          "LongBench",
+          "Needle In A Haystack (NIAH)",
+          "Quest",
+          "Loki",
+          "InfiniGen",
+          "MInference",
+          "SnapKV",
+          "StreamingLLM"
+        ],
+        "quantitative": [
+          "ShadowKV supports up to 6× larger batch sizes",
+          "Throughput improvements of up to 3.04×",
+          "Sparse KV cache budget of 1.56%",
+          "Generation throughput: Llama-3-8B-1M at 60K context (Full Attn: 160.62 tokens/s, ShadowKV: 455.14 tokens/s)",
+          "Performance maintained across contexts up to 1M tokens"
+        ],
+        "questions": [
+          "How does ShadowKV compare to other dynamic sparse attention methods on long-context benchmarks?",
+          "What throughput improvements does ShadowKV achieve compared to full attention?",
+          "How does ShadowKV perform across different context lengths (16K to 1M tokens)?",
+          "What are the efficiency gains of ShadowKV in multi-turn conversation scenarios?",
+          "How does KV cache offloading strategy affect ShadowKV's performance?"
+        ],
+        "references": [
+          "Table 1",
+          "Figure 6",
+          "Table 2",
+          "Figure 7",
+          "Table 3",
+          "Table 4",
+          "Appendix A.6",
+          "Appendix A.7",
+          "Appendix B.3"
+        ]
+      }
+    },
+    {
+      "chunk_id": 6,
+      "location": {
+        "start_sentence": 167,
+        "end_sentence": 221,
+        "char_start": 33843,
+        "char_end": 44549,
+        "token_count": 3983
+      },
+      "summary": "[**Chunk 7 Summary: Performance Results & Ablation Studies**]\n\n**Core Content:**  \nThis section details empirical evaluations of **ShadowKV** against baselines (**Quest**, full attention) across multiple long-context LLMs (**Llama-3-8B-1M**, **GLM-4-9B-1M**, **Yi-9B-200K**) and tasks (**NIAH, QA, Variable Tracking, Frequent Words Extraction**).  \n\n**Key Findings:**  \n1.  **Throughput & Scalability:** ShadowKV achieves **up to 3.04× throughput gains** on A100 vs. full attention. It scales to **batch size 48 at 60K context**, while full attention fails. Surpasses Quest consistently under identical sparse budgets (Fig. 8).  \n2.  **Sparse Budget Efficiency:** Maintains accuracy with as low as **1.56% KV cache budget** vs. full attention on most tasks, sometimes improving performance.  \n3.  **Ablation Studies:**  \n    *   **Chunk Size:** Larger chunks enable higher batch sizes but cause **accuracy drop beyond chunk size 8**. Hit rate remains ~60%.  \n    *   **Pre-RoPE Key Rank:** Accuracy improves with rank up to ~160, then plateaus near full-rank performance. Task-specific variations observed (Fig. 9).  \n\n**Methodological Details:**  \n*   **Memory Estimation:** Uses FlashAttention on a single Transformer block for finite batch sizes; A100's theoretical bandwidth (2 TB/s) for infinite batch size.  \n*   **Evaluation:** Benchmarks span diverse tasks and models under varying context lengths, batch sizes, and sparse budgets.  \n\n**Distinct Contributions:**  \nDemonstrates ShadowKV’s **superior scalability** (larger batches/longer sequences), **efficiency under extreme sparsity** (1.56% budget), and **robustness to architectural choices** (chunk size/rank).  \n\n**Answers Definitively:**  \n*   Specific throughput gains vs. baselines.  \n*   Performance under varying sparse KV cache budgets.  \n*   Impact of chunk size and pre-RoPE key rank on accuracy/batch scaling.  \n*   Comparative scalability limits (e.g., batch 48 @ 60K context).  \n\n**Connects To:**  \nBuilds on **Quest** (sparse attention baseline), **FlashAttention** (memory measurement), and tasks/models from **LongBench** benchmark ([4], [17]).",
+      "metadata": {
+        "topics": [
+          "Sparse KV Cache Optimization",
+          "Throughput Enhancement for LLMs",
+          "Chunk-based Attention Mechanisms",
+          "Model Scalability Analysis"
+        ],
+        "terminology": {
+          "KV cache": "Key-value caching mechanism in transformer models to store past attention states",
+          "Sparse attention": "Computational method focusing on relevant parts of input sequence rather than full attention",
+          "Throughput": "Number of tokens processed per second during inference",
+          "Batch size scaling": "Ability to handle larger batches of inputs simultaneously",
+          "Pre-RoPE keys": "Rotary Positional Encoding applied to key vectors before projection"
+        },
+        "entities": [
+          "ShadowKV",
+          "Quest",
+          "Llama-3-8B-1M",
+          "GLM-4-9B-1M",
+          "Yi-9B-200K",
+          "FlashAttention",
+          "A100 GPU",
+          "RULER",
+          "NIAH",
+          "Variable Tracking",
+          "Frequent Words Extraction"
+        ],
+        "quantitative": [
+          "2.56× performance improvement",
+          "2.66× performance improvement",
+          "3.04× throughput enhancement",
+          "6× larger batch sizes",
+          "1.56% sparse budget",
+          "2 TB/s memory bandwidth",
+          "batch size 48 at 60K context",
+          "accuracy maintained at ~60% chunk hit rate"
+        ],
+        "questions": [
+          "How does ShadowKV improve inference throughput for long-context LLMs?",
+          "What are the performance gains of ShadowKV compared to Quest across different models?",
+          "What sparse KV cache budget maintains accuracy while reducing memory usage?",
+          "How does chunk size affect batch processing and accuracy in ShadowKV?",
+          "What pre-RoPE key rank provides optimal performance for attention computations?"
+        ],
+        "references": [
+          "Figure 8",
+          "Table 4",
+          "Appendix A.7",
+          "Ablation Results section",
+          "ShadowKV system description",
+          "Phi-3 technical report",
+          "GPT-4 technical report",
+          "Yi: Open foundation models by 01.ai",
+          "Longbench benchmark",
+          "FlashAttention optimization"
+        ]
+      }
+    },
+    {
+      "chunk_id": 7,
+      "location": {
+        "start_sentence": 212,
+        "end_sentence": 282,
+        "char_start": 43136,
+        "char_end": 53908,
+        "token_count": 3818
+      },
+      "summary": "[**Retrieval-Optimized Summary: Document Section 8 (shadowKV.pdf)**]\n\n**Core Content:**  \nThis section presents a bibliography ([11]-[63]) and Appendix A detailing supplementary experiments for the ShadowKV method. The references primarily focus on **LLM inference optimization techniques**, specifically:\n- **KV cache compression** ([25], [26], [27], [37], [44], [50], [55], [57], [59], [60], [62])\n- **Sparse attention mechanisms** ([18], [36], [39])\n- **Prefix sharing & batch decoding** ([19], [56])\n- **Quantization methods** ([30], [31], [45], [51], [54])\n- **Long-context evaluation benchmarks** ([49], [61])\n\n**Unique Contributions:**  \nAppendix A introduces **ShadowKV+**, an extension to the core ShadowKV method. It addresses **handling of newly generated tokens** by projecting their key cache into a **low-rank space** using the *same projections applied during prefilling*. This maintains **GPU memory reduction benefits** for long outputs.\n\n**Key Claims & Findings:**  \n1.  ShadowKV+ effectively extends the core method to handle generated tokens.\n2.  The low-rank projection approach preserves **accuracy** while optimizing **memory usage** (specifically for long sequences).\n3.  Evaluation across multiple models on the **RULER benchmark** at **128K context length** validates effectiveness (referenced in Table 5 & Table 6).\n\n**Methodological Details:**  \n- Technique: **Low-rank projection** of key cache for generated tokens.\n- Implementation: Uses prefilling-phase projections consistently.\n- Validation: Tested on RULER benchmark, 128K context length.\n\n**Relationships to Other Concepts:**  \nDirectly builds upon the core **ShadowKV** method ([18]) and its dynamic sparse attention approach. References contextualize ShadowKV within the broader landscape of **KV cache compression**, **efficient inference**, and **long-context LLM challenges**. Appendix A's experiments (token handling, scalability, ablation) directly support claims made in the main text (Sections 4.1, 5.1, 5.2, 5.3).\n\n**Definitive Answers:**  \nThis section definitively answers:\n1.  What specific techniques are cited for LLM inference optimization? (Listed in references)\n2.  What is ShadowKV+ and how does it work? (Projects generated tokens' keys via precomputed low-rank projections)\n3.  How was ShadowKV+ validated? (RULER benchmark at 128K context, results in Tables 5/6)",
+      "metadata": {
+        "topics": [
+          "KV Cache Compression",
+          "LLM Inference Optimization",
+          "Long-Context Processing",
+          "Memory Management Techniques"
+        ],
+        "terminology": {
+          "Dynamic Sparse Attention": "Technique reducing computational complexity during prefilling by focusing on salient token interactions",
+          "KV Cache Compression": "Methods to reduce memory footprint of key-value caches in transformer-based LLMs",
+          "ShadowKV+": "Extension technique projecting newly generated tokens' keys into low-rank space for memory optimization",
+          "Speculative Decoding": "Approach using faster approximations to generate multiple tokens per iteration"
+        },
+        "entities": [
+          "Minference 1.0",
+          "Hydragen",
+          "InfiniGen",
+          "Flexgen",
+          "CUTLASS",
+          "Llama 3.1",
+          "Qwen2.5",
+          "Gemini",
+          "PyTorch",
+          "Huggingface Transformers",
+          "RULER benchmark"
+        ],
+        "quantitative": [
+          "Performance metrics across models on RULER at 128K context length",
+          "Memory reduction benefits for long output sequences"
+        ],
+        "questions": [
+          "What are effective methods for KV cache compression in LLMs?",
+          "How does dynamic sparse attention accelerate prefilling?",
+          "Which techniques optimize memory usage for long-context generation?",
+          "What are the performance characteristics of ShadowKV+ across different models?",
+          "How do various papers address efficient inference with shared prefixes?"
+        ],
+        "references": [
+          "Table 5 and Table 6 (ShadowKV+ performance)",
+          "[17] RULER benchmark",
+          "Section 4.1 (Handling newly generated tokens)",
+          "Section 5.1 (Scalability analysis)",
+          "Section 5.2 (Latency breakdown)",
+          "Section 5.3 (Ablation studies)"
+        ]
+      }
+    },
+    {
+      "chunk_id": 8,
+      "location": {
+        "start_sentence": 273,
+        "end_sentence": 299,
+        "char_start": 51692,
+        "char_end": 58890,
+        "token_count": 3983
+      },
+      "summary": "**Retrieval-Optimized Summary:**\n\nThis appendix section (A) provides supplementary experimental validation for **ShadowKV**, focusing on extended token handling, memory efficiency quantification, and robustness tests. Key contributions include:\n\n1.  **Unique Contribution:** Introduces **ShadowKV+**, an extension projecting newly generated tokens' keys into the same low-rank space used during prefilling, enabling consistent GPU memory reduction for long outputs.\n2.  **Key Claims & Findings:**\n    *   **Accuracy:** ShadowKV and ShadowKV+ maintain high accuracy across diverse benchmarks (RULER, LongBench) and models (Llama-3-8B-1M, GLM-4-9B-1M, Llama-3.1-8B, Yi-9B-200K), often matching or exceeding baselines (e.g., +1.56% avg on RULER for Yi-9B-200K vs Loki).\n    *   **Memory Savings:** Provides a concrete formula: `Memory Savings = (2SM) / (SM/C + 2(K+O)C + Sr + rM)`. Demonstrates a **7.08× reduction** theoretically achievable for parameters `M=1024, C=8, S=128K, K=256, O=48, r=160`.\n    *   **Precision Robustness:** Evaluates ShadowKV under **FP8 (`torch.float8_e5m2`)** precision, assessing sensitivity in SVD computations.\n3.  **Methodological Details:**\n    *   Projection technique for new tokens (ShadowKV+).\n    *   GPU memory calculation incorporating sequence length (`S`), chunk size (`C`), outlier budget (`K,O`), and SVD rank (`r`).\n    *   Experimental setup using RULER, LongBench (>4K tokens), and FP8 precision.\n4.  **Relationships:** Cites related work on KV cache compression (Wkvquant, Pqcache, PyramidKV) and long-context evaluation (∞bench). Compares ShadowKV results against methods like Loki, InfiniGen, Quest, and H2o in accuracy tables.\n\n**Definitive Answers Enabled:**\n*   What is ShadowKV+ and how does it work? (Projects new keys to prefilling low-rank space)\n*   What are the specific GPU memory savings claims? (7.08× reduction under given params)\n*   How does ShadowKV perform on long contexts (>128K tokens) and long samples (>4K tokens)? (Tables 5,6 show maintained accuracy across models/benchmarks)\n*   Does ShadowKV work with lower precision (FP8)? (Yes, evaluated for robustness)\n*   What are the key references for related KV cache compression techniques? (Listed in Section A.1/A.2)",
+      "metadata": {
+        "topics": [
+          "KV cache compression",
+          "Quantization techniques for LLMs",
+          "Long-context inference optimization",
+          "Memory efficiency in generative models"
+        ],
+        "terminology": {
+          "ShadowKV": "A KV cache compression method using low-rank projections",
+          "BF16": "Brain Floating Point 16-bit precision format",
+          "FP8": "Float8 precision format (torch.float8_e5m2)",
+          "SVD": "Singular Value Decomposition for low-rank approximation"
+        },
+        "entities": [
+          "ShadowKV",
+          "ShadowKV+",
+          "Loki",
+          "InfiniGen",
+          "Quest",
+          "RULER",
+          "LongBench",
+          "Yi-9B-200K",
+          "Llama-3-8B-1M",
+          "GLM-4-9B-1M",
+          "Llama-3.1-8B"
+        ],
+        "quantitative": [
+          "7.08× GPU memory reduction",
+          "Accuracy metrics from RULER/LongBench tables",
+          "Sequence length: 128K tokens",
+          "Chunk size: C=8",
+          "Selected chunk budget: K=256 outliers"
+        ],
+        "questions": [
+          "How does ShadowKV+ improve upon ShadowKV for newly generated tokens?",
+          "What are the accuracy results of ShadowKV on Yi-9B-200K at 128K context length?",
+          "How is GPU memory savings calculated for ShadowKV?",
+          "How does FP8 precision affect ShadowKV's performance?",
+          "What comparative performance metrics exist between ShadowKV and Loki/InfiniGen?"
+        ],
+        "references": [
+          "Table 5: ShadowKV performance on RULER at 128K length",
+          "Table 6: ShadowKV performance on LongBench >4K tokens",
+          "Equation: Memory Savings = (2SM)/(SM/C + 2(K+O)C + Sr + rM)",
+          "Table 7: Yi-9B-200K results on RULER",
+          "Table 8: Yi-9B-200K results on LongBench",
+          "Section A.3: Accuracy results for Yi-9B-200K"
+        ]
+      }
+    },
+    {
+      "chunk_id": 9,
+      "location": {
+        "start_sentence": 290,
+        "end_sentence": 316,
+        "char_start": 56759,
+        "char_end": 63422,
+        "token_count": 3971
+      },
+      "summary": "[Retrieval-Optimized Summary: shadowKV.pdf Chunk 10]\n**Core Content:** Experimental evaluation of ShadowKV's performance, precision sensitivity, scalability, and latency.\n**Unique Contributions:**\n1.  **Benchmark Performance:** Demonstrates superior accuracy over Loki, InfiniGen, and Quest on RULER (e.g., Avg. 65.53% vs Quest's 57.89% @ 128K tokens) and LongBench samples >4K tokens (e.g., Avg. 36.85% vs Quest's 30.94%).\n2.  **Precision Robustness:** Shows ShadowKV maintains high accuracy using FP8 precision (`torch.float8_e5m2`) on RULER and LongBench, unlike baselines whose performance drops significantly (e.g., Loki Avg. 8.32% vs 65.95% BF16).\n3.  **Scalability:** Proves effectiveness for very long contexts (up to 1M tokens) and large models (Llama-3-70B-1M @ 512K, Llama-3-8B-1M @ 1M), with ShadowKV achieving high scores (e.g., RULER Avg. 74.87% @ 512K for 70B).\n4.  **Latency Efficiency:** Provides detailed latency breakdowns showing low overhead for key operations (SVD, Reduce, Cosine Sim, TopK, Gather) that decreases as sequence length increases (e.g., SVD cost drops from 6.65% @ 64K to 0.97% @ 512K tokens).\n**Key Claims:**\n*   ShadowKV outperforms existing methods in accuracy across benchmarks and context lengths.\n*   ShadowKV is robust to reduced precision (FP8) without significant accuracy loss.\n*   ShadowKV scales effectively to very long sequences (up to 1M tokens) and large models.\n*   ShadowKV's operations have low overhead that diminishes with increasing sequence length.\n**Methods:** Extensive empirical evaluation using RULER [17] and LongBench [4] benchmarks. Models tested: Yi-9B-200K, Llama-3-8B-1M, Llama-3-70B-1M. Baselines: Loki (full & V-only), InfiniGen (full & V-only), Quest (full & V-only). Precision tests conducted using `torch.float8_e5m2`. Latency measured for Transformer block components (Attention, FFN, SVD, Reduce, Cosine Sim, TopK, Gather).\n**Relationships:** Connects ShadowKV's core technique (SVD-based KV compression) to performance outcomes on established benchmarks. Validates claims of efficiency and scalability against baseline methods. Links precision sensitivity analysis directly to the SVD computation mentioned in methodology sections. Provides empirical foundation for claims made in the main paper.\n**Definitive Answers:** What are ShadowKV's benchmark scores? How does it perform under FP8 precision? Does it scale to 1M tokens? What is its latency breakdown? How does it compare to Loki, InfiniGen, Quest?",
+      "metadata": {
+        "topics": [
+          "Model Performance Benchmarking",
+          "Precision Sensitivity Analysis",
+          "Scalability Testing",
+          "Latency Breakdown"
+        ],
+        "terminology": {
+          "BF16": "Bfloat16 precision format for model weights and KV cache",
+          "FP8": "Float8 precision format (torch.float8_e5m2) tested for efficiency",
+          "SVD": "Singular Value Decomposition used in ShadowKV operations",
+          "KV Cache": "Key-Value cache storing attention keys and values during inference"
+        },
+        "entities": [
+          "Yi-9B-200K",
+          "Llama-3-8B-1M",
+          "Llama-3-70B-1M",
+          "ShadowKV",
+          "Loki",
+          "InfiniGen",
+          "Quest",
+          "RULER [17]",
+          "LongBench [4]",
+          "Needle In A Haystack"
+        ],
+        "quantitative": [
+          "128K context length",
+          "4K+ token samples",
+          "FP8 precision results",
+          "85.95% average accuracy on RULER at FP8",
+          "62.11% LCC score on LongBench at FP8",
+          "0.97% operation cost at 512K context",
+          "1M token context length testing"
+        ],
+        "questions": [
+          "How does ShadowKV compare to Loki/InfiniGen/Quest on RULER benchmark?",
+          "What impact does FP8 precision have on ShadowKV's accuracy?",
+          "How does ShadowKV perform at 1M token contexts?",
+          "What are the latency characteristics of ShadowKV operations?",
+          "How does model size affect ShadowKV's scalability?"
+        ],
+        "references": [
+          "Table 7",
+          "Table 8",
+          "Table 9",
+          "Table 10",
+          "Table 11",
+          "Table 12",
+          "Table 13",
+          "Figure 10",
+          "RULER [17]",
+          "LongBench [4]"
+        ]
+      }
+    },
+    {
+      "chunk_id": 10,
+      "location": {
+        "start_sentence": 307,
+        "end_sentence": 357,
+        "char_start": 61055,
+        "char_end": 71021,
+        "token_count": 3946
+      },
+      "summary": "[Retrieval-Optimized Summary: ShadowKV.pdf Section 11]\n\n**Key Claims & Findings:**\n1.  **Scalability Proven:** ShadowKV maintains high accuracy (Avg. 74.87% on RULER-1M) across contexts up to 1M tokens and model sizes (Llama-3-70B-1M, Llama-3-8B-1M), outperforming baselines like Loki and Quest significantly (e.g., Quest Avg. 65.15% vs ShadowKV 74.87% on 1M context).\n2.  **Efficiency Advantages:** Achieves superior throughput (45.32 tokens/s vs Quest's 9.34 tokens/s under CPU-offload) due to: (a) Fetching only value cache from CPU (not full KV), (b) Leveraging temporal locality via a cache mechanism.\n3.  **Outlier Importance:** A small number of outlier chunks (e.g., 8 outliers = 0.049% of cache) are crucial for accuracy, enabling ShadowKV to surpass Quest and approach Full Attention performance on RULER-128K (Avg. 86.22% vs Quest 82.03%, Full Attn 86.68%).\n4.  **Latency Reduction:** Overlapping recomputation of key cache with value cache fetching reduces decoding latency (e.g., Context 6×512K: Overlapped K Recompute = 1.51ms). Prefill overhead for SVD/reduce/cosine/topK/gather decreases with sequence length (Cost drops from 6.65% at 64K to 0.97% at 512K).\n\n**Unique Contributions:**\n*   **Value-Only CPU Fetch:** Minimizes data transfer vs. Quest/Full Attention.\n*   **Temporal Locality Cache:** Reduces redundant fetches.\n*   **Online Prompt-Dependent SVD:** Applied directly to pre-RoPE key cache for compression (rank=160), unlike InfiniGen's offline projection for KV selection.\n*   **Chunked Outlier Handling:** Uses sparse budget (1.56%) with critical outlier chunks.\n\n**Methodological Details:**\n*   **Implementation:** PyTorch, FlashAttention, fused CUDA kernels (attention approx, key reconstruction, value fetch, cache mechanism), multi-streams for overlap.\n*   **Evaluation Benchmarks:** RULER (complex tasks, adjustable length 8K-256K), LongBench (Chinese/English, 21 tasks), Needle In A Haystack (up to 1M tokens).\n*   **SVD Parameters:** Rank=160, Chunk Size=8.\n\n**Relationships:**\n*   **vs Quest/InfiniGen:** Superior accuracy on complex tasks (e.g., RULER-N-MK2, FWE) and efficiency under CPU-offload. Contrasts with InfiniGen's offline SVD for KV selection vs. ShadowKV's online key compression.\n*   **vs Full Attention:** Matches/approaches full attention accuracy with drastically reduced memory/latency (e.g., 1M context: ShadowKV 45.32 tokens/s vs Full Attn OOM).\n\n**Definitive Answers To:**\n*   Does ShadowKV scale to 1M contexts? Yes, with high accuracy.\n*   How does ShadowKV improve efficiency over Quest? Value-only fetch & cache mechanism.\n*   What is the role of outlier chunks? Essential for high accuracy; few suffice (0.049%).\n*   What techniques reduce latency? Overlapping recomputation/fetch; SVD/reduce overhead decreases with length.",
+      "metadata": {
+        "topics": [
+          "Scalability of KV caching methods",
+          "Latency optimization techniques",
+          "Efficiency comparison with existing methods",
+          "Outlier chunk impact on accuracy",
+          "Implementation details of ShadowKV"
+        ],
+        "terminology": {
+          "SVD": "Singular Value Decomposition used for low-rank compression",
+          "KV cache": "Key-value cache storing attention keys and values",
+          "RoPE": "Rotary Position Embedding technique",
+          "GPU/CPU offloading": "Data transfer between GPU and CPU memory",
+          "Top-K selection": "Algorithm selecting top-K elements based on similarity"
+        },
+        "entities": [
+          "ShadowKV",
+          "Llama-3-8B-1M",
+          "RULER",
+          "Quest",
+          "Loki",
+          "FlashAttention",
+          "LongBench",
+          "Needle In A Haystack",
+          "InfiniGen",
+          "vLLM",
+          "Flashinfer"
+        ],
+        "quantitative": [
+          "100.00% accuracy on N-S1 task",
+          "45.32 tokens/s efficiency",
+          "0.97% latency cost at 512K context",
+          "1.56% sparse KV cache budget",
+          "160 rank for pre-RoPE key cache",
+          "8 outlier chunks (0.049%)",
+          "214K average context length in InfiniteBench"
+        ],
+        "questions": [
+          "How does ShadowKV maintain performance across increasing context lengths?",
+          "What are the key efficiency advantages of ShadowKV over Quest?",
+          "How many outlier chunks provide optimal accuracy in ShadowKV?",
+          "What implementation techniques reduce latency in ShadowKV?",
+          "How does ShadowKV compare to InfiniGen in accuracy?"
+        ],
+        "references": [
+          "Figure 10",
+          "Table 11",
+          "RULER [17]",
+          "Table 12",
+          "Table 13",
+          "Table 14",
+          "ShadowKV's scalability proof",
+          "Table 15",
+          "InfiniGen",
+          "Section 4.2",
+          "FlashAttention [6,7,15]",
+          "LongBench [4]",
+          "Needle In A Haystack [20]",
+          "Figure 11",
+          "InfiniteBench [61]",
+          "Table 16"
+        ]
+      }
+    },
+    {
+      "chunk_id": 11,
+      "location": {
+        "start_sentence": 348,
+        "end_sentence": 358,
+        "char_start": 69167,
+        "char_end": 73680,
+        "token_count": 2497
+      },
+      "summary": "[ShadowKV.pdf, Chunk 12: Experimental Setup and Benchmark Results]\n\n**Configuration:** Pre-RoPE key cache rank = 160; chunk size = 8; sparse KV cache budget = 1.56%.\n\n**Benchmarks Evaluated:**\n1.  **RULER:** 13 tasks (retrieval, multi-hop QA, aggregation); test sets scaled from 8K to 256K tokens.\n2.  **LongBench:** 21 tasks across 6 categories (QA, summarization, code completion); supports Chinese/English; extended context.\n3.  **Needle In A Haystack:** Tests retrieval at context lengths up to 1M tokens; information placed at various depths.\n\n**Key Findings:**\n*   ShadowKV shows **minimal performance impact** compared to full attention on semantic understanding across different context windows and needle depths in Needle In A Haystack.\n*   ShadowKV demonstrates a **slight performance improvement** for Yi-9B-200K on Needle In A Haystack.\n*   **InfiniteBench Results (Table 16):** ShadowKV maintains near-identical accuracy to baselines on most tasks (e.g., Llama-3-8B-1M: En.Sum 23.05% vs 21.50%; GLM-4-9B-1M Retr.PassKey 100% vs 100%). Minor decreases observed in some areas (e.g., Llama-3.1-8B Math.Find: 21.07% vs 24.23%).\n\n**Models Tested:** GLM-4-9B-1M, Llama-3.1-8B, Yi-9B-200K, Phi-3-Mini-128K, Qwen2-7B-128K, Llama-3-8B-1M.\n\n**Can Definitively Answer:**\n*   What specific cache configuration parameters were used?\n*   Which long-context benchmarks (RULER, LongBench, Needle In A Haystack) were evaluated and their key characteristics?\n*   How does ShadowKV perform compared to full attention on retrieval tasks (Needle In A Haystack)?\n*   What are the accuracy results for ShadowKV vs. baselines on InfiniteBench tasks?\n*   Which specific large language models were included in the evaluation?",
+      "metadata": {
+        "topics": [
+          "KV cache optimization techniques",
+          "Long-context benchmark evaluations",
+          "ShadowKV method performance",
+          "LLM context length scalability",
+          "Sparse attention mechanisms"
+        ],
+        "terminology": {
+          "pre-RoPE key cache": "Positional encoding enhanced key cache for transformer models",
+          "sparse KV cache budget": "Memory allocation percentage for storing compressed key-value pairs",
+          "ShadowKV": "Method for efficient sparse key-value caching in long-context LLMs"
+        },
+        "entities": [
+          "Llama-3-8B-1M",
+          "GLM-4-9B-1M",
+          "Yi-9B-200K",
+          "Phi-3-Mini-128K",
+          "Qwen2-7B-Instruct",
+          "RULER benchmark",
+          "LongBench",
+          "Needle In A Haystack",
+          "InfiniteBench",
+          "[17]",
+          "[4]",
+          "[20]",
+          "[61]",
+          "[31]",
+          "[1]",
+          "[54]"
+        ],
+        "quantitative": [
+          "rank=160",
+          "chunk size=8",
+          "sparse KV cache budget=1.56%",
+          "context lengths up to 1M tokens",
+          "214K average length (InfiniteBench)",
+          "100% retrieval accuracy on needle tasks"
+        ],
+        "questions": [
+          "What are the optimal KV cache configuration parameters for long-context LLMs?",
+          "How does ShadowKV compare to full attention in long-context scenarios?",
+          "What performance metrics were observed across different long-context benchmarks?",
+          "Which models were evaluated in the Needle In A Haystack benchmark?",
+          "How did context length affect retrieval accuracy in the experiments?"
+        ],
+        "references": [
+          "Figure 6",
+          "Figure 11",
+          "Table 16",
+          "[20]",
+          "[61]",
+          "[17]",
+          "[4]"
+        ]
+      }
+    }
+  ],
+  "document_terminology": {
+    "KV cache": "Key-value cache storing attention keys and values",
+    "RoPE": "Rotary Position Embedding technique",
+    "SVD": "Singular Value Decomposition used for low-rank compression",
+    "Sparse attention": "Computational method focusing on relevant parts of input sequence rather than full attention",
+    "ShadowKV": "Method for efficient sparse key-value caching in long-context LLMs",
+    "Cosine similarity metric D(H1,H2)": "Measures similarity between low-rank subspaces of projection matrices using Frobenius inner product",
+    "Pre-RoPE keys": "Rotary Positional Encoding applied to key vectors before projection",
+    "Landmarks": "Chunk means used to approximate attention in sparse KV selection",
+    "PCIe bandwidth (BPCIe)": "Data transfer rate between CPU and GPU",
+    "GPU memory bandwidth (BGPU)": "Internal data transfer rate within GPU memory",
+    "equivalent bandwidth": "Theoretical bandwidth metric comparing memory subsystem performance",
+    "Equivalent bandwidth": "Theoretical metric comparing data transfer rates between GPU memory and PCIe interfaces",
+    "Outliers": "Special tokens requiring full attention computation instead of sparse processing",
+    "Dynamic sparse attention": "Technique selecting a subset of key-value pairs during decoding to reduce computation",
+    "Sparse budget": "Percentage of KV pairs retained during sparse attention computation",
+    "KV cache offloading": "Method of moving key-value cache data between GPU and CPU memory",
+    "Throughput": "Number of tokens processed per second during inference",
+    "Batch size scaling": "Ability to handle larger batches of inputs simultaneously",
+    "Dynamic Sparse Attention": "Technique reducing computational complexity during prefilling by focusing on salient token interactions",
+    "KV Cache Compression": "Methods to reduce memory footprint of key-value caches in transformer-based LLMs",
+    "ShadowKV+": "Extension technique projecting newly generated tokens' keys into low-rank space for memory optimization",
+    "Speculative Decoding": "Approach using faster approximations to generate multiple tokens per iteration",
+    "BF16": "Bfloat16 precision format for model weights and KV cache",
+    "FP8": "Float8 precision format (torch.float8_e5m2) tested for efficiency",
+    "KV Cache": "Key-Value cache storing attention keys and values during inference",
+    "GPU/CPU offloading": "Data transfer between GPU and CPU memory",
+    "Top-K selection": "Algorithm selecting top-K elements based on similarity",
+    "pre-RoPE key cache": "Positional encoding enhanced key cache for transformer models",
+    "sparse KV cache budget": "Memory allocation percentage for storing compressed key-value pairs"
+  },
+  "document_questions": [
+    "How does ShadowKV reduce KV cache memory usage?",
+    "What are the performance gains of ShadowKV compared to Quest across different models?",
+    "How does ShadowKV compare to full attention in long-context scenarios?",
+    "How does ShadowKV compare to Loki/InfiniGen/Quest on RULER benchmark?",
+    "How does the low-rank projection reconstruction work?",
+    "How does ShadowKV affect model accuracy?",
+    "What are effective methods for KV cache compression in LLMs?",
+    "What is the performance improvement of ShadowKV compared to existing methods?",
+    "How does temporal locality reduce latency overhead during decoding?",
+    "What are the performance improvements of ShadowKV in terms of batch size and throughput?",
+    "How does ShadowKV compare to other dynamic sparse attention methods on long-context benchmarks?",
+    "Which techniques optimize memory usage for long-context generation?",
+    "What comparative performance metrics exist between ShadowKV and Loki/InfiniGen?",
+    "How does ShadowKV reduce GPU memory usage?",
+    "What are the performance improvements of ShadowKV?",
+    "What is the equivalent bandwidth calculation for ShadowKV?",
+    "How does KV cache offloading strategy affect ShadowKV's performance?",
+    "What are the latency characteristics of ShadowKV operations?",
+    "How does ShadowKV reduce GPU memory usage for KV caches?",
+    "How does ShadowKV perform across different context lengths (16K to 1M tokens)?",
+    "How does model size affect ShadowKV's scalability?",
+    "What compression rates can be achieved using low-rank approximations of pre-RoPE keys?",
+    "What sparse KV cache budget maintains accuracy while reducing memory usage?",
+    "What are the optimal KV cache configuration parameters for long-context LLMs?",
+    "How does chunk size affect batch processing and accuracy in ShadowKV?",
+    "What implementation techniques reduce latency in ShadowKV?",
+    "What performance metrics were observed across different long-context benchmarks?",
+    "What are the accuracy results of ShadowKV on RULER and LongBench?",
+    "How does ShadowKV compare to Quest, Loki and InfiniGen on benchmarks?",
+    "What are the empirical results across different models?",
+    "How does ShadowKV achieve sparse KV selection with landmarks?",
+    "What pre-RoPE key rank provides optimal performance for attention computations?",
+    "How does ShadowKV perform at 1M token contexts?",
+    "What performance improvements does ShadowKV achieve?",
+    "How did context length affect retrieval accuracy in the experiments?",
+    "How does ShadowKV maintain performance across increasing context lengths?",
+    "How does ShadowKV reduce GPU memory footprint for long-context LLM inference?",
+    "Which models were evaluated in the Needle In A Haystack benchmark?",
+    "How does dynamic sparse attention accelerate prefilling?",
+    "How is GPU memory savings calculated for ShadowKV?",
+    "What impact does FP8 precision have on ShadowKV's accuracy?",
+    "How does ShadowKV's KV selection strategy minimize decoding latency?",
+    "What throughput improvements does ShadowKV achieve compared to full attention?",
+    "How does ShadowKV reduce GPU memory footprint for KV caches?",
+    "What are the performance characteristics of ShadowKV+ across different models?",
+    "What are the accuracy results of ShadowKV on Yi-9B-200K at 128K context length?",
+    "How do various papers address efficient inference with shared prefixes?",
+    "How does low-rank projection work in key cache reconstruction?",
+    "How does FP8 precision affect ShadowKV's performance?",
+    "What are the key efficiency advantages of ShadowKV over Quest?",
+    "What experimental results validate ShadowKV's effectiveness across different models and contexts?",
+    "How many outlier chunks provide optimal accuracy in ShadowKV?",
+    "How does ShadowKV compare to InfiniGen in accuracy?",
+    "How does ShadowKV improve inference throughput for long-context LLMs?",
+    "What is the cosine similarity metric D(H1,H2) used for in low-rank subspace comparison?",
+    "What are the efficiency gains of ShadowKV in multi-turn conversation scenarios?",
+    "Why are pre-RoPE keys more amenable to low-rank compression than other components?",
+    "How does ShadowKV+ improve upon ShadowKV for newly generated tokens?"
+  ]
+}

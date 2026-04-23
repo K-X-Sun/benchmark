@@ -1,0 +1,825 @@
+{
+  "question": "How does BERTSUM use modified [CLS] tokens and interval segment embeddings to encode the whole document text for extractive summarization?",
+  "answer": "\n\nBERTSUM uses modified [CLS] tokens and interval segment embeddings to encode the whole document text for extractive summarization through the following process:\n\n1. **Modified Input Sequence**: \n   - Instead of using a single [CLS] token like standard BERT, BERTSUM inserts a [CLS] token before each sentence and a [SEP] token after each sentence.\n   - This creates a modified input structure: `[CLS] sent1 [SEP] CLS sent2 [SEP] ... CLS sentn [SEP]`\n\n2. **Interval Segment Embeddings**:\n   - BERT has built-in segment embeddings for distinguishing between two sentences (sentence A or sentence B), but extractive summarization needs to handle multiple sentences.\n   - BERTSUM solves this by assigning alternating segment embeddings: for $sent_i$, they assign $E_A$ (segment embedding A) if $i$ is odd, and $E_B$ (segment embedding B) if $i$ is even.\n   - For example, with 5 sentences, the segment embeddings would be assigned as $[E_A, E_B, E_A, E_B, E_A]$.\n\n3. **Sentence Representation**:\n   - The vector $T_i$ corresponding to the $i$-th [CLS] token (from the top BERT layer) is used as the representation for the $i$-th sentence.\n   - This is explicitly stated in Source 4: \"The vector $T_i$ which is the vector of the $i$-th [CLS] symbol from the top BERT layer will be used as the representation for $sent_i$.\"\n\n4. **Summarization Layers**:\n   - After obtaining sentence vectors from BERT, BERTSUM builds summarization-specific layers on top of these representations.\n   - These layers capture document-level features for extracting summaries, calculating a predicted score $\\hat{Y}_i$ for each sentence.\n   - The model uses binary classification entropy loss to train the system, with the Simple Classifier adding a linear layer followed by a sigmoid function: $\\hat{Y}_i = \\sigma(W_oT_i+b_o)$ [Source 47].\n\nThis approach allows BERTSUM to effectively handle multi-sentence documents while leveraging BERT's pre-trained capabilities, ultimately achieving state-of-the-art results on CNN/Dailymail dataset with a 1.65 ROUGE-L improvement over previous best-performed systems [Source 1].",
+  "sources": [
+    {
+      "content": "In this paper, we describe BERTSUM, a simple variant of BERT, for extractive summarization. Our system is the state of the art on the CNN/Dailymail dataset, outperforming the previous best-performed system by 1.65 on ROUGE-L. The codes to reproduce our results are available at https://github.com/nlpyang/BertSum\n\n## Introduction\n\nSingle-document summarization is the task of automatically generating a shorter version of a document while retaining its most important information. The task has received much attention in the natural language processing community due to its potential for various information access applications. Examples include tools which digest textual content (e.g., news, social media, reviews), answer questions, or provide recommendations. The task is often divided into two paradigms, abstractive summarization and extractive summarization. In abstractive summarization, target summaries contains words or phrases that were not in the original text and usually require various text rewriting operations to generate, while extractive approaches form summaries by copying and concatenating the most important spans (usually sentences) in a document. In this paper, we focus on extractive summarization. Although many neural models have been proposed for extractive summarization recently BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , the improvement on automatic metrics like ROUGE has reached a bottleneck due to the complexity of the task. In this paper, we argue that, BERT BIBREF0 , with its pre-training on a huge dataset and the powerful architecture for learning complex features, can further boost the performance of extractive summarization . In this paper, we focus on designing different variants of using BERT on the extractive summarization task and showing their results on CNN/Dailymail and NYT datasets.",
+      "metadata": {
+        "char_start": 163,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "end_sentence": 11,
+        "token_count": 382,
+        "char_end": 2020,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "start_sentence": 1,
+        "chunk_index": 1,
+        "extension": ".md"
+      },
+      "distance": 0.2760556936264038
+    },
+    {
+      "content": "The Bertsum with LSTM model does not have an obvious influence on the summarization performance compared to the Classifier model. Ablation studies are conducted to show the contribution of different components of Bertsum. The results are shown in in Table 2. Interval segments increase the performance of base model. Trigram blocking is able to greatly improve the summarization results. This is consistent to previous conclusions that a sequential extractive decoder is helpful to generate more informative summaries. However, here we use the trigram blocking as a simple but robust alternative. The experimental results on NYT datasets are shown in Table 3. Different from CNN/Dailymail, we use the limited-length recall evaluation, following BIBREF15 . We truncate the predicted summaries to the lengths of the gold summaries and evaluate summarization quality with ROUGE Recall. Compared baselines are (1) First- $k$ words, which is a simple baseline by extracting first $k$ words of the input article; (2) Full is the best-performed extractive model in BIBREF15 ; (3) Deep Reinforced BIBREF18 is an abstractive model, using reinforce learning and encoder-decoder structure. The Bertsum+Classifier can achieve the state-of-the-art results on this dataset.\n\n## Conclusion\n\nIn this paper, we explored how to use BERT for extractive summarization. We proposed the Bertsum model and tried several summarization layers can be applied with BERT. We did experiments on two large-scale datasets and found the Bertsum with inter-sentence Transformer layers can achieve the best performance.",
+      "metadata": {
+        "start_sentence": 68,
+        "end_sentence": 81,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "token_count": 325,
+        "chunk_index": 43,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "char_end": 12383,
+        "extension": ".md",
+        "char_start": 10797
+      },
+      "distance": 0.2766706347465515
+    },
+    {
+      "content": "# Fine-tune BERT for Extractive Summarization\n\n## Abstract\n\nBERT, a pre-trained Transformer model, has achieved ground-breaking performance on multiple NLP tasks. In this paper, we describe BERTSUM, a simple variant of BERT, for extractive summarization. Our system is the state of the art on the CNN/Dailymail dataset, outperforming the previous best-performed system by 1.65 on ROUGE-L. The codes to reproduce our results are available at https://github.com/nlpyang/BertSum\n\n## Introduction\n\nSingle-document summarization is the task of automatically generating a shorter version of a document while retaining its most important information. The task has received much attention in the natural language processing community due to its potential for various information access applications. Examples include tools which digest textual content (e.g., news, social media, reviews), answer questions, or provide recommendations. The task is often divided into two paradigms, abstractive summarization and extractive summarization. In abstractive summarization, target summaries contains words or phrases that were not in the original text and usually require various text rewriting operations to generate, while extractive approaches form summaries by copying and concatenating the most important spans (usually sentences) in a document. In this paper, we focus on extractive summarization. Although many neural models have been proposed for extractive summarization recently BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , the improvement on automatic metrics like ROUGE has reached a bottleneck due to the complexity of the task. In this paper, we argue that, BERT BIBREF0 , with its pre-training on a huge dataset and the powerful architecture for learning complex features, can further boost the performance of extractive summarization .",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 1852,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "token_count": 382,
+        "end_sentence": 10,
+        "char_start": 0,
+        "start_sentence": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "chunk_index": 0
+      },
+      "distance": 0.29605865478515625
+    },
+    {
+      "content": "It is assumed that summary sentences represent the most important content of the document.\n\n## Extractive Summarization with BERT\n\nTo use BERT for extractive summarization, we require it to output the representation for each sentence. However, since BERT is trained as a masked-language model, the output vectors are grounded to tokens instead of sentences. Meanwhile, although BERT has segmentation embeddings for indicating different sentences, it only has two labels (sentence A or sentence B), instead of multiple sentences as in extractive summarization. Therefore, we modify the input sequence and embeddings of BERT to make it possible for extracting summaries. As illustrated in Figure 1, we insert a [CLS] token before each sentence and a [SEP] token after each sentence. In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol. We use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even. For example, for $[sent_1, sent_2, sent_3, sent_4, sent_5]$ we will assign $[E_A, E_B, E_A,E_B, E_A]$ . The vector $T_i$ which is the vector of the $i$ -th [CLS] symbol from the top BERT layer will be used as the representation for $sent_i$ .\n\n## Fine-tuning with Summarization Layers\n\nAfter obtaining the sentence vectors from BERT, we build several summarization-specific layers stacked on top of the BERT outputs, to capture document-level features for extracting summaries. For each sentence $sent_i$ , we will calculate the final predicted score $\\hat{Y}_i$ .",
+      "metadata": {
+        "start_sentence": 14,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "chunk_index": 13,
+        "token_count": 394,
+        "end_sentence": 25,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "char_end": 4268,
+        "char_start": 2521,
+        "extension": ".md"
+      },
+      "distance": 0.2989799976348877
+    },
+    {
+      "content": "Meanwhile, although BERT has segmentation embeddings for indicating different sentences, it only has two labels (sentence A or sentence B), instead of multiple sentences as in extractive summarization. Therefore, we modify the input sequence and embeddings of BERT to make it possible for extracting summaries. As illustrated in Figure 1, we insert a [CLS] token before each sentence and a [SEP] token after each sentence. In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol. We use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even. For example, for $[sent_1, sent_2, sent_3, sent_4, sent_5]$ we will assign $[E_A, E_B, E_A,E_B, E_A]$ . The vector $T_i$ which is the vector of the $i$ -th [CLS] symbol from the top BERT layer will be used as the representation for $sent_i$ .\n\n## Fine-tuning with Summarization Layers\n\nAfter obtaining the sentence vectors from BERT, we build several summarization-specific layers stacked on top of the BERT outputs, to capture document-level features for extracting summaries. For each sentence $sent_i$ , we will calculate the final predicted score $\\hat{Y}_i$ . The loss of the whole model is the Binary Classification Entropy of $\\hat{Y}_i$ against gold label $Y_i$ . These summarization layers are jointly fine-tuned with BERT.",
+      "metadata": {
+        "start_sentence": 16,
+        "char_start": 2879,
+        "token_count": 365,
+        "chunk_index": 14,
+        "extension": ".md",
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "char_end": 4436,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "end_sentence": 27
+      },
+      "distance": 0.3017624020576477
+    },
+    {
+      "content": "Both datasets contain abstractive gold summaries, which are not readily suited to training extractive summarization models. A greedy algorithm was used to generate an oracle summary for each document. The algorithm greedily select sentences which can maximize the ROUGE scores as the oracle sentences. We assigned label 1 to sentences selected in the oracle summary and 0 otherwise.\n\n## Experimental Results\n\nThe experimental results on CNN/Dailymail datasets are shown in Table 1. For comparison, we implement a non-pretrained Transformer baseline which uses the same architecture as BERT, but with smaller parameters. It is randomly initialized and only trained on the summarization task. The Transformer baseline has 6 layers, the hidden size is 512 and the feed-forward filter size is 2048. The model is trained with same settings following BIBREF1 . We also compare our model with several previously proposed systems. As illustrated in the table, all BERT-based models outperformed previous state-of-the-art models by a large margin. Bertsum with Transformer achieved the best performance on all three metrics. The Bertsum with LSTM model does not have an obvious influence on the summarization performance compared to the Classifier model. Ablation studies are conducted to show the contribution of different components of Bertsum. The results are shown in in Table 2. Interval segments increase the performance of base model. Trigram blocking is able to greatly improve the summarization results. This is consistent to previous conclusions that a sequential extractive decoder is helpful to generate more informative summaries. However, here we use the trigram blocking as a simple but robust alternative. The experimental results on NYT datasets are shown in Table 3. Different from CNN/Dailymail, we use the limited-length recall evaluation, following BIBREF15 . We truncate the predicted summaries to the lengths of the gold summaries and evaluate summarization quality with ROUGE Recall.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "char_end": 11680,
+        "char_start": 9681,
+        "start_sentence": 57,
+        "chunk_index": 42,
+        "end_sentence": 77,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "token_count": 388
+      },
+      "distance": 0.31133127212524414
+    },
+    {
+      "content": "Extractive summarization can be defined as the task of assigning a label $y_i \\in \\lbrace 0, 1\\rbrace $ to each $sent_i$ , indicating whether the sentence should be included in the summary. It is assumed that summary sentences represent the most important content of the document.\n\n## Extractive Summarization with BERT\n\nTo use BERT for extractive summarization, we require it to output the representation for each sentence. However, since BERT is trained as a masked-language model, the output vectors are grounded to tokens instead of sentences. Meanwhile, although BERT has segmentation embeddings for indicating different sentences, it only has two labels (sentence A or sentence B), instead of multiple sentences as in extractive summarization. Therefore, we modify the input sequence and embeddings of BERT to make it possible for extracting summaries. As illustrated in Figure 1, we insert a [CLS] token before each sentence and a [SEP] token after each sentence. In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol. We use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even. For example, for $[sent_1, sent_2, sent_3, sent_4, sent_5]$ we will assign $[E_A, E_B, E_A,E_B, E_A]$ .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "char_start": 2331,
+        "extension": ".md",
+        "start_sentence": 13,
+        "char_end": 3807,
+        "chunk_index": 12,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "end_sentence": 23,
+        "token_count": 335
+      },
+      "distance": 0.31460827589035034
+    },
+    {
+      "content": "In this paper, we focus on designing different variants of using BERT on the extractive summarization task and showing their results on CNN/Dailymail and NYT datasets. We found that a flat architecture with inter-sentence Transformer layers performs the best, achieving the state-of-the-art results on this task.\n\n## Methodology\n\nLet $d$ denote a document containing several sentences $[sent_1, sent_2, \\cdots , sent_m]$ , where $sent_i$ is the $i$ -th sentence in the document. Extractive summarization can be defined as the task of assigning a label $y_i \\in \\lbrace 0, 1\\rbrace $ to each $sent_i$ , indicating whether the sentence should be included in the summary. It is assumed that summary sentences represent the most important content of the document.\n\n## Extractive Summarization with BERT\n\nTo use BERT for extractive summarization, we require it to output the representation for each sentence. However, since BERT is trained as a masked-language model, the output vectors are grounded to tokens instead of sentences. Meanwhile, although BERT has segmentation embeddings for indicating different sentences, it only has two labels (sentence A or sentence B), instead of multiple sentences as in extractive summarization. Therefore, we modify the input sequence and embeddings of BERT to make it possible for extracting summaries. As illustrated in Figure 1, we insert a [CLS] token before each sentence and a [SEP] token after each sentence. In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol. We use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even.",
+      "metadata": {
+        "chunk_index": 11,
+        "extension": ".md",
+        "token_count": 400,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "char_end": 3703,
+        "end_sentence": 22,
+        "start_sentence": 11,
+        "char_start": 1852,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md"
+      },
+      "distance": 0.3186841607093811
+    },
+    {
+      "content": "As illustrated in Figure 1, we insert a [CLS] token before each sentence and a [SEP] token after each sentence. In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol. We use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even. For example, for $[sent_1, sent_2, sent_3, sent_4, sent_5]$ we will assign $[E_A, E_B, E_A,E_B, E_A]$ . The vector $T_i$ which is the vector of the $i$ -th [CLS] symbol from the top BERT layer will be used as the representation for $sent_i$ .\n\n## Fine-tuning with Summarization Layers\n\nAfter obtaining the sentence vectors from BERT, we build several summarization-specific layers stacked on top of the BERT outputs, to capture document-level features for extracting summaries. For each sentence $sent_i$ , we will calculate the final predicted score $\\hat{Y}_i$ . The loss of the whole model is the Binary Classification Entropy of $\\hat{Y}_i$ against gold label $Y_i$ . These summarization layers are jointly fine-tuned with BERT. Like in the original BERT paper, the Simple Classifier only adds a linear layer on the BERT outputs and use a sigmoid function to get the predicted score: \n\n$$\\hat{Y}_i = \\sigma (W_oT_i+b_o)$$   (Eq. 7) \n\nwhere $\\sigma $ is the Sigmoid function.",
+      "metadata": {
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "chunk_index": 15,
+        "char_start": 3190,
+        "end_sentence": 28,
+        "start_sentence": 18,
+        "token_count": 379,
+        "char_end": 4682,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md"
+      },
+      "distance": 0.3305305242538452
+    },
+    {
+      "content": "We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol. We use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even. For example, for $[sent_1, sent_2, sent_3, sent_4, sent_5]$ we will assign $[E_A, E_B, E_A,E_B, E_A]$ . The vector $T_i$ which is the vector of the $i$ -th [CLS] symbol from the top BERT layer will be used as the representation for $sent_i$ .\n\n## Fine-tuning with Summarization Layers\n\nAfter obtaining the sentence vectors from BERT, we build several summarization-specific layers stacked on top of the BERT outputs, to capture document-level features for extracting summaries. For each sentence $sent_i$ , we will calculate the final predicted score $\\hat{Y}_i$ . The loss of the whole model is the Binary Classification Entropy of $\\hat{Y}_i$ against gold label $Y_i$ . These summarization layers are jointly fine-tuned with BERT. Like in the original BERT paper, the Simple Classifier only adds a linear layer on the BERT outputs and use a sigmoid function to get the predicted score: \n\n$$\\hat{Y}_i = \\sigma (W_oT_i+b_o)$$   (Eq. 7) \n\nwhere $\\sigma $ is the Sigmoid function.",
+      "metadata": {
+        "char_end": 4682,
+        "chunk_index": 17,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "extension": ".md",
+        "token_count": 326,
+        "char_start": 3413,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "start_sentence": 20,
+        "end_sentence": 28
+      },
+      "distance": 0.3309812545776367
+    },
+    {
+      "content": "In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol. We use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even. For example, for $[sent_1, sent_2, sent_3, sent_4, sent_5]$ we will assign $[E_A, E_B, E_A,E_B, E_A]$ . The vector $T_i$ which is the vector of the $i$ -th [CLS] symbol from the top BERT layer will be used as the representation for $sent_i$ .\n\n## Fine-tuning with Summarization Layers\n\nAfter obtaining the sentence vectors from BERT, we build several summarization-specific layers stacked on top of the BERT outputs, to capture document-level features for extracting summaries. For each sentence $sent_i$ , we will calculate the final predicted score $\\hat{Y}_i$ . The loss of the whole model is the Binary Classification Entropy of $\\hat{Y}_i$ against gold label $Y_i$ . These summarization layers are jointly fine-tuned with BERT. Like in the original BERT paper, the Simple Classifier only adds a linear layer on the BERT outputs and use a sigmoid function to get the predicted score: \n\n$$\\hat{Y}_i = \\sigma (W_oT_i+b_o)$$   (Eq. 7) \n\nwhere $\\sigma $ is the Sigmoid function.",
+      "metadata": {
+        "end_sentence": 28,
+        "char_start": 3302,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "extension": ".md",
+        "char_end": 4682,
+        "token_count": 352,
+        "chunk_index": 16,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "start_sentence": 19
+      },
+      "distance": 0.33378779888153076
+    },
+    {
+      "content": "We use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even. For example, for $[sent_1, sent_2, sent_3, sent_4, sent_5]$ we will assign $[E_A, E_B, E_A,E_B, E_A]$ . The vector $T_i$ which is the vector of the $i$ -th [CLS] symbol from the top BERT layer will be used as the representation for $sent_i$ .\n\n## Fine-tuning with Summarization Layers\n\nAfter obtaining the sentence vectors from BERT, we build several summarization-specific layers stacked on top of the BERT outputs, to capture document-level features for extracting summaries. For each sentence $sent_i$ , we will calculate the final predicted score $\\hat{Y}_i$ . The loss of the whole model is the Binary Classification Entropy of $\\hat{Y}_i$ against gold label $Y_i$ . These summarization layers are jointly fine-tuned with BERT. Like in the original BERT paper, the Simple Classifier only adds a linear layer on the BERT outputs and use a sigmoid function to get the predicted score: \n\n$$\\hat{Y}_i = \\sigma (W_oT_i+b_o)$$   (Eq. 7) \n\nwhere $\\sigma $ is the Sigmoid function.",
+      "metadata": {
+        "chunk_index": 18,
+        "char_start": 3517,
+        "end_sentence": 28,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "start_sentence": 21,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "char_end": 4682,
+        "token_count": 306,
+        "extension": ".md"
+      },
+      "distance": 0.33720654249191284
+    },
+    {
+      "content": "In this paper, we argue that, BERT BIBREF0 , with its pre-training on a huge dataset and the powerful architecture for learning complex features, can further boost the performance of extractive summarization . In this paper, we focus on designing different variants of using BERT on the extractive summarization task and showing their results on CNN/Dailymail and NYT datasets. We found that a flat architecture with inter-sentence Transformer layers performs the best, achieving the state-of-the-art results on this task.\n\n## Methodology\n\nLet $d$ denote a document containing several sentences $[sent_1, sent_2, \\cdots , sent_m]$ , where $sent_i$ is the $i$ -th sentence in the document. Extractive summarization can be defined as the task of assigning a label $y_i \\in \\lbrace 0, 1\\rbrace $ to each $sent_i$ , indicating whether the sentence should be included in the summary. It is assumed that summary sentences represent the most important content of the document.\n\n## Extractive Summarization with BERT\n\nTo use BERT for extractive summarization, we require it to output the representation for each sentence. However, since BERT is trained as a masked-language model, the output vectors are grounded to tokens instead of sentences. Meanwhile, although BERT has segmentation embeddings for indicating different sentences, it only has two labels (sentence A or sentence B), instead of multiple sentences as in extractive summarization. Therefore, we modify the input sequence and embeddings of BERT to make it possible for extracting summaries. As illustrated in Figure 1, we insert a [CLS] token before each sentence and a [SEP] token after each sentence. In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol.",
+      "metadata": {
+        "chunk_index": 10,
+        "char_end": 3517,
+        "char_start": 1642,
+        "start_sentence": 10,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "end_sentence": 20,
+        "token_count": 400,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md"
+      },
+      "distance": 0.338631272315979
+    },
+    {
+      "content": "Table TABREF4 shows the statistics. Since all of the previous methods on the aforementioned datasets are non-neural, we implement the following neural baselines,\n\nCNN: In this model, we apply a 1-d CNN (Convolutional Neural Network) layer BIBREF11 with filter size 3 over the word embeddings of the sentences within a document. This is followed by a max-pooling layer to get a single document vector which is passed to a fully connected projection layer to get the logits over output classes. LSTM: In this model, we encode the document using a LSTM (Long Short-Term Memory) layer BIBREF12. We use the hidden state at the last time step as the document vector which is passed to a fully connected projection layer to get the logits over output classes. BERT: In this model, we extract the sentence vector (representation corresponding to [CLS] token) using BERT (Bidirectional Encoder Representations from Transformers) BIBREF4 for each sentence in the document. We then apply a LSTM layer on the sentence embeddings, followed by a projection layer to make the prediction for each document.\n\n## Proposed Model\n\nCapturing sentence interactions in long documents is not feasible using a recurrent network because of the vanishing gradient problem BIBREF13. Thus, we propose a novel way of encoding documents as described in the next subsection. Figure FIGREF5 shows the overall framework of our graph based neural network.\n\n## Proposed Model ::: Input Representation\n\nEach document in the corpus is represented as a graph. The nodes of the graph represent the sentences of a document while the edges represent the semantic similarity between a pair of sentences. Representing a document as a fully connected graph allows the model to directly capture the interaction of each sentence with every other sentence in the document.",
+      "metadata": {
+        "char_end": 6503,
+        "char_start": 4678,
+        "chunk_index": 13,
+        "filename": "Do Sentence Interactions Matter Leveraging Sentence Level Representations for Fake News Classification.md",
+        "end_sentence": 41,
+        "token_count": 365,
+        "extension": ".md",
+        "start_sentence": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Do Sentence Interactions Matter Leveraging Sentence Level Representations for Fake News Classification.md"
+      },
+      "distance": 0.3420438766479492
+    },
+    {
+      "content": "The codes to reproduce our results are available at https://github.com/nlpyang/BertSum\n\n## Introduction\n\nSingle-document summarization is the task of automatically generating a shorter version of a document while retaining its most important information. The task has received much attention in the natural language processing community due to its potential for various information access applications. Examples include tools which digest textual content (e.g., news, social media, reviews), answer questions, or provide recommendations. The task is often divided into two paradigms, abstractive summarization and extractive summarization. In abstractive summarization, target summaries contains words or phrases that were not in the original text and usually require various text rewriting operations to generate, while extractive approaches form summaries by copying and concatenating the most important spans (usually sentences) in a document. In this paper, we focus on extractive summarization. Although many neural models have been proposed for extractive summarization recently BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , the improvement on automatic metrics like ROUGE has reached a bottleneck due to the complexity of the task. In this paper, we argue that, BERT BIBREF0 , with its pre-training on a huge dataset and the powerful architecture for learning complex features, can further boost the performance of extractive summarization . In this paper, we focus on designing different variants of using BERT on the extractive summarization task and showing their results on CNN/Dailymail and NYT datasets. We found that a flat architecture with inter-sentence Transformer layers performs the best, achieving the state-of-the-art results on this task.\n\n## Methodology\n\nLet $d$ denote a document containing several sentences $[sent_1, sent_2, \\cdots , sent_m]$ , where $sent_i$ is the $i$ -th sentence in the document.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 12,
+        "char_start": 389,
+        "char_end": 2331,
+        "token_count": 398,
+        "start_sentence": 3,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "chunk_index": 3
+      },
+      "distance": 0.3421807289123535
+    },
+    {
+      "content": "In this paper, we propose a method based on extracting the highlights of a document; a key concept that is conveyed in a few sentences. In a typical text summarization dataset consisting of documents that are 800 tokens in length (average), capturing long-term dependencies is very important, e.g., the last sentence can be grouped with the first sentence of a document to form a summary. LSTMs (Long Short-Term Memory) proved useful for machine translation. However, they often fail to capture long-term dependencies while modeling long sequences. To address these issues, we have adapted Neural Semantic Encoders (NSE) to text summarization, a class of memory-augmented neural networks by improving its functionalities and proposed a novel hierarchical NSE that outperforms similar previous models significantly. The quality of summarization was improved by augmenting linguistic factors, namely lemma, and Part-of-Speech (PoS) tags, to each word in the dataset for improved vocabulary coverage and generalization. The hierarchical NSE model on factored dataset outperformed the state-of-the-art by nearly 4 ROUGE points. We further designed and used the first GPU-based self-critical Reinforcement Learning model.\n\n## Introduction\n\nWhen there are a very large number of documents that need to be read in limited time, we often resort to reading summaries instead of the whole document. Automatically generating (abstractive) summaries is a problem with various applications, e.g., automatic authoring BIBREF0. We have developed automatic text summarization systems that condense large documents into short and readable summaries. It can be used for both single (e.g., BIBREF1, BIBREF2 and BIBREF3) and multi-document summarization (e.g.,BIBREF4, BIBREF3, BIBREF5).",
+      "metadata": {
+        "chunk_index": 2,
+        "char_start": 653,
+        "token_count": 371,
+        "char_end": 2421,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "end_sentence": 13,
+        "start_sentence": 3
+      },
+      "distance": 0.34678781032562256
+    },
+    {
+      "content": "The latter generates a summary by ranking sentences under certain constraints, e.g., the number of sentences and the length of the summary.\n\n## Query-Focused Summarization Model\n\nFigure FIGREF2 gives an overview of our BERT-based extractive query-focused summmarization model. For each sentence, we use BERT to encode its query relevance, document context and salient meanings into a vector representation. Then the vector representations are fed into a simple output layer to predict the label or estimate the score of each sentence.\n\n## Query-Focused Summarization Model ::: Input Representation\n\nThe query $\\mathcal {Q}$ and document $\\mathcal {D}$ are flattened and packed as a token sequence as input. Following the standard practice of BERT, the input representation of each token is constructed by summing the corresponding token, segmentation and position embeddings. Token embeddings project the one-hot input tokens into dense vector representations. Two segment embeddings $\\mathbf {E}_Q$ and $\\mathbf {E}_D$ are used to indicate query and document tokens respectively. Position embeddings indicate the absolute position of each token in the input sequence. To embody the hierarchical structure of the query in a sequence, we insert a [L#] token before the #-th query token sequence. For each sentence, we insert a [CLS] token at the beginning and a [SEP] token at the end to draw a clear sentence boundary.\n\n## Query-Focused Summarization Model ::: BERT Encoding Layer\n\nIn this layer, we use BERT BIBREF13, a deep Transformer BIBREF12 consisting of stacked self-attention layers, as encoder to aggregate query, intra-sentence and inter-sentence information into sentence representations.",
+      "metadata": {
+        "char_start": 7124,
+        "token_count": 349,
+        "chunk_index": 22,
+        "extension": ".md",
+        "end_sentence": 56,
+        "filename": "Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "start_sentence": 48,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "char_end": 8824
+      },
+      "distance": 0.34860795736312866
+    },
+    {
+      "content": "Following the standard practice of BERT, the input representation of each token is constructed by summing the corresponding token, segmentation and position embeddings. Token embeddings project the one-hot input tokens into dense vector representations. Two segment embeddings $\\mathbf {E}_Q$ and $\\mathbf {E}_D$ are used to indicate query and document tokens respectively. Position embeddings indicate the absolute position of each token in the input sequence. To embody the hierarchical structure of the query in a sequence, we insert a [L#] token before the #-th query token sequence. For each sentence, we insert a [CLS] token at the beginning and a [SEP] token at the end to draw a clear sentence boundary.\n\n## Query-Focused Summarization Model ::: BERT Encoding Layer\n\nIn this layer, we use BERT BIBREF13, a deep Transformer BIBREF12 consisting of stacked self-attention layers, as encoder to aggregate query, intra-sentence and inter-sentence information into sentence representations. Given the packed input embeddings $\\mathbf {H}^0=\\left[\\mathbf {x}_1,...,\\mathbf {x}_{|x|}\\right]$, we apply an $L$-layer Transformer to encode the input: Hl=Transformerl(Hl-1) where $l\\in \\left[1,L\\right]$. At last, we use the hidden vector $\\mathbf {h}_i^L$ of the $i$-th [CLS] token as the contextualized representation of the subsequent sentence.\n\n## Query-Focused Summarization Model ::: Output Layer\n\nThe output layer is used to score sentences for extractive query-focused summarization. Given $\\mathbf {h}_i^L\\in \\mathbb {R}^d$ is the vector representation for the i-th sentence.",
+      "metadata": {
+        "char_end": 9412,
+        "chunk_index": 25,
+        "filename": "Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "end_sentence": 59,
+        "token_count": 377,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "start_sentence": 51,
+        "char_start": 7831
+      },
+      "distance": 0.34958142042160034
+    },
+    {
+      "content": "Since all of the previous methods on the aforementioned datasets are non-neural, we implement the following neural baselines,\n\nCNN: In this model, we apply a 1-d CNN (Convolutional Neural Network) layer BIBREF11 with filter size 3 over the word embeddings of the sentences within a document. This is followed by a max-pooling layer to get a single document vector which is passed to a fully connected projection layer to get the logits over output classes. LSTM: In this model, we encode the document using a LSTM (Long Short-Term Memory) layer BIBREF12. We use the hidden state at the last time step as the document vector which is passed to a fully connected projection layer to get the logits over output classes. BERT: In this model, we extract the sentence vector (representation corresponding to [CLS] token) using BERT (Bidirectional Encoder Representations from Transformers) BIBREF4 for each sentence in the document. We then apply a LSTM layer on the sentence embeddings, followed by a projection layer to make the prediction for each document.\n\n## Proposed Model\n\nCapturing sentence interactions in long documents is not feasible using a recurrent network because of the vanishing gradient problem BIBREF13. Thus, we propose a novel way of encoding documents as described in the next subsection. Figure FIGREF5 shows the overall framework of our graph based neural network.\n\n## Proposed Model ::: Input Representation\n\nEach document in the corpus is represented as a graph. The nodes of the graph represent the sentences of a document while the edges represent the semantic similarity between a pair of sentences. Representing a document as a fully connected graph allows the model to directly capture the interaction of each sentence with every other sentence in the document. Formally,\n\nWe initialize the edge scores using BERT BIBREF4 finetuned on the semantic textual similarity task for computing the semantic similarity (SS) between two sentences.",
+      "metadata": {
+        "filename": "Do Sentence Interactions Matter Leveraging Sentence Level Representations for Fake News Classification.md",
+        "start_sentence": 32,
+        "chunk_index": 14,
+        "token_count": 393,
+        "extension": ".md",
+        "end_sentence": 42,
+        "char_end": 6679,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Do Sentence Interactions Matter Leveraging Sentence Level Representations for Fake News Classification.md",
+        "char_start": 4714
+      },
+      "distance": 0.3502070903778076
+    },
+    {
+      "content": "In experiments, we select $k$ documents using SummaRunner BIBREF33, a state-of-the-art neural extractive model where each document is classified as to whether it should be part of the summary or not. We concatenate $k$ preselected documents into a long sequence and encode it using a separate BiLSTM encoder. The encoded sequence serves as input to an LSTM decoder which generates a salience-biased hidden state $r_t$. We then update hidden state $s_t$ in Equation (DISPLAY_FORM19) as $s_t = [s_t; r_t]$. Notice that we still take all input documents into account, while acknowledging that some might be more descriptive than others.\n\n## Condense-Abstract Framework ::: The Abstract Model ::: Training\n\nWe use two objective functions to train the Abstract model. Firstly, we use a maximum likelihood loss to optimize the generation probability distribution $p(y^{\\prime }_t)$ based on gold summaries $Y=\\lbrace y_1,y_2,...,y_L\\rbrace $ provided at training time:\n\nSecondly, we propose a way to introduce supervision and guide the attention pooling weights $W_p$ in Equation () when fusing the document encodings. Our motivation is that the resulting fused encoding $d^{\\prime }$ should be roughly equivalent to the encoding of summary $y$, which can be calculated as $z=\\text{\\textsc {Condense}}(y)$.",
+      "metadata": {
+        "chunk_index": 59,
+        "char_end": 14760,
+        "extension": ".md",
+        "token_count": 298,
+        "filename": "Informative and Controllable Opinion Summarization.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Informative and Controllable Opinion Summarization.md",
+        "char_start": 13459,
+        "start_sentence": 63,
+        "end_sentence": 69
+      },
+      "distance": 0.35107970237731934
+    },
+    {
+      "content": "LSTMs (Long Short-Term Memory) proved useful for machine translation. However, they often fail to capture long-term dependencies while modeling long sequences. To address these issues, we have adapted Neural Semantic Encoders (NSE) to text summarization, a class of memory-augmented neural networks by improving its functionalities and proposed a novel hierarchical NSE that outperforms similar previous models significantly. The quality of summarization was improved by augmenting linguistic factors, namely lemma, and Part-of-Speech (PoS) tags, to each word in the dataset for improved vocabulary coverage and generalization. The hierarchical NSE model on factored dataset outperformed the state-of-the-art by nearly 4 ROUGE points. We further designed and used the first GPU-based self-critical Reinforcement Learning model.\n\n## Introduction\n\nWhen there are a very large number of documents that need to be read in limited time, we often resort to reading summaries instead of the whole document. Automatically generating (abstractive) summaries is a problem with various applications, e.g., automatic authoring BIBREF0. We have developed automatic text summarization systems that condense large documents into short and readable summaries. It can be used for both single (e.g., BIBREF1, BIBREF2 and BIBREF3) and multi-document summarization (e.g.,BIBREF4, BIBREF3, BIBREF5). Text summarization is broadly classified into two categories: extractive (e.g., BIBREF3 and BIBREF6) and abstractive summarization (e.g., BIBREF7, BIBREF8 and BIBREF9). Extractive approaches select sentences from a given document and groups them to form concise summaries. By contrast, abstractive approaches generate human-readable summaries that primarily capture the semantics of input documents and contain rephrased key content.",
+      "metadata": {
+        "end_sentence": 16,
+        "char_end": 2855,
+        "token_count": 388,
+        "chunk_index": 4,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_start": 1042,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "start_sentence": 5
+      },
+      "distance": 0.35139769315719604
+    },
+    {
+      "content": "Our system is the state of the art on the CNN/Dailymail dataset, outperforming the previous best-performed system by 1.65 on ROUGE-L. The codes to reproduce our results are available at https://github.com/nlpyang/BertSum\n\n## Introduction\n\nSingle-document summarization is the task of automatically generating a shorter version of a document while retaining its most important information. The task has received much attention in the natural language processing community due to its potential for various information access applications. Examples include tools which digest textual content (e.g., news, social media, reviews), answer questions, or provide recommendations. The task is often divided into two paradigms, abstractive summarization and extractive summarization. In abstractive summarization, target summaries contains words or phrases that were not in the original text and usually require various text rewriting operations to generate, while extractive approaches form summaries by copying and concatenating the most important spans (usually sentences) in a document. In this paper, we focus on extractive summarization. Although many neural models have been proposed for extractive summarization recently BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , the improvement on automatic metrics like ROUGE has reached a bottleneck due to the complexity of the task. In this paper, we argue that, BERT BIBREF0 , with its pre-training on a huge dataset and the powerful architecture for learning complex features, can further boost the performance of extractive summarization . In this paper, we focus on designing different variants of using BERT on the extractive summarization task and showing their results on CNN/Dailymail and NYT datasets.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "extension": ".md",
+        "token_count": 359,
+        "char_end": 2020,
+        "end_sentence": 11,
+        "start_sentence": 2,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "char_start": 255,
+        "chunk_index": 2
+      },
+      "distance": 0.35334068536758423
+    },
+    {
+      "content": "For a sentence $s$ in summary, the representations of all the related document sentences $d_{1}, d_{2}, ..., d_{K}$ are expected to form a cluster that represents a part of the highlight of the document. First, we adapt the Neural Semantic Encoder (NSE) for text summarization by improving its attention mechanism and compose function. In a standard sequence-to-sequence model, the decoder has access to input sequence through hidden states of an LSTM BIBREF14, which suffers from the difficulties that we discussed above. The NSE is equipped with an additional memory, which maintains a rich representation of words by evolving over time. We then propose a novel hierarchical NSE by using separate word memories for each sentence to enrich the word representations and a document memory to enrich the sentence representations, which performed better than its previous counterparts (BIBREF7, BIBREF3, BIBREF15). Finally, we use a maximum-entropy self-critic model to achieve better performance using ROUGE evaluation.\n\n## Related Work\n\nThe first encoder-decoder for text summarziation is used by BIBREF1 coupled with an attention mechanism. Though encoder-decoder models gave a state-of-the-art performance for Neural Machine Translation (NMT), the maximum sequence length used in NMT is just 100 tokens. Typical document lengths in text summarization vary from 400 to 800 tokens, and LSTM is not effective due to the loss in memory over time for very long sequences. BIBREF7 used hierarchical attentionBIBREF16 to mitigate this effect where, a word LSTM is used to encode (decode) words, and a sentence LSTM is used to encode (decode) sentences. The use of two LSTMs separately for words and sentences improves the ability of the model to retain its memory for longer sequences.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "chunk_index": 28,
+        "extension": ".md",
+        "char_end": 7595,
+        "start_sentence": 35,
+        "end_sentence": 44,
+        "token_count": 379,
+        "char_start": 5815,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md"
+      },
+      "distance": 0.35534143447875977
+    },
+    {
+      "content": "This is followed by a max-pooling layer to get a single document vector which is passed to a fully connected projection layer to get the logits over output classes. LSTM: In this model, we encode the document using a LSTM (Long Short-Term Memory) layer BIBREF12. We use the hidden state at the last time step as the document vector which is passed to a fully connected projection layer to get the logits over output classes. BERT: In this model, we extract the sentence vector (representation corresponding to [CLS] token) using BERT (Bidirectional Encoder Representations from Transformers) BIBREF4 for each sentence in the document. We then apply a LSTM layer on the sentence embeddings, followed by a projection layer to make the prediction for each document.\n\n## Proposed Model\n\nCapturing sentence interactions in long documents is not feasible using a recurrent network because of the vanishing gradient problem BIBREF13. Thus, we propose a novel way of encoding documents as described in the next subsection. Figure FIGREF5 shows the overall framework of our graph based neural network.\n\n## Proposed Model ::: Input Representation\n\nEach document in the corpus is represented as a graph. The nodes of the graph represent the sentences of a document while the edges represent the semantic similarity between a pair of sentences. Representing a document as a fully connected graph allows the model to directly capture the interaction of each sentence with every other sentence in the document. Formally,\n\nWe initialize the edge scores using BERT BIBREF4 finetuned on the semantic textual similarity task for computing the semantic similarity (SS) between two sentences. Refer to the Supplementary Material for more details regarding the SS model. Note that this representation drops the sentence order information but is better able to capture the interaction between far off sentences within a document.\n\n## Proposed Model ::: Graph based Neural Networks\n\nWe reformulate the fake news classification problem as a graph classification task, where a graph represents a document.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Do Sentence Interactions Matter Leveraging Sentence Level Representations for Fake News Classification.md",
+        "end_sentence": 44,
+        "chunk_index": 15,
+        "char_end": 7087,
+        "token_count": 396,
+        "char_start": 5006,
+        "filename": "Do Sentence Interactions Matter Leveraging Sentence Level Representations for Fake News Classification.md",
+        "start_sentence": 33
+      },
+      "distance": 0.35646331310272217
+    },
+    {
+      "content": "Similarly, abstracting a single document sentence as done by BIBREF9 cannot include related information from multiple document sentences. In a good human-written summary, each summary sentence is a compressed version of a few document sentences. Mathematically,\n\nWhere $C$ is a compressor we intend to learn. Figure FIGREF3 represents the fundamental idea when using a sequence-to-sequence architecture. For a sentence $s$ in summary, the representations of all the related document sentences $d_{1}, d_{2}, ..., d_{K}$ are expected to form a cluster that represents a part of the highlight of the document. First, we adapt the Neural Semantic Encoder (NSE) for text summarization by improving its attention mechanism and compose function. In a standard sequence-to-sequence model, the decoder has access to input sequence through hidden states of an LSTM BIBREF14, which suffers from the difficulties that we discussed above. The NSE is equipped with an additional memory, which maintains a rich representation of words by evolving over time. We then propose a novel hierarchical NSE by using separate word memories for each sentence to enrich the word representations and a document memory to enrich the sentence representations, which performed better than its previous counterparts (BIBREF7, BIBREF3, BIBREF15). Finally, we use a maximum-entropy self-critic model to achieve better performance using ROUGE evaluation.\n\n## Related Work\n\nThe first encoder-decoder for text summarziation is used by BIBREF1 coupled with an attention mechanism. Though encoder-decoder models gave a state-of-the-art performance for Neural Machine Translation (NMT), the maximum sequence length used in NMT is just 100 tokens. Typical document lengths in text summarization vary from 400 to 800 tokens, and LSTM is not effective due to the loss in memory over time for very long sequences.",
+      "metadata": {
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_end": 7283,
+        "chunk_index": 25,
+        "char_start": 5411,
+        "start_sentence": 31,
+        "end_sentence": 42,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "token_count": 387,
+        "extension": ".md"
+      },
+      "distance": 0.3568994998931885
+    },
+    {
+      "content": "In order to encourage the decoder to focus on salient content, we can straightforwardly incorporate information from an extractive step. In experiments, we select $k$ documents using SummaRunner BIBREF33, a state-of-the-art neural extractive model where each document is classified as to whether it should be part of the summary or not. We concatenate $k$ preselected documents into a long sequence and encode it using a separate BiLSTM encoder. The encoded sequence serves as input to an LSTM decoder which generates a salience-biased hidden state $r_t$. We then update hidden state $s_t$ in Equation (DISPLAY_FORM19) as $s_t = [s_t; r_t]$. Notice that we still take all input documents into account, while acknowledging that some might be more descriptive than others.\n\n## Condense-Abstract Framework ::: The Abstract Model ::: Training\n\nWe use two objective functions to train the Abstract model. Firstly, we use a maximum likelihood loss to optimize the generation probability distribution $p(y^{\\prime }_t)$ based on gold summaries $Y=\\lbrace y_1,y_2,...,y_L\\rbrace $ provided at training time:\n\nSecondly, we propose a way to introduce supervision and guide the attention pooling weights $W_p$ in Equation () when fusing the document encodings. Our motivation is that the resulting fused encoding $d^{\\prime }$ should be roughly equivalent to the encoding of summary $y$, which can be calculated as $z=\\text{\\textsc {Condense}}(y)$.",
+      "metadata": {
+        "filename": "Informative and Controllable Opinion Summarization.md",
+        "token_count": 323,
+        "end_sentence": 69,
+        "chunk_index": 58,
+        "char_end": 14760,
+        "extension": ".md",
+        "start_sentence": 62,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Informative and Controllable Opinion Summarization.md",
+        "char_start": 13322
+      },
+      "distance": 0.35901522636413574
+    },
+    {
+      "content": "Token embeddings project the one-hot input tokens into dense vector representations. Two segment embeddings $\\mathbf {E}_Q$ and $\\mathbf {E}_D$ are used to indicate query and document tokens respectively. Position embeddings indicate the absolute position of each token in the input sequence. To embody the hierarchical structure of the query in a sequence, we insert a [L#] token before the #-th query token sequence. For each sentence, we insert a [CLS] token at the beginning and a [SEP] token at the end to draw a clear sentence boundary.\n\n## Query-Focused Summarization Model ::: BERT Encoding Layer\n\nIn this layer, we use BERT BIBREF13, a deep Transformer BIBREF12 consisting of stacked self-attention layers, as encoder to aggregate query, intra-sentence and inter-sentence information into sentence representations. Given the packed input embeddings $\\mathbf {H}^0=\\left[\\mathbf {x}_1,...,\\mathbf {x}_{|x|}\\right]$, we apply an $L$-layer Transformer to encode the input: Hl=Transformerl(Hl-1) where $l\\in \\left[1,L\\right]$. At last, we use the hidden vector $\\mathbf {h}_i^L$ of the $i$-th [CLS] token as the contextualized representation of the subsequent sentence.\n\n## Query-Focused Summarization Model ::: Output Layer\n\nThe output layer is used to score sentences for extractive query-focused summarization. Given $\\mathbf {h}_i^L\\in \\mathbb {R}^d$ is the vector representation for the i-th sentence.",
+      "metadata": {
+        "chunk_index": 26,
+        "extension": ".md",
+        "token_count": 349,
+        "char_start": 8000,
+        "start_sentence": 52,
+        "char_end": 9412,
+        "filename": "Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "end_sentence": 59,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md"
+      },
+      "distance": 0.3603159785270691
+    },
+    {
+      "content": "# Read, Highlight and Summarize: A Hierarchical Neural Semantic Encoder-based Approach\n\n## Abstract\n\nTraditional sequence-to-sequence (seq2seq) models and other variations of the attention-mechanism such as hierarchical attention have been applied to the text summarization problem. Though there is a hierarchy in the way humans use language by forming paragraphs from sentences and sentences from words, hierarchical models have usually not worked that much better than their traditional seq2seq counterparts. This effect is mainly because either the hierarchical attention mechanisms are too sparse using hard attention or noisy using soft attention. In this paper, we propose a method based on extracting the highlights of a document; a key concept that is conveyed in a few sentences. In a typical text summarization dataset consisting of documents that are 800 tokens in length (average), capturing long-term dependencies is very important, e.g., the last sentence can be grouped with the first sentence of a document to form a summary. LSTMs (Long Short-Term Memory) proved useful for machine translation. However, they often fail to capture long-term dependencies while modeling long sequences. To address these issues, we have adapted Neural Semantic Encoders (NSE) to text summarization, a class of memory-augmented neural networks by improving its functionalities and proposed a novel hierarchical NSE that outperforms similar previous models significantly. The quality of summarization was improved by augmenting linguistic factors, namely lemma, and Part-of-Speech (PoS) tags, to each word in the dataset for improved vocabulary coverage and generalization. The hierarchical NSE model on factored dataset outperformed the state-of-the-art by nearly 4 ROUGE points. We further designed and used the first GPU-based self-critical Reinforcement Learning model.\n\n## Introduction\n\nWhen there are a very large number of documents that need to be read in limited time, we often resort to reading summaries instead of the whole document.",
+      "metadata": {
+        "char_start": 0,
+        "extension": ".md",
+        "token_count": 390,
+        "start_sentence": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "chunk_index": 0,
+        "end_sentence": 10,
+        "char_end": 2042
+      },
+      "distance": 0.3604719638824463
+    },
+    {
+      "content": "Typical document lengths in text summarization vary from 400 to 800 tokens, and LSTM is not effective due to the loss in memory over time for very long sequences. BIBREF7 used hierarchical attentionBIBREF16 to mitigate this effect where, a word LSTM is used to encode (decode) words, and a sentence LSTM is used to encode (decode) sentences. The use of two LSTMs separately for words and sentences improves the ability of the model to retain its memory for longer sequences. Additionally, BIBREF7 explored using a hierarchical model consisting of a feature-rich encoder incorporating position, Named Entity Recognition (NER) tag, Term Frequency (TF) and Inverse Document Frequency (IDF) scores. Since an RNN is a sequential model, computing at one time-step needs all of the previous time-steps to have computed before and is slow because the computation at all the time steps cannot be performed in parallel. BIBREF8 used convolutional layers coupled with an attention mechanism BIBREF11 to increase the speed of the encoder. Since the input to an RNN is fed sequentially, it is expected to capture the positional information. But both works BIBREF7 and BIBREF8 found positional embeddings to be quite useful for reasons unknown. BIBREF3 proposed an extractive summarization model that classifies sentences based on content, saliency, novelty, and position. To deal with out-of-vocabulary (OOV) words and to facilitate copying salient information from input sequence to the output, BIBREF2 proposed a pointer-generator network that combines pointing BIBREF17 with generation from vocabulary using a soft-switch. Attention models for longer sequences tend to be repetitive due to the decoder repeatedly attending to the same position from the encoder. To mitigate this issue, BIBREF2 used a coverage mechanism to penalize a decoder from attending to same locations of an encoder.",
+      "metadata": {
+        "start_sentence": 42,
+        "chunk_index": 35,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_end": 9000,
+        "end_sentence": 53,
+        "token_count": 394,
+        "char_start": 7120,
+        "extension": ".md"
+      },
+      "distance": 0.36065030097961426
+    },
+    {
+      "content": "Figure FIGREF3 represents the fundamental idea when using a sequence-to-sequence architecture. For a sentence $s$ in summary, the representations of all the related document sentences $d_{1}, d_{2}, ..., d_{K}$ are expected to form a cluster that represents a part of the highlight of the document. First, we adapt the Neural Semantic Encoder (NSE) for text summarization by improving its attention mechanism and compose function. In a standard sequence-to-sequence model, the decoder has access to input sequence through hidden states of an LSTM BIBREF14, which suffers from the difficulties that we discussed above. The NSE is equipped with an additional memory, which maintains a rich representation of words by evolving over time. We then propose a novel hierarchical NSE by using separate word memories for each sentence to enrich the word representations and a document memory to enrich the sentence representations, which performed better than its previous counterparts (BIBREF7, BIBREF3, BIBREF15). Finally, we use a maximum-entropy self-critic model to achieve better performance using ROUGE evaluation.\n\n## Related Work\n\nThe first encoder-decoder for text summarziation is used by BIBREF1 coupled with an attention mechanism. Though encoder-decoder models gave a state-of-the-art performance for Neural Machine Translation (NMT), the maximum sequence length used in NMT is just 100 tokens. Typical document lengths in text summarization vary from 400 to 800 tokens, and LSTM is not effective due to the loss in memory over time for very long sequences. BIBREF7 used hierarchical attentionBIBREF16 to mitigate this effect where, a word LSTM is used to encode (decode) words, and a sentence LSTM is used to encode (decode) sentences. The use of two LSTMs separately for words and sentences improves the ability of the model to retain its memory for longer sequences.",
+      "metadata": {
+        "start_sentence": 34,
+        "char_end": 7595,
+        "end_sentence": 44,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_start": 5720,
+        "chunk_index": 27,
+        "extension": ".md",
+        "token_count": 396,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md"
+      },
+      "distance": 0.3608415126800537
+    },
+    {
+      "content": "Though there is a hierarchy in the way humans use language by forming paragraphs from sentences and sentences from words, hierarchical models have usually not worked that much better than their traditional seq2seq counterparts. This effect is mainly because either the hierarchical attention mechanisms are too sparse using hard attention or noisy using soft attention. In this paper, we propose a method based on extracting the highlights of a document; a key concept that is conveyed in a few sentences. In a typical text summarization dataset consisting of documents that are 800 tokens in length (average), capturing long-term dependencies is very important, e.g., the last sentence can be grouped with the first sentence of a document to form a summary. LSTMs (Long Short-Term Memory) proved useful for machine translation. However, they often fail to capture long-term dependencies while modeling long sequences. To address these issues, we have adapted Neural Semantic Encoders (NSE) to text summarization, a class of memory-augmented neural networks by improving its functionalities and proposed a novel hierarchical NSE that outperforms similar previous models significantly. The quality of summarization was improved by augmenting linguistic factors, namely lemma, and Part-of-Speech (PoS) tags, to each word in the dataset for improved vocabulary coverage and generalization. The hierarchical NSE model on factored dataset outperformed the state-of-the-art by nearly 4 ROUGE points. We further designed and used the first GPU-based self-critical Reinforcement Learning model.\n\n## Introduction\n\nWhen there are a very large number of documents that need to be read in limited time, we often resort to reading summaries instead of the whole document. Automatically generating (abstractive) summaries is a problem with various applications, e.g., automatic authoring BIBREF0. We have developed automatic text summarization systems that condense large documents into short and readable summaries.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 283,
+        "token_count": 381,
+        "end_sentence": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "chunk_index": 1,
+        "start_sentence": 1,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_end": 2286
+      },
+      "distance": 0.36126649379730225
+    },
+    {
+      "content": "In recent years, few deep neural networks based approaches have been used for extractive document summarization. BIBREF9 cao-attsum propose an attention-base model which jointly handles sentence salience ranking and query relevance ranking. It automatically generates distributed representations for sentences as well as the document. To leverage contextual relations for sentence modeling, BIBREF10 Ren-crsum propose CRSum that learns sentence representations and context representations jointly with a two-level attention mechanism. The small data size is the main obstacle of developing neural models for query-focused summarization.\n\n## Problem Formulation\n\nGiven a query $\\mathcal {Q}=(q_1, q_2,...,q_m)$ of $m$ token sequences and a document $\\mathcal {D}=(s_1, s_2, ..., s_n)$ containing $n$ sentences, extractive query-focused summarization aims to extract a salient subset of $ \\mathcal {D}$ that is related to the query as the output summary $\\mathcal {\\hat{S}}=\\left\\lbrace \\hat{s_i}\\vert \\hat{s_i} \\in \\mathcal {D}\\right\\rbrace $. In general, the extrative summarization task can be tackled by assigning each sentence a label to indicate the inclusion in the summary or estimating scores for ranking sentences, namely sentence classification or sentence regression. In sentence classification, the probability of putting sentence $s_i$ in the output summary is $P\\left(s_i\\vert \\mathcal {Q},\\mathcal {D}\\right)$.",
+      "metadata": {
+        "char_start": 5179,
+        "filename": "Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "chunk_index": 13,
+        "end_sentence": 45,
+        "extension": ".md",
+        "char_end": 6604,
+        "token_count": 318,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "start_sentence": 39
+      },
+      "distance": 0.36162447929382324
+    },
+    {
+      "content": "It achieves around $84\\%$ accuracy on test set which outperforms other models significantly.\n\n## Encoding with LSTM and Gated CNN\n\nIn this method, paragraphs are encoded separately, and the concatenation of the resulted encoding is going through the classifier. First, each paragraph is encoded with LSTM. The hidden state at the end of each sentence is extracted, and the resulting matrix is going through gated CNN BIBREF1 for extraction of single encoding for each paragraph. The accuracy is barely above $50\\%$ , which depicts that this method is not very promising.\n\n## Fine-tuning BERT\n\nWe have used a pre-trained BERT in two different ways. First, as a feature extractor without fine-tuning, and second, by fine-tuning the weights during training. The classification is completely based on the BERT paper, i.e., we represent the first and second paragraph as a single packed sequence, with the first paragraph using the A embedding and the second paragraph using the B embedding. In the case of feature extraction, the network weights freeze and CLS token are fed to the classifier. In the case of fine-tuning, we have used different numbers for maximum sequence length to test the capability of BERT in this task. First, just the last sentence of the first paragraph and the beginning sentence of the second paragraph has been used for classification. We wanted to know whether two sentences are enough for ordering classification or not. After that, we increased the number of tokens and accuracy respectively increases. We found this method very promising and the accuracy significantly increases with respect to previous methods (Table 3 ). This result reveals fine-tuning pre-trained BERT can approximately learn the order of the paragraphs and arrow of the time in the stories.",
+      "metadata": {
+        "char_end": 4589,
+        "start_sentence": 18,
+        "token_count": 355,
+        "end_sentence": 30,
+        "char_start": 2798,
+        "filename": "Recognizing Arrow Of Time In The Short Stories.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Recognizing Arrow Of Time In The Short Stories.md",
+        "chunk_index": 6
+      },
+      "distance": 0.36186712980270386
+    },
+    {
+      "content": "For each sentence, we insert a [CLS] token at the beginning and a [SEP] token at the end to draw a clear sentence boundary.\n\n## Query-Focused Summarization Model ::: BERT Encoding Layer\n\nIn this layer, we use BERT BIBREF13, a deep Transformer BIBREF12 consisting of stacked self-attention layers, as encoder to aggregate query, intra-sentence and inter-sentence information into sentence representations. Given the packed input embeddings $\\mathbf {H}^0=\\left[\\mathbf {x}_1,...,\\mathbf {x}_{|x|}\\right]$, we apply an $L$-layer Transformer to encode the input: Hl=Transformerl(Hl-1) where $l\\in \\left[1,L\\right]$. At last, we use the hidden vector $\\mathbf {h}_i^L$ of the $i$-th [CLS] token as the contextualized representation of the subsequent sentence.\n\n## Query-Focused Summarization Model ::: Output Layer\n\nThe output layer is used to score sentences for extractive query-focused summarization. Given $\\mathbf {h}_i^L\\in \\mathbb {R}^d$ is the vector representation for the i-th sentence. When the extracive summarization is carried out through sentence classification , the output layer is a linear layer followed by a sigmoid function: P(siQ,D)=sigmoid(WchiL+bc) where $\\mathbf {W}_c$ and $\\mathbf {b}_c$ are trainable parameters. The output is the probability of including the i-th sentence in the summary.",
+      "metadata": {
+        "token_count": 340,
+        "char_end": 9733,
+        "chunk_index": 30,
+        "start_sentence": 56,
+        "char_start": 8419,
+        "extension": ".md",
+        "filename": "Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "end_sentence": 61,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md"
+      },
+      "distance": 0.365570068359375
+    },
+    {
+      "content": "For each sentence, we use BERT to encode its query relevance, document context and salient meanings into a vector representation. Then the vector representations are fed into a simple output layer to predict the label or estimate the score of each sentence.\n\n## Query-Focused Summarization Model ::: Input Representation\n\nThe query $\\mathcal {Q}$ and document $\\mathcal {D}$ are flattened and packed as a token sequence as input. Following the standard practice of BERT, the input representation of each token is constructed by summing the corresponding token, segmentation and position embeddings. Token embeddings project the one-hot input tokens into dense vector representations. Two segment embeddings $\\mathbf {E}_Q$ and $\\mathbf {E}_D$ are used to indicate query and document tokens respectively. Position embeddings indicate the absolute position of each token in the input sequence. To embody the hierarchical structure of the query in a sequence, we insert a [L#] token before the #-th query token sequence. For each sentence, we insert a [CLS] token at the beginning and a [SEP] token at the end to draw a clear sentence boundary.\n\n## Query-Focused Summarization Model ::: BERT Encoding Layer\n\nIn this layer, we use BERT BIBREF13, a deep Transformer BIBREF12 consisting of stacked self-attention layers, as encoder to aggregate query, intra-sentence and inter-sentence information into sentence representations. Given the packed input embeddings $\\mathbf {H}^0=\\left[\\mathbf {x}_1,...,\\mathbf {x}_{|x|}\\right]$, we apply an $L$-layer Transformer to encode the input: Hl=Transformerl(Hl-1) where $l\\in \\left[1,L\\right]$.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "extension": ".md",
+        "char_end": 9032,
+        "end_sentence": 57,
+        "chunk_index": 23,
+        "char_start": 7401,
+        "token_count": 366,
+        "start_sentence": 49,
+        "filename": "Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md"
+      },
+      "distance": 0.3657466173171997
+    },
+    {
+      "content": "We concatenate $k$ preselected documents into a long sequence and encode it using a separate BiLSTM encoder. The encoded sequence serves as input to an LSTM decoder which generates a salience-biased hidden state $r_t$. We then update hidden state $s_t$ in Equation (DISPLAY_FORM19) as $s_t = [s_t; r_t]$. Notice that we still take all input documents into account, while acknowledging that some might be more descriptive than others.\n\n## Condense-Abstract Framework ::: The Abstract Model ::: Training\n\nWe use two objective functions to train the Abstract model. Firstly, we use a maximum likelihood loss to optimize the generation probability distribution $p(y^{\\prime }_t)$ based on gold summaries $Y=\\lbrace y_1,y_2,...,y_L\\rbrace $ provided at training time:\n\nSecondly, we propose a way to introduce supervision and guide the attention pooling weights $W_p$ in Equation () when fusing the document encodings. Our motivation is that the resulting fused encoding $d^{\\prime }$ should be roughly equivalent to the encoding of summary $y$, which can be calculated as $z=\\text{\\textsc {Condense}}(y)$. Specifically, we use a hinge loss that maximizes the inner product between $d^{\\prime }$ and $z$ and simultaneously minimizes the inner product between $d^{\\prime }$ and $n_i$, where $n_i$ is the encoding of one of five randomly sampled negative summaries:\n\nThe final objective is then the sum of both loss functions:\n\n\n\n## Condense-Abstract Framework ::: Zero-shot Customization\n\nAnother advantage of our approach is that at test time, we can either generate a general-purpose summary or a need-specific summary. To generate the former, we run the trained model as is and use beam search to find the sequence of words with the highest cumulative probability.",
+      "metadata": {
+        "filename": "Informative and Controllable Opinion Summarization.md",
+        "token_count": 392,
+        "extension": ".md",
+        "chunk_index": 60,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Informative and Controllable Opinion Summarization.md",
+        "start_sentence": 64,
+        "end_sentence": 71,
+        "char_end": 15420,
+        "char_start": 13659
+      },
+      "distance": 0.3664233684539795
+    },
+    {
+      "content": "In a typical text summarization dataset consisting of documents that are 800 tokens in length (average), capturing long-term dependencies is very important, e.g., the last sentence can be grouped with the first sentence of a document to form a summary. LSTMs (Long Short-Term Memory) proved useful for machine translation. However, they often fail to capture long-term dependencies while modeling long sequences. To address these issues, we have adapted Neural Semantic Encoders (NSE) to text summarization, a class of memory-augmented neural networks by improving its functionalities and proposed a novel hierarchical NSE that outperforms similar previous models significantly. The quality of summarization was improved by augmenting linguistic factors, namely lemma, and Part-of-Speech (PoS) tags, to each word in the dataset for improved vocabulary coverage and generalization. The hierarchical NSE model on factored dataset outperformed the state-of-the-art by nearly 4 ROUGE points. We further designed and used the first GPU-based self-critical Reinforcement Learning model.\n\n## Introduction\n\nWhen there are a very large number of documents that need to be read in limited time, we often resort to reading summaries instead of the whole document. Automatically generating (abstractive) summaries is a problem with various applications, e.g., automatic authoring BIBREF0. We have developed automatic text summarization systems that condense large documents into short and readable summaries. It can be used for both single (e.g., BIBREF1, BIBREF2 and BIBREF3) and multi-document summarization (e.g.,BIBREF4, BIBREF3, BIBREF5). Text summarization is broadly classified into two categories: extractive (e.g., BIBREF3 and BIBREF6) and abstractive summarization (e.g., BIBREF7, BIBREF8 and BIBREF9).",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 4,
+        "chunk_index": 3,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_start": 789,
+        "char_end": 2590,
+        "end_sentence": 14,
+        "token_count": 394,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md"
+      },
+      "distance": 0.36684298515319824
+    },
+    {
+      "content": "Mathematically,\n\nWhere $C$ is a compressor we intend to learn. Figure FIGREF3 represents the fundamental idea when using a sequence-to-sequence architecture. For a sentence $s$ in summary, the representations of all the related document sentences $d_{1}, d_{2}, ..., d_{K}$ are expected to form a cluster that represents a part of the highlight of the document. First, we adapt the Neural Semantic Encoder (NSE) for text summarization by improving its attention mechanism and compose function. In a standard sequence-to-sequence model, the decoder has access to input sequence through hidden states of an LSTM BIBREF14, which suffers from the difficulties that we discussed above. The NSE is equipped with an additional memory, which maintains a rich representation of words by evolving over time. We then propose a novel hierarchical NSE by using separate word memories for each sentence to enrich the word representations and a document memory to enrich the sentence representations, which performed better than its previous counterparts (BIBREF7, BIBREF3, BIBREF15). Finally, we use a maximum-entropy self-critic model to achieve better performance using ROUGE evaluation.\n\n## Related Work\n\nThe first encoder-decoder for text summarziation is used by BIBREF1 coupled with an attention mechanism. Though encoder-decoder models gave a state-of-the-art performance for Neural Machine Translation (NMT), the maximum sequence length used in NMT is just 100 tokens. Typical document lengths in text summarization vary from 400 to 800 tokens, and LSTM is not effective due to the loss in memory over time for very long sequences. BIBREF7 used hierarchical attentionBIBREF16 to mitigate this effect where, a word LSTM is used to encode (decode) words, and a sentence LSTM is used to encode (decode) sentences.",
+      "metadata": {
+        "start_sentence": 33,
+        "char_end": 7462,
+        "end_sentence": 43,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_start": 5657,
+        "extension": ".md",
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "chunk_index": 26,
+        "token_count": 386
+      },
+      "distance": 0.36961984634399414
+    },
+    {
+      "content": "In text classification, INLINEFORM0 is a document to be classified; BERT produces a vector representation of each token in INLINEFORM1 , which includes a special beginning-of-document symbol CLS as INLINEFORM2 . In question answering, INLINEFORM3 is a concatenation of a context paragraph INLINEFORM4 and a question INLINEFORM5 separated by a special separator symbol SEP.\n\n## Task Decoder\n\nIn text classification, following the original BERT model, we take the representation of the first token INLINEFORM0 from BERT (i.e., the special beginning-of-document symbol) and add a linear transformation and a softmax layer to predict the class of INLINEFORM1 . INLINEFORM2 \n\n Note that since there is no dataset descriptor provided to our model, this decoder is used to predict all classes in all datasets, which we assume to be known in advance. For question answering, our decoder predicts an answer span—the start and end indices of the correct answer in the context. Denote the length of the context paragraph by INLINEFORM0 , and INLINEFORM1 . Denote the encoded representation of the INLINEFORM2 -th token in the context by INLINEFORM3 . Our decoder has two sets of parameters: INLINEFORM4 and INLINEFORM5 . The probability of each context token being the start of the answer is computed as: INLINEFORM6 \n\n We compute the probability of the end index of the answer analogously using INLINEFORM0 . The predicted answer is the span with the highest probability after multiplying the start and end probabilities. We take into account that the start index of an answer needs to precede its end index by setting the probabilities of invalid spans to zero.\n\n## Episodic Memory\n\nOur model is augmented with an episodic memory module that stores previously seen examples throughout its lifetime. The episodic memory module is used for sparse experience replay and local adaptation to prevent catastrophic forgetting and encourage positive transfer.",
+      "metadata": {
+        "token_count": 381,
+        "chunk_index": 21,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Episodic Memory in Lifelong Language Learning.md",
+        "filename": "Episodic Memory in Lifelong Language Learning.md",
+        "end_sentence": 44,
+        "start_sentence": 34,
+        "char_start": 5986,
+        "extension": ".md",
+        "char_end": 7929
+      },
+      "distance": 0.3702734708786011
+    },
+    {
+      "content": "We use the hidden state at the last time step as the document vector which is passed to a fully connected projection layer to get the logits over output classes. BERT: In this model, we extract the sentence vector (representation corresponding to [CLS] token) using BERT (Bidirectional Encoder Representations from Transformers) BIBREF4 for each sentence in the document. We then apply a LSTM layer on the sentence embeddings, followed by a projection layer to make the prediction for each document.\n\n## Proposed Model\n\nCapturing sentence interactions in long documents is not feasible using a recurrent network because of the vanishing gradient problem BIBREF13. Thus, we propose a novel way of encoding documents as described in the next subsection. Figure FIGREF5 shows the overall framework of our graph based neural network.\n\n## Proposed Model ::: Input Representation\n\nEach document in the corpus is represented as a graph. The nodes of the graph represent the sentences of a document while the edges represent the semantic similarity between a pair of sentences. Representing a document as a fully connected graph allows the model to directly capture the interaction of each sentence with every other sentence in the document. Formally,\n\nWe initialize the edge scores using BERT BIBREF4 finetuned on the semantic textual similarity task for computing the semantic similarity (SS) between two sentences. Refer to the Supplementary Material for more details regarding the SS model. Note that this representation drops the sentence order information but is better able to capture the interaction between far off sentences within a document.\n\n## Proposed Model ::: Graph based Neural Networks\n\nWe reformulate the fake news classification problem as a graph classification task, where a graph represents a document. Given a graph $G= (E,S)$ where $E$ is the adjacency matrix and $S$ is the sentence feature matrix. We randomly initialize the word embeddings and use the last hidden state of a LSTM layer as the sentence embedding, shown in Figure FIGREF5.",
+      "metadata": {
+        "filename": "Do Sentence Interactions Matter Leveraging Sentence Level Representations for Fake News Classification.md",
+        "start_sentence": 35,
+        "char_start": 5269,
+        "extension": ".md",
+        "chunk_index": 16,
+        "end_sentence": 46,
+        "char_end": 7327,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Do Sentence Interactions Matter Leveraging Sentence Level Representations for Fake News Classification.md",
+        "token_count": 391
+      },
+      "distance": 0.37042880058288574
+    },
+    {
+      "content": "To leverage contextual relations for sentence modeling, BIBREF10 Ren-crsum propose CRSum that learns sentence representations and context representations jointly with a two-level attention mechanism. The small data size is the main obstacle of developing neural models for query-focused summarization.\n\n## Problem Formulation\n\nGiven a query $\\mathcal {Q}=(q_1, q_2,...,q_m)$ of $m$ token sequences and a document $\\mathcal {D}=(s_1, s_2, ..., s_n)$ containing $n$ sentences, extractive query-focused summarization aims to extract a salient subset of $ \\mathcal {D}$ that is related to the query as the output summary $\\mathcal {\\hat{S}}=\\left\\lbrace \\hat{s_i}\\vert \\hat{s_i} \\in \\mathcal {D}\\right\\rbrace $. In general, the extrative summarization task can be tackled by assigning each sentence a label to indicate the inclusion in the summary or estimating scores for ranking sentences, namely sentence classification or sentence regression. In sentence classification, the probability of putting sentence $s_i$ in the output summary is $P\\left(s_i\\vert \\mathcal {Q},\\mathcal {D}\\right)$. We factorize the probability of predicting $\\hat{\\mathcal {S}}$ as the output summary $P(\\hat{\\mathcal {S}}\\vert \\mathcal {Q},\\mathcal {D})$ of document $\\mathcal {D}$ given query $\\mathcal {Q}$ as: P(SQ,D)=siS P(siQ,D) )\n\nIn sentence regression, extractive summarization is achieved via sentence scoring and sentence selection.",
+      "metadata": {
+        "token_count": 352,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "start_sentence": 42,
+        "char_start": 5514,
+        "chunk_index": 16,
+        "extension": ".md",
+        "char_end": 6933,
+        "filename": "Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "end_sentence": 46
+      },
+      "distance": 0.37112748622894287
+    },
+    {
+      "content": "KLSum uses a greedy algorithm to find the best summary. Starting with an empty summary, the algorithm includes at each iteration the sentence that maximizes the similarity to the centroid when added to the already selected sentences. We also use this algorithm for sentence selection. The procedure is depicted in Algorithm SECREF5 below. [H] [1] Input: INLINEFORM0 Output: INLINEFORM1 INLINEFORM2 INLINEFORM3 INLINEFORM4 INLINEFORM5 INLINEFORM6 INLINEFORM7 INLINEFORM8 Greedy Sentence Selection\n\n## Preselection of Sentences\n\nThe modified sentence selection method is less efficient than the orginal method since at each iteration the score of a possible summary has to be computed for all remaining candidate sentences. It may not be noticeable for a small number of input sentences. However, it would have an impact if the amount of input documents was larger, e.g. for the summarization of top-100 search results in document retrieval. Therefore, we explore different methods for reducing the number of input sentences before applying the greedy sentence selection algorithm to make the model more suited for larger inputs. It is also important to examine how this affects Rouge scores. We test the following methods of selecting INLINEFORM0 sentences from each document as candidates for the greedy sentence selection algorithm:\n\nThe first INLINEFORM0 sentences of the document are selected. This results in a mixture of a lead- INLINEFORM1 baseline and the centroid-based method. The sentences are ranked separately in each document by their cosine similarity to the centroid vector, in decreasing order. The INLINEFORM0 best sentences of each document are selected as candidates. Each sentence is scored by the sum of the TF-IDF scores of the terms that are mentioned in that sentence for the first time in the document. The intuition is that sentences are preferred if they introduce new important information to a document.",
+      "metadata": {
+        "start_sentence": 38,
+        "end_sentence": 51,
+        "token_count": 371,
+        "filename": "Revisiting the Centroid-based Method A Strong Baseline for Multi-Document Summarization.md",
+        "char_end": 8166,
+        "char_start": 6233,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Revisiting the Centroid-based Method A Strong Baseline for Multi-Document Summarization.md",
+        "chunk_index": 19
+      },
+      "distance": 0.37358856201171875
+    },
+    {
+      "content": "Although many neural models have been proposed for extractive summarization recently BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , the improvement on automatic metrics like ROUGE has reached a bottleneck due to the complexity of the task. In this paper, we argue that, BERT BIBREF0 , with its pre-training on a huge dataset and the powerful architecture for learning complex features, can further boost the performance of extractive summarization . In this paper, we focus on designing different variants of using BERT on the extractive summarization task and showing their results on CNN/Dailymail and NYT datasets. We found that a flat architecture with inter-sentence Transformer layers performs the best, achieving the state-of-the-art results on this task.\n\n## Methodology\n\nLet $d$ denote a document containing several sentences $[sent_1, sent_2, \\cdots , sent_m]$ , where $sent_i$ is the $i$ -th sentence in the document. Extractive summarization can be defined as the task of assigning a label $y_i \\in \\lbrace 0, 1\\rbrace $ to each $sent_i$ , indicating whether the sentence should be included in the summary. It is assumed that summary sentences represent the most important content of the document.\n\n## Extractive Summarization with BERT\n\nTo use BERT for extractive summarization, we require it to output the representation for each sentence. However, since BERT is trained as a masked-language model, the output vectors are grounded to tokens instead of sentences. Meanwhile, although BERT has segmentation embeddings for indicating different sentences, it only has two labels (sentence A or sentence B), instead of multiple sentences as in extractive summarization. Therefore, we modify the input sequence and embeddings of BERT to make it possible for extracting summaries.",
+      "metadata": {
+        "start_sentence": 9,
+        "chunk_index": 9,
+        "char_start": 1389,
+        "extension": ".md",
+        "end_sentence": 17,
+        "char_end": 3190,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "token_count": 390,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md"
+      },
+      "distance": 0.37391406297683716
+    },
+    {
+      "content": "On a development dataset, a parameter is tuned that defines the proportion of the ranked vocabulary that is represented in the centroid vector and the rest is set to zero. This variant resulted in more stable behavior for different amounts of input documents.\n\n## Modified Summary Selection\n\nThe similarity to the centroid vector can also be used to score a summary instead of a sentence. By representing a summary as the sum of its sentence vectors, it can be compared to the centroid, which is different from adding centroid-similarity scores of individual sentences. With this modification, the summarization task is explicitly modelled as finding a combination of sentences that summarize the input well together instead of finding sentences that summarize the input well independently. This strategy should also be less dependent on anti-redundancy filtering since a combination of redundant sentences is probably less similar to the centroid than a more diverse selection that covers different prevalent topics. In the experiments, we will therefore call this modification the \"global\" variant of the centroid model. The same principle is used by the KLSum model BIBREF3 in which the optimal summary minimizes the KL-divergence of the probability distribution of words in the input from the distribution in the summary. KLSum uses a greedy algorithm to find the best summary. Starting with an empty summary, the algorithm includes at each iteration the sentence that maximizes the similarity to the centroid when added to the already selected sentences. We also use this algorithm for sentence selection. The procedure is depicted in Algorithm SECREF5 below. [H] [1] Input: INLINEFORM0 Output: INLINEFORM1 INLINEFORM2 INLINEFORM3 INLINEFORM4 INLINEFORM5 INLINEFORM6 INLINEFORM7 INLINEFORM8 Greedy Sentence Selection\n\n## Preselection of Sentences\n\nThe modified sentence selection method is less efficient than the orginal method since at each iteration the score of a possible summary has to be computed for all remaining candidate sentences. It may not be noticeable for a small number of input sentences.",
+      "metadata": {
+        "char_end": 7019,
+        "chunk_index": 16,
+        "start_sentence": 31,
+        "extension": ".md",
+        "token_count": 398,
+        "filename": "Revisiting the Centroid-based Method A Strong Baseline for Multi-Document Summarization.md",
+        "char_start": 4907,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Revisiting the Centroid-based Method A Strong Baseline for Multi-Document Summarization.md",
+        "end_sentence": 42
+      },
+      "distance": 0.3744438886642456
+    },
+    {
+      "content": "First, we adapt the Neural Semantic Encoder (NSE) for text summarization by improving its attention mechanism and compose function. In a standard sequence-to-sequence model, the decoder has access to input sequence through hidden states of an LSTM BIBREF14, which suffers from the difficulties that we discussed above. The NSE is equipped with an additional memory, which maintains a rich representation of words by evolving over time. We then propose a novel hierarchical NSE by using separate word memories for each sentence to enrich the word representations and a document memory to enrich the sentence representations, which performed better than its previous counterparts (BIBREF7, BIBREF3, BIBREF15). Finally, we use a maximum-entropy self-critic model to achieve better performance using ROUGE evaluation.\n\n## Related Work\n\nThe first encoder-decoder for text summarziation is used by BIBREF1 coupled with an attention mechanism. Though encoder-decoder models gave a state-of-the-art performance for Neural Machine Translation (NMT), the maximum sequence length used in NMT is just 100 tokens. Typical document lengths in text summarization vary from 400 to 800 tokens, and LSTM is not effective due to the loss in memory over time for very long sequences. BIBREF7 used hierarchical attentionBIBREF16 to mitigate this effect where, a word LSTM is used to encode (decode) words, and a sentence LSTM is used to encode (decode) sentences. The use of two LSTMs separately for words and sentences improves the ability of the model to retain its memory for longer sequences. Additionally, BIBREF7 explored using a hierarchical model consisting of a feature-rich encoder incorporating position, Named Entity Recognition (NER) tag, Term Frequency (TF) and Inverse Document Frequency (IDF) scores.",
+      "metadata": {
+        "end_sentence": 45,
+        "char_end": 7815,
+        "token_count": 375,
+        "extension": ".md",
+        "start_sentence": 36,
+        "char_start": 6019,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "chunk_index": 29,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md"
+      },
+      "distance": 0.37450432777404785
+    },
+    {
+      "content": "In abstractive summarization, target summaries contains words or phrases that were not in the original text and usually require various text rewriting operations to generate, while extractive approaches form summaries by copying and concatenating the most important spans (usually sentences) in a document. In this paper, we focus on extractive summarization. Although many neural models have been proposed for extractive summarization recently BIBREF2 , BIBREF3 , BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , the improvement on automatic metrics like ROUGE has reached a bottleneck due to the complexity of the task. In this paper, we argue that, BERT BIBREF0 , with its pre-training on a huge dataset and the powerful architecture for learning complex features, can further boost the performance of extractive summarization . In this paper, we focus on designing different variants of using BERT on the extractive summarization task and showing their results on CNN/Dailymail and NYT datasets. We found that a flat architecture with inter-sentence Transformer layers performs the best, achieving the state-of-the-art results on this task.\n\n## Methodology\n\nLet $d$ denote a document containing several sentences $[sent_1, sent_2, \\cdots , sent_m]$ , where $sent_i$ is the $i$ -th sentence in the document. Extractive summarization can be defined as the task of assigning a label $y_i \\in \\lbrace 0, 1\\rbrace $ to each $sent_i$ , indicating whether the sentence should be included in the summary. It is assumed that summary sentences represent the most important content of the document.\n\n## Extractive Summarization with BERT\n\nTo use BERT for extractive summarization, we require it to output the representation for each sentence. However, since BERT is trained as a masked-language model, the output vectors are grounded to tokens instead of sentences.",
+      "metadata": {
+        "end_sentence": 15,
+        "char_end": 2879,
+        "start_sentence": 7,
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "char_start": 1029,
+        "extension": ".md",
+        "chunk_index": 7,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "token_count": 399
+      },
+      "distance": 0.37639057636260986
+    },
+    {
+      "content": "The vector $T_i$ which is the vector of the $i$ -th [CLS] symbol from the top BERT layer will be used as the representation for $sent_i$ .\n\n## Fine-tuning with Summarization Layers\n\nAfter obtaining the sentence vectors from BERT, we build several summarization-specific layers stacked on top of the BERT outputs, to capture document-level features for extracting summaries. For each sentence $sent_i$ , we will calculate the final predicted score $\\hat{Y}_i$ . The loss of the whole model is the Binary Classification Entropy of $\\hat{Y}_i$ against gold label $Y_i$ . These summarization layers are jointly fine-tuned with BERT. Like in the original BERT paper, the Simple Classifier only adds a linear layer on the BERT outputs and use a sigmoid function to get the predicted score: \n\n$$\\hat{Y}_i = \\sigma (W_oT_i+b_o)$$   (Eq. 7) \n\nwhere $\\sigma $ is the Sigmoid function.",
+      "metadata": {
+        "token_count": 217,
+        "char_end": 4682,
+        "char_start": 3807,
+        "start_sentence": 24,
+        "extension": ".md",
+        "filename": "Fine-tune BERT for Extractive Summarization.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Fine-tune BERT for Extractive Summarization.md",
+        "chunk_index": 21,
+        "end_sentence": 28
+      },
+      "distance": 0.3782500624656677
+    },
+    {
+      "content": "Position embeddings indicate the absolute position of each token in the input sequence. To embody the hierarchical structure of the query in a sequence, we insert a [L#] token before the #-th query token sequence. For each sentence, we insert a [CLS] token at the beginning and a [SEP] token at the end to draw a clear sentence boundary.\n\n## Query-Focused Summarization Model ::: BERT Encoding Layer\n\nIn this layer, we use BERT BIBREF13, a deep Transformer BIBREF12 consisting of stacked self-attention layers, as encoder to aggregate query, intra-sentence and inter-sentence information into sentence representations. Given the packed input embeddings $\\mathbf {H}^0=\\left[\\mathbf {x}_1,...,\\mathbf {x}_{|x|}\\right]$, we apply an $L$-layer Transformer to encode the input: Hl=Transformerl(Hl-1) where $l\\in \\left[1,L\\right]$. At last, we use the hidden vector $\\mathbf {h}_i^L$ of the $i$-th [CLS] token as the contextualized representation of the subsequent sentence.\n\n## Query-Focused Summarization Model ::: Output Layer\n\nThe output layer is used to score sentences for extractive query-focused summarization. Given $\\mathbf {h}_i^L\\in \\mathbb {R}^d$ is the vector representation for the i-th sentence. When the extracive summarization is carried out through sentence classification , the output layer is a linear layer followed by a sigmoid function: P(siQ,D)=sigmoid(WchiL+bc) where $\\mathbf {W}_c$ and $\\mathbf {b}_c$ are trainable parameters. The output is the probability of including the i-th sentence in the summary.",
+      "metadata": {
+        "start_sentence": 54,
+        "chunk_index": 28,
+        "end_sentence": 61,
+        "filename": "Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "char_end": 9733,
+        "char_start": 8205,
+        "token_count": 382
+      },
+      "distance": 0.3788166642189026
+    },
+    {
+      "content": "To embody the hierarchical structure of the query in a sequence, we insert a [L#] token before the #-th query token sequence. For each sentence, we insert a [CLS] token at the beginning and a [SEP] token at the end to draw a clear sentence boundary.\n\n## Query-Focused Summarization Model ::: BERT Encoding Layer\n\nIn this layer, we use BERT BIBREF13, a deep Transformer BIBREF12 consisting of stacked self-attention layers, as encoder to aggregate query, intra-sentence and inter-sentence information into sentence representations. Given the packed input embeddings $\\mathbf {H}^0=\\left[\\mathbf {x}_1,...,\\mathbf {x}_{|x|}\\right]$, we apply an $L$-layer Transformer to encode the input: Hl=Transformerl(Hl-1) where $l\\in \\left[1,L\\right]$. At last, we use the hidden vector $\\mathbf {h}_i^L$ of the $i$-th [CLS] token as the contextualized representation of the subsequent sentence.\n\n## Query-Focused Summarization Model ::: Output Layer\n\nThe output layer is used to score sentences for extractive query-focused summarization. Given $\\mathbf {h}_i^L\\in \\mathbb {R}^d$ is the vector representation for the i-th sentence. When the extracive summarization is carried out through sentence classification , the output layer is a linear layer followed by a sigmoid function: P(siQ,D)=sigmoid(WchiL+bc) where $\\mathbf {W}_c$ and $\\mathbf {b}_c$ are trainable parameters. The output is the probability of including the i-th sentence in the summary.",
+      "metadata": {
+        "filename": "Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "chunk_index": 29,
+        "end_sentence": 61,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Transforming Wikipedia into Augmented Data for Query-Focused Summarization.md",
+        "char_end": 9733,
+        "extension": ".md",
+        "char_start": 8293,
+        "start_sentence": 55,
+        "token_count": 368
+      },
+      "distance": 0.37909865379333496
+    },
+    {
+      "content": "A high-level overview of our approach is shown in Figure FIGREF9 . We use the following method to retrieve the most relevant text segments:\n\nSegment extraction: First, we break each document down into shorter sequences such as sentences or word sequences of fixed length. While the first option (sentences) results in text which is easier to process, it has the disadvantage of resulting in sequences of varying length which may affect the resulting similarity value. However, for simplicity, in this study we utilize the sentence version. Segment/description representation: We represent each sequence and the input description as a sequence of vector representations. For this study we have utilized Word2Vec embeddings BIBREF7 trained using the Gensim library on our corpus of 624 full text publications. Word to word similarities: Next we calculate similarity between each word vector from each sequence INLINEFORM0 and each word vector from the input description INLINEFORM1 using cosine similarity. The output of this step is a similarity matrix INLINEFORM2 for each sequence INLINEFORM3 , where INLINEFORM4 is the number of unique words in the sequence and INLINEFORM5 is the number of unique words in the description INLINEFORM6 . Segment to description similarities: To obtain a similarity value representing the relatedness of each sequence to the input description we first convert each input matrix INLINEFORM0 into a vector INLINEFORM1 by choosing the maximum similarity value for each word in the sequence, that is INLINEFORM2 . Each sequence is then assigned a similarity value INLINEFORM3 which is calculated as INLINEFORM4 . In the future we are planning to experiment with different ways of calculating relatedness of the sequences to the descriptions, such as with computing similarity of embeddings created from the text fragments using approaches like Doc2Vec BIBREF11 . In this study, after finding the top sentences, we further break each sentence down into continuous n-grams to find the specific part of the sentence discussing the MC.",
+      "metadata": {
+        "chunk_index": 43,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "char_start": 13743,
+        "extension": ".md",
+        "end_sentence": 90,
+        "start_sentence": 79,
+        "token_count": 390,
+        "filename": "Unsupervised Identification of Study Descriptors in Toxicology Research An Experimental Study.md",
+        "char_end": 15804
+      },
+      "distance": 0.37963157892227173
+    }
+  ],
+  "question_id": "2ba4477d597b1fd123d14be07a7780ccb5c4819b",
+  "paper_id": "1903.10318",
+  "paper_title": "Fine-tune BERT for Extractive Summarization",
+  "qa": {
+    "question": "How do they use BERT to encode the whole text?",
+    "question_id": "2ba4477d597b1fd123d14be07a7780ccb5c4819b",
+    "nlp_background": "five",
+    "topic_background": "familiar",
+    "paper_read": "somewhat",
+    "search_query": "BERT summarization",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "insert a [CLS] token before each sentence and a [SEP] token after each sentence",
+            "use interval segment embeddings to distinguish multiple sentences within a document"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "As illustrated in Figure 1, we insert a [CLS] token before each sentence and a [SEP] token after each sentence. In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol.",
+            "We use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even. For example, for $[sent_1, sent_2, sent_3, sent_4, sent_5]$ we will assign $[E_A, E_B, E_A,E_B, E_A]$ ."
+          ],
+          "highlighted_evidence": [
+            "As illustrated in Figure 1, we insert a [CLS] token before each sentence and a [SEP] token after each sentence. In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. ",
+            "We use interval segment embeddings to distinguish multiple sentences within a document. "
+          ]
+        },
+        "annotation_id": "01d5dbcb4ff925897fab9c38736ec210cd3a09b6",
+        "worker_id": "c7d4a630661cd719ea504dba56393f78278b296b"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "interval segment embeddings to distinguish multiple sentences within a document"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "FLOAT SELECTED: Figure 1: The overview architecture of the BERTSUM model.",
+            "As illustrated in Figure 1, we insert a [CLS] token before each sentence and a [SEP] token after each sentence. In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol.",
+            "We use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even. For example, for $[sent_1, sent_2, sent_3, sent_4, sent_5]$ we will assign $[E_A, E_B, E_A,E_B, E_A]$ .",
+            "The vector $T_i$ which is the vector of the $i$ -th [CLS] symbol from the top BERT layer will be used as the representation for $sent_i$ ."
+          ],
+          "highlighted_evidence": [
+            "FLOAT SELECTED: Figure 1: The overview architecture of the BERTSUM model.",
+            "As illustrated in Figure 1, we insert a [CLS] token before each sentence and a [SEP] token after each sentence. In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol.\r\n\r\nWe use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even. For example, for $[sent_1, sent_2, sent_3, sent_4, sent_5]$ we will assign $[E_A, E_B, E_A,E_B, E_A]$ .\r\n\r\nThe vector $T_i$ which is the vector of the $i$ -th [CLS] symbol from the top BERT layer will be used as the representation for $sent_i$ .",
+            "As illustrated in Figure 1, we insert a [CLS] token before each sentence and a [SEP] token after each sentence. In vanilla BERT, The [CLS] is used as a symbol to aggregate features from one sentence or a pair of sentences. We modify the model by using multiple [CLS] symbols to get features for sentences ascending the symbol.\r\n\r\nWe use interval segment embeddings to distinguish multiple sentences within a document. For $sent_i$ we will assign a segment embedding $E_A$ or $E_B$ conditioned on $i$ is odd or even. For example, for $[sent_1, sent_2, sent_3, sent_4, sent_5]$ we will assign $[E_A, E_B, E_A,E_B, E_A]$ .\r\n\r\nThe vector $T_i$ which is the vector of the $i$ -th [CLS] symbol from the top BERT layer will be used as the representation for $sent_i$ ."
+          ]
+        },
+        "annotation_id": "068c03662fe67d31e423e152d3b409fb76d1525c",
+        "worker_id": "eca216170c00be9528a4f86abcb3ffe7115a9be2"
+      }
+    ],
+    "question_writer": "50d8b4a941c26b89482c94ab324b5a274f9ced66",
+    "augmented_result": {
+      "augmented_question": "How does BERTSUM use modified [CLS] tokens and interval segment embeddings to encode the whole document text for extractive summarization?",
+      "key_terms_used": [
+        "BERTSUM",
+        "[CLS] tokens",
+        "interval segment embeddings",
+        "extractive summarization"
+      ],
+      "rationale": "The question asks about encoding whole text, which refers to BERTSUM's specific document encoding strategy. The paper's key innovation is inserting multiple [CLS] tokens (one before each sentence) and using interval segment embeddings (alternating E_A and E_B) to distinguish multiple sentences, which differs from vanilla BERT's approach. These are the distinguishing technical components that identify this work.",
+      "confidence": "high"
+    }
+  }
+}

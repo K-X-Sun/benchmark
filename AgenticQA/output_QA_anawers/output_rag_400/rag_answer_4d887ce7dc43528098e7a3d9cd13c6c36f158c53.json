@@ -1,0 +1,822 @@
+{
+  "question": "Does the relative position representations approach for Transformer self-attention require more parameters than sinusoidal position encodings?",
+  "answer": "\n\nYes, relative position representations require additional parameters compared to sinusoidal position encodings.\n\nSinusoidal position encodings are deterministic functions of position (based on sinusoids of varying frequencies), so they don't require learning any parameters. As stated in Source 3: \"Position encodings based on sinusoids of varying frequency are added to encoder and decoder input elements prior to the first layer. In contrast to learned, absolute position representations, the authors hypothesized that sinusoidal position encodings would help the model to generalize to sequence lengths unseen during training...\"\n\nIn contrast, relative position representations require learning additional parameters. As explained in Source 22: \"We then learn relative position representations $w^K = (w^K_{-k}, \\ldots , w^K_k)$ and $w^V = (w^V_{-k}, \\ldots , w^V_k)$ where $w^K_i, w^V_i \\in \\mathbb{R}^{d_a}$.\" These represent the relative position embeddings for distances from -k to +k.\n\nThe number of additional parameters depends on the clipping distance $k$ and dimension $d_a$. As noted in Source 18: \"For a sequence of length $n$ and $h$ attention heads, we reduce the space complexity of storing relative position representations from $O(hn^2d_a)$ to $O(n^2d_a)$ by sharing them across each heads.\" For typical settings where $k$ is 8-16 and $d_a = d_z$ (usually 64), the additional parameters would be about (2k+1) × $d_a$.\n\nSource 27 confirms this implementation: \"BIBREF18 reduced the computation complexity of relative positional encoding from $O(l^2d)$ to $O(ld)$, where $l$ is the length of sequences and $d$ is the hidden size.\" This improvement was achieved by using a more efficient representation that learns only $(2k+1)$ relative position vectors rather than a full $n^2$ matrix.\n\nTherefore, relative position representations require learning a small set of parameters (for relative distances up to $k$) while sinusoidal position encodings use a fixed, deterministic function without learning any parameters.",
+  "sources": [
+    {
+      "content": "These position encodings can be a deterministic function of position BIBREF8 , BIBREF3 or learned representations. Convolutional neural networks inherently capture relative positions within the kernel size of each convolution. They have been shown to still benefit from position encodings BIBREF1 , however. For the Transformer, which employs neither convolution nor recurrence, incorporating explicit representations of position information is an especially important consideration since the model is otherwise entirely invariant to sequence ordering. Attention-based models have therefore used position encodings or biased attention weights based on distance BIBREF9 . In this work we present an efficient way of incorporating relative position representations in the self-attention mechanism of the Transformer. Even when entirely replacing its absolute position encodings, we demonstrate significant improvements in translation quality on two machine translation tasks. Our approach can be cast as a special case of extending the self-attention mechanism of the Transformer to considering arbitrary relations between any two elements of the input, a direction we plan to explore in future work on modeling labeled, directed graphs.\n\n## Transformer\n\nThe Transformer BIBREF3 employs an encoder-decoder structure, consisting of stacked encoder and decoder layers. Encoder layers consist of two sublayers: self-attention followed by a position-wise feed-forward layer. Decoder layers consist of three sublayers: self-attention followed by encoder-decoder attention, followed by a position-wise feed-forward layer. It uses residual connections around each of the sublayers, followed by layer normalization BIBREF10 . The decoder uses masking in its self-attention to prevent a given output position from incorporating information about future output positions during training. Position encodings based on sinusoids of varying frequency are added to encoder and decoder input elements prior to the first layer. In contrast to learned, absolute position representations, the authors hypothesized that sinusoidal position encodings would help the model to generalize to sequence lengths unseen during training by allowing it to learn to attend also by relative position.",
+      "metadata": {
+        "char_end": 4361,
+        "end_sentence": 24,
+        "chunk_index": 6,
+        "token_count": 390,
+        "char_start": 2094,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "start_sentence": 11
+      },
+      "distance": 0.2860565781593323
+    },
+    {
+      "content": "Attention-based models have therefore used position encodings or biased attention weights based on distance BIBREF9 . In this work we present an efficient way of incorporating relative position representations in the self-attention mechanism of the Transformer. Even when entirely replacing its absolute position encodings, we demonstrate significant improvements in translation quality on two machine translation tasks. Our approach can be cast as a special case of extending the self-attention mechanism of the Transformer to considering arbitrary relations between any two elements of the input, a direction we plan to explore in future work on modeling labeled, directed graphs.\n\n## Transformer\n\nThe Transformer BIBREF3 employs an encoder-decoder structure, consisting of stacked encoder and decoder layers. Encoder layers consist of two sublayers: self-attention followed by a position-wise feed-forward layer. Decoder layers consist of three sublayers: self-attention followed by encoder-decoder attention, followed by a position-wise feed-forward layer. It uses residual connections around each of the sublayers, followed by layer normalization BIBREF10 . The decoder uses masking in its self-attention to prevent a given output position from incorporating information about future output positions during training. Position encodings based on sinusoids of varying frequency are added to encoder and decoder input elements prior to the first layer. In contrast to learned, absolute position representations, the authors hypothesized that sinusoidal position encodings would help the model to generalize to sequence lengths unseen during training by allowing it to learn to attend also by relative position. This property is shared by our relative position representations which, in contrast to absolute position representations, are invariant to the total sequence length. Residual connections help propagate position information to higher layers.\n\n## Self-Attention\n\nSelf-attention sublayers employ $h$ attention heads. To form the sublayer output, results from each head are concatenated and a parameterized linear transformation is applied.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "chunk_index": 7,
+        "end_sentence": 27,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "start_sentence": 15,
+        "token_count": 374,
+        "extension": ".md",
+        "char_end": 4798,
+        "char_start": 2647
+      },
+      "distance": 0.2898693084716797
+    },
+    {
+      "content": "Position encodings based on sinusoids of varying frequency are added to encoder and decoder input elements prior to the first layer. In contrast to learned, absolute position representations, the authors hypothesized that sinusoidal position encodings would help the model to generalize to sequence lengths unseen during training by allowing it to learn to attend also by relative position. This property is shared by our relative position representations which, in contrast to absolute position representations, are invariant to the total sequence length. Residual connections help propagate position information to higher layers.\n\n## Self-Attention\n\nSelf-attention sublayers employ $h$ attention heads. To form the sublayer output, results from each head are concatenated and a parameterized linear transformation is applied. Each attention head operates on an input sequence, $x = (x_1, \\ldots , x_n)$ of $n$ elements where $x_i \\in \\mathbb {R}^{d_x}$ , and computes a new sequence $z = (z_1, \\ldots , z_n)$ of the same length where $z_i \\in \\mathbb {R}^{d_z}$ .",
+      "metadata": {
+        "token_count": 230,
+        "char_end": 5036,
+        "chunk_index": 13,
+        "extension": ".md",
+        "end_sentence": 28,
+        "start_sentence": 23,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "char_start": 3970
+      },
+      "distance": 0.2926461100578308
+    },
+    {
+      "content": "Since the self-attention mechanism used in the Transformer is unaware of positions, to avoid this shortage, position embeddings were used BIBREF13, BIBREF15. Instead of using the sinusoidal position embedding BIBREF13 and learned absolute position embedding, BIBREF17 argued that the distance between two tokens should be considered when calculating their attention score. BIBREF18 reduced the computation complexity of relative positional encoding from $O(l^2d)$ to $O(ld)$, where $l$ is the length of sequences and $d$ is the hidden size. BIBREF19 derived a new form of relative positional encodings, so that the relative relation could be better considered.\n\n## Related Work ::: Transformer ::: Transformer Encoder Architecture\n\nWe first introduce the Transformer encoder proposed in BIBREF13. The Transformer encoder takes in an matrix $H \\in \\mathbb {R}^{l \\times d}$, where $l$ is the sequence length, $d$ is the input dimension. Then three learnable matrix $W_q$, $W_k$, $W_v$ are used to project $H$ into different spaces. Usually, the matrix size of the three matrix are all $\\mathbb {R}^{d \\times d_k}$, where $d_k$ is a hyper-parameter. After that, the scaled dot-product attention can be calculated by the following equations,\n\n\n\nwhere $Q_t$ is the query vector of the $t$th token, $j$ is the token the $t$th token attends. $K_j$ is the key vector representation of the $j$th token. The softmax is along the last dimension. Instead of using one group of $W_q$, $W_k$, $W_v$, using several groups will enhance the ability of self-attention.",
+      "metadata": {
+        "char_start": 7697,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "end_sentence": 64,
+        "token_count": 376,
+        "extension": ".md",
+        "chunk_index": 33,
+        "start_sentence": 55,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_end": 9249
+      },
+      "distance": 0.3146546483039856
+    },
+    {
+      "content": "It achieved great success in various NLP tasks. Since the self-attention mechanism used in the Transformer is unaware of positions, to avoid this shortage, position embeddings were used BIBREF13, BIBREF15. Instead of using the sinusoidal position embedding BIBREF13 and learned absolute position embedding, BIBREF17 argued that the distance between two tokens should be considered when calculating their attention score. BIBREF18 reduced the computation complexity of relative positional encoding from $O(l^2d)$ to $O(ld)$, where $l$ is the length of sequences and $d$ is the hidden size. BIBREF19 derived a new form of relative positional encodings, so that the relative relation could be better considered.\n\n## Related Work ::: Transformer ::: Transformer Encoder Architecture\n\nWe first introduce the Transformer encoder proposed in BIBREF13. The Transformer encoder takes in an matrix $H \\in \\mathbb {R}^{l \\times d}$, where $l$ is the sequence length, $d$ is the input dimension. Then three learnable matrix $W_q$, $W_k$, $W_v$ are used to project $H$ into different spaces. Usually, the matrix size of the three matrix are all $\\mathbb {R}^{d \\times d_k}$, where $d_k$ is a hyper-parameter. After that, the scaled dot-product attention can be calculated by the following equations,\n\n\n\nwhere $Q_t$ is the query vector of the $t$th token, $j$ is the token the $t$th token attends. $K_j$ is the key vector representation of the $j$th token. The softmax is along the last dimension. Instead of using one group of $W_q$, $W_k$, $W_v$, using several groups will enhance the ability of self-attention.",
+      "metadata": {
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "extension": ".md",
+        "char_start": 7649,
+        "chunk_index": 32,
+        "char_end": 9249,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "start_sentence": 54,
+        "end_sentence": 64,
+        "token_count": 386
+      },
+      "distance": 0.3181041479110718
+    },
+    {
+      "content": "When using relative position encodings, we used clipping distance $k = 16$ , and used unique edge representations per layer and head. We trained for 100,000 steps on 8 K40 GPUs, and did not use checkpoint averaging. For our big model, we used 6 encoder and decoder layers, $d_x = 1024$ , $d_z = 64$ , 16 attention heads, 4096 feed forward inner-layer dimensions, and $P_{dropout} = 0.3$ for EN-DE and $P_{dropout} = 0.1$ for EN-FR. When using relative position encodings, we used $k = 8$ , and used unique edge representations per layer. We trained for 300,000 steps on 8 P100 GPUs, and averaged the last 20 checkpoints, saved at 10 minute intervals.\n\n## Machine Translation\n\nWe compared our model using only relative position representations to the baseline Transformer BIBREF3 with sinusoidal position encodings. We generated baseline results to isolate the impact of relative position representations from any other changes to the underlying library and experimental configuration. For English-to-German our approach improved performance over our baseline by 0.3 and 1.3 BLEU for the base and big configurations, respectively. For English-to-French it improved by 0.5 and 0.3 BLEU for the base and big configurations, respectively. In our experiments we did not observe any benefit from including sinusoidal position encodings in addition to relative position representations. The results are shown in Table 1 .\n\n## Model Variations\n\nWe performed several experiments modifying various aspects of our model. All of our experiments in this section use the base model configuration without any absolute position representations.",
+      "metadata": {
+        "chunk_index": 55,
+        "end_sentence": 80,
+        "char_end": 13361,
+        "token_count": 381,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "extension": ".md",
+        "start_sentence": 70,
+        "char_start": 11732
+      },
+      "distance": 0.3192194104194641
+    },
+    {
+      "content": "In contrast to learned, absolute position representations, the authors hypothesized that sinusoidal position encodings would help the model to generalize to sequence lengths unseen during training by allowing it to learn to attend also by relative position. This property is shared by our relative position representations which, in contrast to absolute position representations, are invariant to the total sequence length. Residual connections help propagate position information to higher layers.\n\n## Self-Attention\n\nSelf-attention sublayers employ $h$ attention heads. To form the sublayer output, results from each head are concatenated and a parameterized linear transformation is applied. Each attention head operates on an input sequence, $x = (x_1, \\ldots , x_n)$ of $n$ elements where $x_i \\in \\mathbb {R}^{d_x}$ , and computes a new sequence $z = (z_1, \\ldots , z_n)$ of the same length where $z_i \\in \\mathbb {R}^{d_z}$ . Each output element, $z_i$ , is computed as weighted sum of a linearly transformed input elements: \n\n$$z_i = \\sum _{j=1}^{n} \\alpha _{ij} (x_jW^V)$$   (Eq. 3) \n\nEach weight coefficient, $\\alpha _{ij}$ , is computed using a softmax function: $\n\\alpha _{ij} = \\frac{ \\exp {e_{ij}} }{ \\sum _{k=1}^{n} \\exp {e_{ik}} }\n$ \n\nAnd $e_{ij}$ is computed using a compatibility function that compares two input elements: \n\n$$e_{ij} = \\frac{(x_iW^Q)(x_jW^K)^T}{\\sqrt{d_z}}$$   (Eq. 4) \n\nScaled dot product was chosen for the compatibility function, which enables efficient computation.",
+      "metadata": {
+        "char_start": 4103,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "start_sentence": 24,
+        "token_count": 396,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "extension": ".md",
+        "chunk_index": 14,
+        "end_sentence": 29,
+        "char_end": 5608
+      },
+      "distance": 0.3207817077636719
+    },
+    {
+      "content": "# Self-Attention with Relative Position Representations\n\n## Abstract\n\nRelying entirely on an attention mechanism, the Transformer introduced by Vaswani et al. (2017) achieves state-of-the-art results for machine translation. In contrast to recurrent and convolutional neural networks, it does not explicitly model relative or absolute position information in its structure. Instead, it requires adding representations of absolute positions to its inputs. In this work we present an alternative approach, extending the self-attention mechanism to efficiently consider representations of the relative positions, or distances between sequence elements. On the WMT 2014 English-to-German and English-to-French translation tasks, this approach yields improvements of 1.3 BLEU and 0.3 BLEU over absolute position representations, respectively. Notably, we observe that combining relative and absolute position representations yields no further improvement in translation quality. We describe an efficient implementation of our method and cast it as an instance of relation-aware self-attention mechanisms that can generalize to arbitrary graph-labeled inputs.\n\n## Introduction\n\nRecent approaches to sequence to sequence learning typically leverage recurrence BIBREF0 , convolution BIBREF1 , BIBREF2 , attention BIBREF3 , or a combination of recurrence and attention BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 as basic building blocks. These approaches incorporate information about the sequential position of elements differently. Recurrent neural networks (RNNs) typically compute a hidden state $h_t$ , as a function of their input at time $t$ and a previous hidden state $h_{t-1}$ , capturing relative and absolute positions along the time dimension directly through their sequential structure. Non-recurrent models do not necessarily consider input elements sequentially and may hence require explicitly encoding position information to be able to use sequence order. One common approach is to use position encodings which are combined with input elements to expose position information to the model.",
+      "metadata": {
+        "token_count": 398,
+        "extension": ".md",
+        "start_sentence": 0,
+        "chunk_index": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "char_end": 2094,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "end_sentence": 10,
+        "char_start": 0
+      },
+      "distance": 0.32228416204452515
+    },
+    {
+      "content": "The decoder uses masking in its self-attention to prevent a given output position from incorporating information about future output positions during training. Position encodings based on sinusoids of varying frequency are added to encoder and decoder input elements prior to the first layer. In contrast to learned, absolute position representations, the authors hypothesized that sinusoidal position encodings would help the model to generalize to sequence lengths unseen during training by allowing it to learn to attend also by relative position. This property is shared by our relative position representations which, in contrast to absolute position representations, are invariant to the total sequence length. Residual connections help propagate position information to higher layers.\n\n## Self-Attention\n\nSelf-attention sublayers employ $h$ attention heads. To form the sublayer output, results from each head are concatenated and a parameterized linear transformation is applied. Each attention head operates on an input sequence, $x = (x_1, \\ldots , x_n)$ of $n$ elements where $x_i \\in \\mathbb {R}^{d_x}$ , and computes a new sequence $z = (z_1, \\ldots , z_n)$ of the same length where $z_i \\in \\mathbb {R}^{d_z}$ .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "char_start": 3810,
+        "char_end": 5036,
+        "chunk_index": 12,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "extension": ".md",
+        "start_sentence": 22,
+        "token_count": 255,
+        "end_sentence": 28
+      },
+      "distance": 0.32397186756134033
+    },
+    {
+      "content": "In this paper, we propose an adapted Transformer for NER task with two improvements.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer ::: Direction- and Distance-Aware Attention\n\nInspired by the success of BiLSTM in NER tasks, we consider what properties the Transformer lacks compared to BiLSTM-based models. One observation is that BiLSTM can discriminatively collect the context information of a token from its left and right sides. But it is not easy for the Transformer to distinguish which side the context information comes from. Although the dot product between two sinusoidal position embeddings is able to reflect their distance, it lacks directionality and this property will be broken by the vanilla Transformer attention. To illustrate this, we first prove two properties of the sinusoidal position embeddings. Property 1 For an offset $k$ and a position $t$, $PE_{t+k}^TPE_{t}$ only depends on $k$, which means the dot product of two sinusoidal position embeddings can reflect the distance between two tokens. Based on the definitions of Eq.(DISPLAY_FORM11) and Eq.(), the position embedding of $t$-th token is PEt = [ c (c0t)\n\n(c0t)\n\n$\\vdots $\n\n(cd2-1t)\n\n(cd2-1t)\n\n], where $d$ is the dimension of the position embedding, $c_i$ is a constant decided by $i$, and its value is $1/10000^{2i/d}$. Therefore,\n\n\n\nwhere Eq.(DISPLAY_FORM17) to Eq.() is based on the equation $\\cos (x-y) = \\sin (x)\\sin (y) + \\cos (x)\\cos (y)$.",
+      "metadata": {
+        "char_end": 13729,
+        "start_sentence": 80,
+        "chunk_index": 58,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "end_sentence": 87,
+        "extension": ".md",
+        "token_count": 354,
+        "char_start": 12281
+      },
+      "distance": 0.32735979557037354
+    },
+    {
+      "content": "Instead of using the sinusoidal position embedding BIBREF13 and learned absolute position embedding, BIBREF17 argued that the distance between two tokens should be considered when calculating their attention score. BIBREF18 reduced the computation complexity of relative positional encoding from $O(l^2d)$ to $O(ld)$, where $l$ is the length of sequences and $d$ is the hidden size. BIBREF19 derived a new form of relative positional encodings, so that the relative relation could be better considered.\n\n## Related Work ::: Transformer ::: Transformer Encoder Architecture\n\nWe first introduce the Transformer encoder proposed in BIBREF13. The Transformer encoder takes in an matrix $H \\in \\mathbb {R}^{l \\times d}$, where $l$ is the sequence length, $d$ is the input dimension. Then three learnable matrix $W_q$, $W_k$, $W_v$ are used to project $H$ into different spaces. Usually, the matrix size of the three matrix are all $\\mathbb {R}^{d \\times d_k}$, where $d_k$ is a hyper-parameter. After that, the scaled dot-product attention can be calculated by the following equations,\n\n\n\nwhere $Q_t$ is the query vector of the $t$th token, $j$ is the token the $t$th token attends. $K_j$ is the key vector representation of the $j$th token. The softmax is along the last dimension. Instead of using one group of $W_q$, $W_k$, $W_v$, using several groups will enhance the ability of self-attention.",
+      "metadata": {
+        "char_end": 9249,
+        "start_sentence": 56,
+        "token_count": 340,
+        "chunk_index": 34,
+        "end_sentence": 64,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "extension": ".md",
+        "char_start": 7855,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.3310054540634155
+    },
+    {
+      "content": "In this paper, we analyze the properties of Transformer and propose two specific improvements for NER. The first is that the sinusoidal position embedding used in the vanilla Transformer is aware of distance but unaware of the directionality. In addition, this property will lose when used in the vanilla Transformer. However, both the direction and distance information are important in the NER task. For example in Fig FIGREF3, words after “in\" are more likely to be a location or time than words before it, and words before “Inc.\" are mostly likely to be of the entity type “ORG\". Besides, an entity is a continuous span of words. Therefore, the awareness of distance might help the word better recognizes its neighbor. To endow the Transformer with the ability of direction- and distance-awareness, we adopt the relative positional encoding BIBREF17, BIBREF18, BIBREF19. instead of the absolute position encoding. We propose a revised relative positional encoding that uses fewer parameters and performs better. The second is an empirical finding. The attention distribution of the vanilla Transformer is scaled and smooth. But for NER, a sparse attention is suitable since not all words are necessary to be attended. Given a current word, a few contextual words are enough to judge its label. The smooth attention could include some noisy information. Therefore, we abandon the scale factor of dot-production attention and use an un-scaled and sharp attention. With the above improvements, we can greatly boost the performance of Transformer encoder for NER. Other than only using Transformer to model the word-level context, we also tried to apply it as a character encoder to model word representation with character-level information. The previous work has proved that character encoder is necessary to capture the character-level features and alleviate the out-of-vocabulary (OOV) problem BIBREF6, BIBREF5, BIBREF7, BIBREF20.",
+      "metadata": {
+        "end_sentence": 35,
+        "start_sentence": 18,
+        "extension": ".md",
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_start": 2796,
+        "char_end": 4731,
+        "token_count": 390,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "chunk_index": 9
+      },
+      "distance": 0.33303219079971313
+    },
+    {
+      "content": "Except for the BiLSTM based pre-trained models, BERT was based on Transformer BIBREF15.\n\n## Related Work ::: Transformer\n\nTransformer was introduced by BIBREF13, which was mainly based on self-attention. It achieved great success in various NLP tasks. Since the self-attention mechanism used in the Transformer is unaware of positions, to avoid this shortage, position embeddings were used BIBREF13, BIBREF15. Instead of using the sinusoidal position embedding BIBREF13 and learned absolute position embedding, BIBREF17 argued that the distance between two tokens should be considered when calculating their attention score. BIBREF18 reduced the computation complexity of relative positional encoding from $O(l^2d)$ to $O(ld)$, where $l$ is the length of sequences and $d$ is the hidden size. BIBREF19 derived a new form of relative positional encodings, so that the relative relation could be better considered.\n\n## Related Work ::: Transformer ::: Transformer Encoder Architecture\n\nWe first introduce the Transformer encoder proposed in BIBREF13. The Transformer encoder takes in an matrix $H \\in \\mathbb {R}^{l \\times d}$, where $l$ is the sequence length, $d$ is the input dimension. Then three learnable matrix $W_q$, $W_k$, $W_v$ are used to project $H$ into different spaces. Usually, the matrix size of the three matrix are all $\\mathbb {R}^{d \\times d_k}$, where $d_k$ is a hyper-parameter. After that, the scaled dot-product attention can be calculated by the following equations,\n\n\n\nwhere $Q_t$ is the query vector of the $t$th token, $j$ is the token the $t$th token attends. $K_j$ is the key vector representation of the $j$th token.",
+      "metadata": {
+        "token_count": 396,
+        "char_end": 9092,
+        "end_sentence": 62,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_start": 7445,
+        "start_sentence": 53,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "chunk_index": 31,
+        "extension": ".md"
+      },
+      "distance": 0.34188854694366455
+    },
+    {
+      "content": "It uses residual connections around each of the sublayers, followed by layer normalization BIBREF10 . The decoder uses masking in its self-attention to prevent a given output position from incorporating information about future output positions during training. Position encodings based on sinusoids of varying frequency are added to encoder and decoder input elements prior to the first layer. In contrast to learned, absolute position representations, the authors hypothesized that sinusoidal position encodings would help the model to generalize to sequence lengths unseen during training by allowing it to learn to attend also by relative position. This property is shared by our relative position representations which, in contrast to absolute position representations, are invariant to the total sequence length. Residual connections help propagate position information to higher layers.\n\n## Self-Attention\n\nSelf-attention sublayers employ $h$ attention heads. To form the sublayer output, results from each head are concatenated and a parameterized linear transformation is applied. Each attention head operates on an input sequence, $x = (x_1, \\ldots , x_n)$ of $n$ elements where $x_i \\in \\mathbb {R}^{d_x}$ , and computes a new sequence $z = (z_1, \\ldots , z_n)$ of the same length where $z_i \\in \\mathbb {R}^{d_z}$ .",
+      "metadata": {
+        "char_end": 5036,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "chunk_index": 11,
+        "token_count": 276,
+        "end_sentence": 28,
+        "char_start": 3708,
+        "start_sentence": 21,
+        "extension": ".md"
+      },
+      "distance": 0.3442457914352417
+    },
+    {
+      "content": "We trained for 100,000 steps on 8 K40 GPUs, and did not use checkpoint averaging. For our big model, we used 6 encoder and decoder layers, $d_x = 1024$ , $d_z = 64$ , 16 attention heads, 4096 feed forward inner-layer dimensions, and $P_{dropout} = 0.3$ for EN-DE and $P_{dropout} = 0.1$ for EN-FR. When using relative position encodings, we used $k = 8$ , and used unique edge representations per layer. We trained for 300,000 steps on 8 P100 GPUs, and averaged the last 20 checkpoints, saved at 10 minute intervals.\n\n## Machine Translation\n\nWe compared our model using only relative position representations to the baseline Transformer BIBREF3 with sinusoidal position encodings. We generated baseline results to isolate the impact of relative position representations from any other changes to the underlying library and experimental configuration. For English-to-German our approach improved performance over our baseline by 0.3 and 1.3 BLEU for the base and big configurations, respectively. For English-to-French it improved by 0.5 and 0.3 BLEU for the base and big configurations, respectively. In our experiments we did not observe any benefit from including sinusoidal position encodings in addition to relative position representations. The results are shown in Table 1 .\n\n## Model Variations\n\nWe performed several experiments modifying various aspects of our model. All of our experiments in this section use the base model configuration without any absolute position representations. BLEU scores are calculated on the WMT English-to-German task using the development set, newstest2013.",
+      "metadata": {
+        "char_start": 11866,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "start_sentence": 71,
+        "token_count": 379,
+        "extension": ".md",
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "chunk_index": 56,
+        "char_end": 13463,
+        "end_sentence": 81
+      },
+      "distance": 0.34845709800720215
+    },
+    {
+      "content": "For our big model, we used 6 encoder and decoder layers, $d_x = 1024$ , $d_z = 64$ , 16 attention heads, 4096 feed forward inner-layer dimensions, and $P_{dropout} = 0.3$ for EN-DE and $P_{dropout} = 0.1$ for EN-FR. When using relative position encodings, we used $k = 8$ , and used unique edge representations per layer. We trained for 300,000 steps on 8 P100 GPUs, and averaged the last 20 checkpoints, saved at 10 minute intervals.\n\n## Machine Translation\n\nWe compared our model using only relative position representations to the baseline Transformer BIBREF3 with sinusoidal position encodings. We generated baseline results to isolate the impact of relative position representations from any other changes to the underlying library and experimental configuration. For English-to-German our approach improved performance over our baseline by 0.3 and 1.3 BLEU for the base and big configurations, respectively. For English-to-French it improved by 0.5 and 0.3 BLEU for the base and big configurations, respectively. In our experiments we did not observe any benefit from including sinusoidal position encodings in addition to relative position representations. The results are shown in Table 1 .\n\n## Model Variations\n\nWe performed several experiments modifying various aspects of our model. All of our experiments in this section use the base model configuration without any absolute position representations. BLEU scores are calculated on the WMT English-to-German task using the development set, newstest2013. We evaluated the effect of varying the clipping distance, $k$ , of the maximum absolute relative position difference. Notably, for $k \\ge 2$ , there does not appear to be much variation in BLEU scores.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "char_end": 13665,
+        "char_start": 11948,
+        "start_sentence": 72,
+        "token_count": 399,
+        "chunk_index": 57,
+        "extension": ".md",
+        "end_sentence": 83,
+        "filename": "Self-Attention with Relative Position Representations.md"
+      },
+      "distance": 0.3495042324066162
+    },
+    {
+      "content": "For the model's uniformity, we use the “adapted Transformer” to represent the Transformer introduced in next subsection. The final word embedding is the concatenation of the character features extracted by the character encoder and the pre-trained word embeddings.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer\n\nAlthough Transformer encoder has potential advantage in modeling long-range context, it is not working well for NER task. In this paper, we propose an adapted Transformer for NER task with two improvements.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer ::: Direction- and Distance-Aware Attention\n\nInspired by the success of BiLSTM in NER tasks, we consider what properties the Transformer lacks compared to BiLSTM-based models. One observation is that BiLSTM can discriminatively collect the context information of a token from its left and right sides. But it is not easy for the Transformer to distinguish which side the context information comes from. Although the dot product between two sinusoidal position embeddings is able to reflect their distance, it lacks directionality and this property will be broken by the vanilla Transformer attention. To illustrate this, we first prove two properties of the sinusoidal position embeddings. Property 1 For an offset $k$ and a position $t$, $PE_{t+k}^TPE_{t}$ only depends on $k$, which means the dot product of two sinusoidal position embeddings can reflect the distance between two tokens. Based on the definitions of Eq.(DISPLAY_FORM11) and Eq.(), the position embedding of $t$-th token is PEt = [ c (c0t)\n\n(c0t)\n\n$\\vdots $\n\n(cd2-1t)\n\n(cd2-1t)\n\n], where $d$ is the dimension of the position embedding, $c_i$ is a constant decided by $i$, and its value is $1/10000^{2i/d}$.",
+      "metadata": {
+        "start_sentence": 78,
+        "chunk_index": 56,
+        "char_start": 11830,
+        "extension": ".md",
+        "char_end": 13603,
+        "token_count": 389,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "end_sentence": 86,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.350851833820343
+    },
+    {
+      "content": "For a sequence of length $n$ and $h$ attention heads, we reduce the space complexity of storing relative position representations from $O(hn^2d_a)$ to $O(n^2d_a)$ by sharing them across each heads. Additionally, relative position representations can be shared across sequences. Therefore, the overall self-attention space complexity increases from $O(bhnd_z)$ to $O(bhnd_z + n^2d_a)$ . Given $d_a = d_z$ , the size of the relative increase depends on $\\frac{n}{bh}$ . The Transformer computes self-attention efficiently for all sequences, heads, and positions in a batch using parallel matrix multiplication operations BIBREF3 . Without relative position representations, each $e_{ij}$ can be computed using $bh$ parallel multiplications of $n \\times d_z$ and $d_z \\times n$ matrices. Each matrix multiplication computes $e_{ij}$ for all sequence positions, for a particular head and sequence. For any sequence and head, this requires sharing the same representation for each position across all compatibility function applications (dot products) with other positions. When we consider relative positions the representations differ with different pairs of positions. This prevents us from computing all $e_{ij}$ for all pairs of positions in a single matrix multiplication. We also want to avoid broadcasting relative position representations. However, both issues can be resolved by splitting the computation of eq. ( 7 ) into two terms: \n\n$$e_{ij} = \\frac{x_iW^Q(x_jW^K)^T + x_iW^Q(a^K_{ij})^T}{\\sqrt{d_z}}$$   (Eq. 11) \n\nThe first term is identical to eq. ( 4 ), and can be computed as described above.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "char_end": 9889,
+        "char_start": 8283,
+        "token_count": 373,
+        "chunk_index": 34,
+        "extension": ".md",
+        "end_sentence": 55,
+        "start_sentence": 44
+      },
+      "distance": 0.3511756658554077
+    },
+    {
+      "content": "The output of the multi-head attention will be further processed by the position-wise feed-forward networks, which can be represented as follows,\n\n\n\nwhere $W_1$, $W_2$, $b_1$, $b_2$ are learnable parameters, and $W_1 \\in \\mathbb {R}^{d \\times d_{ff}}$, $W_2 \\in \\mathbb {R}^{d_{ff} \\times d}$, $b_1 \\in \\mathbb {R}^{d_{ff}}$, $b_2 \\in \\mathbb {R}^{d}$. $d_{ff}$ is a hyper-parameter. Other components of the Transformer encoder includes layer normalization and Residual connection, we use them the same as BIBREF13.\n\n## Related Work ::: Transformer ::: Position Embedding\n\nThe self-attention is not aware of the positions of different tokens, making it unable to capture the sequential characteristic of languages. In order to solve this problem, BIBREF13 suggested to use position embeddings generated by sinusoids of varying frequency. The $t$th token's position embedding can be represented by the following equations\n\n\n\nwhere $i$ is in the range of $[0, \\frac{d}{2}]$, $d$ is the input dimension. This sinusoid based position embedding makes Transformer have an ability to model the position of a token and the distance of each two tokens. For any fixed offset $k$, $PE_{t+k}$ can be represented by a linear transformation of $PE_{t}$ BIBREF13.\n\n## Proposed Model\n\nIn this paper, we utilize the Transformer encoder to model the long-range and complicated interactions of sentence for NER. The structure of proposed model is shown in Fig FIGREF12.",
+      "metadata": {
+        "start_sentence": 67,
+        "end_sentence": 73,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "extension": ".md",
+        "char_end": 11182,
+        "char_start": 9731,
+        "chunk_index": 45,
+        "token_count": 371
+      },
+      "distance": 0.3517427444458008
+    },
+    {
+      "content": "BIBREF19 derived a new form of relative positional encodings, so that the relative relation could be better considered.\n\n## Related Work ::: Transformer ::: Transformer Encoder Architecture\n\nWe first introduce the Transformer encoder proposed in BIBREF13. The Transformer encoder takes in an matrix $H \\in \\mathbb {R}^{l \\times d}$, where $l$ is the sequence length, $d$ is the input dimension. Then three learnable matrix $W_q$, $W_k$, $W_v$ are used to project $H$ into different spaces. Usually, the matrix size of the three matrix are all $\\mathbb {R}^{d \\times d_k}$, where $d_k$ is a hyper-parameter. After that, the scaled dot-product attention can be calculated by the following equations,\n\n\n\nwhere $Q_t$ is the query vector of the $t$th token, $j$ is the token the $t$th token attends. $K_j$ is the key vector representation of the $j$th token. The softmax is along the last dimension. Instead of using one group of $W_q$, $W_k$, $W_v$, using several groups will enhance the ability of self-attention. When several groups are used, it is called multi-head self-attention, the calculation can be formulated as follows,\n\n\n\nwhere $n$ is the number of heads, the superscript $h$ represents the head index. $[head^{(1)}; ...; head^{(n)}]$ means concatenation in the last dimension. Usually $d_k \\times n = d$, which means the output of $[head^{(1)}; ...; head^{(n)}]$ will be of size $\\mathbb {R}^{l \\times d}$. $W_o$ is a learnable parameter, which is of size $\\mathbb {R}^{d \\times d}$.",
+      "metadata": {
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_end": 9731,
+        "token_count": 398,
+        "start_sentence": 58,
+        "char_start": 8238,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "chunk_index": 36,
+        "end_sentence": 66
+      },
+      "distance": 0.3520515561103821
+    },
+    {
+      "content": "Therefore,\n\n\n\nwhere Eq.(DISPLAY_FORM17) to Eq.() is based on the equation $\\cos (x-y) = \\sin (x)\\sin (y) + \\cos (x)\\cos (y)$. Property 2 For an offset $k$ and a position $t$, $PE_{t}^TPE_{t-k}=PE_{t}^TPE_{t+k}$, which means the sinusoidal position embeddings is unware of directionality. Let $j=t-k$, according to property 1, we have\n\n\n\n\n\nThe relation between $d$, $k$ and $PE_t^TPE_{t+k}$ is displayed in Fig FIGREF18. The sinusoidal position embeddings are distance-aware but lacks directionality. However, the property of distance-awareness also disappears when $PE_t$ is projected into the query and key space of self-attention. Since in vanilla Transformer the calculation between $PE_t$ and $PE_{t+k}$ is actually $PE_t^TW_q^TW_kPE_{t+k}$, where $W_q, W_k$ are parameters in Eq.(DISPLAY_FORM7). Mathematically, it can be viewed as $PE_t^TWPE_{t+k}$ with only one parameter $W$. The relation between $PE_t^TPE_{t+k}$ and $PE_t^TWPE_{t+k}$ is depicted in Fig FIGREF19. Therefore, to improve the Transformer with direction- and distance-aware characteristic, we calculate the attention scores using the equations below:\n\n\n\nwhere $t$ is index of the target token, $j$ is the index of the context token, $Q_t, K_j$ is the query vector and key vector of token $t, j$ respectively, $W_q, W_v \\in \\mathbb {R}^{d \\times d_k}$.",
+      "metadata": {
+        "char_end": 14927,
+        "extension": ".md",
+        "chunk_index": 65,
+        "token_count": 386,
+        "start_sentence": 87,
+        "char_start": 13603,
+        "end_sentence": 95,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.35322320461273193
+    },
+    {
+      "content": "We hypothesized that precise relative position information is not useful beyond a certain distance. Clipping the maximum distance also enables the model to generalize to sequence lengths not seen during training. Therefore, we consider $2k+1$ unique edge labels. $\na^K_{ij} &= w^K_{\\mathrm {clip}(j - i, k)} \\\\\na^V_{ij} &= w^V_{\\mathrm {clip}(j - i, k)} \\\\\n\\mathrm {clip}(x, k) &= \\max (-k, \\min (k, x))\n$ \n\nWe then learn relative position representations $w^K = (w^K_{-k}, \\ldots , w^K_k)$ and $w^V = (w^V_{-k}, \\ldots , w^V_k)$ where $w^K_i, w^V_i \\in \\mathbb {R}^{d_a}$ .\n\n## Efficient Implementation\n\nThere are practical space complexity concerns when considering edges between input elements, as noted by Veličković et al. velivckovic2017, which considers unlabeled graph inputs to an attention model. For a sequence of length $n$ and $h$ attention heads, we reduce the space complexity of storing relative position representations from $O(hn^2d_a)$ to $O(n^2d_a)$ by sharing them across each heads. Additionally, relative position representations can be shared across sequences. Therefore, the overall self-attention space complexity increases from $O(bhnd_z)$ to $O(bhnd_z + n^2d_a)$ . Given $d_a = d_z$ , the size of the relative increase depends on $\\frac{n}{bh}$ . The Transformer computes self-attention efficiently for all sequences, heads, and positions in a batch using parallel matrix multiplication operations BIBREF3 .",
+      "metadata": {
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "extension": ".md",
+        "chunk_index": 31,
+        "char_end": 8912,
+        "start_sentence": 41,
+        "end_sentence": 48,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "token_count": 385,
+        "char_start": 7476
+      },
+      "distance": 0.35717856884002686
+    },
+    {
+      "content": "We trained for 300,000 steps on 8 P100 GPUs, and averaged the last 20 checkpoints, saved at 10 minute intervals.\n\n## Machine Translation\n\nWe compared our model using only relative position representations to the baseline Transformer BIBREF3 with sinusoidal position encodings. We generated baseline results to isolate the impact of relative position representations from any other changes to the underlying library and experimental configuration. For English-to-German our approach improved performance over our baseline by 0.3 and 1.3 BLEU for the base and big configurations, respectively. For English-to-French it improved by 0.5 and 0.3 BLEU for the base and big configurations, respectively. In our experiments we did not observe any benefit from including sinusoidal position encodings in addition to relative position representations. The results are shown in Table 1 .\n\n## Model Variations\n\nWe performed several experiments modifying various aspects of our model. All of our experiments in this section use the base model configuration without any absolute position representations. BLEU scores are calculated on the WMT English-to-German task using the development set, newstest2013. We evaluated the effect of varying the clipping distance, $k$ , of the maximum absolute relative position difference. Notably, for $k \\ge 2$ , there does not appear to be much variation in BLEU scores. However, as we use multiple encoder layers, precise relative position information may be able to propagate beyond the clipping distance. The results are shown in Table 2 . We also evaluated the impact of ablating each of the two relative position representations defined in section \"Conclusions\" , $a^V_{ij}$ in eq. ( 6 ) and $a^K_{ij}$ in eq. ( 7 ).",
+      "metadata": {
+        "end_sentence": 86,
+        "extension": ".md",
+        "start_sentence": 74,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "token_count": 374,
+        "chunk_index": 58,
+        "char_start": 12270,
+        "char_end": 14016,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md"
+      },
+      "distance": 0.3581445813179016
+    },
+    {
+      "content": "For our base model, we used 6 encoder and decoder layers, $d_x = 512$ , $d_z = 64$ , 8 attention heads, 1024 feed forward inner-layer dimensions, and $P_{dropout} = 0.1$ . When using relative position encodings, we used clipping distance $k = 16$ , and used unique edge representations per layer and head. We trained for 100,000 steps on 8 K40 GPUs, and did not use checkpoint averaging. For our big model, we used 6 encoder and decoder layers, $d_x = 1024$ , $d_z = 64$ , 16 attention heads, 4096 feed forward inner-layer dimensions, and $P_{dropout} = 0.3$ for EN-DE and $P_{dropout} = 0.1$ for EN-FR. When using relative position encodings, we used $k = 8$ , and used unique edge representations per layer. We trained for 300,000 steps on 8 P100 GPUs, and averaged the last 20 checkpoints, saved at 10 minute intervals.\n\n## Machine Translation\n\nWe compared our model using only relative position representations to the baseline Transformer BIBREF3 with sinusoidal position encodings. We generated baseline results to isolate the impact of relative position representations from any other changes to the underlying library and experimental configuration. For English-to-German our approach improved performance over our baseline by 0.3 and 1.3 BLEU for the base and big configurations, respectively. For English-to-French it improved by 0.5 and 0.3 BLEU for the base and big configurations, respectively. In our experiments we did not observe any benefit from including sinusoidal position encodings in addition to relative position representations.",
+      "metadata": {
+        "chunk_index": 54,
+        "token_count": 400,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "end_sentence": 78,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "char_end": 13112,
+        "start_sentence": 69,
+        "extension": ".md",
+        "char_start": 11560
+      },
+      "distance": 0.35847848653793335
+    },
+    {
+      "content": "Our approach can be cast as a special case of extending the self-attention mechanism of the Transformer to considering arbitrary relations between any two elements of the input, a direction we plan to explore in future work on modeling labeled, directed graphs.\n\n## Transformer\n\nThe Transformer BIBREF3 employs an encoder-decoder structure, consisting of stacked encoder and decoder layers. Encoder layers consist of two sublayers: self-attention followed by a position-wise feed-forward layer. Decoder layers consist of three sublayers: self-attention followed by encoder-decoder attention, followed by a position-wise feed-forward layer. It uses residual connections around each of the sublayers, followed by layer normalization BIBREF10 . The decoder uses masking in its self-attention to prevent a given output position from incorporating information about future output positions during training. Position encodings based on sinusoids of varying frequency are added to encoder and decoder input elements prior to the first layer. In contrast to learned, absolute position representations, the authors hypothesized that sinusoidal position encodings would help the model to generalize to sequence lengths unseen during training by allowing it to learn to attend also by relative position. This property is shared by our relative position representations which, in contrast to absolute position representations, are invariant to the total sequence length. Residual connections help propagate position information to higher layers.\n\n## Self-Attention\n\nSelf-attention sublayers employ $h$ attention heads. To form the sublayer output, results from each head are concatenated and a parameterized linear transformation is applied. Each attention head operates on an input sequence, $x = (x_1, \\ldots , x_n)$ of $n$ elements where $x_i \\in \\mathbb {R}^{d_x}$ , and computes a new sequence $z = (z_1, \\ldots , z_n)$ of the same length where $z_i \\in \\mathbb {R}^{d_z}$ .",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 8,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "start_sentence": 18,
+        "end_sentence": 28,
+        "char_end": 5036,
+        "token_count": 394,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "char_start": 3068
+      },
+      "distance": 0.3587580919265747
+    },
+    {
+      "content": "Recurrent neural networks (RNNs) typically compute a hidden state $h_t$ , as a function of their input at time $t$ and a previous hidden state $h_{t-1}$ , capturing relative and absolute positions along the time dimension directly through their sequential structure. Non-recurrent models do not necessarily consider input elements sequentially and may hence require explicitly encoding position information to be able to use sequence order. One common approach is to use position encodings which are combined with input elements to expose position information to the model. These position encodings can be a deterministic function of position BIBREF8 , BIBREF3 or learned representations. Convolutional neural networks inherently capture relative positions within the kernel size of each convolution. They have been shown to still benefit from position encodings BIBREF1 , however. For the Transformer, which employs neither convolution nor recurrence, incorporating explicit representations of position information is an especially important consideration since the model is otherwise entirely invariant to sequence ordering. Attention-based models have therefore used position encodings or biased attention weights based on distance BIBREF9 . In this work we present an efficient way of incorporating relative position representations in the self-attention mechanism of the Transformer. Even when entirely replacing its absolute position encodings, we demonstrate significant improvements in translation quality on two machine translation tasks. Our approach can be cast as a special case of extending the self-attention mechanism of the Transformer to considering arbitrary relations between any two elements of the input, a direction we plan to explore in future work on modeling labeled, directed graphs.\n\n## Transformer\n\nThe Transformer BIBREF3 employs an encoder-decoder structure, consisting of stacked encoder and decoder layers. Encoder layers consist of two sublayers: self-attention followed by a position-wise feed-forward layer. Decoder layers consist of three sublayers: self-attention followed by encoder-decoder attention, followed by a position-wise feed-forward layer.",
+      "metadata": {
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "extension": ".md",
+        "end_sentence": 20,
+        "start_sentence": 8,
+        "chunk_index": 5,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "token_count": 385,
+        "char_start": 1520,
+        "char_end": 3708
+      },
+      "distance": 0.36047953367233276
+    },
+    {
+      "content": "BIBREF18 reduced the computation complexity of relative positional encoding from $O(l^2d)$ to $O(ld)$, where $l$ is the length of sequences and $d$ is the hidden size. BIBREF19 derived a new form of relative positional encodings, so that the relative relation could be better considered.\n\n## Related Work ::: Transformer ::: Transformer Encoder Architecture\n\nWe first introduce the Transformer encoder proposed in BIBREF13. The Transformer encoder takes in an matrix $H \\in \\mathbb {R}^{l \\times d}$, where $l$ is the sequence length, $d$ is the input dimension. Then three learnable matrix $W_q$, $W_k$, $W_v$ are used to project $H$ into different spaces. Usually, the matrix size of the three matrix are all $\\mathbb {R}^{d \\times d_k}$, where $d_k$ is a hyper-parameter. After that, the scaled dot-product attention can be calculated by the following equations,\n\n\n\nwhere $Q_t$ is the query vector of the $t$th token, $j$ is the token the $t$th token attends. $K_j$ is the key vector representation of the $j$th token. The softmax is along the last dimension. Instead of using one group of $W_q$, $W_k$, $W_v$, using several groups will enhance the ability of self-attention. When several groups are used, it is called multi-head self-attention, the calculation can be formulated as follows,\n\n\n\nwhere $n$ is the number of heads, the superscript $h$ represents the head index. $[head^{(1)}; ...; head^{(n)}]$ means concatenation in the last dimension.",
+      "metadata": {
+        "char_start": 8070,
+        "char_end": 9524,
+        "token_count": 368,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "chunk_index": 35,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "extension": ".md",
+        "start_sentence": 57,
+        "end_sentence": 65
+      },
+      "distance": 0.36333155632019043
+    },
+    {
+      "content": "Property 2 For an offset $k$ and a position $t$, $PE_{t}^TPE_{t-k}=PE_{t}^TPE_{t+k}$, which means the sinusoidal position embeddings is unware of directionality. Let $j=t-k$, according to property 1, we have\n\n\n\n\n\nThe relation between $d$, $k$ and $PE_t^TPE_{t+k}$ is displayed in Fig FIGREF18. The sinusoidal position embeddings are distance-aware but lacks directionality. However, the property of distance-awareness also disappears when $PE_t$ is projected into the query and key space of self-attention. Since in vanilla Transformer the calculation between $PE_t$ and $PE_{t+k}$ is actually $PE_t^TW_q^TW_kPE_{t+k}$, where $W_q, W_k$ are parameters in Eq.(DISPLAY_FORM7). Mathematically, it can be viewed as $PE_t^TWPE_{t+k}$ with only one parameter $W$. The relation between $PE_t^TPE_{t+k}$ and $PE_t^TWPE_{t+k}$ is depicted in Fig FIGREF19. Therefore, to improve the Transformer with direction- and distance-aware characteristic, we calculate the attention scores using the equations below:\n\n\n\nwhere $t$ is index of the target token, $j$ is the index of the context token, $Q_t, K_j$ is the query vector and key vector of token $t, j$ respectively, $W_q, W_v \\in \\mathbb {R}^{d \\times d_k}$.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 340,
+        "chunk_index": 66,
+        "start_sentence": 88,
+        "end_sentence": 95,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_start": 13729,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_end": 14927
+      },
+      "distance": 0.3642771244049072
+    },
+    {
+      "content": "Instead of using one group of $W_q$, $W_k$, $W_v$, using several groups will enhance the ability of self-attention. When several groups are used, it is called multi-head self-attention, the calculation can be formulated as follows,\n\n\n\nwhere $n$ is the number of heads, the superscript $h$ represents the head index. $[head^{(1)}; ...; head^{(n)}]$ means concatenation in the last dimension. Usually $d_k \\times n = d$, which means the output of $[head^{(1)}; ...; head^{(n)}]$ will be of size $\\mathbb {R}^{l \\times d}$. $W_o$ is a learnable parameter, which is of size $\\mathbb {R}^{d \\times d}$. The output of the multi-head attention will be further processed by the position-wise feed-forward networks, which can be represented as follows,\n\n\n\nwhere $W_1$, $W_2$, $b_1$, $b_2$ are learnable parameters, and $W_1 \\in \\mathbb {R}^{d \\times d_{ff}}$, $W_2 \\in \\mathbb {R}^{d_{ff} \\times d}$, $b_1 \\in \\mathbb {R}^{d_{ff}}$, $b_2 \\in \\mathbb {R}^{d}$. $d_{ff}$ is a hyper-parameter. Other components of the Transformer encoder includes layer normalization and Residual connection, we use them the same as BIBREF13.\n\n## Related Work ::: Transformer ::: Position Embedding\n\nThe self-attention is not aware of the positions of different tokens, making it unable to capture the sequential characteristic of languages. In order to solve this problem, BIBREF13 suggested to use position embeddings generated by sinusoids of varying frequency.",
+      "metadata": {
+        "end_sentence": 69,
+        "char_end": 10569,
+        "start_sentence": 64,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "chunk_index": 42,
+        "token_count": 399,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_start": 9133
+      },
+      "distance": 0.3649598956108093
+    },
+    {
+      "content": "We describe an efficient implementation of our method and cast it as an instance of relation-aware self-attention mechanisms that can generalize to arbitrary graph-labeled inputs.\n\n## Introduction\n\nRecent approaches to sequence to sequence learning typically leverage recurrence BIBREF0 , convolution BIBREF1 , BIBREF2 , attention BIBREF3 , or a combination of recurrence and attention BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 as basic building blocks. These approaches incorporate information about the sequential position of elements differently. Recurrent neural networks (RNNs) typically compute a hidden state $h_t$ , as a function of their input at time $t$ and a previous hidden state $h_{t-1}$ , capturing relative and absolute positions along the time dimension directly through their sequential structure. Non-recurrent models do not necessarily consider input elements sequentially and may hence require explicitly encoding position information to be able to use sequence order. One common approach is to use position encodings which are combined with input elements to expose position information to the model. These position encodings can be a deterministic function of position BIBREF8 , BIBREF3 or learned representations. Convolutional neural networks inherently capture relative positions within the kernel size of each convolution. They have been shown to still benefit from position encodings BIBREF1 , however. For the Transformer, which employs neither convolution nor recurrence, incorporating explicit representations of position information is an especially important consideration since the model is otherwise entirely invariant to sequence ordering. Attention-based models have therefore used position encodings or biased attention weights based on distance BIBREF9 . In this work we present an efficient way of incorporating relative position representations in the self-attention mechanism of the Transformer. Even when entirely replacing its absolute position encodings, we demonstrate significant improvements in translation quality on two machine translation tasks.",
+      "metadata": {
+        "token_count": 376,
+        "char_end": 3068,
+        "char_start": 974,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "chunk_index": 4,
+        "start_sentence": 6,
+        "extension": ".md",
+        "end_sentence": 17,
+        "filename": "Self-Attention with Relative Position Representations.md"
+      },
+      "distance": 0.3667418956756592
+    },
+    {
+      "content": "Usually $d_k \\times n = d$, which means the output of $[head^{(1)}; ...; head^{(n)}]$ will be of size $\\mathbb {R}^{l \\times d}$. $W_o$ is a learnable parameter, which is of size $\\mathbb {R}^{d \\times d}$. The output of the multi-head attention will be further processed by the position-wise feed-forward networks, which can be represented as follows,\n\n\n\nwhere $W_1$, $W_2$, $b_1$, $b_2$ are learnable parameters, and $W_1 \\in \\mathbb {R}^{d \\times d_{ff}}$, $W_2 \\in \\mathbb {R}^{d_{ff} \\times d}$, $b_1 \\in \\mathbb {R}^{d_{ff}}$, $b_2 \\in \\mathbb {R}^{d}$. $d_{ff}$ is a hyper-parameter. Other components of the Transformer encoder includes layer normalization and Residual connection, we use them the same as BIBREF13.\n\n## Related Work ::: Transformer ::: Position Embedding\n\nThe self-attention is not aware of the positions of different tokens, making it unable to capture the sequential characteristic of languages. In order to solve this problem, BIBREF13 suggested to use position embeddings generated by sinusoids of varying frequency. The $t$th token's position embedding can be represented by the following equations\n\n\n\nwhere $i$ is in the range of $[0, \\frac{d}{2}]$, $d$ is the input dimension. This sinusoid based position embedding makes Transformer have an ability to model the position of a token and the distance of each two tokens.",
+      "metadata": {
+        "token_count": 373,
+        "start_sentence": 66,
+        "extension": ".md",
+        "char_end": 10875,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "chunk_index": 44,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "end_sentence": 71,
+        "char_start": 9524
+      },
+      "distance": 0.3691958785057068
+    },
+    {
+      "content": "In this work we present an alternative approach, extending the self-attention mechanism to efficiently consider representations of the relative positions, or distances between sequence elements. On the WMT 2014 English-to-German and English-to-French translation tasks, this approach yields improvements of 1.3 BLEU and 0.3 BLEU over absolute position representations, respectively. Notably, we observe that combining relative and absolute position representations yields no further improvement in translation quality. We describe an efficient implementation of our method and cast it as an instance of relation-aware self-attention mechanisms that can generalize to arbitrary graph-labeled inputs.\n\n## Introduction\n\nRecent approaches to sequence to sequence learning typically leverage recurrence BIBREF0 , convolution BIBREF1 , BIBREF2 , attention BIBREF3 , or a combination of recurrence and attention BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 as basic building blocks. These approaches incorporate information about the sequential position of elements differently. Recurrent neural networks (RNNs) typically compute a hidden state $h_t$ , as a function of their input at time $t$ and a previous hidden state $h_{t-1}$ , capturing relative and absolute positions along the time dimension directly through their sequential structure. Non-recurrent models do not necessarily consider input elements sequentially and may hence require explicitly encoding position information to be able to use sequence order. One common approach is to use position encodings which are combined with input elements to expose position information to the model. These position encodings can be a deterministic function of position BIBREF8 , BIBREF3 or learned representations. Convolutional neural networks inherently capture relative positions within the kernel size of each convolution. They have been shown to still benefit from position encodings BIBREF1 , however.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "token_count": 372,
+        "extension": ".md",
+        "end_sentence": 13,
+        "char_start": 455,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "start_sentence": 3,
+        "chunk_index": 2,
+        "char_end": 2402
+      },
+      "distance": 0.3699052333831787
+    },
+    {
+      "content": "But it is not easy for the Transformer to distinguish which side the context information comes from. Although the dot product between two sinusoidal position embeddings is able to reflect their distance, it lacks directionality and this property will be broken by the vanilla Transformer attention. To illustrate this, we first prove two properties of the sinusoidal position embeddings. Property 1 For an offset $k$ and a position $t$, $PE_{t+k}^TPE_{t}$ only depends on $k$, which means the dot product of two sinusoidal position embeddings can reflect the distance between two tokens. Based on the definitions of Eq.(DISPLAY_FORM11) and Eq.(), the position embedding of $t$-th token is PEt = [ c (c0t)\n\n(c0t)\n\n$\\vdots $\n\n(cd2-1t)\n\n(cd2-1t)\n\n], where $d$ is the dimension of the position embedding, $c_i$ is a constant decided by $i$, and its value is $1/10000^{2i/d}$. Therefore,\n\n\n\nwhere Eq.(DISPLAY_FORM17) to Eq.() is based on the equation $\\cos (x-y) = \\sin (x)\\sin (y) + \\cos (x)\\cos (y)$. Property 2 For an offset $k$ and a position $t$, $PE_{t}^TPE_{t-k}=PE_{t}^TPE_{t+k}$, which means the sinusoidal position embeddings is unware of directionality. Let $j=t-k$, according to property 1, we have\n\n\n\n\n\nThe relation between $d$, $k$ and $PE_t^TPE_{t+k}$ is displayed in Fig FIGREF18. The sinusoidal position embeddings are distance-aware but lacks directionality.",
+      "metadata": {
+        "char_end": 14103,
+        "token_count": 375,
+        "chunk_index": 60,
+        "start_sentence": 82,
+        "char_start": 12731,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "end_sentence": 90,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.3701174855232239
+    },
+    {
+      "content": "The final word embedding is the concatenation of the character features extracted by the character encoder and the pre-trained word embeddings.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer\n\nAlthough Transformer encoder has potential advantage in modeling long-range context, it is not working well for NER task. In this paper, we propose an adapted Transformer for NER task with two improvements.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer ::: Direction- and Distance-Aware Attention\n\nInspired by the success of BiLSTM in NER tasks, we consider what properties the Transformer lacks compared to BiLSTM-based models. One observation is that BiLSTM can discriminatively collect the context information of a token from its left and right sides. But it is not easy for the Transformer to distinguish which side the context information comes from. Although the dot product between two sinusoidal position embeddings is able to reflect their distance, it lacks directionality and this property will be broken by the vanilla Transformer attention. To illustrate this, we first prove two properties of the sinusoidal position embeddings. Property 1 For an offset $k$ and a position $t$, $PE_{t+k}^TPE_{t}$ only depends on $k$, which means the dot product of two sinusoidal position embeddings can reflect the distance between two tokens. Based on the definitions of Eq.(DISPLAY_FORM11) and Eq.(), the position embedding of $t$-th token is PEt = [ c (c0t)\n\n(c0t)\n\n$\\vdots $\n\n(cd2-1t)\n\n(cd2-1t)\n\n], where $d$ is the dimension of the position embedding, $c_i$ is a constant decided by $i$, and its value is $1/10000^{2i/d}$.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_start": 11951,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "token_count": 365,
+        "start_sentence": 79,
+        "end_sentence": 86,
+        "extension": ".md",
+        "chunk_index": 57,
+        "char_end": 13603
+      },
+      "distance": 0.37073540687561035
+    },
+    {
+      "content": "Let $j=t-k$, according to property 1, we have\n\n\n\n\n\nThe relation between $d$, $k$ and $PE_t^TPE_{t+k}$ is displayed in Fig FIGREF18. The sinusoidal position embeddings are distance-aware but lacks directionality. However, the property of distance-awareness also disappears when $PE_t$ is projected into the query and key space of self-attention. Since in vanilla Transformer the calculation between $PE_t$ and $PE_{t+k}$ is actually $PE_t^TW_q^TW_kPE_{t+k}$, where $W_q, W_k$ are parameters in Eq.(DISPLAY_FORM7). Mathematically, it can be viewed as $PE_t^TWPE_{t+k}$ with only one parameter $W$. The relation between $PE_t^TPE_{t+k}$ and $PE_t^TWPE_{t+k}$ is depicted in Fig FIGREF19. Therefore, to improve the Transformer with direction- and distance-aware characteristic, we calculate the attention scores using the equations below:\n\n\n\nwhere $t$ is index of the target token, $j$ is the index of the context token, $Q_t, K_j$ is the query vector and key vector of token $t, j$ respectively, $W_q, W_v \\in \\mathbb {R}^{d \\times d_k}$.",
+      "metadata": {
+        "end_sentence": 95,
+        "token_count": 287,
+        "extension": ".md",
+        "chunk_index": 67,
+        "char_end": 14927,
+        "start_sentence": 89,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_start": 13891
+      },
+      "distance": 0.37257230281829834
+    },
+    {
+      "content": "When several groups are used, it is called multi-head self-attention, the calculation can be formulated as follows,\n\n\n\nwhere $n$ is the number of heads, the superscript $h$ represents the head index. $[head^{(1)}; ...; head^{(n)}]$ means concatenation in the last dimension. Usually $d_k \\times n = d$, which means the output of $[head^{(1)}; ...; head^{(n)}]$ will be of size $\\mathbb {R}^{l \\times d}$. $W_o$ is a learnable parameter, which is of size $\\mathbb {R}^{d \\times d}$. The output of the multi-head attention will be further processed by the position-wise feed-forward networks, which can be represented as follows,\n\n\n\nwhere $W_1$, $W_2$, $b_1$, $b_2$ are learnable parameters, and $W_1 \\in \\mathbb {R}^{d \\times d_{ff}}$, $W_2 \\in \\mathbb {R}^{d_{ff} \\times d}$, $b_1 \\in \\mathbb {R}^{d_{ff}}$, $b_2 \\in \\mathbb {R}^{d}$. $d_{ff}$ is a hyper-parameter. Other components of the Transformer encoder includes layer normalization and Residual connection, we use them the same as BIBREF13.\n\n## Related Work ::: Transformer ::: Position Embedding\n\nThe self-attention is not aware of the positions of different tokens, making it unable to capture the sequential characteristic of languages. In order to solve this problem, BIBREF13 suggested to use position embeddings generated by sinusoids of varying frequency.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 10569,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_start": 9249,
+        "end_sentence": 69,
+        "chunk_index": 43,
+        "start_sentence": 65,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "token_count": 369
+      },
+      "distance": 0.37418055534362793
+    },
+    {
+      "content": "One observation is that BiLSTM can discriminatively collect the context information of a token from its left and right sides. But it is not easy for the Transformer to distinguish which side the context information comes from. Although the dot product between two sinusoidal position embeddings is able to reflect their distance, it lacks directionality and this property will be broken by the vanilla Transformer attention. To illustrate this, we first prove two properties of the sinusoidal position embeddings. Property 1 For an offset $k$ and a position $t$, $PE_{t+k}^TPE_{t}$ only depends on $k$, which means the dot product of two sinusoidal position embeddings can reflect the distance between two tokens. Based on the definitions of Eq.(DISPLAY_FORM11) and Eq.(), the position embedding of $t$-th token is PEt = [ c (c0t)\n\n(c0t)\n\n$\\vdots $\n\n(cd2-1t)\n\n(cd2-1t)\n\n], where $d$ is the dimension of the position embedding, $c_i$ is a constant decided by $i$, and its value is $1/10000^{2i/d}$. Therefore,\n\n\n\nwhere Eq.(DISPLAY_FORM17) to Eq.() is based on the equation $\\cos (x-y) = \\sin (x)\\sin (y) + \\cos (x)\\cos (y)$. Property 2 For an offset $k$ and a position $t$, $PE_{t}^TPE_{t-k}=PE_{t}^TPE_{t+k}$, which means the sinusoidal position embeddings is unware of directionality. Let $j=t-k$, according to property 1, we have\n\n\n\n\n\nThe relation between $d$, $k$ and $PE_t^TPE_{t+k}$ is displayed in Fig FIGREF18. The sinusoidal position embeddings are distance-aware but lacks directionality.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_end": 14103,
+        "extension": ".md",
+        "chunk_index": 59,
+        "token_count": 399,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "end_sentence": 90,
+        "start_sentence": 81,
+        "char_start": 12605
+      },
+      "distance": 0.3743535280227661
+    },
+    {
+      "content": "Therefore, to improve the Transformer with direction- and distance-aware characteristic, we calculate the attention scores using the equations below:\n\n\n\nwhere $t$ is index of the target token, $j$ is the index of the context token, $Q_t, K_j$ is the query vector and key vector of token $t, j$ respectively, $W_q, W_v \\in \\mathbb {R}^{d \\times d_k}$. To get $H_{d_k}\\in \\mathbb {R}^{l \\times d_k}$, we first split $H$ into $d/d_k$ partitions in the second dimension, then for each head we use one partition. $\\mathbf {u} \\in \\mathbb {R}^{d_k}$, $\\mathbf {v} \\in \\mathbb {R}^{d_k}$ are learnable parameters, $R_{t-j}$ is the relative positional encoding, and $R_{t-j} \\in \\mathbb {R}^{d_k}$, $i$ in Eq.() is in the range $[0, \\frac{d_k}{2}]$. $Q_t^TK_j$ in Eq.() is the attention score between two tokens; $Q_t^TR_{t-j}$ is the $t$th token's bias on certain relative distance; $u^TK_j$ is the bias on the $j$th token; $v^TR_{t-j}$ is the bias term for certain distance and direction. Based on Eq.(), we have\n\n\n\nbecause $\\sin (-x)=-\\sin (x), \\cos (x)=\\cos (-x)$. This means for an offset $t$, the forward and backward relative positional encoding are the same with respect to the $\\cos (c_it)$ terms, but is the opposite with respect to the $\\sin (c_it)$ terms.",
+      "metadata": {
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "token_count": 393,
+        "end_sentence": 98,
+        "extension": ".md",
+        "start_sentence": 95,
+        "char_end": 15836,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_start": 14576,
+        "chunk_index": 73
+      },
+      "distance": 0.37503576278686523
+    },
+    {
+      "content": "In contrast to recurrent and convolutional neural networks, it does not explicitly model relative or absolute position information in its structure. Instead, it requires adding representations of absolute positions to its inputs. In this work we present an alternative approach, extending the self-attention mechanism to efficiently consider representations of the relative positions, or distances between sequence elements. On the WMT 2014 English-to-German and English-to-French translation tasks, this approach yields improvements of 1.3 BLEU and 0.3 BLEU over absolute position representations, respectively. Notably, we observe that combining relative and absolute position representations yields no further improvement in translation quality. We describe an efficient implementation of our method and cast it as an instance of relation-aware self-attention mechanisms that can generalize to arbitrary graph-labeled inputs.\n\n## Introduction\n\nRecent approaches to sequence to sequence learning typically leverage recurrence BIBREF0 , convolution BIBREF1 , BIBREF2 , attention BIBREF3 , or a combination of recurrence and attention BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 as basic building blocks. These approaches incorporate information about the sequential position of elements differently. Recurrent neural networks (RNNs) typically compute a hidden state $h_t$ , as a function of their input at time $t$ and a previous hidden state $h_{t-1}$ , capturing relative and absolute positions along the time dimension directly through their sequential structure. Non-recurrent models do not necessarily consider input elements sequentially and may hence require explicitly encoding position information to be able to use sequence order. One common approach is to use position encodings which are combined with input elements to expose position information to the model. These position encodings can be a deterministic function of position BIBREF8 , BIBREF3 or learned representations. Convolutional neural networks inherently capture relative positions within the kernel size of each convolution.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "start_sentence": 1,
+        "end_sentence": 12,
+        "char_start": 225,
+        "chunk_index": 1,
+        "token_count": 391,
+        "char_end": 2321,
+        "extension": ".md",
+        "filename": "Self-Attention with Relative Position Representations.md"
+      },
+      "distance": 0.37588274478912354
+    },
+    {
+      "content": "Since Transformer can also fully exploit the GPU's parallelism, it is interesting to use Transformer as the character encoder. A potential benefit of Transformer-based character encoder is to extract different n-grams and even uncontinuous character patterns, like “un..ily” in “unhappily” and “uneasily”. For the model's uniformity, we use the “adapted Transformer” to represent the Transformer introduced in next subsection. The final word embedding is the concatenation of the character features extracted by the character encoder and the pre-trained word embeddings.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer\n\nAlthough Transformer encoder has potential advantage in modeling long-range context, it is not working well for NER task. In this paper, we propose an adapted Transformer for NER task with two improvements.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer ::: Direction- and Distance-Aware Attention\n\nInspired by the success of BiLSTM in NER tasks, we consider what properties the Transformer lacks compared to BiLSTM-based models. One observation is that BiLSTM can discriminatively collect the context information of a token from its left and right sides. But it is not easy for the Transformer to distinguish which side the context information comes from. Although the dot product between two sinusoidal position embeddings is able to reflect their distance, it lacks directionality and this property will be broken by the vanilla Transformer attention. To illustrate this, we first prove two properties of the sinusoidal position embeddings. Property 1 For an offset $k$ and a position $t$, $PE_{t+k}^TPE_{t}$ only depends on $k$, which means the dot product of two sinusoidal position embeddings can reflect the distance between two tokens.",
+      "metadata": {
+        "char_end": 13319,
+        "end_sentence": 85,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "token_count": 352,
+        "start_sentence": 76,
+        "extension": ".md",
+        "chunk_index": 54,
+        "char_start": 11524
+      },
+      "distance": 0.3805345296859741
+    },
+    {
+      "content": "Decoder layers consist of three sublayers: self-attention followed by encoder-decoder attention, followed by a position-wise feed-forward layer. It uses residual connections around each of the sublayers, followed by layer normalization BIBREF10 . The decoder uses masking in its self-attention to prevent a given output position from incorporating information about future output positions during training. Position encodings based on sinusoids of varying frequency are added to encoder and decoder input elements prior to the first layer. In contrast to learned, absolute position representations, the authors hypothesized that sinusoidal position encodings would help the model to generalize to sequence lengths unseen during training by allowing it to learn to attend also by relative position. This property is shared by our relative position representations which, in contrast to absolute position representations, are invariant to the total sequence length. Residual connections help propagate position information to higher layers.\n\n## Self-Attention\n\nSelf-attention sublayers employ $h$ attention heads. To form the sublayer output, results from each head are concatenated and a parameterized linear transformation is applied. Each attention head operates on an input sequence, $x = (x_1, \\ldots , x_n)$ of $n$ elements where $x_i \\in \\mathbb {R}^{d_x}$ , and computes a new sequence $z = (z_1, \\ldots , z_n)$ of the same length where $z_i \\in \\mathbb {R}^{d_z}$ .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md",
+        "char_start": 3563,
+        "start_sentence": 20,
+        "char_end": 5036,
+        "extension": ".md",
+        "end_sentence": 28,
+        "token_count": 303,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "chunk_index": 10
+      },
+      "distance": 0.38241177797317505
+    },
+    {
+      "content": "A potential benefit of Transformer-based character encoder is to extract different n-grams and even uncontinuous character patterns, like “un..ily” in “unhappily” and “uneasily”. For the model's uniformity, we use the “adapted Transformer” to represent the Transformer introduced in next subsection. The final word embedding is the concatenation of the character features extracted by the character encoder and the pre-trained word embeddings.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer\n\nAlthough Transformer encoder has potential advantage in modeling long-range context, it is not working well for NER task. In this paper, we propose an adapted Transformer for NER task with two improvements.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer ::: Direction- and Distance-Aware Attention\n\nInspired by the success of BiLSTM in NER tasks, we consider what properties the Transformer lacks compared to BiLSTM-based models. One observation is that BiLSTM can discriminatively collect the context information of a token from its left and right sides. But it is not easy for the Transformer to distinguish which side the context information comes from. Although the dot product between two sinusoidal position embeddings is able to reflect their distance, it lacks directionality and this property will be broken by the vanilla Transformer attention. To illustrate this, we first prove two properties of the sinusoidal position embeddings. Property 1 For an offset $k$ and a position $t$, $PE_{t+k}^TPE_{t}$ only depends on $k$, which means the dot product of two sinusoidal position embeddings can reflect the distance between two tokens.",
+      "metadata": {
+        "char_start": 11651,
+        "extension": ".md",
+        "char_end": 13319,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "chunk_index": 55,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "start_sentence": 77,
+        "token_count": 329,
+        "end_sentence": 85
+      },
+      "distance": 0.3834478259086609
+    },
+    {
+      "content": "ELMo introduced by BIBREF28 used the CNN character encoder and BiLSTM language models to get contextualized word representations. Except for the BiLSTM based pre-trained models, BERT was based on Transformer BIBREF15.\n\n## Related Work ::: Transformer\n\nTransformer was introduced by BIBREF13, which was mainly based on self-attention. It achieved great success in various NLP tasks. Since the self-attention mechanism used in the Transformer is unaware of positions, to avoid this shortage, position embeddings were used BIBREF13, BIBREF15. Instead of using the sinusoidal position embedding BIBREF13 and learned absolute position embedding, BIBREF17 argued that the distance between two tokens should be considered when calculating their attention score. BIBREF18 reduced the computation complexity of relative positional encoding from $O(l^2d)$ to $O(ld)$, where $l$ is the length of sequences and $d$ is the hidden size. BIBREF19 derived a new form of relative positional encodings, so that the relative relation could be better considered.\n\n## Related Work ::: Transformer ::: Transformer Encoder Architecture\n\nWe first introduce the Transformer encoder proposed in BIBREF13. The Transformer encoder takes in an matrix $H \\in \\mathbb {R}^{l \\times d}$, where $l$ is the sequence length, $d$ is the input dimension. Then three learnable matrix $W_q$, $W_k$, $W_v$ are used to project $H$ into different spaces. Usually, the matrix size of the three matrix are all $\\mathbb {R}^{d \\times d_k}$, where $d_k$ is a hyper-parameter.",
+      "metadata": {
+        "end_sentence": 61,
+        "chunk_index": 30,
+        "char_end": 8845,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "extension": ".md",
+        "start_sentence": 52,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_start": 7315,
+        "token_count": 359
+      },
+      "distance": 0.3844265341758728
+    },
+    {
+      "content": "Compared to BiLSTM based character encoder BIBREF6, BIBREF31, CNN is more efficient. Since Transformer can also fully exploit the GPU's parallelism, it is interesting to use Transformer as the character encoder. A potential benefit of Transformer-based character encoder is to extract different n-grams and even uncontinuous character patterns, like “un..ily” in “unhappily” and “uneasily”. For the model's uniformity, we use the “adapted Transformer” to represent the Transformer introduced in next subsection. The final word embedding is the concatenation of the character features extracted by the character encoder and the pre-trained word embeddings.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer\n\nAlthough Transformer encoder has potential advantage in modeling long-range context, it is not working well for NER task. In this paper, we propose an adapted Transformer for NER task with two improvements.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer ::: Direction- and Distance-Aware Attention\n\nInspired by the success of BiLSTM in NER tasks, we consider what properties the Transformer lacks compared to BiLSTM-based models. One observation is that BiLSTM can discriminatively collect the context information of a token from its left and right sides. But it is not easy for the Transformer to distinguish which side the context information comes from. Although the dot product between two sinusoidal position embeddings is able to reflect their distance, it lacks directionality and this property will be broken by the vanilla Transformer attention. To illustrate this, we first prove two properties of the sinusoidal position embeddings. Property 1 For an offset $k$ and a position $t$, $PE_{t+k}^TPE_{t}$ only depends on $k$, which means the dot product of two sinusoidal position embeddings can reflect the distance between two tokens.",
+      "metadata": {
+        "char_end": 13319,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_start": 11439,
+        "chunk_index": 53,
+        "start_sentence": 75,
+        "extension": ".md",
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "token_count": 377,
+        "end_sentence": 85
+      },
+      "distance": 0.38503944873809814
+    },
+    {
+      "content": "However, when relative positional encoding combined, the performance was enhanced greatly, resulting in better results than the BiLSTM and CNN in all datasets. The number of training examples of the Weibo dataset is tiny, therefore the performance of the Transformer is abysmal, which is as expected since the Transformer is data-hungry. Nevertheless, when enhanced with the relative positional encoding and unscaled attention, it can achieve even better performance than the BiLSTM-based model. The superior performance of the adapted Transformer in four datasets ranging from small datasets to big datasets depicts that the adapted Transformer is more robust to the number of training examples than the vanilla Transformer. As the last line of Table TABREF29 depicts, the scaled attention will deteriorate the performance.\n\n## Experiment ::: Results on English NER datasets\n\nThe comparison between different NER models on English NER datasets is shown in Table TABREF32. The poor performance of the Transformer in the NER datasets was also reported by BIBREF16. Although performance of the Transformer is higher than BIBREF16, it still lags behind the BiLSTM-based models BIBREF5. Nonetheless, the performance is massively enhanced by incorporating the relative positional encoding and unscaled attention into the Transformer. The adaptation not only makes the Transformer achieve superior performance than BiLSTM based models, but also unveil the new state-of-the-art performance in two NER datasets when only the Glove 100d embedding and CNN character embedding are used. The same deterioration of performance was observed when using the scaled attention. Besides, if ELMo was used BIBREF28, the performance of TENER can be further boosted as depicted in Table TABREF33.\n\n## Experiment ::: Analysis of Different Character Encoders\n\nThe character-level encoder has been widely used in the English NER task to alleviate the data sparsity and OOV problem in word representation.",
+      "metadata": {
+        "end_sentence": 143,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "chunk_index": 95,
+        "token_count": 388,
+        "char_end": 22420,
+        "start_sentence": 133,
+        "char_start": 20440,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.3852345943450928
+    },
+    {
+      "content": "Other components of the Transformer encoder includes layer normalization and Residual connection, we use them the same as BIBREF13.\n\n## Related Work ::: Transformer ::: Position Embedding\n\nThe self-attention is not aware of the positions of different tokens, making it unable to capture the sequential characteristic of languages. In order to solve this problem, BIBREF13 suggested to use position embeddings generated by sinusoids of varying frequency. The $t$th token's position embedding can be represented by the following equations\n\n\n\nwhere $i$ is in the range of $[0, \\frac{d}{2}]$, $d$ is the input dimension. This sinusoid based position embedding makes Transformer have an ability to model the position of a token and the distance of each two tokens. For any fixed offset $k$, $PE_{t+k}$ can be represented by a linear transformation of $PE_{t}$ BIBREF13.\n\n## Proposed Model\n\nIn this paper, we utilize the Transformer encoder to model the long-range and complicated interactions of sentence for NER. The structure of proposed model is shown in Fig FIGREF12. We detail each parts in the following sections.\n\n## Proposed Model ::: Embedding Layer\n\nTo alleviate the problems of data sparsity and out-of-vocabulary (OOV), most NER models adopted the CNN character encoder BIBREF5, BIBREF30, BIBREF8 to represent words. Compared to BiLSTM based character encoder BIBREF6, BIBREF31, CNN is more efficient. Since Transformer can also fully exploit the GPU's parallelism, it is interesting to use Transformer as the character encoder. A potential benefit of Transformer-based character encoder is to extract different n-grams and even uncontinuous character patterns, like “un..ily” in “unhappily” and “uneasily”.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 46,
+        "end_sentence": 77,
+        "char_start": 10115,
+        "char_end": 11830,
+        "start_sentence": 68,
+        "token_count": 381,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.38716691732406616
+    },
+    {
+      "content": "Although the dot product between two sinusoidal position embeddings is able to reflect their distance, it lacks directionality and this property will be broken by the vanilla Transformer attention. To illustrate this, we first prove two properties of the sinusoidal position embeddings. Property 1 For an offset $k$ and a position $t$, $PE_{t+k}^TPE_{t}$ only depends on $k$, which means the dot product of two sinusoidal position embeddings can reflect the distance between two tokens. Based on the definitions of Eq.(DISPLAY_FORM11) and Eq.(), the position embedding of $t$-th token is PEt = [ c (c0t)\n\n(c0t)\n\n$\\vdots $\n\n(cd2-1t)\n\n(cd2-1t)\n\n], where $d$ is the dimension of the position embedding, $c_i$ is a constant decided by $i$, and its value is $1/10000^{2i/d}$. Therefore,\n\n\n\nwhere Eq.(DISPLAY_FORM17) to Eq.() is based on the equation $\\cos (x-y) = \\sin (x)\\sin (y) + \\cos (x)\\cos (y)$. Property 2 For an offset $k$ and a position $t$, $PE_{t}^TPE_{t-k}=PE_{t}^TPE_{t+k}$, which means the sinusoidal position embeddings is unware of directionality. Let $j=t-k$, according to property 1, we have\n\n\n\n\n\nThe relation between $d$, $k$ and $PE_t^TPE_{t+k}$ is displayed in Fig FIGREF18. The sinusoidal position embeddings are distance-aware but lacks directionality. However, the property of distance-awareness also disappears when $PE_t$ is projected into the query and key space of self-attention.",
+      "metadata": {
+        "token_count": 385,
+        "char_start": 12832,
+        "char_end": 14236,
+        "end_sentence": 91,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "start_sentence": 83,
+        "chunk_index": 61,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.38985902070999146
+    },
+    {
+      "content": "And when contextual word embeddings are combined, the performance of NER models will boost a lot BIBREF27, BIBREF28, BIBREF29. ELMo introduced by BIBREF28 used the CNN character encoder and BiLSTM language models to get contextualized word representations. Except for the BiLSTM based pre-trained models, BERT was based on Transformer BIBREF15.\n\n## Related Work ::: Transformer\n\nTransformer was introduced by BIBREF13, which was mainly based on self-attention. It achieved great success in various NLP tasks. Since the self-attention mechanism used in the Transformer is unaware of positions, to avoid this shortage, position embeddings were used BIBREF13, BIBREF15. Instead of using the sinusoidal position embedding BIBREF13 and learned absolute position embedding, BIBREF17 argued that the distance between two tokens should be considered when calculating their attention score. BIBREF18 reduced the computation complexity of relative positional encoding from $O(l^2d)$ to $O(ld)$, where $l$ is the length of sequences and $d$ is the hidden size. BIBREF19 derived a new form of relative positional encodings, so that the relative relation could be better considered.\n\n## Related Work ::: Transformer ::: Transformer Encoder Architecture\n\nWe first introduce the Transformer encoder proposed in BIBREF13. The Transformer encoder takes in an matrix $H \\in \\mathbb {R}^{l \\times d}$, where $l$ is the sequence length, $d$ is the input dimension. Then three learnable matrix $W_q$, $W_k$, $W_v$ are used to project $H$ into different spaces. Usually, the matrix size of the three matrix are all $\\mathbb {R}^{d \\times d_k}$, where $d_k$ is a hyper-parameter.",
+      "metadata": {
+        "chunk_index": 29,
+        "token_count": 395,
+        "char_end": 8845,
+        "start_sentence": 51,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "char_start": 7188,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "end_sentence": 61,
+        "extension": ".md"
+      },
+      "distance": 0.3933236002922058
+    },
+    {
+      "content": "Encoder layers consist of two sublayers: self-attention followed by a position-wise feed-forward layer. Decoder layers consist of three sublayers: self-attention followed by encoder-decoder attention, followed by a position-wise feed-forward layer. It uses residual connections around each of the sublayers, followed by layer normalization BIBREF10 . The decoder uses masking in its self-attention to prevent a given output position from incorporating information about future output positions during training. Position encodings based on sinusoids of varying frequency are added to encoder and decoder input elements prior to the first layer. In contrast to learned, absolute position representations, the authors hypothesized that sinusoidal position encodings would help the model to generalize to sequence lengths unseen during training by allowing it to learn to attend also by relative position. This property is shared by our relative position representations which, in contrast to absolute position representations, are invariant to the total sequence length. Residual connections help propagate position information to higher layers.\n\n## Self-Attention\n\nSelf-attention sublayers employ $h$ attention heads. To form the sublayer output, results from each head are concatenated and a parameterized linear transformation is applied. Each attention head operates on an input sequence, $x = (x_1, \\ldots , x_n)$ of $n$ elements where $x_i \\in \\mathbb {R}^{d_x}$ , and computes a new sequence $z = (z_1, \\ldots , z_n)$ of the same length where $z_i \\in \\mathbb {R}^{d_z}$ .",
+      "metadata": {
+        "token_count": 323,
+        "char_start": 3459,
+        "extension": ".md",
+        "char_end": 5036,
+        "filename": "Self-Attention with Relative Position Representations.md",
+        "chunk_index": 9,
+        "end_sentence": 28,
+        "start_sentence": 19,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention with Relative Position Representations.md"
+      },
+      "distance": 0.39356017112731934
+    },
+    {
+      "content": "Property 1 For an offset $k$ and a position $t$, $PE_{t+k}^TPE_{t}$ only depends on $k$, which means the dot product of two sinusoidal position embeddings can reflect the distance between two tokens. Based on the definitions of Eq.(DISPLAY_FORM11) and Eq.(), the position embedding of $t$-th token is PEt = [ c (c0t)\n\n(c0t)\n\n$\\vdots $\n\n(cd2-1t)\n\n(cd2-1t)\n\n], where $d$ is the dimension of the position embedding, $c_i$ is a constant decided by $i$, and its value is $1/10000^{2i/d}$. Therefore,\n\n\n\nwhere Eq.(DISPLAY_FORM17) to Eq.() is based on the equation $\\cos (x-y) = \\sin (x)\\sin (y) + \\cos (x)\\cos (y)$. Property 2 For an offset $k$ and a position $t$, $PE_{t}^TPE_{t-k}=PE_{t}^TPE_{t+k}$, which means the sinusoidal position embeddings is unware of directionality. Let $j=t-k$, according to property 1, we have\n\n\n\n\n\nThe relation between $d$, $k$ and $PE_t^TPE_{t+k}$ is displayed in Fig FIGREF18. The sinusoidal position embeddings are distance-aware but lacks directionality. However, the property of distance-awareness also disappears when $PE_t$ is projected into the query and key space of self-attention. Since in vanilla Transformer the calculation between $PE_t$ and $PE_{t+k}$ is actually $PE_t^TW_q^TW_kPE_{t+k}$, where $W_q, W_k$ are parameters in Eq.(DISPLAY_FORM7).",
+      "metadata": {
+        "end_sentence": 92,
+        "token_count": 388,
+        "extension": ".md",
+        "char_end": 14404,
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "start_sentence": 85,
+        "char_start": 13119,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "chunk_index": 63
+      },
+      "distance": 0.3948688507080078
+    }
+  ],
+  "question_id": "4d887ce7dc43528098e7a3d9cd13c6c36f158c53",
+  "paper_id": "1803.02155",
+  "paper_title": "Self-Attention with Relative Position Representations",
+  "qa": {
+    "question": "Does the new relative position encoder require more parameters?",
+    "question_id": "4d887ce7dc43528098e7a3d9cd13c6c36f158c53",
+    "nlp_background": "infinity",
+    "topic_background": "research",
+    "paper_read": "no",
+    "search_query": "",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": true,
+          "free_form_answer": "",
+          "evidence": [
+            "The edge between input elements $x_i$ and $x_j$ is represented by vectors $a^V_{ij}, a^K_{ij} \\in \\mathbb {R}^{d_a}$ . The motivation for learning two distinct edge representations is that $a^V_{ij}$ and $a^K_{ij}$ are suitable for use in eq. ( 6 ) and eq. ( 7 ), respectively, without requiring additional linear transformations. These representations can be shared across attention heads. We use $d_a = d_z$ ."
+          ],
+          "highlighted_evidence": [
+            "The edge between input elements $x_i$ and $x_j$ is represented by vectors $a^V_{ij}, a^K_{ij} \\in \\mathbb {R}^{d_a}$ . "
+          ]
+        },
+        "annotation_id": "092210ef8739ea9585b8c1bc0fe64425e287f6d4",
+        "worker_id": "29f7e9a3066eeb565967829047eaf2a03776b74d"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "evidence": [
+            "Each output element, $z_i$ , is computed as weighted sum of a linearly transformed input elements:",
+            "$$z_i = \\sum _{j=1}^{n} \\alpha _{ij} (x_jW^V)$$ (Eq. 3)",
+            "And $e_{ij}$ is computed using a compatibility function that compares two input elements:",
+            "$$e_{ij} = \\frac{(x_iW^Q)(x_jW^K)^T}{\\sqrt{d_z}}$$ (Eq. 4)",
+            "We modify eq. ( 3 ) to propagate edge information to the sublayer output:",
+            "$$z_i = \\sum _{j=1}^{n} \\alpha _{ij} (x_jW^V + a^V_{ij})$$ (Eq. 6)",
+            "We also, importantly, modify eq. ( 4 ) to consider edges when determining compatibility:",
+            "$$e_{ij} = \\frac{x_iW^Q(x_jW^K+a^K_{ij})^T}{\\sqrt{d_z}}$$ (Eq. 7)"
+          ],
+          "highlighted_evidence": [
+            "Each output element, $z_i$ , is computed as weighted sum of a linearly transformed input elements:\n\n$$z_i = \\sum _{j=1}^{n} \\alpha _{ij} (x_jW^V)$$ (Eq. 3)",
+            "And $e_{ij}$ is computed using a compatibility function that compares two input elements:\n\n$$e_{ij} = \\frac{(x_iW^Q)(x_jW^K)^T}{\\sqrt{d_z}}$$ (Eq. 4)",
+            "We modify eq. ( 3 ) to propagate edge information to the sublayer output:\n\n$$z_i = \\sum _{j=1}^{n} \\alpha _{ij} (x_jW^V + a^V_{ij})$$ (Eq. 6)",
+            "We also, importantly, modify eq. ( 4 ) to consider edges when determining compatibility:\n\n$$e_{ij} = \\frac{x_iW^Q(x_jW^K+a^K_{ij})^T}{\\sqrt{d_z}}$$ (Eq. 7)"
+          ],
+          "yes_no": false,
+          "free_form_answer": "",
+          "extractive_spans": []
+        },
+        "annotation_id": "63420066e09ba1e8cbb4523b9d8e94856b6bf5f6",
+        "worker_id": "c7d4a630661cd719ea504dba56393f78278b296b"
+      }
+    ],
+    "question_writer": "50d8b4a941c26b89482c94ab324b5a274f9ced66",
+    "augmented_result": {
+      "augmented_question": "Does the relative position representations approach for Transformer self-attention require more parameters than sinusoidal position encodings?",
+      "key_terms_used": [
+        "relative position representations",
+        "Transformer self-attention",
+        "sinusoidal position encodings"
+      ],
+      "rationale": "The paper introduces 'relative position representations' as an alternative to the baseline Transformer's 'sinusoidal position encodings'. These terms directly identify the two approaches being compared. The context 'Transformer self-attention' clarifies the architectural component being modified, distinguishing this from other positional encoding work.",
+      "confidence": "high"
+    }
+  }
+}

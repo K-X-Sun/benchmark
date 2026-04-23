@@ -1,0 +1,824 @@
+{
+  "question": "What other model inference optimization schemes beyond SELU activation and shortcut connection removal are explored for SNDCNN-50 acoustic models?",
+  "answer": "\n\nBased on the provided context, two additional model inference optimization schemes beyond SELU activation and shortcut connection removal were explored for SNDCNN-50 acoustic models:\n\n1. **Frame-skipping**: \n   - The acoustic model targets tied HMM states running at 100 frames per second, but predictions don't frequently change between frames\n   - Human speech rarely has more than 10 phonemes per second\n   - By skipping and duplicating two-thirds of frames, they reduced computation by 3x, translating to 47.2% latency reduction [Source 8, 13, 14, 16, 18]\n   - With SNDCNN-50, they could skip up to two-thirds of frames without WER degradation, whereas shallower models showed degradation even with only half the frames skipped [Source 7, 8, 13]\n\n2. **Multi-thread lazy computation**:\n   - They split the acoustic model into front and back parts\n   - Thread 1 handles the front part (input and hidden layers)\n   - Thread 2 handles the back part (output layer)\n   - Only compute outputs needed by the decoding graph instead of all outputs (which can exceed 10,000)\n   - This \"lazy\" on-demand inference saves significant computation in the large output layer, resulting in a 10.8% latency reduction [Source 1, 2, 5, 7, 13]\n\nThese optimizations, combined with the fundamental changes (removing SC/BN and using SELU), contributed to the production-quality performance of SNDCNN-50 with further speedups of up to 58% [Source 2].",
+  "sources": [
+    {
+      "content": "However, with SNDCNN-50, we can skip up to two thirds of frames with no degradation on WER. Multi-thread lazy computation: as shown in Figure FIGREF26, we split the acoustic model into two parts: front and back. We use two threads to do the inference independently. Thread 1 will do the inference of the front part which contains the input and hidden layers. Thread 2 will do the inference of the back part which contains the output layer. The outputs target tied HMM (hidden Markov model) states, and can easily be more than 10 thousand. As performing inference for the entire layer is expensive, we only compute the outputs that are needed by the decoding graph instead of computing every output of the layer. By doing this “lazy\" on-demand inference, we save a lot of computation in the large output layer, which translates into a 10.8% latency reduction as shown in Table TABREF27.\n\n## Conclusions\n\nIn this paper, we proposed a very deep CNN based acoustic model topology SNDCNN, by removing the SC/BN and replacing the typical RELU activations with scaled exponential linear unit (SELU) in ResNet-50. This leverages self-normalizing neural networks, by use of scaled exponential linear unit (SELU) activations, to train very deep convolution networks, instead of residual learning BIBREF8). With the self-normalization ability of the proposed network, we find that the SC and BN are no longer needed. Experimental results in hybrid speech recognition tasks show that by removing the SC/BN and replacing the RELU activations with SELU in ResNet-50, we can achieve the same or lower WER and 60%-80% training and inference speedup.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "start_sentence": 90,
+        "chunk_index": 57,
+        "char_start": 13548,
+        "char_end": 15182,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "token_count": 364,
+        "end_sentence": 100
+      },
+      "distance": 0.28609174489974976
+    },
+    {
+      "content": "We use two threads to do the inference independently. Thread 1 will do the inference of the front part which contains the input and hidden layers. Thread 2 will do the inference of the back part which contains the output layer. The outputs target tied HMM (hidden Markov model) states, and can easily be more than 10 thousand. As performing inference for the entire layer is expensive, we only compute the outputs that are needed by the decoding graph instead of computing every output of the layer. By doing this “lazy\" on-demand inference, we save a lot of computation in the large output layer, which translates into a 10.8% latency reduction as shown in Table TABREF27.\n\n## Conclusions\n\nIn this paper, we proposed a very deep CNN based acoustic model topology SNDCNN, by removing the SC/BN and replacing the typical RELU activations with scaled exponential linear unit (SELU) in ResNet-50. This leverages self-normalizing neural networks, by use of scaled exponential linear unit (SELU) activations, to train very deep convolution networks, instead of residual learning BIBREF8). With the self-normalization ability of the proposed network, we find that the SC and BN are no longer needed. Experimental results in hybrid speech recognition tasks show that by removing the SC/BN and replacing the RELU activations with SELU in ResNet-50, we can achieve the same or lower WER and 60%-80% training and inference speedup. Additional optimizations in inference, specifically frame skipping and lazy computation with multi-threading, further speed up the SNDCNN-50 model by up to 58% which achieves production quality accuracy and latency.\n\n## Acknowledgments\n\nThe authors would like to thank Professor Steve Young, Bing Zhang, Roger Hsiao, Xiaoqiang Xiao , Chao Weng and Professor Sabato Marco Siniscalchi for valuable discussions and helps.",
+      "metadata": {
+        "end_sentence": 101,
+        "token_count": 399,
+        "char_end": 15601,
+        "start_sentence": 92,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "extension": ".md",
+        "chunk_index": 59,
+        "char_start": 13760
+      },
+      "distance": 0.28974664211273193
+    },
+    {
+      "content": "Note that usually skipping frames will result in some WER degradation BIBREF13 and we indeed observed that in our experiments with shallower models (10 layer, 2 convolution layer plus 8 fully connected) even when we skip only half of the frames. However, with SNDCNN-50, we can skip up to two thirds of frames with no degradation on WER. Multi-thread lazy computation: as shown in Figure FIGREF26, we split the acoustic model into two parts: front and back. We use two threads to do the inference independently. Thread 1 will do the inference of the front part which contains the input and hidden layers. Thread 2 will do the inference of the back part which contains the output layer. The outputs target tied HMM (hidden Markov model) states, and can easily be more than 10 thousand. As performing inference for the entire layer is expensive, we only compute the outputs that are needed by the decoding graph instead of computing every output of the layer. By doing this “lazy\" on-demand inference, we save a lot of computation in the large output layer, which translates into a 10.8% latency reduction as shown in Table TABREF27.\n\n## Conclusions\n\nIn this paper, we proposed a very deep CNN based acoustic model topology SNDCNN, by removing the SC/BN and replacing the typical RELU activations with scaled exponential linear unit (SELU) in ResNet-50. This leverages self-normalizing neural networks, by use of scaled exponential linear unit (SELU) activations, to train very deep convolution networks, instead of residual learning BIBREF8). With the self-normalization ability of the proposed network, we find that the SC and BN are no longer needed.",
+      "metadata": {
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "chunk_index": 56,
+        "end_sentence": 99,
+        "char_start": 13302,
+        "extension": ".md",
+        "start_sentence": 89,
+        "token_count": 364,
+        "char_end": 14954
+      },
+      "distance": 0.2964619994163513
+    },
+    {
+      "content": "Inspired by Self- Normalizing Neural Networks, we propose the self-normalizing deep CNN (SNDCNN) based acoustic model topology, by removing the SC/BN and replacing the typical RELU activations with scaled exponential linear unit (SELU) in ResNet-50. SELU activations make the network self-normalizing and remove the need for both shortcut connections and batch normalization. Compared to ResNet- 50, we can achieve the same or lower (up to 4.5% relative) word error rate (WER) while boosting both training and inference speed by 60%-80%. We also explore other model inference optimization schemes to further reduce latency for production use.\n\n## Introduction\n\n\n\nVery deep CNNs achieve state-of-the-art results on various tasks BIBREF1 in computer vision. Network depth has been crucial in obtaining those leading results BIBREF1, BIBREF2. Naïve deep stacking of layers typically leads to a vanishing/exploding gradients problem, making convergence difficult or impossible. For example, VGGNet BIBREF1 only uses 18 layers. Normalization methods, including batch normalization BIBREF3, layer normalization BIBREF4 and weight normalization BIBREF5, allow deeper neural nets to be trained. Unfortunately, these normalization methods make training stability sensitive to other factors, such as SGD, dropout, and the estimation of normalization parameters. Accuracy often saturates and degrades as network depth increases BIBREF6, BIBREF7. ResNet BIBREF8 uses shortcut connections (SC) and batch normalization (BN), allowing the training of surprisingly deep architectures with dramatic accuracy improvements. Since its invention, ResNet has dominated the field of computer vision. The later state-of-the-art-model, DenseNet BIBREF9, also uses SC and BN.",
+      "metadata": {
+        "chunk_index": 1,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "end_sentence": 14,
+        "extension": ".md",
+        "start_sentence": 2,
+        "char_end": 2106,
+        "token_count": 373,
+        "char_start": 356
+      },
+      "distance": 0.31658023595809937
+    },
+    {
+      "content": "Multi-thread lazy computation: as shown in Figure FIGREF26, we split the acoustic model into two parts: front and back. We use two threads to do the inference independently. Thread 1 will do the inference of the front part which contains the input and hidden layers. Thread 2 will do the inference of the back part which contains the output layer. The outputs target tied HMM (hidden Markov model) states, and can easily be more than 10 thousand. As performing inference for the entire layer is expensive, we only compute the outputs that are needed by the decoding graph instead of computing every output of the layer. By doing this “lazy\" on-demand inference, we save a lot of computation in the large output layer, which translates into a 10.8% latency reduction as shown in Table TABREF27.\n\n## Conclusions\n\nIn this paper, we proposed a very deep CNN based acoustic model topology SNDCNN, by removing the SC/BN and replacing the typical RELU activations with scaled exponential linear unit (SELU) in ResNet-50. This leverages self-normalizing neural networks, by use of scaled exponential linear unit (SELU) activations, to train very deep convolution networks, instead of residual learning BIBREF8). With the self-normalization ability of the proposed network, we find that the SC and BN are no longer needed. Experimental results in hybrid speech recognition tasks show that by removing the SC/BN and replacing the RELU activations with SELU in ResNet-50, we can achieve the same or lower WER and 60%-80% training and inference speedup.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "extension": ".md",
+        "end_sentence": 100,
+        "char_start": 13640,
+        "chunk_index": 58,
+        "char_end": 15182,
+        "token_count": 338,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "start_sentence": 91
+      },
+      "distance": 0.32806795835494995
+    },
+    {
+      "content": "Using SELU, SNNs push neuron activations to zero mean and unit variance. This gives us the same effect as batch normalization without being prone to the perturbations discussed in Section SECREF3.\n\n## Training Self-Normalizing very deep CNNs\n\nWe revise the model topology from BIBREF8 to build the proposed Self-Normalizing Deep CNNs (SNDCNN) for hybrid speech recognition system BIBREF17. The building block for SNDCNN is shown in Figure FIGREF13. Comparing to Figure FIGREF1, the shortcuts and batch normalization are removed, and the activation function is changed to SELU. In effect, we make a self-normalizing ResNet. We verify the Self-Normalizing property by observing the trend of mean and variance in the SELU activation outputs during training. The model topology is a 50-layer CNN obtained by removing SC and BN from ResNet-50. We call this topology SNDCNN-50. Model parameters are initialized as instructed in BIBREF0. In Figures FIGREF14 and FIGREF15, we plot the mean and variance trend of the 1st, 23rd, 46th, 47th, and 49th layers of SNDCNN-50 and the 23rd layer of SNDCNN-24. The mean and variance are computed across frames within a mini-batch (256 frames). Each data point is obtained by averaging all the units in the same layer. The x-axis is training time, and we collect statistics from 33k mini-batches to draw each curve. In the SNDCNN-50 case, we can see that the outputs of 1st and middle (23rd) layers follow the claims in BIBREF0 nicely, but the last several layers do not.",
+      "metadata": {
+        "char_end": 8772,
+        "char_start": 7269,
+        "end_sentence": 59,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "token_count": 386,
+        "start_sentence": 46,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "extension": ".md",
+        "chunk_index": 25
+      },
+      "distance": 0.3294472098350525
+    },
+    {
+      "content": "Human speech rarely has more than 10 phonemes per second. By simply skipping and duplicating two thirds of frames, we reduce the required computation by 3x which translates into 47.2% latency reduction as shown in Table TABREF27. Note that usually skipping frames will result in some WER degradation BIBREF13 and we indeed observed that in our experiments with shallower models (10 layer, 2 convolution layer plus 8 fully connected) even when we skip only half of the frames. However, with SNDCNN-50, we can skip up to two thirds of frames with no degradation on WER. Multi-thread lazy computation: as shown in Figure FIGREF26, we split the acoustic model into two parts: front and back. We use two threads to do the inference independently. Thread 1 will do the inference of the front part which contains the input and hidden layers. Thread 2 will do the inference of the back part which contains the output layer. The outputs target tied HMM (hidden Markov model) states, and can easily be more than 10 thousand. As performing inference for the entire layer is expensive, we only compute the outputs that are needed by the decoding graph instead of computing every output of the layer. By doing this “lazy\" on-demand inference, we save a lot of computation in the large output layer, which translates into a 10.8% latency reduction as shown in Table TABREF27.\n\n## Conclusions\n\nIn this paper, we proposed a very deep CNN based acoustic model topology SNDCNN, by removing the SC/BN and replacing the typical RELU activations with scaled exponential linear unit (SELU) in ResNet-50. This leverages self-normalizing neural networks, by use of scaled exponential linear unit (SELU) activations, to train very deep convolution networks, instead of residual learning BIBREF8).",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 14844,
+        "start_sentence": 87,
+        "char_start": 13072,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "token_count": 395,
+        "chunk_index": 55,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "end_sentence": 98
+      },
+      "distance": 0.33324068784713745
+    },
+    {
+      "content": "From Table TABREF22, we know that the 4 models in Table TABREF24 have very similar WER. but from Table TABREF24, we can find that removal of BN and SC results in significant speedup in both training and inference. The speedup (especially in inference) is very important in deploying SNDCNN-50 in production systems where minimising latency is essential.\n\n## Inference Performance Optimization\n\nWe already achieve significant inference speedup by removing BN and SC from ResNet-50 as discussed in Section SECREF25. Further inference optimization for SNDCNN-50 was investigated, particularly frame-skipping and multi-threaded lazy computation. Frame-skipping: our acoustic model targets tied HMM (hidden Markov model) states, running at 100 frames per second, but the predictions do not frequently change between frames. Human speech rarely has more than 10 phonemes per second. By simply skipping and duplicating two thirds of frames, we reduce the required computation by 3x which translates into 47.2% latency reduction as shown in Table TABREF27. Note that usually skipping frames will result in some WER degradation BIBREF13 and we indeed observed that in our experiments with shallower models (10 layer, 2 convolution layer plus 8 fully connected) even when we skip only half of the frames. However, with SNDCNN-50, we can skip up to two thirds of frames with no degradation on WER. Multi-thread lazy computation: as shown in Figure FIGREF26, we split the acoustic model into two parts: front and back. We use two threads to do the inference independently. Thread 1 will do the inference of the front part which contains the input and hidden layers. Thread 2 will do the inference of the back part which contains the output layer.",
+      "metadata": {
+        "start_sentence": 83,
+        "char_start": 12253,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 13988,
+        "chunk_index": 53,
+        "extension": ".md",
+        "end_sentence": 94,
+        "token_count": 386,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md"
+      },
+      "distance": 0.3348938822746277
+    },
+    {
+      "content": "# SNDCNN: Self-normalizing deep CNNs with scaled exponential linear units for speech recognition\n\n## Abstract\n\nVery deep CNNs achieve state-of-the-art results in both computer vision and speech recognition, but are difficult to train. The most popular way to train very deep CNNs is to use shortcut connections (SC) together with batch normalization (BN). Inspired by Self- Normalizing Neural Networks, we propose the self-normalizing deep CNN (SNDCNN) based acoustic model topology, by removing the SC/BN and replacing the typical RELU activations with scaled exponential linear unit (SELU) in ResNet-50. SELU activations make the network self-normalizing and remove the need for both shortcut connections and batch normalization. Compared to ResNet- 50, we can achieve the same or lower (up to 4.5% relative) word error rate (WER) while boosting both training and inference speed by 60%-80%. We also explore other model inference optimization schemes to further reduce latency for production use.\n\n## Introduction\n\n\n\nVery deep CNNs achieve state-of-the-art results on various tasks BIBREF1 in computer vision. Network depth has been crucial in obtaining those leading results BIBREF1, BIBREF2. Naïve deep stacking of layers typically leads to a vanishing/exploding gradients problem, making convergence difficult or impossible. For example, VGGNet BIBREF1 only uses 18 layers. Normalization methods, including batch normalization BIBREF3, layer normalization BIBREF4 and weight normalization BIBREF5, allow deeper neural nets to be trained. Unfortunately, these normalization methods make training stability sensitive to other factors, such as SGD, dropout, and the estimation of normalization parameters. Accuracy often saturates and degrades as network depth increases BIBREF6, BIBREF7.",
+      "metadata": {
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "extension": ".md",
+        "start_sentence": 0,
+        "chunk_index": 0,
+        "end_sentence": 11,
+        "token_count": 380,
+        "char_start": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 1791
+      },
+      "distance": 0.3358649015426636
+    },
+    {
+      "content": "From Table TABREF22, we find that in order to make the training of very deep CNNs feasible, we must use at least one of the following three techniques: batch normalization, shortcut connection, and SELU activation. The WERs of different topologies with the same depth are actually very similar. This phenomenon suggests that depth could be the key to better accuracy. The proposed SNDCNN has slightly better WER than ResNet. Table TABREF23 compares en_US WER of ResNet-50 and SNDCNN-50 with 10000 hours of training data and 7 hours of testing data. In this experiment, the proposed SNDCNN has much better WER than ResNet.\n\n## Experiments ::: Speedup\n\nTable TABREF24 shows the relative computation speedups (frames per second) of the variants considered in Table TABREF22. From Table TABREF22, we know that the 4 models in Table TABREF24 have very similar WER. but from Table TABREF24, we can find that removal of BN and SC results in significant speedup in both training and inference. The speedup (especially in inference) is very important in deploying SNDCNN-50 in production systems where minimising latency is essential.\n\n## Inference Performance Optimization\n\nWe already achieve significant inference speedup by removing BN and SC from ResNet-50 as discussed in Section SECREF25. Further inference optimization for SNDCNN-50 was investigated, particularly frame-skipping and multi-threaded lazy computation. Frame-skipping: our acoustic model targets tied HMM (hidden Markov model) states, running at 100 frames per second, but the predictions do not frequently change between frames. Human speech rarely has more than 10 phonemes per second.",
+      "metadata": {
+        "chunk_index": 47,
+        "token_count": 377,
+        "end_sentence": 87,
+        "extension": ".md",
+        "start_sentence": 77,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 13130,
+        "char_start": 11481
+      },
+      "distance": 0.34126704931259155
+    },
+    {
+      "content": "In this experiment, the proposed SNDCNN has much better WER than ResNet.\n\n## Experiments ::: Speedup\n\nTable TABREF24 shows the relative computation speedups (frames per second) of the variants considered in Table TABREF22. From Table TABREF22, we know that the 4 models in Table TABREF24 have very similar WER. but from Table TABREF24, we can find that removal of BN and SC results in significant speedup in both training and inference. The speedup (especially in inference) is very important in deploying SNDCNN-50 in production systems where minimising latency is essential.\n\n## Inference Performance Optimization\n\nWe already achieve significant inference speedup by removing BN and SC from ResNet-50 as discussed in Section SECREF25. Further inference optimization for SNDCNN-50 was investigated, particularly frame-skipping and multi-threaded lazy computation. Frame-skipping: our acoustic model targets tied HMM (hidden Markov model) states, running at 100 frames per second, but the predictions do not frequently change between frames. Human speech rarely has more than 10 phonemes per second. By simply skipping and duplicating two thirds of frames, we reduce the required computation by 3x which translates into 47.2% latency reduction as shown in Table TABREF27. Note that usually skipping frames will result in some WER degradation BIBREF13 and we indeed observed that in our experiments with shallower models (10 layer, 2 convolution layer plus 8 fully connected) even when we skip only half of the frames. However, with SNDCNN-50, we can skip up to two thirds of frames with no degradation on WER. Multi-thread lazy computation: as shown in Figure FIGREF26, we split the acoustic model into two parts: front and back.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "start_sentence": 82,
+        "char_end": 13760,
+        "end_sentence": 91,
+        "chunk_index": 52,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "extension": ".md",
+        "char_start": 12030,
+        "token_count": 392
+      },
+      "distance": 0.3498260974884033
+    },
+    {
+      "content": "The key to inducing the self-normalizing properties in SNNs is the special activation function, the scaled exponential linear unit (SELU), formulated as:\n\nwith $\\alpha \\approx 1.6733$ and $\\lambda \\approx 1.0507$. The magic numbers of $\\alpha $ and $\\lambda $ are obtained by solving fixed point equations to give the activation function the following characteristics, which ensures the self-normalizing property BIBREF0:\n\nNegative and positive values for controlling the mean\n\nSaturation regions (derivatives approaching zero) to dampen the variance if it is too large in the lower layer\n\nA slope larger than one to increase the variance if it is too small in the lower layer\n\nA continuous curve\n\nThe shape of SELU activation function is shown in Figure FIGREF8. Using SELU, SNNs push neuron activations to zero mean and unit variance. This gives us the same effect as batch normalization without being prone to the perturbations discussed in Section SECREF3.\n\n## Training Self-Normalizing very deep CNNs\n\nWe revise the model topology from BIBREF8 to build the proposed Self-Normalizing Deep CNNs (SNDCNN) for hybrid speech recognition system BIBREF17. The building block for SNDCNN is shown in Figure FIGREF13. Comparing to Figure FIGREF1, the shortcuts and batch normalization are removed, and the activation function is changed to SELU. In effect, we make a self-normalizing ResNet. We verify the Self-Normalizing property by observing the trend of mean and variance in the SELU activation outputs during training. The model topology is a 50-layer CNN obtained by removing SC and BN from ResNet-50. We call this topology SNDCNN-50. Model parameters are initialized as instructed in BIBREF0.",
+      "metadata": {
+        "chunk_index": 23,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_start": 6505,
+        "char_end": 8200,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "token_count": 381,
+        "end_sentence": 54,
+        "extension": ".md",
+        "start_sentence": 44
+      },
+      "distance": 0.3608659505844116
+    },
+    {
+      "content": "Further inference optimization for SNDCNN-50 was investigated, particularly frame-skipping and multi-threaded lazy computation. Frame-skipping: our acoustic model targets tied HMM (hidden Markov model) states, running at 100 frames per second, but the predictions do not frequently change between frames. Human speech rarely has more than 10 phonemes per second. By simply skipping and duplicating two thirds of frames, we reduce the required computation by 3x which translates into 47.2% latency reduction as shown in Table TABREF27. Note that usually skipping frames will result in some WER degradation BIBREF13 and we indeed observed that in our experiments with shallower models (10 layer, 2 convolution layer plus 8 fully connected) even when we skip only half of the frames. However, with SNDCNN-50, we can skip up to two thirds of frames with no degradation on WER. Multi-thread lazy computation: as shown in Figure FIGREF26, we split the acoustic model into two parts: front and back. We use two threads to do the inference independently. Thread 1 will do the inference of the front part which contains the input and hidden layers. Thread 2 will do the inference of the back part which contains the output layer. The outputs target tied HMM (hidden Markov model) states, and can easily be more than 10 thousand. As performing inference for the entire layer is expensive, we only compute the outputs that are needed by the decoding graph instead of computing every output of the layer.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "extension": ".md",
+        "start_sentence": 85,
+        "char_end": 14260,
+        "char_start": 12767,
+        "token_count": 326,
+        "chunk_index": 54,
+        "end_sentence": 96
+      },
+      "distance": 0.3617704510688782
+    },
+    {
+      "content": "This phenomenon suggests that depth could be the key to better accuracy. The proposed SNDCNN has slightly better WER than ResNet. Table TABREF23 compares en_US WER of ResNet-50 and SNDCNN-50 with 10000 hours of training data and 7 hours of testing data. In this experiment, the proposed SNDCNN has much better WER than ResNet.\n\n## Experiments ::: Speedup\n\nTable TABREF24 shows the relative computation speedups (frames per second) of the variants considered in Table TABREF22. From Table TABREF22, we know that the 4 models in Table TABREF24 have very similar WER. but from Table TABREF24, we can find that removal of BN and SC results in significant speedup in both training and inference. The speedup (especially in inference) is very important in deploying SNDCNN-50 in production systems where minimising latency is essential.\n\n## Inference Performance Optimization\n\nWe already achieve significant inference speedup by removing BN and SC from ResNet-50 as discussed in Section SECREF25. Further inference optimization for SNDCNN-50 was investigated, particularly frame-skipping and multi-threaded lazy computation. Frame-skipping: our acoustic model targets tied HMM (hidden Markov model) states, running at 100 frames per second, but the predictions do not frequently change between frames. Human speech rarely has more than 10 phonemes per second. By simply skipping and duplicating two thirds of frames, we reduce the required computation by 3x which translates into 47.2% latency reduction as shown in Table TABREF27.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_start": 11776,
+        "extension": ".md",
+        "char_end": 13302,
+        "token_count": 354,
+        "start_sentence": 79,
+        "end_sentence": 88,
+        "chunk_index": 49,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md"
+      },
+      "distance": 0.36316460371017456
+    },
+    {
+      "content": "The training data contains 4000 hours of speech and the testing data consists of 30 hours of speech. From Table TABREF22, we find that in order to make the training of very deep CNNs feasible, we must use at least one of the following three techniques: batch normalization, shortcut connection, and SELU activation. The WERs of different topologies with the same depth are actually very similar. This phenomenon suggests that depth could be the key to better accuracy. The proposed SNDCNN has slightly better WER than ResNet. Table TABREF23 compares en_US WER of ResNet-50 and SNDCNN-50 with 10000 hours of training data and 7 hours of testing data. In this experiment, the proposed SNDCNN has much better WER than ResNet.\n\n## Experiments ::: Speedup\n\nTable TABREF24 shows the relative computation speedups (frames per second) of the variants considered in Table TABREF22. From Table TABREF22, we know that the 4 models in Table TABREF24 have very similar WER. but from Table TABREF24, we can find that removal of BN and SC results in significant speedup in both training and inference. The speedup (especially in inference) is very important in deploying SNDCNN-50 in production systems where minimising latency is essential.\n\n## Inference Performance Optimization\n\nWe already achieve significant inference speedup by removing BN and SC from ResNet-50 as discussed in Section SECREF25. Further inference optimization for SNDCNN-50 was investigated, particularly frame-skipping and multi-threaded lazy computation. Frame-skipping: our acoustic model targets tied HMM (hidden Markov model) states, running at 100 frames per second, but the predictions do not frequently change between frames.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "token_count": 388,
+        "char_start": 11380,
+        "char_end": 13072,
+        "chunk_index": 46,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "end_sentence": 86,
+        "start_sentence": 76
+      },
+      "distance": 0.3670293092727661
+    },
+    {
+      "content": "The proposed SNDCNN has slightly better WER than ResNet. Table TABREF23 compares en_US WER of ResNet-50 and SNDCNN-50 with 10000 hours of training data and 7 hours of testing data. In this experiment, the proposed SNDCNN has much better WER than ResNet.\n\n## Experiments ::: Speedup\n\nTable TABREF24 shows the relative computation speedups (frames per second) of the variants considered in Table TABREF22. From Table TABREF22, we know that the 4 models in Table TABREF24 have very similar WER. but from Table TABREF24, we can find that removal of BN and SC results in significant speedup in both training and inference. The speedup (especially in inference) is very important in deploying SNDCNN-50 in production systems where minimising latency is essential.\n\n## Inference Performance Optimization\n\nWe already achieve significant inference speedup by removing BN and SC from ResNet-50 as discussed in Section SECREF25. Further inference optimization for SNDCNN-50 was investigated, particularly frame-skipping and multi-threaded lazy computation. Frame-skipping: our acoustic model targets tied HMM (hidden Markov model) states, running at 100 frames per second, but the predictions do not frequently change between frames. Human speech rarely has more than 10 phonemes per second. By simply skipping and duplicating two thirds of frames, we reduce the required computation by 3x which translates into 47.2% latency reduction as shown in Table TABREF27. Note that usually skipping frames will result in some WER degradation BIBREF13 and we indeed observed that in our experiments with shallower models (10 layer, 2 convolution layer plus 8 fully connected) even when we skip only half of the frames.",
+      "metadata": {
+        "end_sentence": 89,
+        "start_sentence": 80,
+        "chunk_index": 50,
+        "char_start": 11849,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 13548,
+        "token_count": 395,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md"
+      },
+      "distance": 0.3728433847427368
+    },
+    {
+      "content": "From Table TABREF21, we have the following observations:\n\n[Row 1-4 vs. Row 5-8] Deep CNN models show advantage in terms of WER against shallower DNNs\n\n[Row 3 vs. Row 4] [Row 7 vs. Row 8] SELU activation makes the training of very deep models (with no SC&BN) feasible\n\n[Row 1 vs. Row 2] [Row 5 vs. Row 6] SELU activation is no worse than RELU in DNN or ResNet topology.\n\n[Row5 vs. Row 8] SNDCNN obtains better WER than ResNet\n\nTable TABREF22 compares character error rate (CER) of different model topologies for zh_CN. The training data contains 4000 hours of speech and the testing data consists of 30 hours of speech. From Table TABREF22, we find that in order to make the training of very deep CNNs feasible, we must use at least one of the following three techniques: batch normalization, shortcut connection, and SELU activation. The WERs of different topologies with the same depth are actually very similar. This phenomenon suggests that depth could be the key to better accuracy. The proposed SNDCNN has slightly better WER than ResNet. Table TABREF23 compares en_US WER of ResNet-50 and SNDCNN-50 with 10000 hours of training data and 7 hours of testing data. In this experiment, the proposed SNDCNN has much better WER than ResNet.\n\n## Experiments ::: Speedup\n\nTable TABREF24 shows the relative computation speedups (frames per second) of the variants considered in Table TABREF22.",
+      "metadata": {
+        "char_start": 10862,
+        "start_sentence": 75,
+        "char_end": 12253,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "chunk_index": 45,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "token_count": 371,
+        "end_sentence": 82
+      },
+      "distance": 0.37311404943466187
+    },
+    {
+      "content": "Table TABREF23 compares en_US WER of ResNet-50 and SNDCNN-50 with 10000 hours of training data and 7 hours of testing data. In this experiment, the proposed SNDCNN has much better WER than ResNet.\n\n## Experiments ::: Speedup\n\nTable TABREF24 shows the relative computation speedups (frames per second) of the variants considered in Table TABREF22. From Table TABREF22, we know that the 4 models in Table TABREF24 have very similar WER. but from Table TABREF24, we can find that removal of BN and SC results in significant speedup in both training and inference. The speedup (especially in inference) is very important in deploying SNDCNN-50 in production systems where minimising latency is essential.\n\n## Inference Performance Optimization\n\nWe already achieve significant inference speedup by removing BN and SC from ResNet-50 as discussed in Section SECREF25. Further inference optimization for SNDCNN-50 was investigated, particularly frame-skipping and multi-threaded lazy computation. Frame-skipping: our acoustic model targets tied HMM (hidden Markov model) states, running at 100 frames per second, but the predictions do not frequently change between frames. Human speech rarely has more than 10 phonemes per second. By simply skipping and duplicating two thirds of frames, we reduce the required computation by 3x which translates into 47.2% latency reduction as shown in Table TABREF27. Note that usually skipping frames will result in some WER degradation BIBREF13 and we indeed observed that in our experiments with shallower models (10 layer, 2 convolution layer plus 8 fully connected) even when we skip only half of the frames.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "end_sentence": 89,
+        "extension": ".md",
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "token_count": 381,
+        "char_end": 13548,
+        "char_start": 11906,
+        "chunk_index": 51,
+        "start_sentence": 81
+      },
+      "distance": 0.3769996166229248
+    },
+    {
+      "content": "The magic numbers of $\\alpha $ and $\\lambda $ are obtained by solving fixed point equations to give the activation function the following characteristics, which ensures the self-normalizing property BIBREF0:\n\nNegative and positive values for controlling the mean\n\nSaturation regions (derivatives approaching zero) to dampen the variance if it is too large in the lower layer\n\nA slope larger than one to increase the variance if it is too small in the lower layer\n\nA continuous curve\n\nThe shape of SELU activation function is shown in Figure FIGREF8. Using SELU, SNNs push neuron activations to zero mean and unit variance. This gives us the same effect as batch normalization without being prone to the perturbations discussed in Section SECREF3.\n\n## Training Self-Normalizing very deep CNNs\n\nWe revise the model topology from BIBREF8 to build the proposed Self-Normalizing Deep CNNs (SNDCNN) for hybrid speech recognition system BIBREF17. The building block for SNDCNN is shown in Figure FIGREF13. Comparing to Figure FIGREF1, the shortcuts and batch normalization are removed, and the activation function is changed to SELU. In effect, we make a self-normalizing ResNet. We verify the Self-Normalizing property by observing the trend of mean and variance in the SELU activation outputs during training. The model topology is a 50-layer CNN obtained by removing SC and BN from ResNet-50. We call this topology SNDCNN-50. Model parameters are initialized as instructed in BIBREF0. In Figures FIGREF14 and FIGREF15, we plot the mean and variance trend of the 1st, 23rd, 46th, 47th, and 49th layers of SNDCNN-50 and the 23rd layer of SNDCNN-24.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_start": 6719,
+        "token_count": 392,
+        "chunk_index": 24,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "start_sentence": 45,
+        "char_end": 8362,
+        "end_sentence": 55
+      },
+      "distance": 0.3832976818084717
+    },
+    {
+      "content": "The training data contains 300 hours of speech and the testing data has 7 hours of speech. From Table TABREF21, we have the following observations:\n\n[Row 1-4 vs. Row 5-8] Deep CNN models show advantage in terms of WER against shallower DNNs\n\n[Row 3 vs. Row 4] [Row 7 vs. Row 8] SELU activation makes the training of very deep models (with no SC&BN) feasible\n\n[Row 1 vs. Row 2] [Row 5 vs. Row 6] SELU activation is no worse than RELU in DNN or ResNet topology.\n\n[Row5 vs. Row 8] SNDCNN obtains better WER than ResNet\n\nTable TABREF22 compares character error rate (CER) of different model topologies for zh_CN. The training data contains 4000 hours of speech and the testing data consists of 30 hours of speech. From Table TABREF22, we find that in order to make the training of very deep CNNs feasible, we must use at least one of the following three techniques: batch normalization, shortcut connection, and SELU activation. The WERs of different topologies with the same depth are actually very similar. This phenomenon suggests that depth could be the key to better accuracy. The proposed SNDCNN has slightly better WER than ResNet. Table TABREF23 compares en_US WER of ResNet-50 and SNDCNN-50 with 10000 hours of training data and 7 hours of testing data. In this experiment, the proposed SNDCNN has much better WER than ResNet.\n\n## Experiments ::: Speedup\n\nTable TABREF24 shows the relative computation speedups (frames per second) of the variants considered in Table TABREF22.",
+      "metadata": {
+        "token_count": 393,
+        "char_start": 10771,
+        "end_sentence": 82,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 12253,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "start_sentence": 74,
+        "chunk_index": 44,
+        "extension": ".md"
+      },
+      "distance": 0.3838813900947571
+    },
+    {
+      "content": "The WERs of different topologies with the same depth are actually very similar. This phenomenon suggests that depth could be the key to better accuracy. The proposed SNDCNN has slightly better WER than ResNet. Table TABREF23 compares en_US WER of ResNet-50 and SNDCNN-50 with 10000 hours of training data and 7 hours of testing data. In this experiment, the proposed SNDCNN has much better WER than ResNet.\n\n## Experiments ::: Speedup\n\nTable TABREF24 shows the relative computation speedups (frames per second) of the variants considered in Table TABREF22. From Table TABREF22, we know that the 4 models in Table TABREF24 have very similar WER. but from Table TABREF24, we can find that removal of BN and SC results in significant speedup in both training and inference. The speedup (especially in inference) is very important in deploying SNDCNN-50 in production systems where minimising latency is essential.\n\n## Inference Performance Optimization\n\nWe already achieve significant inference speedup by removing BN and SC from ResNet-50 as discussed in Section SECREF25. Further inference optimization for SNDCNN-50 was investigated, particularly frame-skipping and multi-threaded lazy computation. Frame-skipping: our acoustic model targets tied HMM (hidden Markov model) states, running at 100 frames per second, but the predictions do not frequently change between frames. Human speech rarely has more than 10 phonemes per second. By simply skipping and duplicating two thirds of frames, we reduce the required computation by 3x which translates into 47.2% latency reduction as shown in Table TABREF27.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_start": 11696,
+        "token_count": 371,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "start_sentence": 78,
+        "chunk_index": 48,
+        "extension": ".md",
+        "char_end": 13302,
+        "end_sentence": 88
+      },
+      "distance": 0.38575077056884766
+    },
+    {
+      "content": "Removing SC and BN simplifies the model structure and speeds up both training and inference. Removing BN also solves the sequence level training problem discussed in Section SECREF3. More importantly, we always observe as good or better accuracy (WER) with the proposed simplified model structure.\n\n## Experiments\n\nAll the data used in this paper comes from Siri internal datasets (en_US and zh_CN). All the models are trained with Blockwise Model-Update Filtering (BMUF) BIBREF18 with 32 GPUs. A 4-gram language model is used in all experiments. 40 dimensional filter bank feature is extracted with 25ms window and 10ms step size. All the models use a context window of 41 frames (20-1-20) as the visible states BIBREF19.\n\n## Experiments ::: Accuracy\n\nTable TABREF21 compares WER of different model topologies for en_US. The training data contains 300 hours of speech and the testing data has 7 hours of speech. From Table TABREF21, we have the following observations:\n\n[Row 1-4 vs. Row 5-8] Deep CNN models show advantage in terms of WER against shallower DNNs\n\n[Row 3 vs. Row 4] [Row 7 vs. Row 8] SELU activation makes the training of very deep models (with no SC&BN) feasible\n\n[Row 1 vs. Row 2] [Row 5 vs. Row 6] SELU activation is no worse than RELU in DNN or ResNet topology.\n\n[Row5 vs. Row 8] SNDCNN obtains better WER than ResNet\n\nTable TABREF22 compares character error rate (CER) of different model topologies for zh_CN.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 378,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "chunk_index": 38,
+        "char_end": 11380,
+        "start_sentence": 68,
+        "end_sentence": 75,
+        "char_start": 9949
+      },
+      "distance": 0.3882901668548584
+    },
+    {
+      "content": "A 4-gram language model is used in all experiments. 40 dimensional filter bank feature is extracted with 25ms window and 10ms step size. All the models use a context window of 41 frames (20-1-20) as the visible states BIBREF19.\n\n## Experiments ::: Accuracy\n\nTable TABREF21 compares WER of different model topologies for en_US. The training data contains 300 hours of speech and the testing data has 7 hours of speech. From Table TABREF21, we have the following observations:\n\n[Row 1-4 vs. Row 5-8] Deep CNN models show advantage in terms of WER against shallower DNNs\n\n[Row 3 vs. Row 4] [Row 7 vs. Row 8] SELU activation makes the training of very deep models (with no SC&BN) feasible\n\n[Row 1 vs. Row 2] [Row 5 vs. Row 6] SELU activation is no worse than RELU in DNN or ResNet topology.\n\n[Row5 vs. Row 8] SNDCNN obtains better WER than ResNet\n\nTable TABREF22 compares character error rate (CER) of different model topologies for zh_CN. The training data contains 4000 hours of speech and the testing data consists of 30 hours of speech. From Table TABREF22, we find that in order to make the training of very deep CNNs feasible, we must use at least one of the following three techniques: batch normalization, shortcut connection, and SELU activation. The WERs of different topologies with the same depth are actually very similar. This phenomenon suggests that depth could be the key to better accuracy. The proposed SNDCNN has slightly better WER than ResNet.",
+      "metadata": {
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "token_count": 389,
+        "extension": ".md",
+        "chunk_index": 42,
+        "char_end": 11906,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "end_sentence": 80,
+        "start_sentence": 72,
+        "char_start": 10444
+      },
+      "distance": 0.3982027769088745
+    },
+    {
+      "content": "All the models use a context window of 41 frames (20-1-20) as the visible states BIBREF19.\n\n## Experiments ::: Accuracy\n\nTable TABREF21 compares WER of different model topologies for en_US. The training data contains 300 hours of speech and the testing data has 7 hours of speech. From Table TABREF21, we have the following observations:\n\n[Row 1-4 vs. Row 5-8] Deep CNN models show advantage in terms of WER against shallower DNNs\n\n[Row 3 vs. Row 4] [Row 7 vs. Row 8] SELU activation makes the training of very deep models (with no SC&BN) feasible\n\n[Row 1 vs. Row 2] [Row 5 vs. Row 6] SELU activation is no worse than RELU in DNN or ResNet topology.\n\n[Row5 vs. Row 8] SNDCNN obtains better WER than ResNet\n\nTable TABREF22 compares character error rate (CER) of different model topologies for zh_CN. The training data contains 4000 hours of speech and the testing data consists of 30 hours of speech. From Table TABREF22, we find that in order to make the training of very deep CNNs feasible, we must use at least one of the following three techniques: batch normalization, shortcut connection, and SELU activation. The WERs of different topologies with the same depth are actually very similar. This phenomenon suggests that depth could be the key to better accuracy. The proposed SNDCNN has slightly better WER than ResNet. Table TABREF23 compares en_US WER of ResNet-50 and SNDCNN-50 with 10000 hours of training data and 7 hours of testing data.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 43,
+        "char_end": 12030,
+        "char_start": 10581,
+        "end_sentence": 81,
+        "start_sentence": 73,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "token_count": 395
+      },
+      "distance": 0.4012296199798584
+    },
+    {
+      "content": "Removing BN also solves the sequence level training problem discussed in Section SECREF3. More importantly, we always observe as good or better accuracy (WER) with the proposed simplified model structure.\n\n## Experiments\n\nAll the data used in this paper comes from Siri internal datasets (en_US and zh_CN). All the models are trained with Blockwise Model-Update Filtering (BMUF) BIBREF18 with 32 GPUs. A 4-gram language model is used in all experiments. 40 dimensional filter bank feature is extracted with 25ms window and 10ms step size. All the models use a context window of 41 frames (20-1-20) as the visible states BIBREF19.\n\n## Experiments ::: Accuracy\n\nTable TABREF21 compares WER of different model topologies for en_US. The training data contains 300 hours of speech and the testing data has 7 hours of speech. From Table TABREF21, we have the following observations:\n\n[Row 1-4 vs. Row 5-8] Deep CNN models show advantage in terms of WER against shallower DNNs\n\n[Row 3 vs. Row 4] [Row 7 vs. Row 8] SELU activation makes the training of very deep models (with no SC&BN) feasible\n\n[Row 1 vs. Row 2] [Row 5 vs. Row 6] SELU activation is no worse than RELU in DNN or ResNet topology.\n\n[Row5 vs. Row 8] SNDCNN obtains better WER than ResNet\n\nTable TABREF22 compares character error rate (CER) of different model topologies for zh_CN. The training data contains 4000 hours of speech and the testing data consists of 30 hours of speech.",
+      "metadata": {
+        "token_count": 386,
+        "end_sentence": 76,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "chunk_index": 39,
+        "char_end": 11481,
+        "start_sentence": 69,
+        "extension": ".md",
+        "char_start": 10042
+      },
+      "distance": 0.40355736017227173
+    },
+    {
+      "content": "However, state-of-the-art speech recognition requires sequence level training of the acoustic model BIBREF16. In sequence level training, a mini-batch consists of all the frames of a single utterance, and the frames are highly correlated to each other. This violates the i.i.d requirement of BN, making batch normalization very challenging to use with sequence training.\n\n## Related Work ::: Self-Normalizing Neural Networks\n\nBIBREF0 introduces self-normalizing neural networks (SNNs) in which neuron activations automatically converge towards zero mean and unit variance. The key to inducing the self-normalizing properties in SNNs is the special activation function, the scaled exponential linear unit (SELU), formulated as:\n\nwith $\\alpha \\approx 1.6733$ and $\\lambda \\approx 1.0507$. The magic numbers of $\\alpha $ and $\\lambda $ are obtained by solving fixed point equations to give the activation function the following characteristics, which ensures the self-normalizing property BIBREF0:\n\nNegative and positive values for controlling the mean\n\nSaturation regions (derivatives approaching zero) to dampen the variance if it is too large in the lower layer\n\nA slope larger than one to increase the variance if it is too small in the lower layer\n\nA continuous curve\n\nThe shape of SELU activation function is shown in Figure FIGREF8. Using SELU, SNNs push neuron activations to zero mean and unit variance. This gives us the same effect as batch normalization without being prone to the perturbations discussed in Section SECREF3.\n\n## Training Self-Normalizing very deep CNNs\n\nWe revise the model topology from BIBREF8 to build the proposed Self-Normalizing Deep CNNs (SNDCNN) for hybrid speech recognition system BIBREF17. The building block for SNDCNN is shown in Figure FIGREF13.",
+      "metadata": {
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "start_sentence": 41,
+        "token_count": 384,
+        "end_sentence": 48,
+        "chunk_index": 20,
+        "char_start": 5932,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 7718
+      },
+      "distance": 0.40404945611953735
+    },
+    {
+      "content": "All the models are trained with Blockwise Model-Update Filtering (BMUF) BIBREF18 with 32 GPUs. A 4-gram language model is used in all experiments. 40 dimensional filter bank feature is extracted with 25ms window and 10ms step size. All the models use a context window of 41 frames (20-1-20) as the visible states BIBREF19.\n\n## Experiments ::: Accuracy\n\nTable TABREF21 compares WER of different model topologies for en_US. The training data contains 300 hours of speech and the testing data has 7 hours of speech. From Table TABREF21, we have the following observations:\n\n[Row 1-4 vs. Row 5-8] Deep CNN models show advantage in terms of WER against shallower DNNs\n\n[Row 3 vs. Row 4] [Row 7 vs. Row 8] SELU activation makes the training of very deep models (with no SC&BN) feasible\n\n[Row 1 vs. Row 2] [Row 5 vs. Row 6] SELU activation is no worse than RELU in DNN or ResNet topology.\n\n[Row5 vs. Row 8] SNDCNN obtains better WER than ResNet\n\nTable TABREF22 compares character error rate (CER) of different model topologies for zh_CN. The training data contains 4000 hours of speech and the testing data consists of 30 hours of speech. From Table TABREF22, we find that in order to make the training of very deep CNNs feasible, we must use at least one of the following three techniques: batch normalization, shortcut connection, and SELU activation. The WERs of different topologies with the same depth are actually very similar.",
+      "metadata": {
+        "chunk_index": 41,
+        "char_start": 10349,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "extension": ".md",
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 11776,
+        "token_count": 389,
+        "end_sentence": 78,
+        "start_sentence": 71
+      },
+      "distance": 0.4054375886917114
+    },
+    {
+      "content": "In effect, we make a self-normalizing ResNet. We verify the Self-Normalizing property by observing the trend of mean and variance in the SELU activation outputs during training. The model topology is a 50-layer CNN obtained by removing SC and BN from ResNet-50. We call this topology SNDCNN-50. Model parameters are initialized as instructed in BIBREF0. In Figures FIGREF14 and FIGREF15, we plot the mean and variance trend of the 1st, 23rd, 46th, 47th, and 49th layers of SNDCNN-50 and the 23rd layer of SNDCNN-24. The mean and variance are computed across frames within a mini-batch (256 frames). Each data point is obtained by averaging all the units in the same layer. The x-axis is training time, and we collect statistics from 33k mini-batches to draw each curve. In the SNDCNN-50 case, we can see that the outputs of 1st and middle (23rd) layers follow the claims in BIBREF0 nicely, but the last several layers do not. We find that the non-self-normalizing phenomenon becomes significant only after the 46th layer. As shown in Figure FIGREF14 and FIGREF15, the 46th layer almost has mean $=$ 0 and variance $=$ 1, but the following layers are worse. We verify that the non-self-normalizing phenomenon is not caused by the depth of the neural network but by the distance to the output layer.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 62,
+        "char_start": 7846,
+        "token_count": 344,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "chunk_index": 26,
+        "start_sentence": 50,
+        "char_end": 9144,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md"
+      },
+      "distance": 0.40629029273986816
+    },
+    {
+      "content": "Moreover, in order to fully utilize BN, samples in each mini-batch must be i.i.d BIBREF15. However, state-of-the-art speech recognition requires sequence level training of the acoustic model BIBREF16. In sequence level training, a mini-batch consists of all the frames of a single utterance, and the frames are highly correlated to each other. This violates the i.i.d requirement of BN, making batch normalization very challenging to use with sequence training.\n\n## Related Work ::: Self-Normalizing Neural Networks\n\nBIBREF0 introduces self-normalizing neural networks (SNNs) in which neuron activations automatically converge towards zero mean and unit variance. The key to inducing the self-normalizing properties in SNNs is the special activation function, the scaled exponential linear unit (SELU), formulated as:\n\nwith $\\alpha \\approx 1.6733$ and $\\lambda \\approx 1.0507$. The magic numbers of $\\alpha $ and $\\lambda $ are obtained by solving fixed point equations to give the activation function the following characteristics, which ensures the self-normalizing property BIBREF0:\n\nNegative and positive values for controlling the mean\n\nSaturation regions (derivatives approaching zero) to dampen the variance if it is too large in the lower layer\n\nA slope larger than one to increase the variance if it is too small in the lower layer\n\nA continuous curve\n\nThe shape of SELU activation function is shown in Figure FIGREF8. Using SELU, SNNs push neuron activations to zero mean and unit variance. This gives us the same effect as batch normalization without being prone to the perturbations discussed in Section SECREF3.\n\n## Training Self-Normalizing very deep CNNs\n\nWe revise the model topology from BIBREF8 to build the proposed Self-Normalizing Deep CNNs (SNDCNN) for hybrid speech recognition system BIBREF17.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_start": 5841,
+        "chunk_index": 19,
+        "extension": ".md",
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 7659,
+        "token_count": 394,
+        "start_sentence": 40,
+        "end_sentence": 47
+      },
+      "distance": 0.40870368480682373
+    },
+    {
+      "content": "BN has been successfully adopted in various tasks, but training with BN can be perturbed by many factors such as SGD, dropout, and the estimation of normalization parameters. Moreover, in order to fully utilize BN, samples in each mini-batch must be i.i.d BIBREF15. However, state-of-the-art speech recognition requires sequence level training of the acoustic model BIBREF16. In sequence level training, a mini-batch consists of all the frames of a single utterance, and the frames are highly correlated to each other. This violates the i.i.d requirement of BN, making batch normalization very challenging to use with sequence training.\n\n## Related Work ::: Self-Normalizing Neural Networks\n\nBIBREF0 introduces self-normalizing neural networks (SNNs) in which neuron activations automatically converge towards zero mean and unit variance. The key to inducing the self-normalizing properties in SNNs is the special activation function, the scaled exponential linear unit (SELU), formulated as:\n\nwith $\\alpha \\approx 1.6733$ and $\\lambda \\approx 1.0507$. The magic numbers of $\\alpha $ and $\\lambda $ are obtained by solving fixed point equations to give the activation function the following characteristics, which ensures the self-normalizing property BIBREF0:\n\nNegative and positive values for controlling the mean\n\nSaturation regions (derivatives approaching zero) to dampen the variance if it is too large in the lower layer\n\nA slope larger than one to increase the variance if it is too small in the lower layer\n\nA continuous curve\n\nThe shape of SELU activation function is shown in Figure FIGREF8. Using SELU, SNNs push neuron activations to zero mean and unit variance.",
+      "metadata": {
+        "start_sentence": 39,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 7342,
+        "token_count": 355,
+        "end_sentence": 46,
+        "extension": ".md",
+        "chunk_index": 18,
+        "char_start": 5666
+      },
+      "distance": 0.4102853536605835
+    },
+    {
+      "content": "In sequence level training, a mini-batch consists of all the frames of a single utterance, and the frames are highly correlated to each other. This violates the i.i.d requirement of BN, making batch normalization very challenging to use with sequence training.\n\n## Related Work ::: Self-Normalizing Neural Networks\n\nBIBREF0 introduces self-normalizing neural networks (SNNs) in which neuron activations automatically converge towards zero mean and unit variance. The key to inducing the self-normalizing properties in SNNs is the special activation function, the scaled exponential linear unit (SELU), formulated as:\n\nwith $\\alpha \\approx 1.6733$ and $\\lambda \\approx 1.0507$. The magic numbers of $\\alpha $ and $\\lambda $ are obtained by solving fixed point equations to give the activation function the following characteristics, which ensures the self-normalizing property BIBREF0:\n\nNegative and positive values for controlling the mean\n\nSaturation regions (derivatives approaching zero) to dampen the variance if it is too large in the lower layer\n\nA slope larger than one to increase the variance if it is too small in the lower layer\n\nA continuous curve\n\nThe shape of SELU activation function is shown in Figure FIGREF8. Using SELU, SNNs push neuron activations to zero mean and unit variance. This gives us the same effect as batch normalization without being prone to the perturbations discussed in Section SECREF3.\n\n## Training Self-Normalizing very deep CNNs\n\nWe revise the model topology from BIBREF8 to build the proposed Self-Normalizing Deep CNNs (SNDCNN) for hybrid speech recognition system BIBREF17. The building block for SNDCNN is shown in Figure FIGREF13. Comparing to Figure FIGREF1, the shortcuts and batch normalization are removed, and the activation function is changed to SELU. In effect, we make a self-normalizing ResNet.",
+      "metadata": {
+        "token_count": 400,
+        "chunk_index": 21,
+        "extension": ".md",
+        "end_sentence": 50,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "start_sentence": 42,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 7892,
+        "char_start": 6042
+      },
+      "distance": 0.42363083362579346
+    },
+    {
+      "content": "This violates the i.i.d requirement of BN, making batch normalization very challenging to use with sequence training.\n\n## Related Work ::: Self-Normalizing Neural Networks\n\nBIBREF0 introduces self-normalizing neural networks (SNNs) in which neuron activations automatically converge towards zero mean and unit variance. The key to inducing the self-normalizing properties in SNNs is the special activation function, the scaled exponential linear unit (SELU), formulated as:\n\nwith $\\alpha \\approx 1.6733$ and $\\lambda \\approx 1.0507$. The magic numbers of $\\alpha $ and $\\lambda $ are obtained by solving fixed point equations to give the activation function the following characteristics, which ensures the self-normalizing property BIBREF0:\n\nNegative and positive values for controlling the mean\n\nSaturation regions (derivatives approaching zero) to dampen the variance if it is too large in the lower layer\n\nA slope larger than one to increase the variance if it is too small in the lower layer\n\nA continuous curve\n\nThe shape of SELU activation function is shown in Figure FIGREF8. Using SELU, SNNs push neuron activations to zero mean and unit variance. This gives us the same effect as batch normalization without being prone to the perturbations discussed in Section SECREF3.\n\n## Training Self-Normalizing very deep CNNs\n\nWe revise the model topology from BIBREF8 to build the proposed Self-Normalizing Deep CNNs (SNDCNN) for hybrid speech recognition system BIBREF17. The building block for SNDCNN is shown in Figure FIGREF13. Comparing to Figure FIGREF1, the shortcuts and batch normalization are removed, and the activation function is changed to SELU. In effect, we make a self-normalizing ResNet. We verify the Self-Normalizing property by observing the trend of mean and variance in the SELU activation outputs during training.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "start_sentence": 43,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 8024,
+        "chunk_index": 22,
+        "end_sentence": 51,
+        "char_start": 6185,
+        "extension": ".md",
+        "token_count": 395
+      },
+      "distance": 0.4292413592338562
+    },
+    {
+      "content": "More importantly, we always observe as good or better accuracy (WER) with the proposed simplified model structure.\n\n## Experiments\n\nAll the data used in this paper comes from Siri internal datasets (en_US and zh_CN). All the models are trained with Blockwise Model-Update Filtering (BMUF) BIBREF18 with 32 GPUs. A 4-gram language model is used in all experiments. 40 dimensional filter bank feature is extracted with 25ms window and 10ms step size. All the models use a context window of 41 frames (20-1-20) as the visible states BIBREF19.\n\n## Experiments ::: Accuracy\n\nTable TABREF21 compares WER of different model topologies for en_US. The training data contains 300 hours of speech and the testing data has 7 hours of speech. From Table TABREF21, we have the following observations:\n\n[Row 1-4 vs. Row 5-8] Deep CNN models show advantage in terms of WER against shallower DNNs\n\n[Row 3 vs. Row 4] [Row 7 vs. Row 8] SELU activation makes the training of very deep models (with no SC&BN) feasible\n\n[Row 1 vs. Row 2] [Row 5 vs. Row 6] SELU activation is no worse than RELU in DNN or ResNet topology.\n\n[Row5 vs. Row 8] SNDCNN obtains better WER than ResNet\n\nTable TABREF22 compares character error rate (CER) of different model topologies for zh_CN. The training data contains 4000 hours of speech and the testing data consists of 30 hours of speech.",
+      "metadata": {
+        "start_sentence": 70,
+        "chunk_index": 40,
+        "extension": ".md",
+        "token_count": 370,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "end_sentence": 76,
+        "char_start": 10132,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_end": 11481
+      },
+      "distance": 0.4306347370147705
+    },
+    {
+      "content": "ResNet BIBREF8 uses shortcut connections (SC) and batch normalization (BN), allowing the training of surprisingly deep architectures with dramatic accuracy improvements. Since its invention, ResNet has dominated the field of computer vision. The later state-of-the-art-model, DenseNet BIBREF9, also uses SC and BN. Besides success in computer vision, ResNet has also performed well in acoustic models for speech recognition BIBREF10, BIBREF11. An alternative solution to the problem of vanishing/exploding gradients is self-normalizing neural networksBIBREF0. SNNs use the scaled exponential linear unit (SELU) activation function to induce self-normalization. SNNs have been shown to converge very deep networks without shortcut connections or batch normalization. SNNs are also robust to perturbations caused by training regularization techniques. Very deep convolutional neural network acoustic models are computationally expensive when used for speech recognition. Several techniques have been explored to improve inference speed on commodity server CPUs. Batching and lazy evaluation have been shown to improve inference speed on CPUs BIBREF12 for neural networks of all types. Specifically for speech recognition, running inference at a decreased frame rate BIBREF13 has also been shown to reduce computation cost without affecting accuracy.\n\n## Related Work ::: Residual Learning\n\nResNet BIBREF8 solves many problems in training very deep CNNs. The key ResNet innovation is the shortcut connections shown in Figure FIGREF1. Figure FIGREF1 is a typical building block of ResNet. The input to the block, $x$, will go through both the original mapping $F(x)$ (weight layers, RELU activations and batch normalization BIBREF3) and the identity shortcut connection. The output, $y$, will be $F(x)+x$.",
+      "metadata": {
+        "token_count": 370,
+        "end_sentence": 27,
+        "start_sentence": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "chunk_index": 3,
+        "char_end": 3593,
+        "extension": ".md",
+        "char_start": 1791
+      },
+      "distance": 0.4335693120956421
+    },
+    {
+      "content": "SNNs have been shown to converge very deep networks without shortcut connections or batch normalization. SNNs are also robust to perturbations caused by training regularization techniques. Very deep convolutional neural network acoustic models are computationally expensive when used for speech recognition. Several techniques have been explored to improve inference speed on commodity server CPUs. Batching and lazy evaluation have been shown to improve inference speed on CPUs BIBREF12 for neural networks of all types. Specifically for speech recognition, running inference at a decreased frame rate BIBREF13 has also been shown to reduce computation cost without affecting accuracy.\n\n## Related Work ::: Residual Learning\n\nResNet BIBREF8 solves many problems in training very deep CNNs. The key ResNet innovation is the shortcut connections shown in Figure FIGREF1. Figure FIGREF1 is a typical building block of ResNet. The input to the block, $x$, will go through both the original mapping $F(x)$ (weight layers, RELU activations and batch normalization BIBREF3) and the identity shortcut connection. The output, $y$, will be $F(x)+x$. The authors of BIBREF8 hypothesize that the so-called residual mapping of $y=F(x)+x$ should be easier to optimize than the original mapping of $y=F(x)$. The design of the special building block is motivated by the observation in BIBREF6, BIBREF7 that accuracy degrades when more layers are stacked onto an already very deep CNN model. If the added layers can be constructed as identity mappings, the deeper model should not have worse training error than the original shallower model without these added layers. The degradation actually suggests that the optimizer has difficulties in approximating identity mappings. With the identity shortcut connections in the ResNet building block, the optimizer can simply drive the layer weights toward zero to make the block identity mapping.",
+      "metadata": {
+        "end_sentence": 32,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_start": 2452,
+        "char_end": 4377,
+        "token_count": 383,
+        "chunk_index": 4,
+        "extension": ".md",
+        "start_sentence": 18
+      },
+      "distance": 0.4360547661781311
+    },
+    {
+      "content": "We also explore other model inference optimization schemes to further reduce latency for production use.\n\n## Introduction\n\n\n\nVery deep CNNs achieve state-of-the-art results on various tasks BIBREF1 in computer vision. Network depth has been crucial in obtaining those leading results BIBREF1, BIBREF2. Naïve deep stacking of layers typically leads to a vanishing/exploding gradients problem, making convergence difficult or impossible. For example, VGGNet BIBREF1 only uses 18 layers. Normalization methods, including batch normalization BIBREF3, layer normalization BIBREF4 and weight normalization BIBREF5, allow deeper neural nets to be trained. Unfortunately, these normalization methods make training stability sensitive to other factors, such as SGD, dropout, and the estimation of normalization parameters. Accuracy often saturates and degrades as network depth increases BIBREF6, BIBREF7. ResNet BIBREF8 uses shortcut connections (SC) and batch normalization (BN), allowing the training of surprisingly deep architectures with dramatic accuracy improvements. Since its invention, ResNet has dominated the field of computer vision. The later state-of-the-art-model, DenseNet BIBREF9, also uses SC and BN. Besides success in computer vision, ResNet has also performed well in acoustic models for speech recognition BIBREF10, BIBREF11. An alternative solution to the problem of vanishing/exploding gradients is self-normalizing neural networksBIBREF0. SNNs use the scaled exponential linear unit (SELU) activation function to induce self-normalization. SNNs have been shown to converge very deep networks without shortcut connections or batch normalization. SNNs are also robust to perturbations caused by training regularization techniques. Very deep convolutional neural network acoustic models are computationally expensive when used for speech recognition. Several techniques have been explored to improve inference speed on commodity server CPUs.",
+      "metadata": {
+        "char_end": 2851,
+        "token_count": 388,
+        "chunk_index": 2,
+        "extension": ".md",
+        "end_sentence": 21,
+        "filename": "SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "start_sentence": 5,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SNDCNN Self-normalizing deep CNNs with scaled exponential linear units for speech recognition.md",
+        "char_start": 894
+      },
+      "distance": 0.4399093985557556
+    },
+    {
+      "content": "The speaker was placed in a variety of configurations, ranging from 1 to 3 meters distance and 60 to 120 degrees inclination with respect to the array, for 20 different rooms. Mel spectrograms of 20 ms samples with 10 ms stride and 40 bins were used as input features to all of our baseline and enhancer models.\n\n## Network Architecture\n\nFor the acoustic model, we used the sequence-to-sequence framework with soft attention based on BIBREF5 . The architecture of the encoder is described in Table 1 . The decoder consisted of a single 256 dimensional GRU layer with a hybrid attention mechanism similar to the models described in BIBREF19 . The discriminator network of the WGAN enhancer is described in Table 2 . All convolutional layers use leaky ReLU activation BIBREF20 with 0.2 slope for the leak, and batch normalization BIBREF21 .\n\n## Training\n\nTo establish a baseline, in the first experiment, we trained a simple attention based seq-to-seq model. All the seq-to-seq networks in our experiments were trained using the Adam optimizer. We evaluate all models on both clean and far-field test sets. To study the effects of data augmentation, we train a new seq-to-seq model with the same architecture and training procedure as the baseline. However this time, in each epoch, we randomly select 40% of the training utterances and apply the train RIRs to them (in our previous experiments we had observed that 40% augmentation results in the best validation performance). For the enhancer models, $\\lambda $ in Equation 2 was tuned over the dev set by doing a logarithmic sweep in [0.01, 10]. $\\lambda = 1$ gave the best performance. We use Algorithm \"EXPERIMENTAL SETUP\" to train the WGAN enhancer.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 76,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Robust Speech Recognition Using Generative Adversarial Networks.md",
+        "start_sentence": 65,
+        "char_start": 11161,
+        "token_count": 396,
+        "chunk_index": 45,
+        "filename": "Robust Speech Recognition Using Generative Adversarial Networks.md",
+        "char_end": 12865
+      },
+      "distance": 0.4410221576690674
+    },
+    {
+      "content": "The acoustic feature vector consisted of 40-dimensional MFCCs appended with 100-dimensional i-vectors. By default, the acoustic models were trained using the LF-MMI criterion and a 3-gram language model was used for decoding BIBREF10. Discriminative training (DT) BIBREF22 and an additional RNN-based language model (RNN-LM) BIBREF23 were applied to improve recognition accuracy for the best performing systems.\n\n## Experiments ::: Acoustic model\n\nThe initial baseline system BIBREF10 of the CHiME-5 challenge uses a TDNN AM. However, recently it has been shown that introducing factorized layers into the TDNN architecture facilitates training deeper networks and also improves the ASR performance BIBREF24. This architecture has been employed in the new baseline system for the challenge BIBREF9. The TDNN-F has 15 layers with a hidden dimension of 1536 and a bottleneck dimension of 160; each layer also has a resnet-style bypass-connection from the output of the previous layer, and a “continuous dropout” schedule BIBREF9. In addition to the TDNN-F, the newly released baseline also uses simulated reverberated speech from worn microphone recordings for augmenting the training set, it employes front-end speech dereverberation and beamforming (WPE+BFIt), as well as robust i-vector extraction using 2-stage decoding. CNN have been previously shown to improve ASR robustness BIBREF25. Therefore, combining CNN and TDNN-F layers is a promising approach to improve the baseline system of BIBREF9. To test this hypothesis, a CNN-TDNNF AM architecture consisting of 6 CNN layers followed by 9 TDNN-F layers was compared against an AM having 15 TDNN-F layers. All TDNN-F layers have the topology described above.",
+      "metadata": {
+        "filename": "An Investigation into the Effectiveness of Enhancement in ASR Training and Test for Chime-5 Dinner Party Transcription.md",
+        "token_count": 399,
+        "end_sentence": 100,
+        "extension": ".md",
+        "start_sentence": 90,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/An Investigation into the Effectiveness of Enhancement in ASR Training and Test for Chime-5 Dinner Party Transcription.md",
+        "char_end": 16304,
+        "chunk_index": 57,
+        "char_start": 14591
+      },
+      "distance": 0.4426792860031128
+    },
+    {
+      "content": "We take a maximum of 20 words for each utterance. We use 300-dimensional GloVe word vectors, which are fixed during training. SI-RNN uses 50-dimensional vectors for both speaker embeddings and hidden states. Model parameters are initialized with a uniform distribution between -0.01 and 0.01. We set the mini-batch size to 128. The joint cross-entropy loss function with 0.001 L2 weight decay is minimized by Adam BIBREF31 . The training is stopped early if the validation accuracy is not improved for 5 consecutive epochs. All experiments are performed on a single GTX Titan X GPU. The maximum number of epochs is 30, and most models converge within 10 epochs.\n\n## Results and Discussion\n\nFor fair and meaningful quantitative comparisons, we follow BIBREF4 ouchi-tsuboi:2016:EMNLP2016's evaluation protocols. SI-RNN improves the overall accuracy on the addressee and response selection task. Two ablation experiments further analyze the contribution of role-sensitive units and joint selection respectively. We then confirm the robustness of SI-RNN with the number of speakers and distant responses. Finally, in a case study we discuss how SI-RNN handles complex conversations by either engaging in a new sub-conversation or responding to a distant message. Overall Result. As shown in Table TABREF23 , SI-RNN significantly improves upon the previous state-of-the-art. In particular, addressee selection (ADR) benefits most, with different number of candidate responses (denoted as RES-CAND): around 12% in RES-CAND INLINEFORM0 and more than 10% in RES-CAND INLINEFORM1 . Response selection (RES) is also improved, suggesting role-sensitive GRUs and joint selection are helpful for response selection as well.",
+      "metadata": {
+        "filename": "Addressee and Response Selection in Multi-Party Conversations with Speaker Interaction RNNs.md",
+        "char_start": 19208,
+        "char_end": 20919,
+        "extension": ".md",
+        "start_sentence": 116,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Addressee and Response Selection in Multi-Party Conversations with Speaker Interaction RNNs.md",
+        "token_count": 390,
+        "chunk_index": 85,
+        "end_sentence": 132
+      },
+      "distance": 0.4451857805252075
+    },
+    {
+      "content": "Finally, we report experimental results obtained by each subsystem and fusion system on the SRE18 development and SRE18 evaluation datasets.\n\n## Data Usage\n\nFor the sake of clarity, the datasets notations are defined as in table 1 and the training data for the six subsystems are list in table 2, 3, and 4.\n\n## Systems ::: Etdnn/ams\n\nEtdnn/ams system is an extended version of tdnn with the additive margin softmax loss BIBREF1. Etdnn is used in speaker verification in BIBREF2. Compared with the traditional tdnn in BIBREF3, it has wider context and interleaving dense layers between each two tdnn layers. The architecture of our etdnn network is shown in table TABREF6. It is the same as the etdnn architecture in BIBREF2, except that the context of layer 5 of our system is t-3:t+3 instead of t-3, t, t+3. The x-vector is extracted from layer 12 prior to the ReLU non-linearity. For the loss, we use additive margin softmax with $m=0.15$ instead of traditional softmax loss or angular softmax loss. Additive margin softmax is proposed in BIBREF4 and then used in speaker verification in our paper BIBREF1. It is easier to train and generally performs better than angular softmax.\n\n## Systems ::: ftdnn/as\n\nFactorized TDNN (ftdnn) architecture is listed in table TABREF8. It is the same to BIBREF2 except that we use 1024 nodes instead of 512 nodes in layer 12 and 13. The x-vector is extracted from layer 12 prior to the ReLU non-linearity. So our x-vector is 1024 dimensional.",
+      "metadata": {
+        "char_end": 2570,
+        "filename": "THUEE system description for NIST 2019 SRE CTS Challenge.md",
+        "end_sentence": 18,
+        "token_count": 388,
+        "char_start": 1089,
+        "chunk_index": 6,
+        "start_sentence": 7,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/THUEE system description for NIST 2019 SRE CTS Challenge.md",
+        "extension": ".md"
+      },
+      "distance": 0.44694650173187256
+    },
+    {
+      "content": "For GCN, GAT and SAGE, each network consists of two of the aforementioned layers with a Rectified Linear Unit (ReLU) activation, followed by a dense layer and a final softmax function for predicting class membership probabilities. For SGC, the network consists of a single SGC layer without an activation function. The implementations for each network are available in the repository associated with this article.\n\n## Experiments ::: Hyperparameters and Training\n\nI used the Tree of Parzen Estimators (TPE) algorithm BIBREF31 to tune model hyperparameters separately for each dataset, architecture and task using the implementation in the Tune BIBREF32 and hyperopt BIBREF33 libraries. For each dataset, architecture and task, I evaluated a total of 100 hyperparameter combinations for a maximum of 100 epochs, using 850 diagrams for training and 150 for validation. The objective metric to be maximised was macro F1 score. Tables TABREF20 and TABREF21 give the hyperparameters and spaces searched for node and graph classification. Following shcuretal2018, I shuffled the training and validation splits for each run to prevent overfitting and used the same training procedure throughout. I used the Adam optimiser BIBREF34 for both hyperparameter search and training. To address the issue of class imbalance present in both tasks, class weights were calculated by dividing the total number of samples by the product of the number of unique classes and the number of samples for each class, as implemented in scikit-learn BIBREF35. These weights were passed to the loss function during hyperparameter search and training.",
+      "metadata": {
+        "token_count": 344,
+        "char_start": 14790,
+        "filename": "Classifying Diagrams and Their Parts using Graph Neural Networks A Comparison of Crowd-Sourced and Expert Annotations.md",
+        "end_sentence": 69,
+        "start_sentence": 60,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Classifying Diagrams and Their Parts using Graph Neural Networks A Comparison of Crowd-Sourced and Expert Annotations.md",
+        "char_end": 16412,
+        "chunk_index": 60
+      },
+      "distance": 0.447701096534729
+    },
+    {
+      "content": "Our model is based on the best model that utilizes both the MSE and ordinal regression loss.\n\n## Petition Popularity Prediction ::: Incorporating the Discourse Features\n\nWe once again use the methods of incorporation presented in Section SECREF18. As the classification model uses convolution networks, only Method-1 is directly applicable. We also explore replacing the convolution networks with a bidirectional LSTM (“Bi-LSTM w/ GloVe”), based on the idea that recurrent networks are better at capturing long range dependencies between words and EDUs. For this model, we test both Method-1 and Method-2 to incorporate the discourse features. Lastly, unlike the summarization model that needs word level input (as the pointer network requires words to attend to in the source document), we experiment with replacing the input words with EDUs, and embed the EDUs with either the latent (“Bi-LSTM w/ latent”) or the shallow (“Bi-LSTM w/ shallow”) features.\n\n## Petition Popularity Prediction ::: Data, Result, and Discussion\n\nWe use the US Petition dataset from BIBREF3. In total we have 1K petitions with over 12M signatures after removing petitions that have less than 150 signatures. We use the same train/dev/test split of 80/10/10 as subramanian2018content. We present the test results in Table TABREF27. We tune the models based on the development set using MAE, and find that most converge after 8K–10K iterations of training. We are able to reproduce the performance of the baseline model (“CNN w/ GloVe”), and find that once again, adding the shallow discourse features improves results. Next we look at the LSTM model (“Bi-LSTM w/ GloVe”). Interestingly, we found that replacing the CNN with an LSTM results in improved MAE, but worse MAPE.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 388,
+        "chunk_index": 96,
+        "filename": "Improved Document Modelling with a Neural Discourse Parser.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved Document Modelling with a Neural Discourse Parser.md",
+        "char_end": 24423,
+        "start_sentence": 119,
+        "char_start": 22673,
+        "end_sentence": 130
+      },
+      "distance": 0.4482778310775757
+    },
+    {
+      "content": "For each training instance only the error at the corresponding language's output layer is used to update the weights. This architecture is illustrated in Figure FIGREF17 . The tdnn has six 625-dimensional hidden layers followed by a 39-dimensional bottleneck layer with ReLU activations and batch normalization. Each language then has its own 625-dimensional affine and a softmax layer. The inputs to the network are 40-dimensional MFCCs with all cepstral coefficients to which we append i-vectors for speaker adaptation. The network is trained with stochastic gradient descent for 2 epochs with an initial learning rate of INLINEFORM0 and a final learning rate of INLINEFORM1 . In preliminary experiments we trained a separate i-vector extractor for each different sized subset of training languages. However, results were similar to training on the pooled set of all 10 high-resource languages, so for expedience we used the 100-dimensional i-vectors from this pooled training for all reported experiments. The i-vectors for the zero-resource languages are obtained from the same extractor. This allows us to also apply speaker adaptation in the zero-resource scenario. Including i-vectors yielded a small performance gain over not doing so; we also tried applying vtln to the MFCCs for tdnn training, but found no additional benefit.\n\n## Evaluation\n\nAll experiments in this section are evaluated using the same-different task BIBREF26 , which tests whether a given speech representation can correctly classify two speech segments as having the same word type or not. For each word pair in a pre-defined set INLINEFORM0 the dtw cost between the acoustic feature vectors under a given representation is computed. Two segments are then considered a match if the cost is below a threshold.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 102,
+        "chunk_index": 74,
+        "end_sentence": 114,
+        "char_end": 18947,
+        "char_start": 17158,
+        "token_count": 354,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Multilingual and Unsupervised Subword Modeling for Zero-Resource Languages.md",
+        "filename": "Multilingual and Unsupervised Subword Modeling for Zero-Resource Languages.md"
+      },
+      "distance": 0.4492475986480713
+    },
+    {
+      "content": "Ltd. (THUEE) for the NIST 2019 speaker recognition evaluation (SRE) CTS challenge BIBREF0. Six subsystems, including etdnn/ams, ftdnn/as, eftdnn/ams, resnet, multitask and c-vector are developed in this evaluation. All the subsystems consists of a deep neural network followed by dimension deduction, score normalization and calibration. For each system, we begin with a summary of the data usage, followed by a description of the system setup along with their hyperparameters. Finally, we report experimental results obtained by each subsystem and fusion system on the SRE18 development and SRE18 evaluation datasets.\n\n## Data Usage\n\nFor the sake of clarity, the datasets notations are defined as in table 1 and the training data for the six subsystems are list in table 2, 3, and 4.\n\n## Systems ::: Etdnn/ams\n\nEtdnn/ams system is an extended version of tdnn with the additive margin softmax loss BIBREF1. Etdnn is used in speaker verification in BIBREF2. Compared with the traditional tdnn in BIBREF3, it has wider context and interleaving dense layers between each two tdnn layers. The architecture of our etdnn network is shown in table TABREF6. It is the same as the etdnn architecture in BIBREF2, except that the context of layer 5 of our system is t-3:t+3 instead of t-3, t, t+3. The x-vector is extracted from layer 12 prior to the ReLU non-linearity. For the loss, we use additive margin softmax with $m=0.15$ instead of traditional softmax loss or angular softmax loss. Additive margin softmax is proposed in BIBREF4 and then used in speaker verification in our paper BIBREF1.",
+      "metadata": {
+        "char_end": 2198,
+        "chunk_index": 3,
+        "filename": "THUEE system description for NIST 2019 SRE CTS Challenge.md",
+        "start_sentence": 3,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/THUEE system description for NIST 2019 SRE CTS Challenge.md",
+        "extension": ".md",
+        "token_count": 398,
+        "char_start": 611,
+        "end_sentence": 14
+      },
+      "distance": 0.44936442375183105
+    },
+    {
+      "content": "We further model the context as the number of such cues in the two neighboring sentences from the same segment and the two neighboring segments. Similarity to known positive/negative examples (kNN) (2+1 S+C features): We used three more features inspired by $k$-nearest neighbor (kNN) classification. The first one (sentence-level) uses the maximum over the training sentences of the number of matching words between the testing and the training sentence, which is further multiplied by $-1$ if the latter was not check-worthy. We also used another version of the feature, where we multiplied it by 0 if the speakers were different (contextual). A third version took as a training set all claims checked by PolitiFact (excluding the target sentence).\n\n## Experiments and Evaluation\n\nIn this section, we describe our evaluation setup and the obtained results.\n\n## Experiments and Evaluation ::: Experimental Setting\n\nWe experimented with two learning algorithms. The first one is an SVM classifier with an RBF kernel. The second one is a deep feed-forward neural network (FNN) with two hidden layers (with 200 and 50 neurons, respectively) and a softmax output unit for the binary classification. We used ReLU BIBREF25 as the activation function and we trained the network with Stochastic Gradient Descent BIBREF26. The models were trained to classify sentences as positive if one or more media had fact-checked a claim inside the target sentence, and negative otherwise. We then used the classifier scores to rank the sentences with respect to check-worthiness. We tuned the parameters and we evaluated the performance using 4-fold cross-validation, using each of the four debates in turn for testing while training on the remaining three ones. For evaluation, we used ranking measures such as Precision at $k$ ($P@k$) and Mean Average Precision (MAP).",
+      "metadata": {
+        "chunk_index": 71,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Context-Aware Approach for Detecting Check-Worthy Claims in Political Debates.md",
+        "start_sentence": 96,
+        "token_count": 384,
+        "char_start": 16751,
+        "char_end": 18604,
+        "end_sentence": 107,
+        "filename": "A Context-Aware Approach for Detecting Check-Worthy Claims in Political Debates.md"
+      },
+      "distance": 0.45033079385757446
+    },
+    {
+      "content": "Our pseudo labeling method can address this issue. If correct pseudo labels are derived from the shortlister's top predictions for such utterances, we can use them properly in the reranker training, which was unavailable without them. This allows our approach make more improvement in hypothesis reranking than shortlisting.\n\n## Experiments\n\nIn this section, we show training and evaluation sets, and experiment results.\n\n## Experiments ::: Datasets\n\nWe utilize utterances with explicit invocation patterns from an intelligent conversational system for the model training similarly to BIBREF4 and BIBREF17. For example, given “ask {AmbientSounds} to {play thunderstorm sound}”, we extract “play thunderstorm” as the input utterance and Ambient\n\nSounds as the ground-truth. One difference from the previous work is that we utilize utterances with positive system responses as the positive train set and the dev set, and use those with the negative responses as the negative train set as described in Section SECREF11. We have extracted 3M positive train, 400K negative train, and 600K dev sets from 4M log data with 2,500 most frequent domains as the ground-truths. Pseudo labels are added to 53K out of 3M in the positive train set as described in Section SECREF7. For the evaluation, we have extracted 10K random utterances from the user log data and independent annotators labeled the top three predictions of all the evaluated models for each utterance so that we can correctly compute nDCG at rank position 3.\n\n## Experiments ::: Experiment Results\n\nTable TABREF21 shows the evaluation results of the shortlister and the hypothesis reranker with the proposed approaches.",
+      "metadata": {
+        "char_end": 13043,
+        "filename": "Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Pseudo Labeling and Negative Feedback Learning for Large-scale Multi-label Domain Classification.md",
+        "chunk_index": 54,
+        "char_start": 11368,
+        "end_sentence": 62,
+        "extension": ".md",
+        "start_sentence": 55,
+        "token_count": 364
+      },
+      "distance": 0.45090609788894653
+    },
+    {
+      "content": "In doing so, the model has to exclude and reorder the noisy sentence input, and hence learns to output more semantic important, shorter but grammatically correct sentences. There are two types of noise used in the model: Additive Sampling Noise and Shuffle Noise. Additive Sampling Noise: To extend the original sentence, we sample additional sentence from the training dataset randomly, and then sub-sample a subset of words from each without replacement. The newly sampled words are appended to the original sentence. Shuffle Noise: In order for the model to learn to rephrase the input sentence to make the output shorter, we shuffle the resultant additive noisy sentence. To gain a better quality for the compressed sentences, we transfer the method of BIBREF17 into the Transformer architecture instead of their suggested RNN architecture, which makes it conducive to deeper network training and a larger corpus.\n\n## Explicit Sentence Compression ::: Semi-supervised ESC\n\nAs pointed out in BIBREF13, sequence to sequence framework has attracted much attention recently due to the advances of deep learning by using large-scale data. Many language generation tasks have only a small scale of pair data which can't support to train a deep model with good generalization ability. In comparison, there is a lot of unpaired data which is earier to obtain. We observe a performance degradation caused by different domains in the supervised ESC. According to the experimental results of BIBREF17, the accuracy of the unsupervised ESC is currently lower than the supervised one. Therefore, we have further adopted the semi-supervised explicit sentence compression model to alleviate this problem.",
+      "metadata": {
+        "end_sentence": 46,
+        "char_end": 9116,
+        "filename": "Explicit Sentence Compression for Neural Machine Translation.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Explicit Sentence Compression for Neural Machine Translation.md",
+        "char_start": 7422,
+        "chunk_index": 28,
+        "start_sentence": 36,
+        "token_count": 320
+      },
+      "distance": 0.4509095549583435
+    },
+    {
+      "content": "If the model incorrectly infers that utterances that contain “switch” always correspond to turning on the lights, it will incorrectly guess that “switch off the lights” corresponds to turning on the lights; if the model infers that the presence of the word “off” corresponds to turning off the lights, it will generalize to the new phrase. The randomly initialized model was unable to fit this tiny training set, even with a very low learning rate and no regularization. The pre-trained models were able to generalize to the new wording (with 97% accuracy on the validation set, which contains more examples of the new phrase than of the training phrases). However, there are many situations in which our model does not correctly generalize. For example, if the model is trained only with examples containing “bedroom” and “washroom”, but then tested on an example containing “bathroom”, it will guess the intent corresponding to “bedroom” because “bedroom” sounds more similar to “bathroom” than to “washroom”, even though “washroom” is the correct meaning. In text-based NLU, this scenario can be handled using word embeddings, which represent words in such a way that words with similar meanings have similar vector representations BIBREF1 , BIBREF38 . It may be possible to teach the pre-trained part of the model to output “embedding-like” word representations so that the intent module can recognize the meaning of phrases with synonyms.\n\n## Conclusion\n\nIn this paper, we proposed a pre-training methodology for end-to-end SLU models, introduced the Fluent Speech Commands dataset, and used this dataset to show that our pre-training techniques improve performance both for large and small SLU training sets.",
+      "metadata": {
+        "chunk_index": 69,
+        "end_sentence": 100,
+        "extension": ".md",
+        "filename": "Speech Model Pre-training for End-to-End Spoken Language Understanding.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Speech Model Pre-training for End-to-End Spoken Language Understanding.md",
+        "token_count": 347,
+        "char_start": 15991,
+        "start_sentence": 94,
+        "char_end": 17706
+      },
+      "distance": 0.4511435627937317
+    },
+    {
+      "content": "PCNN+HATT BIBREF6 employs hierarchical attention to exploit correlations among relations. PCNN+BAG-ATT BIBREF7 uses an intra-bag to deal with the noise at sentence-level and an inter-bag attention to deal with noise at the bag-level.\n\n## Experiments ::: Relation Extraction Performance\n\nWe first compare our proposed SeG with aforementioned approaches in Table TABREF19 for top-N precision (i.e., P@N). As shown in the top panel of the table, our proposed model SeG can consistently and significantly outperform baseline (i.e., PCNN+ATT) and all recently-promoted works in terms of all P@N metric. Compared to PCNN with selective attention (i.e., PCNN+ATT), our proposed SeG can significantly improve the performance by 23.6% in terms of P@N mean for all sentences; even if a soft label technique is applied (i.e., PCNN+ATT+SL) to alleviate wrongly labeled problem, our performance improvement is also very significant, i.e., 7.8%. Compared to previous state-of-the-art approaches (i.e., PCNN+HATT and PCNN+BAG-ATT), the proposed model can also outperform them by a large margin, i.e., 10.3% and 5.3% , even if they propose sophisticated techniques to handle the noisy training data. These verify the effectiveness of our approach over previous works when solving the wrongly labeled problem that frequently appears in distantly supervised relation extraction. Moreover, for proposed approach and comparative ones, we also show AUC curves and available numerical values in Figure FIGREF31 and Table TABREF32 respectively. The empirical results for AUC are coherent with those of P@N, which shows that, our proposed approach can significantly improve previous ones and reach a new state-of-the-art performance by handling wrongly labeled problem using context-aware selective gate mechanism.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 94,
+        "char_start": 20372,
+        "filename": "Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md",
+        "char_end": 22163,
+        "start_sentence": 87,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md",
+        "chunk_index": 86,
+        "token_count": 398
+      },
+      "distance": 0.4517432451248169
+    },
+    {
+      "content": "PCNN+ATT+SL BIBREF21 introduces an entity-pair level denoising method, namely employing a soft label to alleviate the impact of wrongly labeled problem. PCNN+HATT BIBREF6 employs hierarchical attention to exploit correlations among relations. PCNN+BAG-ATT BIBREF7 uses an intra-bag to deal with the noise at sentence-level and an inter-bag attention to deal with noise at the bag-level.\n\n## Experiments ::: Relation Extraction Performance\n\nWe first compare our proposed SeG with aforementioned approaches in Table TABREF19 for top-N precision (i.e., P@N). As shown in the top panel of the table, our proposed model SeG can consistently and significantly outperform baseline (i.e., PCNN+ATT) and all recently-promoted works in terms of all P@N metric. Compared to PCNN with selective attention (i.e., PCNN+ATT), our proposed SeG can significantly improve the performance by 23.6% in terms of P@N mean for all sentences; even if a soft label technique is applied (i.e., PCNN+ATT+SL) to alleviate wrongly labeled problem, our performance improvement is also very significant, i.e., 7.8%. Compared to previous state-of-the-art approaches (i.e., PCNN+HATT and PCNN+BAG-ATT), the proposed model can also outperform them by a large margin, i.e., 10.3% and 5.3% , even if they propose sophisticated techniques to handle the noisy training data. These verify the effectiveness of our approach over previous works when solving the wrongly labeled problem that frequently appears in distantly supervised relation extraction. Moreover, for proposed approach and comparative ones, we also show AUC curves and available numerical values in Figure FIGREF31 and Table TABREF32 respectively.",
+      "metadata": {
+        "chunk_index": 85,
+        "extension": ".md",
+        "start_sentence": 86,
+        "filename": "Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Self-Attention Enhanced Selective Gate with Entity-Aware Embedding for Distantly Supervised Relation Extraction.md",
+        "char_end": 21894,
+        "end_sentence": 93,
+        "token_count": 386,
+        "char_start": 20219
+      },
+      "distance": 0.4523267149925232
+    }
+  ],
+  "question_id": "7caeb5ef6f2985b2cf383cd01765d247c936605f",
+  "paper_id": "1910.01992",
+  "paper_title": "SNDCNN: Self-normalizing deep CNNs with scaled exponential linear units for speech recognition",
+  "qa": {
+    "question": "What other model inference optimization schemes authors explore?",
+    "question_id": "7caeb5ef6f2985b2cf383cd01765d247c936605f",
+    "nlp_background": "zero",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "computer vision",
+    "question_writer": "258ee4069f740c400c0049a2580945a1cc7f044c",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            " shortcut connections",
+            "batch normalization (BN)",
+            "self-normalizing neural networks (SNNs)"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "ResNet BIBREF8 solves many problems in training very deep CNNs. The key ResNet innovation is the shortcut connections shown in Figure FIGREF1. Figure FIGREF1 is a typical building block of ResNet. The input to the block, $x$, will go through both the original mapping $F(x)$ (weight layers, RELU activations and batch normalization BIBREF3) and the identity shortcut connection. The output, $y$, will be $F(x)+x$. The authors of BIBREF8 hypothesize that the so-called residual mapping of $y=F(x)+x$ should be easier to optimize than the original mapping of $y=F(x)$. The design of the special building block is motivated by the observation in BIBREF6, BIBREF7 that accuracy degrades when more layers are stacked onto an already very deep CNN model. If the added layers can be constructed as identity mappings, the deeper model should not have worse training error than the original shallower model without these added layers. The degradation actually suggests that the optimizer has difficulties in approximating identity mappings. With the identity shortcut connections in the ResNet building block, the optimizer can simply drive the layer weights toward zero to make the block identity mapping. ResNet-style CNNs have maintained state-of-the-art results and have inspired other model structures BIBREF9, BIBREF14.",
+            "Besides the shortcut connections shown in Figure FIGREF1, batch normalization (BN) BIBREF3 is also an important feature of ResNet. BN is designed to reduce internal covariate shift, defined as the change in the distribution of network activations due to the change in network parameters, during training. This ensures better and faster convergence of the training process. BN is achieved by whitening the input of each layer, but full whitening of each layer’s inputs is costly and not differentiable everywhere. Instead of whitening the features in layer inputs and outputs jointly, each scalar feature is normalized independently to zero mean and unit variance. For a layer with d-dimensional input $x = (x(1) . . . x(d))$, each dimension will be normalized as:",
+            "BIBREF0 introduces self-normalizing neural networks (SNNs) in which neuron activations automatically converge towards zero mean and unit variance. The key to inducing the self-normalizing properties in SNNs is the special activation function, the scaled exponential linear unit (SELU), formulated as:",
+            "with $\\alpha \\approx 1.6733$ and $\\lambda \\approx 1.0507$."
+          ],
+          "highlighted_evidence": [
+            "ResNet BIBREF8 solves many problems in training very deep CNNs. The key ResNet innovation is the shortcut connections shown in Figure FIGREF1. Figure FIGREF1 is a typical building block of ResNet. The input to the block, $x$, will go through both the original mapping $F(x)$ (weight layers, RELU activations and batch normalization BIBREF3) and the identity shortcut connection. ",
+            "Besides the shortcut connections shown in Figure FIGREF1, batch normalization (BN) BIBREF3 is also an important feature of ResNet. BN is designed to reduce internal covariate shift, defined as the change in the distribution of network activations due to the change in network parameters, during training. ",
+            "BIBREF0 introduces self-normalizing neural networks (SNNs) in which neuron activations automatically converge towards zero mean and unit variance. The key to inducing the self-normalizing properties in SNNs is the special activation function, the scaled exponential linear unit (SELU), formulated as:\n\nwith $\\alpha \\approx 1.6733$ and $\\lambda \\approx 1.0507$."
+          ]
+        },
+        "annotation_id": "158d3831dd711e2d787df546f9a1a9ca393ae2df",
+        "worker_id": "a0b403873302db7cada39008f04d01155ef68f4f"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            " frame-skipping",
+            "multi-threaded lazy computation"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We already achieve significant inference speedup by removing BN and SC from ResNet-50 as discussed in Section SECREF25. Further inference optimization for SNDCNN-50 was investigated, particularly frame-skipping and multi-threaded lazy computation."
+          ],
+          "highlighted_evidence": [
+            "Further inference optimization for SNDCNN-50 was investigated, particularly frame-skipping and multi-threaded lazy computation."
+          ]
+        },
+        "annotation_id": "64d98b35388bd3c8d7afb6a7c10fdeff3723fb90",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What other model inference optimization schemes beyond SELU activation and shortcut connection removal are explored for SNDCNN-50 acoustic models?",
+      "key_terms_used": [
+        "SNDCNN-50",
+        "SELU activation",
+        "acoustic models"
+      ],
+      "rationale": "The question asks about inference optimizations explored by the authors. The paper is specifically about SNDCNN (Self-Normalizing Deep CNN) using SELU activations for speech recognition acoustic models. SNDCNN-50 is the main 50-layer model variant discussed. These terms clearly identify the specific work without using the paper title directly.",
+      "confidence": "high"
+    }
+  }
+}

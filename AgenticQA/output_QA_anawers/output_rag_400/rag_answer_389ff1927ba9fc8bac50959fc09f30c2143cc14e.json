@@ -1,0 +1,817 @@
+{
+  "question": "What downstream tasks are explored for evaluating word embedding stability?",
+  "answer": "\n\nBased on the provided context, the paper explores two specific downstream tasks to evaluate the impact of word embedding stability:\n\n1. **Word Similarity**: \n   - The authors used 300-dimensional word2vec embedding spaces trained on the Penn Treebank (PTB)\n   - For each word pair, they calculated cosine similarity averaged over ten randomly initialized embedding spaces\n   - Three evaluation datasets were used: WS353 (353 pairs), MTurk287 (287 pairs), and MTurk771 (771 pairs)\n   - The authors normalized similarity values and measured absolute difference between predicted and ground-truth values\n   - They found that word similarity datasets contain an unbalanced distribution of words with respect to stability (more unstable words than stable ones)\n   - A slight trend was observed: as combined stability of words increased, the average absolute error decreased\n\n2. **Part-of-Speech (POS) Tagging**:\n   - This was described as \"a substantially more complicated task than word similarity\"\n   - The authors used a bidirectional LSTM implemented with DyNet\n   - They trained nine sets of 128-dimensional word embeddings using word2vec with different random seeds\n   - The LSTM had a single layer with 50-dimensional hidden vectors\n   - Outputs were passed through a tanh layer before classification\n   - Training used SGD with a learning rate of 0.1, input noise rate of 0.1, and recurrent dropout of 0.4\n   - Notably, fixing the word vectors (not allowing them to change during training) led to significantly worse performance (85.0% vs. 95.5% on development set)\n\nAs stated in multiple sources (including Sources 3, 5, and 15), these two tasks were specifically chosen because they \"have an intuitive evaluation at the word level\" and allow for clear analysis of how embedding stability affects downstream performance.",
+  "sources": [
+    {
+      "content": "We provide empirical evidence for how various factors contribute to the stability of word embeddings, and we analyze the effects of stability on downstream tasks.\n\n## Introduction\n\nWord embeddings are low-dimensional, dense vector representations that capture semantic properties of words. Recently, they have gained tremendous popularity in Natural Language Processing (NLP) and have been used in tasks as diverse as text similarity BIBREF0 , part-of-speech tagging BIBREF1 , sentiment analysis BIBREF2 , and machine translation BIBREF3 . Although word embeddings are widely used across NLP, their stability has not yet been fully evaluated and understood. In this paper, we explore the factors that play a role in the stability of word embeddings, including properties of the data, properties of the algorithm, and properties of the words. We find that word embeddings exhibit substantial instabilities, which can have implications for downstream tasks. Using the overlap between nearest neighbors in an embedding space as a measure of stability (see sec:definingStability below for more information), we observe that many common embedding spaces have large amounts of instability. For example, Figure FIGREF1 shows the instability of the embeddings obtained by training word2vec on the Penn Treebank (PTB) BIBREF4 . As expected, lower frequency words have lower stability and higher frequency words have higher stability. What is surprising however about this graph is the medium-frequency words, which show huge variance in stability. This cannot be explained by frequency, so there must be other factors contributing to their instability. In the following experiments, we explore which factors affect stability, as well as how this stability affects downstream tasks that word embeddings are commonly used for. To our knowledge, this is the first study comprehensively examining the factors behind instability.\n\n## Related Work\n\nThere has been much recent interest in the applications of word embeddings, as well as a small, but growing, amount of work analyzing the properties of word embeddings.",
+      "metadata": {
+        "char_start": 401,
+        "char_end": 2504,
+        "extension": ".md",
+        "chunk_index": 1,
+        "token_count": 387,
+        "start_sentence": 3,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "end_sentence": 14
+      },
+      "distance": 0.23510760068893433
+    },
+    {
+      "content": "As we pointed out in the introduction, frequency does correlate with stability (Figure FIGREF1 ). However, in the presence of all of these other features, frequency becomes a minor factor.\n\n## Impact of Stability on Downstream Tasks\n\nWord embeddings are used extensively as the first stage of neural networks throughout NLP. Typically, embeddings are initalized based on a vector trained with word2vec or GloVe and then further modified as part of training for the target task. We study two downstream tasks to see whether stability impacts performance. Since we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging.\n\n## Word Similarity\n\nTo model word similarity, we use 300-dimensional word2vec embedding spaces trained on the PTB. For each pair of words, we take the cosine similarity between those words averaged over ten randomly initialized embedding spaces. We consider three datasets for evaluating word similarity: WS353 (353 pairs) BIBREF27 , MTurk287 (287 pairs) BIBREF28 , and MTurk771 (771 pairs) BIBREF29 . For each dataset, we normalize the similarity to be in the range INLINEFORM0 , and we take the absolute difference between our predicted value and the ground-truth value. Figure FIGREF22 shows the results broken down by stability of the two words (we always consider Word 1 to be the more stable word in the pair). Word similarity pairs where one of the words is not present in the PTB are omitted. We find that these word similarity datasets do not contain a balanced distribution of words with respect to stability; there are substantially more unstable words than there are stable words.",
+      "metadata": {
+        "chunk_index": 43,
+        "token_count": 368,
+        "char_start": 21079,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "char_end": 22800,
+        "end_sentence": 169,
+        "start_sentence": 159
+      },
+      "distance": 0.2426045536994934
+    },
+    {
+      "content": "We study two downstream tasks to see whether stability impacts performance. Since we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging.\n\n## Word Similarity\n\nTo model word similarity, we use 300-dimensional word2vec embedding spaces trained on the PTB. For each pair of words, we take the cosine similarity between those words averaged over ten randomly initialized embedding spaces. We consider three datasets for evaluating word similarity: WS353 (353 pairs) BIBREF27 , MTurk287 (287 pairs) BIBREF28 , and MTurk771 (771 pairs) BIBREF29 . For each dataset, we normalize the similarity to be in the range INLINEFORM0 , and we take the absolute difference between our predicted value and the ground-truth value. Figure FIGREF22 shows the results broken down by stability of the two words (we always consider Word 1 to be the more stable word in the pair). Word similarity pairs where one of the words is not present in the PTB are omitted. We find that these word similarity datasets do not contain a balanced distribution of words with respect to stability; there are substantially more unstable words than there are stable words. However, we still see a slight trend: As the combined stability of the two words increases, the average absolute error decreases, as reflected by the lighter color of the cells in Figure FIGREF22 while moving away from the (0,0) data point.\n\n## Part-of-Speech Tagging\n\nPart-of-speech (POS) tagging is a substantially more complicated task than word similarity. We use a bidirectional LSTM implemented using DyNet BIBREF30 . We train nine sets of 128-dimensional word embeddings with word2vec using different random seeds.",
+      "metadata": {
+        "end_sentence": 172,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 389,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "char_start": 21557,
+        "start_sentence": 162,
+        "chunk_index": 46,
+        "char_end": 23322,
+        "extension": ".md"
+      },
+      "distance": 0.24367797374725342
+    },
+    {
+      "content": "However, in the presence of all of these other features, frequency becomes a minor factor.\n\n## Impact of Stability on Downstream Tasks\n\nWord embeddings are used extensively as the first stage of neural networks throughout NLP. Typically, embeddings are initalized based on a vector trained with word2vec or GloVe and then further modified as part of training for the target task. We study two downstream tasks to see whether stability impacts performance. Since we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging.\n\n## Word Similarity\n\nTo model word similarity, we use 300-dimensional word2vec embedding spaces trained on the PTB. For each pair of words, we take the cosine similarity between those words averaged over ten randomly initialized embedding spaces. We consider three datasets for evaluating word similarity: WS353 (353 pairs) BIBREF27 , MTurk287 (287 pairs) BIBREF28 , and MTurk771 (771 pairs) BIBREF29 . For each dataset, we normalize the similarity to be in the range INLINEFORM0 , and we take the absolute difference between our predicted value and the ground-truth value. Figure FIGREF22 shows the results broken down by stability of the two words (we always consider Word 1 to be the more stable word in the pair). Word similarity pairs where one of the words is not present in the PTB are omitted. We find that these word similarity datasets do not contain a balanced distribution of words with respect to stability; there are substantially more unstable words than there are stable words.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 21177,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 349,
+        "start_sentence": 160,
+        "char_end": 22800,
+        "end_sentence": 169,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "chunk_index": 44
+      },
+      "distance": 0.2437891960144043
+    },
+    {
+      "content": "Typically, embeddings are initalized based on a vector trained with word2vec or GloVe and then further modified as part of training for the target task. We study two downstream tasks to see whether stability impacts performance. Since we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging.\n\n## Word Similarity\n\nTo model word similarity, we use 300-dimensional word2vec embedding spaces trained on the PTB. For each pair of words, we take the cosine similarity between those words averaged over ten randomly initialized embedding spaces. We consider three datasets for evaluating word similarity: WS353 (353 pairs) BIBREF27 , MTurk287 (287 pairs) BIBREF28 , and MTurk771 (771 pairs) BIBREF29 . For each dataset, we normalize the similarity to be in the range INLINEFORM0 , and we take the absolute difference between our predicted value and the ground-truth value. Figure FIGREF22 shows the results broken down by stability of the two words (we always consider Word 1 to be the more stable word in the pair). Word similarity pairs where one of the words is not present in the PTB are omitted. We find that these word similarity datasets do not contain a balanced distribution of words with respect to stability; there are substantially more unstable words than there are stable words. However, we still see a slight trend: As the combined stability of the two words increases, the average absolute error decreases, as reflected by the lighter color of the cells in Figure FIGREF22 while moving away from the (0,0) data point.\n\n## Part-of-Speech Tagging\n\nPart-of-speech (POS) tagging is a substantially more complicated task than word similarity.",
+      "metadata": {
+        "chunk_index": 45,
+        "start_sentence": 161,
+        "end_sentence": 170,
+        "char_start": 21404,
+        "char_end": 23161,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 385,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "extension": ".md"
+      },
+      "distance": 0.25353050231933594
+    },
+    {
+      "content": "In the following experiments, we explore which factors affect stability, as well as how this stability affects downstream tasks that word embeddings are commonly used for. To our knowledge, this is the first study comprehensively examining the factors behind instability.\n\n## Related Work\n\nThere has been much recent interest in the applications of word embeddings, as well as a small, but growing, amount of work analyzing the properties of word embeddings. Here, we explore three different embedding methods: PPMI BIBREF6 , word2vec BIBREF7 , and GloVe BIBREF8 . Various aspects of the embedding spaces produced by these algorithms have been previously studied. Particularly, the effect of parameter choices has a large impact on how all three of these algorithms behave BIBREF9 . Further work shows that the parameters of the embedding algorithm word2vec influence the geometry of word vectors and their context vectors BIBREF10 . These parameters can be optimized; Hellrich and Hahn ( BIBREF11 ) posit optimal parameters for negative sampling and the number of epochs to train for. They also demonstrate that in addition to parameter settings, word properties, such as word ambiguity, affect embedding quality. In addition to exploring word and algorithmic parameters, concurrent work by Antoniak and Mimno ( BIBREF12 ) evaluates how document properties affect the stability of word embeddings. We also explore the stability of embeddings, but focus on a broader range of factors, and consider the effect of stability on downstream tasks. In contrast, Antoniak and Mimno focus on using word embeddings to analyze language BIBREF13 , rather than to perform tasks. At a higher level of granularity, Tan et al. ( BIBREF14 ) analyze word embedding spaces by comparing two spaces. They do this by linearly transforming one space into another space, and they show that words have different usage properties in different domains (in their case, Twitter and Wikipedia).",
+      "metadata": {
+        "char_start": 2045,
+        "chunk_index": 4,
+        "start_sentence": 13,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "end_sentence": 25,
+        "char_end": 4011,
+        "extension": ".md",
+        "token_count": 393
+      },
+      "distance": 0.26562488079071045
+    },
+    {
+      "content": "Although word embeddings are widely used across NLP, their stability has not yet been fully evaluated and understood. In this paper, we explore the factors that play a role in the stability of word embeddings, including properties of the data, properties of the algorithm, and properties of the words. We find that word embeddings exhibit substantial instabilities, which can have implications for downstream tasks. Using the overlap between nearest neighbors in an embedding space as a measure of stability (see sec:definingStability below for more information), we observe that many common embedding spaces have large amounts of instability. For example, Figure FIGREF1 shows the instability of the embeddings obtained by training word2vec on the Penn Treebank (PTB) BIBREF4 . As expected, lower frequency words have lower stability and higher frequency words have higher stability. What is surprising however about this graph is the medium-frequency words, which show huge variance in stability. This cannot be explained by frequency, so there must be other factors contributing to their instability. In the following experiments, we explore which factors affect stability, as well as how this stability affects downstream tasks that word embeddings are commonly used for. To our knowledge, this is the first study comprehensively examining the factors behind instability.\n\n## Related Work\n\nThere has been much recent interest in the applications of word embeddings, as well as a small, but growing, amount of work analyzing the properties of word embeddings. Here, we explore three different embedding methods: PPMI BIBREF6 , word2vec BIBREF7 , and GloVe BIBREF8 . Various aspects of the embedding spaces produced by these algorithms have been previously studied. Particularly, the effect of parameter choices has a large impact on how all three of these algorithms behave BIBREF9 . Further work shows that the parameters of the embedding algorithm word2vec influence the geometry of word vectors and their context vectors BIBREF10 .",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "start_sentence": 5,
+        "char_end": 2979,
+        "extension": ".md",
+        "char_start": 941,
+        "end_sentence": 18,
+        "token_count": 387,
+        "chunk_index": 2
+      },
+      "distance": 0.2697101831436157
+    },
+    {
+      "content": "# Factors Influencing the Surprising Instability of Word Embeddings\n\n## Abstract\n\nDespite the recent popularity of word embedding methods, there is only a small body of work exploring the limitations of these representations. In this paper, we consider one aspect of embedding spaces, namely their stability. We show that even relatively high frequency words (100-200 occurrences) are often unstable. We provide empirical evidence for how various factors contribute to the stability of word embeddings, and we analyze the effects of stability on downstream tasks.\n\n## Introduction\n\nWord embeddings are low-dimensional, dense vector representations that capture semantic properties of words. Recently, they have gained tremendous popularity in Natural Language Processing (NLP) and have been used in tasks as diverse as text similarity BIBREF0 , part-of-speech tagging BIBREF1 , sentiment analysis BIBREF2 , and machine translation BIBREF3 . Although word embeddings are widely used across NLP, their stability has not yet been fully evaluated and understood. In this paper, we explore the factors that play a role in the stability of word embeddings, including properties of the data, properties of the algorithm, and properties of the words. We find that word embeddings exhibit substantial instabilities, which can have implications for downstream tasks. Using the overlap between nearest neighbors in an embedding space as a measure of stability (see sec:definingStability below for more information), we observe that many common embedding spaces have large amounts of instability. For example, Figure FIGREF1 shows the instability of the embeddings obtained by training word2vec on the Penn Treebank (PTB) BIBREF4 . As expected, lower frequency words have lower stability and higher frequency words have higher stability. What is surprising however about this graph is the medium-frequency words, which show huge variance in stability. This cannot be explained by frequency, so there must be other factors contributing to their instability.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 2045,
+        "start_sentence": 0,
+        "chunk_index": 0,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "end_sentence": 12,
+        "token_count": 384,
+        "char_start": 0,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md"
+      },
+      "distance": 0.2756648659706116
+    },
+    {
+      "content": "For example, Figure FIGREF1 shows the instability of the embeddings obtained by training word2vec on the Penn Treebank (PTB) BIBREF4 . As expected, lower frequency words have lower stability and higher frequency words have higher stability. What is surprising however about this graph is the medium-frequency words, which show huge variance in stability. This cannot be explained by frequency, so there must be other factors contributing to their instability. In the following experiments, we explore which factors affect stability, as well as how this stability affects downstream tasks that word embeddings are commonly used for. To our knowledge, this is the first study comprehensively examining the factors behind instability.\n\n## Related Work\n\nThere has been much recent interest in the applications of word embeddings, as well as a small, but growing, amount of work analyzing the properties of word embeddings. Here, we explore three different embedding methods: PPMI BIBREF6 , word2vec BIBREF7 , and GloVe BIBREF8 . Various aspects of the embedding spaces produced by these algorithms have been previously studied. Particularly, the effect of parameter choices has a large impact on how all three of these algorithms behave BIBREF9 . Further work shows that the parameters of the embedding algorithm word2vec influence the geometry of word vectors and their context vectors BIBREF10 . These parameters can be optimized; Hellrich and Hahn ( BIBREF11 ) posit optimal parameters for negative sampling and the number of epochs to train for. They also demonstrate that in addition to parameter settings, word properties, such as word ambiguity, affect embedding quality. In addition to exploring word and algorithmic parameters, concurrent work by Antoniak and Mimno ( BIBREF12 ) evaluates how document properties affect the stability of word embeddings. We also explore the stability of embeddings, but focus on a broader range of factors, and consider the effect of stability on downstream tasks.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 3588,
+        "start_sentence": 9,
+        "char_start": 1585,
+        "token_count": 391,
+        "end_sentence": 22,
+        "chunk_index": 3,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md"
+      },
+      "distance": 0.27835357189178467
+    },
+    {
+      "content": "Fixing the word vectors provides a clearer pattern in the results, but also leads to much worse performance: 85.0% on the development set. Based on these results, it seems that training appears to compensate for stability. This hypothesis is supported by Figure FIGREF24 , which shows the similarity between the original word vectors and the shifted word vectors produced by the training. In general, lower stability words are shifted more during training. Understanding how the LSTM is changing the input embeddings is useful information for tasks with limited data, and it could allow us to improve embeddings and LSTM training for these low-resource tasks.\n\n## Conclusion and Recommendations\n\nWord embeddings are surprisingly variable, even for relatively high frequency words. Using a regression model, we show that domain and part-of-speech are key factors of instability. Downstream experiments show that stability impacts tasks using embedding-based features, though allowing embeddings to shift during training can reduce this effect. In order to use the most stable embedding spaces for future tasks, we recommend either using GloVe or learning a good curriculum for word2vec training data. We also recommend using in-domain embeddings whenever possible. The code used in the experiments described in this paper is publicly available from http://lit.eecs.umich.edu/downloads.html.\n\n## Acknowledgments\n\nWe would like to thank Ben King and David Jurgens for helpful discussions about this paper, as well as our anonymous reviewers for useful feedback. This material is based in part upon work supported by the National Science Foundation (NSF #1344257) and the Michigan Institute for Data Science (MIDAS). Any opinions, findings, and conclusions or recommendations expressed in this material are those of the authors and do not necessarily reflect the views of the NSF or MIDAS.",
+      "metadata": {
+        "char_end": 25719,
+        "extension": ".md",
+        "char_start": 23833,
+        "end_sentence": 190,
+        "chunk_index": 52,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 357,
+        "start_sentence": 179
+      },
+      "distance": 0.2862205505371094
+    },
+    {
+      "content": "A model using only raw frequency features has an INLINEFORM0 score of 0.008, while a model with only normalized frequency features has an INLINEFORM1 score of 0.0059. This indicates that while frequency is not a major factor in stability, it is also not negligible. As we pointed out in the introduction, frequency does correlate with stability (Figure FIGREF1 ). However, in the presence of all of these other features, frequency becomes a minor factor.\n\n## Impact of Stability on Downstream Tasks\n\nWord embeddings are used extensively as the first stage of neural networks throughout NLP. Typically, embeddings are initalized based on a vector trained with word2vec or GloVe and then further modified as part of training for the target task. We study two downstream tasks to see whether stability impacts performance. Since we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging.\n\n## Word Similarity\n\nTo model word similarity, we use 300-dimensional word2vec embedding spaces trained on the PTB. For each pair of words, we take the cosine similarity between those words averaged over ten randomly initialized embedding spaces. We consider three datasets for evaluating word similarity: WS353 (353 pairs) BIBREF27 , MTurk287 (287 pairs) BIBREF28 , and MTurk771 (771 pairs) BIBREF29 . For each dataset, we normalize the similarity to be in the range INLINEFORM0 , and we take the absolute difference between our predicted value and the ground-truth value. Figure FIGREF22 shows the results broken down by stability of the two words (we always consider Word 1 to be the more stable word in the pair). Word similarity pairs where one of the words is not present in the PTB are omitted.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "chunk_index": 42,
+        "token_count": 399,
+        "char_start": 20813,
+        "start_sentence": 157,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "end_sentence": 168,
+        "char_end": 22608
+      },
+      "distance": 0.2876720428466797
+    },
+    {
+      "content": "Various aspects of the embedding spaces produced by these algorithms have been previously studied. Particularly, the effect of parameter choices has a large impact on how all three of these algorithms behave BIBREF9 . Further work shows that the parameters of the embedding algorithm word2vec influence the geometry of word vectors and their context vectors BIBREF10 . These parameters can be optimized; Hellrich and Hahn ( BIBREF11 ) posit optimal parameters for negative sampling and the number of epochs to train for. They also demonstrate that in addition to parameter settings, word properties, such as word ambiguity, affect embedding quality. In addition to exploring word and algorithmic parameters, concurrent work by Antoniak and Mimno ( BIBREF12 ) evaluates how document properties affect the stability of word embeddings. We also explore the stability of embeddings, but focus on a broader range of factors, and consider the effect of stability on downstream tasks. In contrast, Antoniak and Mimno focus on using word embeddings to analyze language BIBREF13 , rather than to perform tasks. At a higher level of granularity, Tan et al. ( BIBREF14 ) analyze word embedding spaces by comparing two spaces. They do this by linearly transforming one space into another space, and they show that words have different usage properties in different domains (in their case, Twitter and Wikipedia). Finally, embeddings can be analyzed using second-order properties of embeddings (e.g., how a word relates to the words around it). Newman-Griffis and Fosler-Lussier ( BIBREF15 ) validate the usefulness of second-order properties, by demonstrating that embeddings based on second-order properties perform as well as the typical first-order embeddings. Here, we use second-order properties of embeddings to quantify stability.\n\n## Defining Stability\n\nWe define stability as the percent overlap between nearest neighbors in an embedding space.",
+      "metadata": {
+        "chunk_index": 5,
+        "char_end": 4552,
+        "token_count": 384,
+        "char_start": 2610,
+        "end_sentence": 28,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "start_sentence": 16,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md"
+      },
+      "distance": 0.2955678105354309
+    },
+    {
+      "content": "In addition to exploring word and algorithmic parameters, concurrent work by Antoniak and Mimno ( BIBREF12 ) evaluates how document properties affect the stability of word embeddings. We also explore the stability of embeddings, but focus on a broader range of factors, and consider the effect of stability on downstream tasks. In contrast, Antoniak and Mimno focus on using word embeddings to analyze language BIBREF13 , rather than to perform tasks. At a higher level of granularity, Tan et al. ( BIBREF14 ) analyze word embedding spaces by comparing two spaces. They do this by linearly transforming one space into another space, and they show that words have different usage properties in different domains (in their case, Twitter and Wikipedia). Finally, embeddings can be analyzed using second-order properties of embeddings (e.g., how a word relates to the words around it). Newman-Griffis and Fosler-Lussier ( BIBREF15 ) validate the usefulness of second-order properties, by demonstrating that embeddings based on second-order properties perform as well as the typical first-order embeddings. Here, we use second-order properties of embeddings to quantify stability.\n\n## Defining Stability\n\nWe define stability as the percent overlap between nearest neighbors in an embedding space. Given a word INLINEFORM0 and two embedding spaces INLINEFORM1 and INLINEFORM2 , take the ten nearest neighbors of INLINEFORM3 in both INLINEFORM4 and INLINEFORM5 . Let the stability of INLINEFORM6 be the percent overlap between these two lists of nearest neighbors. 100% stability indicates perfect agreement between the two embedding spaces, while 0% stability indicates complete disagreement. In order to find the ten nearest neighbors of a word INLINEFORM7 in an embedding space INLINEFORM8 , we measure distance between words using cosine similarity. This definition of stability can be generalized to more than two embedding spaces by considering the average overlap between two sets of embedding spaces.",
+      "metadata": {
+        "token_count": 396,
+        "extension": ".md",
+        "chunk_index": 7,
+        "char_end": 5262,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "end_sentence": 32,
+        "char_start": 3260,
+        "start_sentence": 21,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md"
+      },
+      "distance": 0.3005499839782715
+    },
+    {
+      "content": "These parameters can be optimized; Hellrich and Hahn ( BIBREF11 ) posit optimal parameters for negative sampling and the number of epochs to train for. They also demonstrate that in addition to parameter settings, word properties, such as word ambiguity, affect embedding quality. In addition to exploring word and algorithmic parameters, concurrent work by Antoniak and Mimno ( BIBREF12 ) evaluates how document properties affect the stability of word embeddings. We also explore the stability of embeddings, but focus on a broader range of factors, and consider the effect of stability on downstream tasks. In contrast, Antoniak and Mimno focus on using word embeddings to analyze language BIBREF13 , rather than to perform tasks. At a higher level of granularity, Tan et al. ( BIBREF14 ) analyze word embedding spaces by comparing two spaces. They do this by linearly transforming one space into another space, and they show that words have different usage properties in different domains (in their case, Twitter and Wikipedia). Finally, embeddings can be analyzed using second-order properties of embeddings (e.g., how a word relates to the words around it). Newman-Griffis and Fosler-Lussier ( BIBREF15 ) validate the usefulness of second-order properties, by demonstrating that embeddings based on second-order properties perform as well as the typical first-order embeddings. Here, we use second-order properties of embeddings to quantify stability.\n\n## Defining Stability\n\nWe define stability as the percent overlap between nearest neighbors in an embedding space. Given a word INLINEFORM0 and two embedding spaces INLINEFORM1 and INLINEFORM2 , take the ten nearest neighbors of INLINEFORM3 in both INLINEFORM4 and INLINEFORM5 . Let the stability of INLINEFORM6 be the percent overlap between these two lists of nearest neighbors. 100% stability indicates perfect agreement between the two embedding spaces, while 0% stability indicates complete disagreement.",
+      "metadata": {
+        "char_end": 4947,
+        "end_sentence": 30,
+        "chunk_index": 6,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 395,
+        "start_sentence": 19,
+        "char_start": 2979,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md"
+      },
+      "distance": 0.30358242988586426
+    },
+    {
+      "content": "Since we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging.\n\n## Word Similarity\n\nTo model word similarity, we use 300-dimensional word2vec embedding spaces trained on the PTB. For each pair of words, we take the cosine similarity between those words averaged over ten randomly initialized embedding spaces. We consider three datasets for evaluating word similarity: WS353 (353 pairs) BIBREF27 , MTurk287 (287 pairs) BIBREF28 , and MTurk771 (771 pairs) BIBREF29 . For each dataset, we normalize the similarity to be in the range INLINEFORM0 , and we take the absolute difference between our predicted value and the ground-truth value. Figure FIGREF22 shows the results broken down by stability of the two words (we always consider Word 1 to be the more stable word in the pair). Word similarity pairs where one of the words is not present in the PTB are omitted. We find that these word similarity datasets do not contain a balanced distribution of words with respect to stability; there are substantially more unstable words than there are stable words. However, we still see a slight trend: As the combined stability of the two words increases, the average absolute error decreases, as reflected by the lighter color of the cells in Figure FIGREF22 while moving away from the (0,0) data point.\n\n## Part-of-Speech Tagging\n\nPart-of-speech (POS) tagging is a substantially more complicated task than word similarity. We use a bidirectional LSTM implemented using DyNet BIBREF30 . We train nine sets of 128-dimensional word embeddings with word2vec using different random seeds. The LSTM has a single layer and 50-dimensional hidden vectors.",
+      "metadata": {
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 391,
+        "start_sentence": 163,
+        "char_start": 21633,
+        "end_sentence": 173,
+        "extension": ".md",
+        "chunk_index": 47,
+        "char_end": 23385
+      },
+      "distance": 0.3044891357421875
+    },
+    {
+      "content": "Outputs are passed through a tanh layer before classification. To train, we use SGD with a learning rate of 0.1, an input noise rate of 0.1, and recurrent dropout of 0.4. This simple model is not state-of-the-art, scoring 95.5% on the development set, but the word vectors are a central part of the model, providing a clear signal of their impact. For each word, we group tokens based on stability and frequency. Figure FIGREF24 shows the results. Fixing the word vectors provides a clearer pattern in the results, but also leads to much worse performance: 85.0% on the development set. Based on these results, it seems that training appears to compensate for stability. This hypothesis is supported by Figure FIGREF24 , which shows the similarity between the original word vectors and the shifted word vectors produced by the training. In general, lower stability words are shifted more during training. Understanding how the LSTM is changing the input embeddings is useful information for tasks with limited data, and it could allow us to improve embeddings and LSTM training for these low-resource tasks.\n\n## Conclusion and Recommendations\n\nWord embeddings are surprisingly variable, even for relatively high frequency words. Using a regression model, we show that domain and part-of-speech are key factors of instability. Downstream experiments show that stability impacts tasks using embedding-based features, though allowing embeddings to shift during training can reduce this effect. In order to use the most stable embedding spaces for future tasks, we recommend either using GloVe or learning a good curriculum for word2vec training data. We also recommend using in-domain embeddings whenever possible. The code used in the experiments described in this paper is publicly available from http://lit.eecs.umich.edu/downloads.html.\n\n## Acknowledgments\n\nWe would like to thank Ben King and David Jurgens for helpful discussions about this paper, as well as our anonymous reviewers for useful feedback.",
+      "metadata": {
+        "start_sentence": 174,
+        "end_sentence": 188,
+        "chunk_index": 51,
+        "token_count": 397,
+        "char_start": 23385,
+        "char_end": 25392,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "extension": ".md"
+      },
+      "distance": 0.3118404150009155
+    },
+    {
+      "content": "However, we still see a slight trend: As the combined stability of the two words increases, the average absolute error decreases, as reflected by the lighter color of the cells in Figure FIGREF22 while moving away from the (0,0) data point.\n\n## Part-of-Speech Tagging\n\nPart-of-speech (POS) tagging is a substantially more complicated task than word similarity. We use a bidirectional LSTM implemented using DyNet BIBREF30 . We train nine sets of 128-dimensional word embeddings with word2vec using different random seeds. The LSTM has a single layer and 50-dimensional hidden vectors. Outputs are passed through a tanh layer before classification. To train, we use SGD with a learning rate of 0.1, an input noise rate of 0.1, and recurrent dropout of 0.4. This simple model is not state-of-the-art, scoring 95.5% on the development set, but the word vectors are a central part of the model, providing a clear signal of their impact. For each word, we group tokens based on stability and frequency. Figure FIGREF24 shows the results. Fixing the word vectors provides a clearer pattern in the results, but also leads to much worse performance: 85.0% on the development set. Based on these results, it seems that training appears to compensate for stability. This hypothesis is supported by Figure FIGREF24 , which shows the similarity between the original word vectors and the shifted word vectors produced by the training. In general, lower stability words are shifted more during training. Understanding how the LSTM is changing the input embeddings is useful information for tasks with limited data, and it could allow us to improve embeddings and LSTM training for these low-resource tasks.\n\n## Conclusion and Recommendations\n\nWord embeddings are surprisingly variable, even for relatively high frequency words.",
+      "metadata": {
+        "token_count": 382,
+        "extension": ".md",
+        "chunk_index": 50,
+        "char_start": 22800,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "char_end": 24614,
+        "end_sentence": 183,
+        "start_sentence": 170,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md"
+      },
+      "distance": 0.314288854598999
+    },
+    {
+      "content": "In contrast, Antoniak and Mimno focus on using word embeddings to analyze language BIBREF13 , rather than to perform tasks. At a higher level of granularity, Tan et al. ( BIBREF14 ) analyze word embedding spaces by comparing two spaces. They do this by linearly transforming one space into another space, and they show that words have different usage properties in different domains (in their case, Twitter and Wikipedia). Finally, embeddings can be analyzed using second-order properties of embeddings (e.g., how a word relates to the words around it). Newman-Griffis and Fosler-Lussier ( BIBREF15 ) validate the usefulness of second-order properties, by demonstrating that embeddings based on second-order properties perform as well as the typical first-order embeddings. Here, we use second-order properties of embeddings to quantify stability.\n\n## Defining Stability\n\nWe define stability as the percent overlap between nearest neighbors in an embedding space. Given a word INLINEFORM0 and two embedding spaces INLINEFORM1 and INLINEFORM2 , take the ten nearest neighbors of INLINEFORM3 in both INLINEFORM4 and INLINEFORM5 . Let the stability of INLINEFORM6 be the percent overlap between these two lists of nearest neighbors. 100% stability indicates perfect agreement between the two embedding spaces, while 0% stability indicates complete disagreement. In order to find the ten nearest neighbors of a word INLINEFORM7 in an embedding space INLINEFORM8 , we measure distance between words using cosine similarity. This definition of stability can be generalized to more than two embedding spaces by considering the average overlap between two sets of embedding spaces. Let INLINEFORM12 and INLINEFORM13 be two sets of embedding spaces. Then, for every pair of embedding spaces INLINEFORM14 , where INLINEFORM15 and INLINEFORM16 , take the ten nearest neighbors of INLINEFORM17 in both INLINEFORM18 and INLINEFORM19 and calculate percent overlap.",
+      "metadata": {
+        "char_end": 5539,
+        "extension": ".md",
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "chunk_index": 8,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "start_sentence": 23,
+        "token_count": 399,
+        "end_sentence": 34,
+        "char_start": 3588
+      },
+      "distance": 0.31828951835632324
+    },
+    {
+      "content": "This indicates that frequency is not a major factor in stability, though normalized frequency is a larger factor than raw frequency. Finally, we look at regression models using only frequency features. A model using only raw frequency features has an INLINEFORM0 score of 0.008, while a model with only normalized frequency features has an INLINEFORM1 score of 0.0059. This indicates that while frequency is not a major factor in stability, it is also not negligible. As we pointed out in the introduction, frequency does correlate with stability (Figure FIGREF1 ). However, in the presence of all of these other features, frequency becomes a minor factor.\n\n## Impact of Stability on Downstream Tasks\n\nWord embeddings are used extensively as the first stage of neural networks throughout NLP. Typically, embeddings are initalized based on a vector trained with word2vec or GloVe and then further modified as part of training for the target task. We study two downstream tasks to see whether stability impacts performance. Since we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging.\n\n## Word Similarity\n\nTo model word similarity, we use 300-dimensional word2vec embedding spaces trained on the PTB. For each pair of words, we take the cosine similarity between those words averaged over ten randomly initialized embedding spaces. We consider three datasets for evaluating word similarity: WS353 (353 pairs) BIBREF27 , MTurk287 (287 pairs) BIBREF28 , and MTurk771 (771 pairs) BIBREF29 . For each dataset, we normalize the similarity to be in the range INLINEFORM0 , and we take the absolute difference between our predicted value and the ground-truth value.",
+      "metadata": {
+        "char_start": 20611,
+        "end_sentence": 166,
+        "extension": ".md",
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "chunk_index": 41,
+        "token_count": 383,
+        "char_end": 22380,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "start_sentence": 155
+      },
+      "distance": 0.33117175102233887
+    },
+    {
+      "content": "Within each frequency bucket, the stability is consistent across varying numbers of neighbors. Ten nearest neighbors performs approximately as well as a higher number of nearest neighbors (e.g., 100). We see this pattern for low frequency words as well as for high frequency words. Because the performance does not change substantially by increasing the number of nearest neighbors, it is computationally less intensive to use a small number of nearest neighbors. We choose ten nearest neighbors as our metric throughout the rest of the paper.\n\n## Factors Influencing Stability\n\nAs we saw in Figure FIGREF1 , embeddings are sometimes surprisingly unstable. To understand the factors behind the (in)stability of word embeddings, we build a regression model that aims to predict the stability of a word given: (1) properties related to the word itself; (2) properties of the data used to train the embeddings; and (3) properties of the algorithm used to construct these embeddings. Using this regression model, we draw observations about factors that play a role in the stability of word embeddings.\n\n## Methodology\n\nWe use ridge regression to model these various factors BIBREF18 . Ridge regression regularizes the magnitude of the model weights, producing a more interpretable model than non-regularized linear regression. This regularization mitigates the effects of multicollinearity (when two features are highly correlated). Specifically, given INLINEFORM0 ground-truth data points with INLINEFORM1 extracted features per data point, let INLINEFORM2 be the features for sample INLINEFORM3 and let INLINEFORM4 be the set of labels. Then, ridge regression learns a set of weights INLINEFORM5 by minimizing the least squares function with INLINEFORM6 regularization, where INLINEFORM7 is a regularization constant: INLINEFORM8 \n\nWe set INLINEFORM0 . In addition to ridge regression, we tried non-regularized linear regression. We obtained comparable results, but many of the weights were very large or very small, making them hard to interpret.",
+      "metadata": {
+        "chunk_index": 16,
+        "extension": ".md",
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "char_start": 6720,
+        "end_sentence": 55,
+        "char_end": 8766,
+        "start_sentence": 43,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 399
+      },
+      "distance": 0.3323930501937866
+    },
+    {
+      "content": "Another recent method for creating word embeddings, GloVe, is based on factoring a matrix of ratios of co-occurrence probabilities BIBREF8 . For each algorithm, we choose common parameter settings. For word2vec, two of the parameters that need to be chosen are window size and minimum count. Window size refers to the maximum distance between the current word and the predicted word (e.g., how many neighboring words to consider for each target word). Any word appearing less than the minimum count number of times in the corpus is discarded and not considered in the word2vec algorithm. For both of these features, we choose standard parameter settings, namely, a window size of 5 and a minimum count of 5. For GloVe, we also choose standard parameters. We use 50 iterations of the algorithm for embedding dimensions less than 300, and 100 iterations for higher dimensions. We also add a feature reflecting the embedding dimension, namely one of five embedding dimensions: 50, 100, 200, 400, or 800.\n\n## Lessons Learned: What Contributes to the Stability of an Embedding\n\nOverall, the regression model achieves a coefficient of determination ( INLINEFORM0 ) score of 0.301 on the training data, which indicates that the regression has learned a linear model that reasonably fits the training data given. Using the regression model, we can analyze the weights corresponding to each of the features being considered, shown in Table TABREF14 . These weights are difficult to interpret, because features have different distributions and ranges. However, we make several general observations about the stability of word embeddings. Observation 1. Curriculum learning is important. This is evident because the top two features (by magnitude) of the regression model capture where the word first appears in the training data. Figure FIGREF15 shows trends between training data position and stability in the PTB.",
+      "metadata": {
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "char_end": 17488,
+        "start_sentence": 105,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 400,
+        "chunk_index": 35,
+        "end_sentence": 120,
+        "char_start": 15582
+      },
+      "distance": 0.33497852087020874
+    },
+    {
+      "content": "Because the performance does not change substantially by increasing the number of nearest neighbors, it is computationally less intensive to use a small number of nearest neighbors. We choose ten nearest neighbors as our metric throughout the rest of the paper.\n\n## Factors Influencing Stability\n\nAs we saw in Figure FIGREF1 , embeddings are sometimes surprisingly unstable. To understand the factors behind the (in)stability of word embeddings, we build a regression model that aims to predict the stability of a word given: (1) properties related to the word itself; (2) properties of the data used to train the embeddings; and (3) properties of the algorithm used to construct these embeddings. Using this regression model, we draw observations about factors that play a role in the stability of word embeddings.\n\n## Methodology\n\nWe use ridge regression to model these various factors BIBREF18 . Ridge regression regularizes the magnitude of the model weights, producing a more interpretable model than non-regularized linear regression. This regularization mitigates the effects of multicollinearity (when two features are highly correlated). Specifically, given INLINEFORM0 ground-truth data points with INLINEFORM1 extracted features per data point, let INLINEFORM2 be the features for sample INLINEFORM3 and let INLINEFORM4 be the set of labels. Then, ridge regression learns a set of weights INLINEFORM5 by minimizing the least squares function with INLINEFORM6 regularization, where INLINEFORM7 is a regularization constant: INLINEFORM8 \n\nWe set INLINEFORM0 . In addition to ridge regression, we tried non-regularized linear regression. We obtained comparable results, but many of the weights were very large or very small, making them hard to interpret. The goodness of fit of a regression model is measured using the coefficient of determination INLINEFORM0 . This measures how much variance in the dependent variable INLINEFORM1 is captured by the independent variables INLINEFORM2 .",
+      "metadata": {
+        "chunk_index": 17,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 386,
+        "char_end": 8998,
+        "char_start": 7002,
+        "end_sentence": 57,
+        "extension": ".md",
+        "start_sentence": 46
+      },
+      "distance": 0.3387845754623413
+    },
+    {
+      "content": "They do this by linearly transforming one space into another space, and they show that words have different usage properties in different domains (in their case, Twitter and Wikipedia). Finally, embeddings can be analyzed using second-order properties of embeddings (e.g., how a word relates to the words around it). Newman-Griffis and Fosler-Lussier ( BIBREF15 ) validate the usefulness of second-order properties, by demonstrating that embeddings based on second-order properties perform as well as the typical first-order embeddings. Here, we use second-order properties of embeddings to quantify stability.\n\n## Defining Stability\n\nWe define stability as the percent overlap between nearest neighbors in an embedding space. Given a word INLINEFORM0 and two embedding spaces INLINEFORM1 and INLINEFORM2 , take the ten nearest neighbors of INLINEFORM3 in both INLINEFORM4 and INLINEFORM5 . Let the stability of INLINEFORM6 be the percent overlap between these two lists of nearest neighbors. 100% stability indicates perfect agreement between the two embedding spaces, while 0% stability indicates complete disagreement. In order to find the ten nearest neighbors of a word INLINEFORM7 in an embedding space INLINEFORM8 , we measure distance between words using cosine similarity. This definition of stability can be generalized to more than two embedding spaces by considering the average overlap between two sets of embedding spaces. Let INLINEFORM12 and INLINEFORM13 be two sets of embedding spaces. Then, for every pair of embedding spaces INLINEFORM14 , where INLINEFORM15 and INLINEFORM16 , take the ten nearest neighbors of INLINEFORM17 in both INLINEFORM18 and INLINEFORM19 and calculate percent overlap. Let the stability be the average percent overlap over every pair of embedding spaces INLINEFORM20 . Consider an example using this metric.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "end_sentence": 36,
+        "extension": ".md",
+        "char_end": 5678,
+        "token_count": 369,
+        "char_start": 3825,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "chunk_index": 9,
+        "start_sentence": 25
+      },
+      "distance": 0.3427952527999878
+    },
+    {
+      "content": "On average, each pair of models has four out of ten words in common, so the stability of international across these three models is 40%. The idea of evaluating ten best options is also found in other tasks, like lexical substitution BIBREF16 and word association BIBREF17 , where the top ten results are considered in the final evaluation metric. To give some intuition for how changing the number of nearest neighbors affects our stability metric, consider Figure FIGREF5 . This graph shows how the stability of GloVe changes with the frequency of the word and the number of neighbors used to calculate stability; please see the figure caption for a more detailed explanation of how this graph is structured. Within each frequency bucket, the stability is consistent across varying numbers of neighbors. Ten nearest neighbors performs approximately as well as a higher number of nearest neighbors (e.g., 100). We see this pattern for low frequency words as well as for high frequency words. Because the performance does not change substantially by increasing the number of nearest neighbors, it is computationally less intensive to use a small number of nearest neighbors. We choose ten nearest neighbors as our metric throughout the rest of the paper.\n\n## Factors Influencing Stability\n\nAs we saw in Figure FIGREF1 , embeddings are sometimes surprisingly unstable. To understand the factors behind the (in)stability of word embeddings, we build a regression model that aims to predict the stability of a word given: (1) properties related to the word itself; (2) properties of the data used to train the embeddings; and (3) properties of the algorithm used to construct these embeddings. Using this regression model, we draw observations about factors that play a role in the stability of word embeddings.\n\n## Methodology\n\nWe use ridge regression to model these various factors BIBREF18 . Ridge regression regularizes the magnitude of the model weights, producing a more interpretable model than non-regularized linear regression.",
+      "metadata": {
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "char_start": 6010,
+        "end_sentence": 50,
+        "token_count": 394,
+        "extension": ".md",
+        "char_end": 8043,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "start_sentence": 39,
+        "chunk_index": 14
+      },
+      "distance": 0.345072865486145
+    },
+    {
+      "content": "As argued by Hearst BIBREF12 , text overlap (repetition) between neighboring sentences is a strong hint of semantic coherence, which can be well captured by term frequency or tf INLINEFORM0 idf variants. However, in human-computer conversations, sentences are usually short, noisy, highly diversified, and probably incomplete, which requires a more robust way of similarity measuring. Therefore, we enhance TextTiling with modern word embedding techniques, as will be discussed in the next part.\n\n## Learning Word Embeddings\n\nWord embeddings are distributed, real-valued vector representations of discrete words BIBREF25 , BIBREF26 . Compared with one-hot representation, word embeddings are low-dimensional and dense, measuring word meanings in a continuous vector space. Studies show that the offset of two words' embeddings represents a certain relation, e.g., “man” INLINEFORM0 “woman” INLINEFORM1 “king” INLINEFORM2 “queen” BIBREF25 . Hence, it is suitable to use word embeddings to model short and noisy conversation utterances. To train the embeddings, we adopt the word2vec approach. The idea is to map a word INLINEFORM0 and its context INLINEFORM1 to vectors ( INLINEFORM2 and INLINEFORM3 ). Then we estimate the probability of a word by DISPLAYFORM0 \n\nThe goal of word embedding learning is to maximize the average probability of all words (suppose we have INLINEFORM0 running words): DISPLAYFORM0 \n\nWe used hierarchical softmax to approximate the probability. To model the context, we further adopt the continuous bag-of-words (CBOW) method.",
+      "metadata": {
+        "token_count": 330,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "extension": ".md",
+        "char_end": 9882,
+        "chunk_index": 20,
+        "end_sentence": 68,
+        "char_start": 8328,
+        "start_sentence": 59,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md"
+      },
+      "distance": 0.34827524423599243
+    },
+    {
+      "content": "To understand the factors behind the (in)stability of word embeddings, we build a regression model that aims to predict the stability of a word given: (1) properties related to the word itself; (2) properties of the data used to train the embeddings; and (3) properties of the algorithm used to construct these embeddings. Using this regression model, we draw observations about factors that play a role in the stability of word embeddings.\n\n## Methodology\n\nWe use ridge regression to model these various factors BIBREF18 . Ridge regression regularizes the magnitude of the model weights, producing a more interpretable model than non-regularized linear regression. This regularization mitigates the effects of multicollinearity (when two features are highly correlated). Specifically, given INLINEFORM0 ground-truth data points with INLINEFORM1 extracted features per data point, let INLINEFORM2 be the features for sample INLINEFORM3 and let INLINEFORM4 be the set of labels. Then, ridge regression learns a set of weights INLINEFORM5 by minimizing the least squares function with INLINEFORM6 regularization, where INLINEFORM7 is a regularization constant: INLINEFORM8 \n\nWe set INLINEFORM0 . In addition to ridge regression, we tried non-regularized linear regression. We obtained comparable results, but many of the weights were very large or very small, making them hard to interpret. The goodness of fit of a regression model is measured using the coefficient of determination INLINEFORM0 . This measures how much variance in the dependent variable INLINEFORM1 is captured by the independent variables INLINEFORM2 . A model that always predicts the expected value of INLINEFORM3 , regardless of the input features, will receive an INLINEFORM4 score of 0. The highest possible INLINEFORM5 score is 1, and the INLINEFORM6 score can be negative. Given this model, we create training instances by observing the stability of a large number of words across various combinations of two embedding spaces.",
+      "metadata": {
+        "token_count": 397,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "extension": ".md",
+        "start_sentence": 48,
+        "char_end": 9379,
+        "char_start": 7377,
+        "end_sentence": 60,
+        "chunk_index": 18,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md"
+      },
+      "distance": 0.3490028977394104
+    },
+    {
+      "content": "Therefore, we enhance TextTiling with modern word embedding techniques, as will be discussed in the next part.\n\n## Learning Word Embeddings\n\nWord embeddings are distributed, real-valued vector representations of discrete words BIBREF25 , BIBREF26 . Compared with one-hot representation, word embeddings are low-dimensional and dense, measuring word meanings in a continuous vector space. Studies show that the offset of two words' embeddings represents a certain relation, e.g., “man” INLINEFORM0 “woman” INLINEFORM1 “king” INLINEFORM2 “queen” BIBREF25 . Hence, it is suitable to use word embeddings to model short and noisy conversation utterances. To train the embeddings, we adopt the word2vec approach. The idea is to map a word INLINEFORM0 and its context INLINEFORM1 to vectors ( INLINEFORM2 and INLINEFORM3 ). Then we estimate the probability of a word by DISPLAYFORM0 \n\nThe goal of word embedding learning is to maximize the average probability of all words (suppose we have INLINEFORM0 running words): DISPLAYFORM0 \n\nWe used hierarchical softmax to approximate the probability. To model the context, we further adopt the continuous bag-of-words (CBOW) method. The context is defined by the sum of neighboring words' (input) vectors in a fixed-size window ( INLINEFORM0 to INLINEFORM1 ) within a sentence: DISPLAYFORM0 \n\nNotice that the context vector INLINEFORM0 in Equation ( EQREF12 ) and the output vector INLINEFORM1 in Equation ( EQREF9 ) are different as suggested in BIBREF25 , BIBREF26 , but the details are beyond the scope of our paper. Virtual Sentences\n\nIn a conversation corpus, successive sentences have a stronger interaction than general texts. For example, in Figure FIGREF2 , the words thank and welcome are strongly correlated, but they hardly appear in the a sentence and thus a same window.",
+      "metadata": {
+        "chunk_index": 22,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "extension": ".md",
+        "char_start": 8713,
+        "start_sentence": 61,
+        "token_count": 399,
+        "char_end": 10534,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "end_sentence": 71
+      },
+      "distance": 0.35211873054504395
+    },
+    {
+      "content": "Consider an example using this metric. Table TABREF4 shows the top ten nearest neighbors for the word international in three randomly initialized word2vec embedding spaces trained on the NYT Arts domain (see Section SECREF11 for a description of this corpus). These models share some similar words, such as metropolitan and national, but there are also many differences. On average, each pair of models has four out of ten words in common, so the stability of international across these three models is 40%. The idea of evaluating ten best options is also found in other tasks, like lexical substitution BIBREF16 and word association BIBREF17 , where the top ten results are considered in the final evaluation metric. To give some intuition for how changing the number of nearest neighbors affects our stability metric, consider Figure FIGREF5 . This graph shows how the stability of GloVe changes with the frequency of the word and the number of neighbors used to calculate stability; please see the figure caption for a more detailed explanation of how this graph is structured. Within each frequency bucket, the stability is consistent across varying numbers of neighbors. Ten nearest neighbors performs approximately as well as a higher number of nearest neighbors (e.g., 100). We see this pattern for low frequency words as well as for high frequency words. Because the performance does not change substantially by increasing the number of nearest neighbors, it is computationally less intensive to use a small number of nearest neighbors. We choose ten nearest neighbors as our metric throughout the rest of the paper.\n\n## Factors Influencing Stability\n\nAs we saw in Figure FIGREF1 , embeddings are sometimes surprisingly unstable. To understand the factors behind the (in)stability of word embeddings, we build a regression model that aims to predict the stability of a word given: (1) properties related to the word itself; (2) properties of the data used to train the embeddings; and (3) properties of the algorithm used to construct these embeddings.",
+      "metadata": {
+        "char_end": 7700,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "chunk_index": 13,
+        "token_count": 398,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "extension": ".md",
+        "start_sentence": 36,
+        "end_sentence": 48,
+        "char_start": 5639
+      },
+      "distance": 0.35301482677459717
+    },
+    {
+      "content": "However, in human-computer conversations, sentences are usually short, noisy, highly diversified, and probably incomplete, which requires a more robust way of similarity measuring. Therefore, we enhance TextTiling with modern word embedding techniques, as will be discussed in the next part.\n\n## Learning Word Embeddings\n\nWord embeddings are distributed, real-valued vector representations of discrete words BIBREF25 , BIBREF26 . Compared with one-hot representation, word embeddings are low-dimensional and dense, measuring word meanings in a continuous vector space. Studies show that the offset of two words' embeddings represents a certain relation, e.g., “man” INLINEFORM0 “woman” INLINEFORM1 “king” INLINEFORM2 “queen” BIBREF25 . Hence, it is suitable to use word embeddings to model short and noisy conversation utterances. To train the embeddings, we adopt the word2vec approach. The idea is to map a word INLINEFORM0 and its context INLINEFORM1 to vectors ( INLINEFORM2 and INLINEFORM3 ). Then we estimate the probability of a word by DISPLAYFORM0 \n\nThe goal of word embedding learning is to maximize the average probability of all words (suppose we have INLINEFORM0 running words): DISPLAYFORM0 \n\nWe used hierarchical softmax to approximate the probability. To model the context, we further adopt the continuous bag-of-words (CBOW) method. The context is defined by the sum of neighboring words' (input) vectors in a fixed-size window ( INLINEFORM0 to INLINEFORM1 ) within a sentence: DISPLAYFORM0 \n\nNotice that the context vector INLINEFORM0 in Equation ( EQREF12 ) and the output vector INLINEFORM1 in Equation ( EQREF9 ) are different as suggested in BIBREF25 , BIBREF26 , but the details are beyond the scope of our paper. Virtual Sentences\n\nIn a conversation corpus, successive sentences have a stronger interaction than general texts.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 21,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "char_end": 10383,
+        "char_start": 8532,
+        "end_sentence": 70,
+        "token_count": 399,
+        "start_sentence": 60,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md"
+      },
+      "distance": 0.35318630933761597
+    },
+    {
+      "content": "Although bag-of-words features work well in the original TextTiling algorithm for general text segmentation, it is not suitable for dialogue segmentation. As argued by Hearst BIBREF12 , text overlap (repetition) between neighboring sentences is a strong hint of semantic coherence, which can be well captured by term frequency or tf INLINEFORM0 idf variants. However, in human-computer conversations, sentences are usually short, noisy, highly diversified, and probably incomplete, which requires a more robust way of similarity measuring. Therefore, we enhance TextTiling with modern word embedding techniques, as will be discussed in the next part.\n\n## Learning Word Embeddings\n\nWord embeddings are distributed, real-valued vector representations of discrete words BIBREF25 , BIBREF26 . Compared with one-hot representation, word embeddings are low-dimensional and dense, measuring word meanings in a continuous vector space. Studies show that the offset of two words' embeddings represents a certain relation, e.g., “man” INLINEFORM0 “woman” INLINEFORM1 “king” INLINEFORM2 “queen” BIBREF25 . Hence, it is suitable to use word embeddings to model short and noisy conversation utterances. To train the embeddings, we adopt the word2vec approach. The idea is to map a word INLINEFORM0 and its context INLINEFORM1 to vectors ( INLINEFORM2 and INLINEFORM3 ). Then we estimate the probability of a word by DISPLAYFORM0 \n\nThe goal of word embedding learning is to maximize the average probability of all words (suppose we have INLINEFORM0 running words): DISPLAYFORM0 \n\nWe used hierarchical softmax to approximate the probability. To model the context, we further adopt the continuous bag-of-words (CBOW) method.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "char_start": 8173,
+        "char_end": 9882,
+        "start_sentence": 58,
+        "token_count": 358,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "end_sentence": 68,
+        "extension": ".md",
+        "chunk_index": 19
+      },
+      "distance": 0.35622018575668335
+    },
+    {
+      "content": "For each pair of words, we take the cosine similarity between those words averaged over ten randomly initialized embedding spaces. We consider three datasets for evaluating word similarity: WS353 (353 pairs) BIBREF27 , MTurk287 (287 pairs) BIBREF28 , and MTurk771 (771 pairs) BIBREF29 . For each dataset, we normalize the similarity to be in the range INLINEFORM0 , and we take the absolute difference between our predicted value and the ground-truth value. Figure FIGREF22 shows the results broken down by stability of the two words (we always consider Word 1 to be the more stable word in the pair). Word similarity pairs where one of the words is not present in the PTB are omitted. We find that these word similarity datasets do not contain a balanced distribution of words with respect to stability; there are substantially more unstable words than there are stable words. However, we still see a slight trend: As the combined stability of the two words increases, the average absolute error decreases, as reflected by the lighter color of the cells in Figure FIGREF22 while moving away from the (0,0) data point.\n\n## Part-of-Speech Tagging\n\nPart-of-speech (POS) tagging is a substantially more complicated task than word similarity. We use a bidirectional LSTM implemented using DyNet BIBREF30 . We train nine sets of 128-dimensional word embeddings with word2vec using different random seeds. The LSTM has a single layer and 50-dimensional hidden vectors. Outputs are passed through a tanh layer before classification. To train, we use SGD with a learning rate of 0.1, an input noise rate of 0.1, and recurrent dropout of 0.4.",
+      "metadata": {
+        "char_start": 21922,
+        "token_count": 377,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "start_sentence": 164,
+        "end_sentence": 175,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "char_end": 23556,
+        "extension": ".md",
+        "chunk_index": 48
+      },
+      "distance": 0.3569502830505371
+    },
+    {
+      "content": "In the scenario of human-computer conversations, we compute the depth solely by the similarity difference between its left peak (previous context) and the current position. This is because we cannot obtain future utterances during online conversation. Although bag-of-words features work well in the original TextTiling algorithm for general text segmentation, it is not suitable for dialogue segmentation. As argued by Hearst BIBREF12 , text overlap (repetition) between neighboring sentences is a strong hint of semantic coherence, which can be well captured by term frequency or tf INLINEFORM0 idf variants. However, in human-computer conversations, sentences are usually short, noisy, highly diversified, and probably incomplete, which requires a more robust way of similarity measuring. Therefore, we enhance TextTiling with modern word embedding techniques, as will be discussed in the next part.\n\n## Learning Word Embeddings\n\nWord embeddings are distributed, real-valued vector representations of discrete words BIBREF25 , BIBREF26 . Compared with one-hot representation, word embeddings are low-dimensional and dense, measuring word meanings in a continuous vector space. Studies show that the offset of two words' embeddings represents a certain relation, e.g., “man” INLINEFORM0 “woman” INLINEFORM1 “king” INLINEFORM2 “queen” BIBREF25 . Hence, it is suitable to use word embeddings to model short and noisy conversation utterances. To train the embeddings, we adopt the word2vec approach. The idea is to map a word INLINEFORM0 and its context INLINEFORM1 to vectors ( INLINEFORM2 and INLINEFORM3 ). Then we estimate the probability of a word by DISPLAYFORM0 \n\nThe goal of word embedding learning is to maximize the average probability of all words (suppose we have INLINEFORM0 running words): DISPLAYFORM0 \n\nWe used hierarchical softmax to approximate the probability.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 18,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "start_sentence": 56,
+        "end_sentence": 67,
+        "char_start": 7921,
+        "char_end": 9800,
+        "token_count": 382,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md"
+      },
+      "distance": 0.357083797454834
+    },
+    {
+      "content": "In essence these embeddings are latent-vector representations that aim to capture the underlying meaning of words. Distances between such latent-vectors are taken to express semantic relatedness, despite having different surface forms. By using embeddings, neural architectures are also able to leverage features learned on other texts (e.g. pretrained word embeddings) and create higher level representations of input (e.g. convolutional feature maps or hidden-states). These properties suggest that neural approaches are better able to generalize to unseen examples that poorly match the training set. We use two often applied network architectures adopting word embeddings, to classify controversy: Recurrent Neural Networks BIBREF10 and Convolutional Neural Networks BIBREF11 to answer the following research question. RQ: Can we increase robustness of controversy detection using neural methods? Currently, there is no open large-size controversy detection dataset that lends itself to test cross-temporal and cross-topic stability. Thus we generate a Wikipedia crawl-based dataset that includes general web pages and is sufficiently large to train and test high capacity models such as neural networks.\n\n## Methods\n\nA proven approach in modelling text with neural networks is to use Recurrent Neural Networks (RNNs) which enjoy weight sharing capabilities to model words irrespective of their sequence location. A specific type, the Hierarchical Attention Network (HAN) proposed by BIBREF10 makes use of attention to build document representations in a hierarchical manner. It uses bi-directional Gated Recurrent Units (GRUs) BIBREF12 to selectively update representations of both words and sentences. This allows the network to both capture the hierarchy from words to sentences to documents and to explicitly weigh all parts of the document relevant during inference. Recently, Convolutional Neural Networks (CNNs) have enjoyed increasing success in text classification. One such network introduced by BIBREF11 looks at patterns in words within a window, such as \"Scientology [...] brainwashes people\".",
+      "metadata": {
+        "token_count": 390,
+        "extension": ".md",
+        "chunk_index": 15,
+        "start_sentence": 26,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "end_sentence": 38,
+        "char_end": 6532,
+        "filename": "Improved and Robust Controversy Detection in General Web Pages Using Semantic Approaches under Large Scale Conditions.md",
+        "char_start": 4421
+      },
+      "distance": 0.3573240637779236
+    },
+    {
+      "content": "Observation 5. Frequency is not a major factor in stability. To better understand the role that frequency plays in stability, we run separate ablation experiments comparing regression models with frequency features to regression models without frequency features. Our current model (using raw frequency) achieves an INLINEFORM0 score of 0.301. Comparably, a model using the same features, but with normalized instead of raw frequency, achieves a score of 0.303. Removing frequency from either regression model gives a score of 0.301. This indicates that frequency is not a major factor in stability, though normalized frequency is a larger factor than raw frequency. Finally, we look at regression models using only frequency features. A model using only raw frequency features has an INLINEFORM0 score of 0.008, while a model with only normalized frequency features has an INLINEFORM1 score of 0.0059. This indicates that while frequency is not a major factor in stability, it is also not negligible. As we pointed out in the introduction, frequency does correlate with stability (Figure FIGREF1 ). However, in the presence of all of these other features, frequency becomes a minor factor.\n\n## Impact of Stability on Downstream Tasks\n\nWord embeddings are used extensively as the first stage of neural networks throughout NLP. Typically, embeddings are initalized based on a vector trained with word2vec or GloVe and then further modified as part of training for the target task. We study two downstream tasks to see whether stability impacts performance. Since we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging.\n\n## Word Similarity\n\nTo model word similarity, we use 300-dimensional word2vec embedding spaces trained on the PTB. For each pair of words, we take the cosine similarity between those words averaged over ten randomly initialized embedding spaces.",
+      "metadata": {
+        "end_sentence": 164,
+        "start_sentence": 149,
+        "char_end": 22053,
+        "token_count": 399,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "chunk_index": 40,
+        "extension": ".md",
+        "char_start": 20077
+      },
+      "distance": 0.35737812519073486
+    },
+    {
+      "content": "For each dataset, we normalize the similarity to be in the range INLINEFORM0 , and we take the absolute difference between our predicted value and the ground-truth value. Figure FIGREF22 shows the results broken down by stability of the two words (we always consider Word 1 to be the more stable word in the pair). Word similarity pairs where one of the words is not present in the PTB are omitted. We find that these word similarity datasets do not contain a balanced distribution of words with respect to stability; there are substantially more unstable words than there are stable words. However, we still see a slight trend: As the combined stability of the two words increases, the average absolute error decreases, as reflected by the lighter color of the cells in Figure FIGREF22 while moving away from the (0,0) data point.\n\n## Part-of-Speech Tagging\n\nPart-of-speech (POS) tagging is a substantially more complicated task than word similarity. We use a bidirectional LSTM implemented using DyNet BIBREF30 . We train nine sets of 128-dimensional word embeddings with word2vec using different random seeds. The LSTM has a single layer and 50-dimensional hidden vectors. Outputs are passed through a tanh layer before classification. To train, we use SGD with a learning rate of 0.1, an input noise rate of 0.1, and recurrent dropout of 0.4. This simple model is not state-of-the-art, scoring 95.5% on the development set, but the word vectors are a central part of the model, providing a clear signal of their impact. For each word, we group tokens based on stability and frequency. Figure FIGREF24 shows the results. Fixing the word vectors provides a clearer pattern in the results, but also leads to much worse performance: 85.0% on the development set.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "extension": ".md",
+        "token_count": 389,
+        "char_start": 22209,
+        "chunk_index": 49,
+        "char_end": 23972,
+        "start_sentence": 166,
+        "end_sentence": 179
+      },
+      "distance": 0.35921013355255127
+    },
+    {
+      "content": "Specifically, given a word INLINEFORM0 and two embedding spaces INLINEFORM1 and INLINEFORM2 , we encode properties of the word INLINEFORM3 , as well as properties of the datasets and the algorithms used to train the embedding spaces INLINEFORM4 and INLINEFORM5 . The target value associated with this features is the stability of the word INLINEFORM6 across embedding spaces INLINEFORM7 and INLINEFORM8 . We repeat this process for more than 2,500 words, several datasets, and three embedding algorithms. Specifically, we consider all the words present in all seven of the data domains we are using (see Section SECREF11 ), 2,521 words in total. Using the feature categories described below, we generate a feature vector for each unique word, dataset, algorithm, and dimension size, resulting in a total of 27,794,025 training instances. To get good average estimates for each embedding algorithm, we train each embedding space five times, randomized differently each time (this does not apply to PPMI, which has no random component). We then train a ridge regression model on these instances. The model is trained to predict the stability of word INLINEFORM0 across embedding spaces INLINEFORM1 and INLINEFORM2 (where INLINEFORM3 and INLINEFORM4 are not necessarily trained using the same algorithm, parameters, or training data). Because we are using this model to learn associations between certain features and stability, no test data is necessary. The emphasis is on the model itself, not on the model's performance on a specific task. We describe next each of the three main categories of factors examined in the model. An example of these features is given in Table TABREF7 .\n\n## Word Properties\n\nWe encode several features that capture attributes of the word INLINEFORM0 . First, we use the primary and secondary part-of-speech (POS) of the word.",
+      "metadata": {
+        "end_sentence": 73,
+        "extension": ".md",
+        "chunk_index": 22,
+        "char_end": 11234,
+        "char_start": 9379,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 388,
+        "start_sentence": 61
+      },
+      "distance": 0.3607078790664673
+    },
+    {
+      "content": "# Alternative Weighting Schemes for ELMo Embeddings\n\n## Abstract\n\nELMo embeddings (Peters et. al, 2018) had a huge impact on the NLP community and may recent publications use these embeddings to boost the performance for downstream NLP tasks. However, integration of ELMo embeddings in existent NLP architectures is not straightforward. In contrast to traditional word embeddings, like GloVe or word2vec embeddings, the bi-directional language model of ELMo produces three 1024 dimensional vectors per token in a sentence. Peters et al. proposed to learn a task-specific weighting of these three vectors for downstream tasks. However, this proposed weighting scheme is not feasible for certain tasks, and, as we will show, it does not necessarily yield optimal performance. We evaluate different methods that combine the three vectors from the language model in order to achieve the best possible performance in downstream NLP tasks. We notice that the third layer of the published language model often decreases the performance. By learning a weighted average of only the first two layers, we are able to improve the performance for many datasets. Due to the reduced complexity of the language model, we have a training speed-up of 19-44% for the downstream task.\n\n## Introduction\n\nPeters2018 presented in their work Deep Contextualized Word Representations (often referred to as ELMo embeddings) a method that uses a bidirectional language model (biLM) to derive word representations which are based on the complete context of a sentence. They demonstrated that these ELMo embeddings can substantially increase the performance for various NLP tasks. This new type of word representations had a big impact on the NLP community and many new architectures, for example, many from EMNLP 2018, report a better performance when using ELMo embeddings.",
+      "metadata": {
+        "filename": "Alternative Weighting Schemes for ELMo Embeddings.md",
+        "token_count": 382,
+        "extension": ".md",
+        "start_sentence": 0,
+        "char_end": 1847,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Alternative Weighting Schemes for ELMo Embeddings.md",
+        "end_sentence": 10,
+        "chunk_index": 0,
+        "char_start": 0
+      },
+      "distance": 0.3611484169960022
+    },
+    {
+      "content": "For the sake of fairness, similar to BIBREF12 , we set the word embedding size, topic embedding size, and LSTM hidden layer size to be 128, 128, and 600 respectively. In the experiment, we tested the performances of SLRTM and the baselines with respect to different number of topics INLINEFORM0 , i.e., INLINEFORM1 . In initialization (values of INLINEFORM2 and INLINEFORM3 ), the LSTM weight matrices were initialized as orthogonal matrices, the word/topic embeddings were randomly sampled from the uniform distribution INLINEFORM4 and are fined-tuned through the training process, INLINEFORM5 and INLINEFORM6 were both set to INLINEFORM7 . The mini-batch size in Algorithm SECREF15 was set as INLINEFORM8 , and we ran the E-Step of the algorithm for only one iteration for efficiently consideration, which leads to the final convergence after about 6 epochs for both datasets. Gradient clipping with a clip value of 20 was used during the optimization of LSTM weights. Asynchronous stochastic gradient descent BIBREF32 with Adagrad was used to perform multi-thread parallel training. We measure the performances of different topic models according to the perplexity per word on the test set, defined as INLINEFORM0 , where INLINEFORM1 is the number of words in document INLINEFORM2 . The experimental results are summarized in Table TABREF33 . Based on the table, we have the following discussions:\n\nOur proposed SLRTM consistently outperforms the baseline models by significant margins, showing its outstanding ability in modelling the generative process of documents.",
+      "metadata": {
+        "chunk_index": 69,
+        "char_start": 16208,
+        "end_sentence": 102,
+        "start_sentence": 94,
+        "filename": "Sentence Level Recurrent Topic Model Letting Topics Speak for Themselves.md",
+        "token_count": 331,
+        "char_end": 17780,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sentence Level Recurrent Topic Model Letting Topics Speak for Themselves.md"
+      },
+      "distance": 0.36145901679992676
+    },
+    {
+      "content": "To give some intuition for how changing the number of nearest neighbors affects our stability metric, consider Figure FIGREF5 . This graph shows how the stability of GloVe changes with the frequency of the word and the number of neighbors used to calculate stability; please see the figure caption for a more detailed explanation of how this graph is structured. Within each frequency bucket, the stability is consistent across varying numbers of neighbors. Ten nearest neighbors performs approximately as well as a higher number of nearest neighbors (e.g., 100). We see this pattern for low frequency words as well as for high frequency words. Because the performance does not change substantially by increasing the number of nearest neighbors, it is computationally less intensive to use a small number of nearest neighbors. We choose ten nearest neighbors as our metric throughout the rest of the paper.\n\n## Factors Influencing Stability\n\nAs we saw in Figure FIGREF1 , embeddings are sometimes surprisingly unstable. To understand the factors behind the (in)stability of word embeddings, we build a regression model that aims to predict the stability of a word given: (1) properties related to the word itself; (2) properties of the data used to train the embeddings; and (3) properties of the algorithm used to construct these embeddings. Using this regression model, we draw observations about factors that play a role in the stability of word embeddings.\n\n## Methodology\n\nWe use ridge regression to model these various factors BIBREF18 . Ridge regression regularizes the magnitude of the model weights, producing a more interpretable model than non-regularized linear regression. This regularization mitigates the effects of multicollinearity (when two features are highly correlated). Specifically, given INLINEFORM0 ground-truth data points with INLINEFORM1 extracted features per data point, let INLINEFORM2 be the features for sample INLINEFORM3 and let INLINEFORM4 be the set of labels.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "char_end": 8355,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "start_sentence": 41,
+        "extension": ".md",
+        "token_count": 384,
+        "char_start": 6357,
+        "chunk_index": 15,
+        "end_sentence": 52
+      },
+      "distance": 0.36159956455230713
+    },
+    {
+      "content": "This avoided conflating, e.g. nouns and verbs, leading to a better performance, at the cost of (1) the reliance on POS tags and their accurate estimation and (2) the increased sparsity of the data due to the larger vocabulary. The authors in BIBREF10 used character-level input to train language models using a complex setup of NNs of several types. Their model was able to assign meaning to out-of-vocabulary words based on the closest neighbor. One disadvantage of the model is its need to run the computation on a GPU for a long time. The authors of BIBREF11 proposed an extension of Skip-gram model which uses character similarity of words to improve performance on syntactic and semantic tasks. They are using a set of similar words as additional features for the NN. Various similarity measures are tested: Levenshtein, longest common substring, morpheme and syllable similarity. The authors of BIBREF12 added the information about word's root, affixes, syllables, synonyms, antonyms and POS tags to continuous bag-of-words model (CBOW) proposed by BIBREF7 and showed how these types of knowledge lead to better word embeddings. The CBOW model is a simpler model with usually worse performance than Skip-gram.\n\n## SubGram\n\nWe propose a substring-oriented extension of Skip-gram model which induces vector embeddings from character-level structure of individual words. This approach gives the NN more information about the examined word with no drawbacks in data sparsity or reliance on explicit linguistic annotation. We append the characters and $ to the word to indicate its beginning and end. In order to generate the vector of substrings, we take all character bigrams, trigrams etc. up to the length of the word. This way, even the word itself is represented as one of the substrings. For the NN, each input word is then represented as a binary vector indicating which substrings appear in the word.",
+      "metadata": {
+        "filename": "SubGram Extending Skip-gram Word Representation with Substrings.md",
+        "token_count": 399,
+        "extension": ".md",
+        "end_sentence": 30,
+        "chunk_index": 17,
+        "start_sentence": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/SubGram Extending Skip-gram Word Representation with Substrings.md",
+        "char_start": 3612,
+        "char_end": 5523
+      },
+      "distance": 0.3624492883682251
+    },
+    {
+      "content": "Compared with one-hot representation, word embeddings are low-dimensional and dense, measuring word meanings in a continuous vector space. Studies show that the offset of two words' embeddings represents a certain relation, e.g., “man” INLINEFORM0 “woman” INLINEFORM1 “king” INLINEFORM2 “queen” BIBREF25 . Hence, it is suitable to use word embeddings to model short and noisy conversation utterances. To train the embeddings, we adopt the word2vec approach. The idea is to map a word INLINEFORM0 and its context INLINEFORM1 to vectors ( INLINEFORM2 and INLINEFORM3 ). Then we estimate the probability of a word by DISPLAYFORM0 \n\nThe goal of word embedding learning is to maximize the average probability of all words (suppose we have INLINEFORM0 running words): DISPLAYFORM0 \n\nWe used hierarchical softmax to approximate the probability. To model the context, we further adopt the continuous bag-of-words (CBOW) method. The context is defined by the sum of neighboring words' (input) vectors in a fixed-size window ( INLINEFORM0 to INLINEFORM1 ) within a sentence: DISPLAYFORM0 \n\nNotice that the context vector INLINEFORM0 in Equation ( EQREF12 ) and the output vector INLINEFORM1 in Equation ( EQREF9 ) are different as suggested in BIBREF25 , BIBREF26 , but the details are beyond the scope of our paper. Virtual Sentences\n\nIn a conversation corpus, successive sentences have a stronger interaction than general texts. For example, in Figure FIGREF2 , the words thank and welcome are strongly correlated, but they hardly appear in the a sentence and thus a same window. Therefore, traditional within-sentence CBOW may not capture the interaction between a query and its corresponding reply. In this paper, we propose the concept of virtual sentences to learn word embeddings for conversation data.",
+      "metadata": {
+        "start_sentence": 62,
+        "char_start": 8962,
+        "end_sentence": 73,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "char_end": 10762,
+        "chunk_index": 23,
+        "token_count": 386
+      },
+      "distance": 0.36308014392852783
+    },
+    {
+      "content": "Our main contributions are as follows:\n\nThe remainder of this paper is organized as follows: Section 2 reviews the previous research, Section 3 introduces the architecture of our model, Section 4 describes the three tasks and datasets, Section 5 describes the experiment setting, Section 6 reports and discusses the results of the experiments, and Section 7 concludes our work.\n\n## Related work\n\nMost prior research on modeling textual similarity relied on feature engineering. BIBREF7 extract INLINEFORM0 -gram overlap features and dependency-based features, while BIBREF8 employ features based on machine translation metrics. BIBREF9 propose a method using corpus-based and knowledge-based measures of similarity. BIBREF10 design a model which incorporates both syntax and lexical semantics using dependency grammars. BIBREF11 combine the fine-grained n-gram overlap features with the latent representation from matrix factorization. BIBREF12 develop a latent variable model which jointly learns paraphrase relations between word and sentence pairs. Using Dependency trees, BIBREF13 propose a robust monolingual aligner and successfully applied it for STS tasks. The recent emergence of deep learning models has provided an efficient way to learn continuous vectors representing words/sentences. By using a neural network in the context of a word prediction task, BIBREF14 and BIBREF15 generate word embedding vectors carrying semantic meanings. The embedding vectors of words which share similar meanings are close to each other. To capture the morphology of words, BIBREF16 enrich the word embedding with character n-grams information. Closest to this approach, BIBREF17 also propose to represent a word or sentence using a character n-gram count vector. However, the objective function for learning these embeddings is based on paraphrase pairs. For modeling sentences, composition approach attracted many studies. BIBREF18 model each word as a matrix and used iterated matrix multiplication to present a phrase.",
+      "metadata": {
+        "filename": "Sentence Modeling via Multiple Word Embeddings and Multi-level Comparison for Semantic Textual Similarity.md",
+        "end_sentence": 42,
+        "char_end": 6567,
+        "token_count": 397,
+        "start_sentence": 28,
+        "char_start": 4549,
+        "chunk_index": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sentence Modeling via Multiple Word Embeddings and Multi-level Comparison for Semantic Textual Similarity.md",
+        "extension": ".md"
+      },
+      "distance": 0.3651292324066162
+    },
+    {
+      "content": "Concretely, the “depth of the valley” is defined by the similarity differences between the peak point in each side and the current position. We may obtain some statistics of depth scores like the mean INLINEFORM0 and standard deviation INLINEFORM1 , and perform segmentation by a cutoff threshold.\n\nwhere INLINEFORM0 is a hyperparameter adjusting the number of segmentation boundaries; INLINEFORM1 and INLINEFORM2 are the average and standard deviation of depth scores, respectively. In the scenario of human-computer conversations, we compute the depth solely by the similarity difference between its left peak (previous context) and the current position. This is because we cannot obtain future utterances during online conversation. Although bag-of-words features work well in the original TextTiling algorithm for general text segmentation, it is not suitable for dialogue segmentation. As argued by Hearst BIBREF12 , text overlap (repetition) between neighboring sentences is a strong hint of semantic coherence, which can be well captured by term frequency or tf INLINEFORM0 idf variants. However, in human-computer conversations, sentences are usually short, noisy, highly diversified, and probably incomplete, which requires a more robust way of similarity measuring. Therefore, we enhance TextTiling with modern word embedding techniques, as will be discussed in the next part.\n\n## Learning Word Embeddings\n\nWord embeddings are distributed, real-valued vector representations of discrete words BIBREF25 , BIBREF26 . Compared with one-hot representation, word embeddings are low-dimensional and dense, measuring word meanings in a continuous vector space. Studies show that the offset of two words' embeddings represents a certain relation, e.g., “man” INLINEFORM0 “woman” INLINEFORM1 “king” INLINEFORM2 “queen” BIBREF25 . Hence, it is suitable to use word embeddings to model short and noisy conversation utterances. To train the embeddings, we adopt the word2vec approach.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md",
+        "extension": ".md",
+        "end_sentence": 65,
+        "chunk_index": 17,
+        "char_end": 9420,
+        "char_start": 7437,
+        "start_sentence": 54,
+        "token_count": 395,
+        "filename": "Dialogue Session Segmentation by Embedding-Enhanced TextTiling.md"
+      },
+      "distance": 0.3662680387496948
+    },
+    {
+      "content": "The closest words to the projecting are used as translation. In our experiments, word embeddings are estimated on the source and target language Wikipedia corpora using the word2vec toolkit BIBREF19 . The embeddings are trained using skip-gram approach with a window of size 7 and 5 iterations. The dimension of the embeddings is fixed to 200. BIBREF20 have shown that the skip-gram word embedding model is in fact a linear decomposition of the cooccurrence matrix. This decomposition is unique up to a linear transformation. Therefore, given two word representations created from the same cooccurrence matrix, a linear transform can be devised to map words from the first to the second. Assuming that cooccurrence matrices for the source and target languages are sampled from the same language-independent cooccurrent matrix, one can find a linear transform for mapping source words to target words, up to an error component which represents sampling error. This assumption is realistic for comparable corpora, such as embeddings trained on wikipedia in various languages. In our experiments, we preferred to estimate word embeddings on Wikipedia rather than Twitter corpora because across languages, Tweets can cover different event from different countries, reducing the overlap. However, word embeddings represent a mixture from the senses of each word, making the cross-language mapping non bijective (a word can have multiple translations), which will probably contribute to the residual. Therefore, it should be reasonable to train a linear transform to map words between the source and target languages. Note that a linear transform would conserve the translations associated to linguistic regularities observed in the vector spaces. The idea is to translate words in another language in the goal to generate sentiment lexicon. In BIBREF7 , the authors propose to estimate a transformation matrix INLINEFORM0 such that INLINEFORM1 , where INLINEFORM2 is the embedding of a word in the source language and INLINEFORM3 is the embedding of its translation in the target language.",
+      "metadata": {
+        "start_sentence": 23,
+        "chunk_index": 19,
+        "extension": ".md",
+        "char_start": 4453,
+        "end_sentence": 37,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Building a robust sentiment lexicon with (almost) no resource.md",
+        "filename": "Building a robust sentiment lexicon with (almost) no resource.md",
+        "char_end": 6538,
+        "token_count": 394
+      },
+      "distance": 0.36643922328948975
+    },
+    {
+      "content": "This definition of stability can be generalized to more than two embedding spaces by considering the average overlap between two sets of embedding spaces. Let INLINEFORM12 and INLINEFORM13 be two sets of embedding spaces. Then, for every pair of embedding spaces INLINEFORM14 , where INLINEFORM15 and INLINEFORM16 , take the ten nearest neighbors of INLINEFORM17 in both INLINEFORM18 and INLINEFORM19 and calculate percent overlap. Let the stability be the average percent overlap over every pair of embedding spaces INLINEFORM20 . Consider an example using this metric. Table TABREF4 shows the top ten nearest neighbors for the word international in three randomly initialized word2vec embedding spaces trained on the NYT Arts domain (see Section SECREF11 for a description of this corpus). These models share some similar words, such as metropolitan and national, but there are also many differences. On average, each pair of models has four out of ten words in common, so the stability of international across these three models is 40%. The idea of evaluating ten best options is also found in other tasks, like lexical substitution BIBREF16 and word association BIBREF17 , where the top ten results are considered in the final evaluation metric. To give some intuition for how changing the number of nearest neighbors affects our stability metric, consider Figure FIGREF5 . This graph shows how the stability of GloVe changes with the frequency of the word and the number of neighbors used to calculate stability; please see the figure caption for a more detailed explanation of how this graph is structured. Within each frequency bucket, the stability is consistent across varying numbers of neighbors. Ten nearest neighbors performs approximately as well as a higher number of nearest neighbors (e.g., 100). We see this pattern for low frequency words as well as for high frequency words.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 32,
+        "chunk_index": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "end_sentence": 45,
+        "token_count": 375,
+        "char_end": 7002,
+        "char_start": 5107,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md"
+      },
+      "distance": 0.3675287961959839
+    },
+    {
+      "content": "Specifically, we consider all the words present in all seven of the data domains we are using (see Section SECREF11 ), 2,521 words in total. Using the feature categories described below, we generate a feature vector for each unique word, dataset, algorithm, and dimension size, resulting in a total of 27,794,025 training instances. To get good average estimates for each embedding algorithm, we train each embedding space five times, randomized differently each time (this does not apply to PPMI, which has no random component). We then train a ridge regression model on these instances. The model is trained to predict the stability of word INLINEFORM0 across embedding spaces INLINEFORM1 and INLINEFORM2 (where INLINEFORM3 and INLINEFORM4 are not necessarily trained using the same algorithm, parameters, or training data). Because we are using this model to learn associations between certain features and stability, no test data is necessary. The emphasis is on the model itself, not on the model's performance on a specific task. We describe next each of the three main categories of factors examined in the model. An example of these features is given in Table TABREF7 .\n\n## Word Properties\n\nWe encode several features that capture attributes of the word INLINEFORM0 . First, we use the primary and secondary part-of-speech (POS) of the word. Both of these are represented as bags-of-words of all possible POS, and are determined by looking at the primary (most frequent) and secondary (second most frequent) POS of the word in the Brown corpus BIBREF20 . If the word is not present in the Brown corpus, then all of these POS features are set to zero. To get a coarse-grained representation of the polysemy of the word, we consider the number of different POS present.",
+      "metadata": {
+        "start_sentence": 64,
+        "char_end": 11660,
+        "char_start": 9884,
+        "end_sentence": 76,
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "extension": ".md",
+        "chunk_index": 23,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 378
+      },
+      "distance": 0.3689439296722412
+    },
+    {
+      "content": "This table indicates that the proposed method can improve the performance even if an input word is infrequent. In other words, char INLINEFORM0 -MS-vec helps represent the meanings of infrequent words. Therefore, we answer yes to the second research question in the case of our experimental settings. We explored the effectiveness of multi-dimensional self-attention for word embedding construction. Table TABREF24 shows perplexities of using several encoders on the PTB dataset. As in BIBREF8 , we applied CNN to construct word embeddings (charCNN in Table TABREF24 ). Moreover, we applied the summation and standard self-attention, which computes the scalar value as a weight for a character INLINEFORM0 -gram embedding, to construct word embeddings (char INLINEFORM1 -Sum-vec and char INLINEFORM2 -SS-vec, respectively). For CNN, we used hyperparameters identical to BIBREF8 (“Original Settings” in Table TABREF24 ) but the setting has two differences from other architectures: 1. The dimension of the computed vectors is much larger than the dimension of the baseline word embeddings and 2. The dimension of the input character embeddings is much smaller than the dimension of the baseline word embeddings. Therefore, we added two configurations: assigning the dimension of the computed vectors and input character embeddings a value identical to the baseline word embeddings (in Table TABREF24 , “Small CNN result dims” and “Large embedding dims”, respectively). Table TABREF24 shows that the proposed char INLINEFORM0 -MS-vec outperformed charCNN even though the original settings of charCNN had much larger parameters. Moreover, we trained charCNN with two additional settings but CNN did not improve the baseline performance. This result implies that char INLINEFORM1 -MS-vec is better embeddings than ones constructed by applying CNN to character embeddings. Table TABREF24 also indicates that char INLINEFORM2 -Sum-vec was harmful to the performance.",
+      "metadata": {
+        "chunk_index": 45,
+        "start_sentence": 92,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Character n-gram Embeddings to Improve RNN Language Models.md",
+        "filename": "Character n-gram Embeddings to Improve RNN Language Models.md",
+        "token_count": 399,
+        "end_sentence": 106,
+        "char_end": 15030,
+        "char_start": 13069,
+        "extension": ".md"
+      },
+      "distance": 0.37015098333358765
+    },
+    {
+      "content": "Newman-Griffis and Fosler-Lussier ( BIBREF15 ) validate the usefulness of second-order properties, by demonstrating that embeddings based on second-order properties perform as well as the typical first-order embeddings. Here, we use second-order properties of embeddings to quantify stability.\n\n## Defining Stability\n\nWe define stability as the percent overlap between nearest neighbors in an embedding space. Given a word INLINEFORM0 and two embedding spaces INLINEFORM1 and INLINEFORM2 , take the ten nearest neighbors of INLINEFORM3 in both INLINEFORM4 and INLINEFORM5 . Let the stability of INLINEFORM6 be the percent overlap between these two lists of nearest neighbors. 100% stability indicates perfect agreement between the two embedding spaces, while 0% stability indicates complete disagreement. In order to find the ten nearest neighbors of a word INLINEFORM7 in an embedding space INLINEFORM8 , we measure distance between words using cosine similarity. This definition of stability can be generalized to more than two embedding spaces by considering the average overlap between two sets of embedding spaces. Let INLINEFORM12 and INLINEFORM13 be two sets of embedding spaces. Then, for every pair of embedding spaces INLINEFORM14 , where INLINEFORM15 and INLINEFORM16 , take the ten nearest neighbors of INLINEFORM17 in both INLINEFORM18 and INLINEFORM19 and calculate percent overlap. Let the stability be the average percent overlap over every pair of embedding spaces INLINEFORM20 . Consider an example using this metric. Table TABREF4 shows the top ten nearest neighbors for the word international in three randomly initialized word2vec embedding spaces trained on the NYT Arts domain (see Section SECREF11 for a description of this corpus). These models share some similar words, such as metropolitan and national, but there are also many differences.",
+      "metadata": {
+        "chunk_index": 10,
+        "char_end": 6010,
+        "end_sentence": 38,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "char_start": 4142,
+        "extension": ".md",
+        "filename": "Factors Influencing the Surprising Instability of Word Embeddings.md",
+        "token_count": 372,
+        "start_sentence": 27
+      },
+      "distance": 0.3702300786972046
+    },
+    {
+      "content": "In our experiments we tried with full vocabulary or removing Czech stopwords that are defined at https://pypi.org/project/stop-words/ package. Other parameters we explored are smoothidf and norm. The former adds one to document frequencies to smooth Idf weights when computing Tf-Idf score. The latter is used to normalize term vectors (None for no normalization). The parameters and the corresponding grid-searched values of Tf-Idf are listed in Table 2 . Besides using this traditional approach based on Tf-Idf or similar vectorizers, it is also possible to analyze text by means of the more recent dense representations called word embeddings BIBREF14 , BIBREF15 . These embeddings are basically dense vectors (e.g., 300 dimensions each) that are obtained for every vocabulary word of a language when large text collections are fed to neural networks. The advantage of word embeddings over bag-of-word representation and Tf-Idf vectorizer is their lower dimensionality which is essential when working with neural networks. It still takes a lot of text data (e.g., many thousands of samples) to generate high-quality embeddings and achieve reasonable classification performance BIBREF16 . A neural network architecture for sentiment analysis based on word embeddings is described by BIBREF17 . We applied that architecture on the two Czech datasets we are using here and observed that there was severe over-fitting, even with dropout regularization. For this reason, in the next section, we report results of simpler supervised algorithms and multilayer perceptron only, omitting experiments with deeper neural networks.\n\n## SUPERVISED ALGORITHMS\n\nWe explored various supervised algorithms that have become popular in recent years and grid-searched their main parameters. Support Vector Machines have been successfully used for solving both classification and regression problems since back in the nineties when they were invented BIBREF18 , BIBREF19 .",
+      "metadata": {
+        "filename": "Sentiment Analysis of Czech Texts An Algorithmic Survey.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Sentiment Analysis of Czech Texts An Algorithmic Survey.md",
+        "start_sentence": 53,
+        "end_sentence": 65,
+        "char_end": 8707,
+        "chunk_index": 9,
+        "char_start": 6752,
+        "extension": ".md",
+        "token_count": 385
+      },
+      "distance": 0.3702957034111023
+    },
+    {
+      "content": "To see that position embeddings are compatible with fixed-length embeddings, observe first that, in principle, there is no difference between word embeddings and position embeddings in this respect. Take a sequence that consists of, say, 6 words and 29 characters. The initial representation of the sentence has length 6 for word embeddings and length 29 for position embeddings. In both cases, we need a model that reduces the variable length sequence into a fixed length vector at some intermediate stage and then classifies this vector as positive or negative. For example, both word and position embeddings can be used as the input to an LSTM whose final hidden unit activations are a fixed length vector of this type. So assessing position embeddings is not a question of variable-length vs. fixed-length representations. Word embeddings give rise to variable-length representations too. The question is solely whether the position-embedding representation is a more effective representation. A more specific form of this argument concerns architectures that compute fixed-length representations of subsequences on intermediate levels, e.g., CNNs. The difference between position-embedding-based CNNs and word-embedding-based CNNs is that the former have access to a vastly increased range of subsequences, including substrings of words (making it easier to learn that “exchange” and “exchanges” are related) and cross-token character strings (making it easier to learn that “exchange rate” is noncompositional). Here, the questions are: (i) how useful are subsequences made available by position embeddings and (ii) is the increased level of noise and decreased efficiency caused by many useless subsequences worth the information gained by adding useful subsequences. Independence of training and utilization. We note that our proposed training and utilization methods are completely independent. Position embeddings can be computed from any set of character-ngram-embeddings (including FTX) and our character ngram learning algorithm could be used for applications other than position embeddings, e.g., for computing word embeddings.",
+      "metadata": {
+        "filename": "Nonsymbolic Text Representation.md",
+        "end_sentence": 205,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Nonsymbolic Text Representation.md",
+        "char_start": 30071,
+        "token_count": 397,
+        "chunk_index": 115,
+        "char_end": 32213,
+        "start_sentence": 192
+      },
+      "distance": 0.370372474193573
+    }
+  ],
+  "question_id": "389ff1927ba9fc8bac50959fc09f30c2143cc14e",
+  "paper_id": "1804.09692",
+  "paper_title": "Factors Influencing the Surprising Instability of Word Embeddings",
+  "qa": {
+    "question": "What downstream tasks are explored?",
+    "question_id": "389ff1927ba9fc8bac50959fc09f30c2143cc14e",
+    "nlp_background": "five",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "5053f146237e8fc8859ed3984b5d3f02f39266b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "word similarity",
+            "POS tagging"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "Word embeddings are used extensively as the first stage of neural networks throughout NLP. Typically, embeddings are initalized based on a vector trained with word2vec or GloVe and then further modified as part of training for the target task. We study two downstream tasks to see whether stability impacts performance.",
+            "Since we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging."
+          ],
+          "highlighted_evidence": [
+            "We study two downstream tasks to see whether stability impacts performance.\n\nSince we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging."
+          ]
+        },
+        "annotation_id": "2fb49de085e936f13a771b68d6724ad0c9f7b73c",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "word similarity",
+            "POS tagging"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "Since we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging."
+          ],
+          "highlighted_evidence": [
+            "Since we are interested in seeing the impact of word vector stability, we choose tasks that have an intuitive evaluation at the word level: word similarity and POS tagging."
+          ]
+        },
+        "annotation_id": "890fee7cb82194844d9ce6026b4c060deee5e108",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What downstream tasks are explored for evaluating word embedding stability?",
+      "key_terms_used": [
+        "word embedding stability"
+      ],
+      "rationale": "The paper's central focus is on word embedding stability across different methods (word2vec, GloVe, PPMI). Adding 'word embedding stability' clarifies that the downstream tasks being asked about are specifically those used to evaluate the impact of stability, distinguishing this from other word embedding papers that might explore different downstream applications.",
+      "confidence": "high"
+    }
+  }
+}

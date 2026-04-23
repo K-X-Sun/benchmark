@@ -1,0 +1,821 @@
+{
+  "question": "What datasets did the phrase table as recommendation memory approach for Neural Machine Translation use?",
+  "answer": "\n\nBased on the provided context, the paper does not specify the exact datasets used for training and testing their phrase table as recommendation memory approach for Neural Machine Translation.\n\nThe context mentions that the authors conducted experiments on \"Chinese-English translation\" and \"English-Japanese translation tasks\" [Source 2, Source 3, Source 4, etc.], but does not identify the specific parallel corpora or datasets used for these translations.\n\nThe paper states that \"our phrase translation table is learned directly from parallel data by Moses\" [Source 24, Source 27, Source 40], but doesn't name the specific parallel datasets (such as WMT, IWSLT, etc.) used for training their phrase tables.\n\nThey also mention that they \"limit the vocabulary to 30K most frequent words for both the source and target languages\" [Source 24, Source 30, Source 40] and use \"case-insensitive 4-gram BLEU score\" for evaluation [Source 24, Source 27, Source 40], but these are preprocessing and evaluation details rather than dataset identifiers.\n\nThe context does not provide specific information about which particular datasets (e.g., WMT14, WMT15, etc.) were used for the Chinese-English and English-Japanese translation tasks.",
+  "sources": [
+    {
+      "content": "# Phrase Table as Recommendation Memory for Neural Machine Translation\n\n## Abstract\n\nNeural Machine Translation (NMT) has drawn much attention due to its promising translation performance recently. However, several studies indicate that NMT often generates fluent but unfaithful translations. In this paper, we propose a method to alleviate this problem by using a phrase table as recommendation memory. The main idea is to add bonus to words worthy of recommendation, so that NMT can make correct predictions. Specifically, we first derive a prefix tree to accommodate all the candidate target phrases by searching the phrase translation table according to the source sentence. Then, we construct a recommendation word set by matching between candidate target phrases and previously translated target words by NMT. After that, we determine the specific bonus value for each recommendable word by using the attention vector and phrase translation probability. Finally, we integrate this bonus value into NMT to improve the translation results. The extensive experiments demonstrate that the proposed methods obtain remarkable improvements over the strong attentionbased NMT.\n\n## Introduction\n\nThe past several years have witnessed a significant progress in Neural Machine Translation (NMT). Most NMT methods are based on the encoder-decoder architecture BIBREF0 , BIBREF1 , BIBREF2 and can achieve promising translation performance in a variety of language pairs BIBREF3 , BIBREF4 , BIBREF5 . However, recent studies BIBREF6 , BIBREF7 show that NMT often generates words that make target sentences fluent, but unfaithful to the source sentences. In contrast, traditional Statistical Machine Translation (SMT) methods tend to rarely make this kind of mistakes. Fig. 1 shows an example that NMT makes mistakes when translating the phrase “jinkou dafu xiahua (the sharp decline in imports)” and the phrase “maoyi shuncha (the trade surplus)”, but SMT can produce correct results when translating these two phrases.",
+      "metadata": {
+        "token_count": 395,
+        "char_end": 2012,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "chunk_index": 0,
+        "start_sentence": 0,
+        "char_start": 0,
+        "end_sentence": 12,
+        "extension": ".md",
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md"
+      },
+      "distance": 0.25191330909729004
+    },
+    {
+      "content": "In this paper, we propose an effective method to incorporate a phrase table as recommendation memory into the NMT system. To achieve this, we add bonuses to the words in recommendation set to help NMT make better predictions. Generally, our method contains three steps. 1) In order to find out which words are worthy to recommend, we first derive a candidate target phrase set by searching the phrase table according to the input sentence. After that, we construct a recommendation word set at each decoding step by matching between candidate target phrases and previously translated target words by NMT. 2) We then determine the specific bonus value for each recommendable word by using the attention vector produced by NMT and phrase translation probability extracted from phrase table. 3) Finally we integrate the word bonus value into the NMT system to improve the final results. In this paper, we make the following contributions:\n\n1) We propose a method to incorporate the phrase table as recommendation memory into NMT system. We design a novel approach to find from the phrase table the target words worthy of recommendation, calculate their recommendation scores and use them to promote NMT to make better predictions.\n\n2) Our empirical experiments on Chinese-English translation and English-Japanese translation tasks show the efficacy of our methods. For Chinese-English translation, we can obtain an average improvement of 2.23 BLEU points. For English-Japanese translation, the improvement can reach 1.96 BLEU points. We further find that the phrase table is much more beneficial than bilingual lexicons to NMT.\n\n## Neural Machine Translation\n\nNMT contains two parts, encoder and decoder, where encoder transforms the source sentence INLINEFORM0 into context vectors INLINEFORM1 . This context set is constructed by INLINEFORM2 stacked Long Short Term Memory (LSTM) BIBREF20 layers.",
+      "metadata": {
+        "chunk_index": 13,
+        "end_sentence": 35,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 26,
+        "extension": ".md",
+        "char_end": 5395,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_start": 3499,
+        "token_count": 370
+      },
+      "distance": 0.2750648260116577
+    },
+    {
+      "content": "In this paper, we make the following contributions:\n\n1) We propose a method to incorporate the phrase table as recommendation memory into NMT system. We design a novel approach to find from the phrase table the target words worthy of recommendation, calculate their recommendation scores and use them to promote NMT to make better predictions.\n\n2) Our empirical experiments on Chinese-English translation and English-Japanese translation tasks show the efficacy of our methods. For Chinese-English translation, we can obtain an average improvement of 2.23 BLEU points. For English-Japanese translation, the improvement can reach 1.96 BLEU points. We further find that the phrase table is much more beneficial than bilingual lexicons to NMT.\n\n## Neural Machine Translation\n\nNMT contains two parts, encoder and decoder, where encoder transforms the source sentence INLINEFORM0 into context vectors INLINEFORM1 . This context set is constructed by INLINEFORM2 stacked Long Short Term Memory (LSTM) BIBREF20 layers. INLINEFORM3 can be calculated as follows: DISPLAYFORM0 \n\nThe decoder generates one target word at a time by computing the probability of INLINEFORM0 as follows: DISPLAYFORM0 \n\nwhere INLINEFORM0 is the score produced by NMT: DISPLAYFORM0 \n\nand INLINEFORM0 is the attention output: DISPLAYFORM0 \n\nthe attention model calculates INLINEFORM0 as the weighted sum of the source-side context vectors: DISPLAYFORM0 DISPLAYFORM1 \n\n INLINEFORM0 is computed using the following formula: DISPLAYFORM0 \n\n## Phrase Table as Recommendation Memory for NMT\n\nIn section 2 we described how the standard NMT models calculate the probability of the next target word (Eq. (2)). Our goal in this paper is to improve the accuracy of this probability estimation by incorporating information from phrase tables. Our main idea is to find the recommendable words and increase their probabilities at each decoding time step.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 30,
+        "char_start": 4383,
+        "extension": ".md",
+        "chunk_index": 17,
+        "end_sentence": 38,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_end": 6291,
+        "token_count": 384
+      },
+      "distance": 0.2755383253097534
+    },
+    {
+      "content": "After that, we construct a recommendation word set at each decoding step by matching between candidate target phrases and previously translated target words by NMT. 2) We then determine the specific bonus value for each recommendable word by using the attention vector produced by NMT and phrase translation probability extracted from phrase table. 3) Finally we integrate the word bonus value into the NMT system to improve the final results. In this paper, we make the following contributions:\n\n1) We propose a method to incorporate the phrase table as recommendation memory into NMT system. We design a novel approach to find from the phrase table the target words worthy of recommendation, calculate their recommendation scores and use them to promote NMT to make better predictions.\n\n2) Our empirical experiments on Chinese-English translation and English-Japanese translation tasks show the efficacy of our methods. For Chinese-English translation, we can obtain an average improvement of 2.23 BLEU points. For English-Japanese translation, the improvement can reach 1.96 BLEU points. We further find that the phrase table is much more beneficial than bilingual lexicons to NMT.\n\n## Neural Machine Translation\n\nNMT contains two parts, encoder and decoder, where encoder transforms the source sentence INLINEFORM0 into context vectors INLINEFORM1 . This context set is constructed by INLINEFORM2 stacked Long Short Term Memory (LSTM) BIBREF20 layers.",
+      "metadata": {
+        "start_sentence": 29,
+        "end_sentence": 35,
+        "char_end": 5395,
+        "chunk_index": 16,
+        "extension": ".md",
+        "token_count": 284,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_start": 3939,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md"
+      },
+      "distance": 0.2829465866088867
+    },
+    {
+      "content": "Therefore, it is still a big challenge to incorporate any phrase pair in the phrase table into NMT system to alleviate the unfaithfulness problem. In this paper, we propose an effective method to incorporate a phrase table as recommendation memory into the NMT system. To achieve this, we add bonuses to the words in recommendation set to help NMT make better predictions. Generally, our method contains three steps. 1) In order to find out which words are worthy to recommend, we first derive a candidate target phrase set by searching the phrase table according to the input sentence. After that, we construct a recommendation word set at each decoding step by matching between candidate target phrases and previously translated target words by NMT. 2) We then determine the specific bonus value for each recommendable word by using the attention vector produced by NMT and phrase translation probability extracted from phrase table. 3) Finally we integrate the word bonus value into the NMT system to improve the final results. In this paper, we make the following contributions:\n\n1) We propose a method to incorporate the phrase table as recommendation memory into NMT system. We design a novel approach to find from the phrase table the target words worthy of recommendation, calculate their recommendation scores and use them to promote NMT to make better predictions.\n\n2) Our empirical experiments on Chinese-English translation and English-Japanese translation tasks show the efficacy of our methods. For Chinese-English translation, we can obtain an average improvement of 2.23 BLEU points. For English-Japanese translation, the improvement can reach 1.96 BLEU points. We further find that the phrase table is much more beneficial than bilingual lexicons to NMT.\n\n## Neural Machine Translation\n\nNMT contains two parts, encoder and decoder, where encoder transforms the source sentence INLINEFORM0 into context vectors INLINEFORM1 . This context set is constructed by INLINEFORM2 stacked Long Short Term Memory (LSTM) BIBREF20 layers.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 25,
+        "char_end": 5395,
+        "end_sentence": 35,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_start": 3352,
+        "chunk_index": 12,
+        "token_count": 399
+      },
+      "distance": 0.28588008880615234
+    },
+    {
+      "content": "In BIBREF19 's models, the source side of a phrase pair must be a chunk. Therefore, it is still a big challenge to incorporate any phrase pair in the phrase table into NMT system to alleviate the unfaithfulness problem. In this paper, we propose an effective method to incorporate a phrase table as recommendation memory into the NMT system. To achieve this, we add bonuses to the words in recommendation set to help NMT make better predictions. Generally, our method contains three steps. 1) In order to find out which words are worthy to recommend, we first derive a candidate target phrase set by searching the phrase table according to the input sentence. After that, we construct a recommendation word set at each decoding step by matching between candidate target phrases and previously translated target words by NMT. 2) We then determine the specific bonus value for each recommendable word by using the attention vector produced by NMT and phrase translation probability extracted from phrase table. 3) Finally we integrate the word bonus value into the NMT system to improve the final results. In this paper, we make the following contributions:\n\n1) We propose a method to incorporate the phrase table as recommendation memory into NMT system. We design a novel approach to find from the phrase table the target words worthy of recommendation, calculate their recommendation scores and use them to promote NMT to make better predictions.\n\n2) Our empirical experiments on Chinese-English translation and English-Japanese translation tasks show the efficacy of our methods. For Chinese-English translation, we can obtain an average improvement of 2.23 BLEU points. For English-Japanese translation, the improvement can reach 1.96 BLEU points. We further find that the phrase table is much more beneficial than bilingual lexicons to NMT.\n\n## Neural Machine Translation\n\nNMT contains two parts, encoder and decoder, where encoder transforms the source sentence INLINEFORM0 into context vectors INLINEFORM1 .",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 11,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 34,
+        "char_end": 5293,
+        "start_sentence": 24,
+        "token_count": 396,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_start": 3279
+      },
+      "distance": 0.28800147771835327
+    },
+    {
+      "content": "Generally, our method contains three steps. 1) In order to find out which words are worthy to recommend, we first derive a candidate target phrase set by searching the phrase table according to the input sentence. After that, we construct a recommendation word set at each decoding step by matching between candidate target phrases and previously translated target words by NMT. 2) We then determine the specific bonus value for each recommendable word by using the attention vector produced by NMT and phrase translation probability extracted from phrase table. 3) Finally we integrate the word bonus value into the NMT system to improve the final results. In this paper, we make the following contributions:\n\n1) We propose a method to incorporate the phrase table as recommendation memory into NMT system. We design a novel approach to find from the phrase table the target words worthy of recommendation, calculate their recommendation scores and use them to promote NMT to make better predictions.\n\n2) Our empirical experiments on Chinese-English translation and English-Japanese translation tasks show the efficacy of our methods. For Chinese-English translation, we can obtain an average improvement of 2.23 BLEU points. For English-Japanese translation, the improvement can reach 1.96 BLEU points. We further find that the phrase table is much more beneficial than bilingual lexicons to NMT.\n\n## Neural Machine Translation\n\nNMT contains two parts, encoder and decoder, where encoder transforms the source sentence INLINEFORM0 into context vectors INLINEFORM1 . This context set is constructed by INLINEFORM2 stacked Long Short Term Memory (LSTM) BIBREF20 layers.",
+      "metadata": {
+        "token_count": 326,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 28,
+        "chunk_index": 15,
+        "extension": ".md",
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_start": 3725,
+        "char_end": 5395,
+        "end_sentence": 35
+      },
+      "distance": 0.28824955224990845
+    },
+    {
+      "content": "In contrast, phrase translation table, as the core of SMT, has not been fully studied. Recently, BIBREF18 and BIBREF19 explore the possibility of translating phrases in NMT. However, the “phrase” in their approaches are different from that used in phrase-based SMT. In BIBREF18 's models, the phrase pair must be a one-to-one mapping with a source phrase having a unique target phrase (named entity translation pairs). In BIBREF19 's models, the source side of a phrase pair must be a chunk. Therefore, it is still a big challenge to incorporate any phrase pair in the phrase table into NMT system to alleviate the unfaithfulness problem. In this paper, we propose an effective method to incorporate a phrase table as recommendation memory into the NMT system. To achieve this, we add bonuses to the words in recommendation set to help NMT make better predictions. Generally, our method contains three steps. 1) In order to find out which words are worthy to recommend, we first derive a candidate target phrase set by searching the phrase table according to the input sentence. After that, we construct a recommendation word set at each decoding step by matching between candidate target phrases and previously translated target words by NMT. 2) We then determine the specific bonus value for each recommendable word by using the attention vector produced by NMT and phrase translation probability extracted from phrase table. 3) Finally we integrate the word bonus value into the NMT system to improve the final results. In this paper, we make the following contributions:\n\n1) We propose a method to incorporate the phrase table as recommendation memory into NMT system.",
+      "metadata": {
+        "end_sentence": 30,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 20,
+        "char_start": 2860,
+        "token_count": 346,
+        "chunk_index": 7,
+        "char_end": 4533,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md"
+      },
+      "distance": 0.29577672481536865
+    },
+    {
+      "content": "In BIBREF18 's models, the phrase pair must be a one-to-one mapping with a source phrase having a unique target phrase (named entity translation pairs). In BIBREF19 's models, the source side of a phrase pair must be a chunk. Therefore, it is still a big challenge to incorporate any phrase pair in the phrase table into NMT system to alleviate the unfaithfulness problem. In this paper, we propose an effective method to incorporate a phrase table as recommendation memory into the NMT system. To achieve this, we add bonuses to the words in recommendation set to help NMT make better predictions. Generally, our method contains three steps. 1) In order to find out which words are worthy to recommend, we first derive a candidate target phrase set by searching the phrase table according to the input sentence. After that, we construct a recommendation word set at each decoding step by matching between candidate target phrases and previously translated target words by NMT. 2) We then determine the specific bonus value for each recommendable word by using the attention vector produced by NMT and phrase translation probability extracted from phrase table. 3) Finally we integrate the word bonus value into the NMT system to improve the final results. In this paper, we make the following contributions:\n\n1) We propose a method to incorporate the phrase table as recommendation memory into NMT system. We design a novel approach to find from the phrase table the target words worthy of recommendation, calculate their recommendation scores and use them to promote NMT to make better predictions.\n\n2) Our empirical experiments on Chinese-English translation and English-Japanese translation tasks show the efficacy of our methods. For Chinese-English translation, we can obtain an average improvement of 2.23 BLEU points. For English-Japanese translation, the improvement can reach 1.96 BLEU points.",
+      "metadata": {
+        "char_end": 5030,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 33,
+        "start_sentence": 23,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "chunk_index": 10,
+        "token_count": 381,
+        "char_start": 3126
+      },
+      "distance": 0.29855287075042725
+    },
+    {
+      "content": "However, the “phrase” in their approaches are different from that used in phrase-based SMT. In BIBREF18 's models, the phrase pair must be a one-to-one mapping with a source phrase having a unique target phrase (named entity translation pairs). In BIBREF19 's models, the source side of a phrase pair must be a chunk. Therefore, it is still a big challenge to incorporate any phrase pair in the phrase table into NMT system to alleviate the unfaithfulness problem. In this paper, we propose an effective method to incorporate a phrase table as recommendation memory into the NMT system. To achieve this, we add bonuses to the words in recommendation set to help NMT make better predictions. Generally, our method contains three steps. 1) In order to find out which words are worthy to recommend, we first derive a candidate target phrase set by searching the phrase table according to the input sentence. After that, we construct a recommendation word set at each decoding step by matching between candidate target phrases and previously translated target words by NMT. 2) We then determine the specific bonus value for each recommendable word by using the attention vector produced by NMT and phrase translation probability extracted from phrase table. 3) Finally we integrate the word bonus value into the NMT system to improve the final results. In this paper, we make the following contributions:\n\n1) We propose a method to incorporate the phrase table as recommendation memory into NMT system. We design a novel approach to find from the phrase table the target words worthy of recommendation, calculate their recommendation scores and use them to promote NMT to make better predictions.\n\n2) Our empirical experiments on Chinese-English translation and English-Japanese translation tasks show the efficacy of our methods. For Chinese-English translation, we can obtain an average improvement of 2.23 BLEU points.",
+      "metadata": {
+        "token_count": 382,
+        "chunk_index": 9,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_start": 3034,
+        "char_end": 4952,
+        "end_sentence": 32,
+        "extension": ".md",
+        "start_sentence": 22,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md"
+      },
+      "distance": 0.30311375856399536
+    },
+    {
+      "content": "Recently, BIBREF18 and BIBREF19 explore the possibility of translating phrases in NMT. However, the “phrase” in their approaches are different from that used in phrase-based SMT. In BIBREF18 's models, the phrase pair must be a one-to-one mapping with a source phrase having a unique target phrase (named entity translation pairs). In BIBREF19 's models, the source side of a phrase pair must be a chunk. Therefore, it is still a big challenge to incorporate any phrase pair in the phrase table into NMT system to alleviate the unfaithfulness problem. In this paper, we propose an effective method to incorporate a phrase table as recommendation memory into the NMT system. To achieve this, we add bonuses to the words in recommendation set to help NMT make better predictions. Generally, our method contains three steps. 1) In order to find out which words are worthy to recommend, we first derive a candidate target phrase set by searching the phrase table according to the input sentence. After that, we construct a recommendation word set at each decoding step by matching between candidate target phrases and previously translated target words by NMT. 2) We then determine the specific bonus value for each recommendable word by using the attention vector produced by NMT and phrase translation probability extracted from phrase table. 3) Finally we integrate the word bonus value into the NMT system to improve the final results. In this paper, we make the following contributions:\n\n1) We propose a method to incorporate the phrase table as recommendation memory into NMT system. We design a novel approach to find from the phrase table the target words worthy of recommendation, calculate their recommendation scores and use them to promote NMT to make better predictions.\n\n2) Our empirical experiments on Chinese-English translation and English-Japanese translation tasks show the efficacy of our methods.",
+      "metadata": {
+        "start_sentence": 21,
+        "extension": ".md",
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "token_count": 383,
+        "chunk_index": 8,
+        "char_end": 4861,
+        "char_start": 2947,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 31
+      },
+      "distance": 0.30558156967163086
+    },
+    {
+      "content": "To achieve this, we add bonuses to the words in recommendation set to help NMT make better predictions. Generally, our method contains three steps. 1) In order to find out which words are worthy to recommend, we first derive a candidate target phrase set by searching the phrase table according to the input sentence. After that, we construct a recommendation word set at each decoding step by matching between candidate target phrases and previously translated target words by NMT. 2) We then determine the specific bonus value for each recommendable word by using the attention vector produced by NMT and phrase translation probability extracted from phrase table. 3) Finally we integrate the word bonus value into the NMT system to improve the final results. In this paper, we make the following contributions:\n\n1) We propose a method to incorporate the phrase table as recommendation memory into NMT system. We design a novel approach to find from the phrase table the target words worthy of recommendation, calculate their recommendation scores and use them to promote NMT to make better predictions.\n\n2) Our empirical experiments on Chinese-English translation and English-Japanese translation tasks show the efficacy of our methods. For Chinese-English translation, we can obtain an average improvement of 2.23 BLEU points. For English-Japanese translation, the improvement can reach 1.96 BLEU points. We further find that the phrase table is much more beneficial than bilingual lexicons to NMT.\n\n## Neural Machine Translation\n\nNMT contains two parts, encoder and decoder, where encoder transforms the source sentence INLINEFORM0 into context vectors INLINEFORM1 . This context set is constructed by INLINEFORM2 stacked Long Short Term Memory (LSTM) BIBREF20 layers.",
+      "metadata": {
+        "chunk_index": 14,
+        "token_count": 347,
+        "end_sentence": 35,
+        "char_start": 3621,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 27,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_end": 5395
+      },
+      "distance": 0.30622291564941406
+    },
+    {
+      "content": "We design a novel approach to find from the phrase table the target words worthy of recommendation, calculate their recommendation scores and use them to promote NMT to make better predictions.\n\n2) Our empirical experiments on Chinese-English translation and English-Japanese translation tasks show the efficacy of our methods. For Chinese-English translation, we can obtain an average improvement of 2.23 BLEU points. For English-Japanese translation, the improvement can reach 1.96 BLEU points. We further find that the phrase table is much more beneficial than bilingual lexicons to NMT.\n\n## Neural Machine Translation\n\nNMT contains two parts, encoder and decoder, where encoder transforms the source sentence INLINEFORM0 into context vectors INLINEFORM1 . This context set is constructed by INLINEFORM2 stacked Long Short Term Memory (LSTM) BIBREF20 layers. INLINEFORM3 can be calculated as follows: DISPLAYFORM0 \n\nThe decoder generates one target word at a time by computing the probability of INLINEFORM0 as follows: DISPLAYFORM0 \n\nwhere INLINEFORM0 is the score produced by NMT: DISPLAYFORM0 \n\nand INLINEFORM0 is the attention output: DISPLAYFORM0 \n\nthe attention model calculates INLINEFORM0 as the weighted sum of the source-side context vectors: DISPLAYFORM0 DISPLAYFORM1 \n\n INLINEFORM0 is computed using the following formula: DISPLAYFORM0 \n\n## Phrase Table as Recommendation Memory for NMT\n\nIn section 2 we described how the standard NMT models calculate the probability of the next target word (Eq. (2)). Our goal in this paper is to improve the accuracy of this probability estimation by incorporating information from phrase tables. Our main idea is to find the recommendable words and increase their probabilities at each decoding time step.",
+      "metadata": {
+        "token_count": 355,
+        "start_sentence": 31,
+        "end_sentence": 38,
+        "char_end": 6291,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "chunk_index": 18,
+        "char_start": 4533
+      },
+      "distance": 0.3072773218154907
+    },
+    {
+      "content": "In their models, NMT can generate a target phrase in phrase memory or a word in vocabulary by using a gate. However, their “phrases” are different from that are used in phrase-based SMT. BIBREF18 's models only support a unique translation for a source phrase. In BIBREF19 's models, the source side of a phrase pair must be a chunk. Different from above two methods, our model can use any phrase pair in the phrase translation table and promising results can be achieved.\n\n## Conclusions and Future Work\n\nIn this paper, we have proposed a method to incorporate a phrase translation table as recommendation memory into NMT systems to alleviate the problem that the NMT system is opt to generate fluent but unfaithful translations. Given a source sentence and a phrase translation table, we first construct a word recommendation set at each decoding step by using a matching method. Then we calculate a bonus value for each recommendable word. Finally we integrate the bonus value into NMT. The extensive experiments show that our method achieved substantial increases in both Chinese-English and English-Japanese translation tasks. In the future, we plan to design more effective methods to calculate accurate bonus values.\n\n## Acknowledgments\n\nThe research work described in this paper has been supported by the National Key Research and Development Program of China under Grant No. 2016QY02D0303 and the Natural Science Foundation of China under Grant No. 61333018 and 61673380. The research work in this paper also has been supported by Beijing Advanced Innovation Center for Language Resources.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "chunk_index": 95,
+        "char_end": 25753,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 161,
+        "token_count": 338,
+        "char_start": 24154,
+        "end_sentence": 171
+      },
+      "distance": 0.31571894884109497
+    },
+    {
+      "content": "To ensure the quality of the phrase pair, in all experiments, the phrase translation table is filtered as follows: 1) out-of-vocabulary words in the phrase table are replaced by UNK; 2) we remove the phrase pairs whose words are all punctuations and UNK; 3) for a source phrase, we retain at most 10 target phrases having the highest phrase translation probabilities.\n\n## Translation Methods\n\nWe compare our method with other relevant methods as follows:\n\n1) Moses: It is a widely used phrasal SMT system BIBREF22 .\n\n2) Baseline: It is the baseline attention-based NMT system BIBREF23 , BIBREF24 .\n\n3) Arthur: It is the state-of-the-art method which incorporates discrete translation lexicons into NMT model BIBREF6 . We choose automatically learned lexicons and bias method. We implement the method on the base of the baseline attention-based NMT system. Hyper parameter INLINEFORM0 is 0.001, the same as that reported in their work.\n\n## Translation Results\n\nTable 1 reports the detailed translation results for different methods. Comparing the first two rows in Table 1, it is very obvious that the attention-based NMT system Baseline substantially outperforms the phrase-based SMT system Moses on both CH-EN translation and EN-JA translation. The average improvement for CH-EN and EN-JA translation is up to 3.99 BLEU points (32.71 vs. 28.72) and 3.59 BLEU (25.99 vs. 22.40) points, respectively.\n\n## Effect of Integrating Phrase Translation Table\n\nThe first question we are interested in is whether or not phrase translation table can improve the translation quality of NMT.",
+      "metadata": {
+        "chunk_index": 67,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 106,
+        "char_start": 15629,
+        "extension": ".md",
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_end": 17208,
+        "start_sentence": 101,
+        "token_count": 379
+      },
+      "distance": 0.32009655237197876
+    },
+    {
+      "content": "For Chinese-English translation, we can obtain an average improvement of 2.23 BLEU points. For English-Japanese translation, the improvement can reach 1.96 BLEU points. We further find that the phrase table is much more beneficial than bilingual lexicons to NMT.\n\n## Neural Machine Translation\n\nNMT contains two parts, encoder and decoder, where encoder transforms the source sentence INLINEFORM0 into context vectors INLINEFORM1 . This context set is constructed by INLINEFORM2 stacked Long Short Term Memory (LSTM) BIBREF20 layers. INLINEFORM3 can be calculated as follows: DISPLAYFORM0 \n\nThe decoder generates one target word at a time by computing the probability of INLINEFORM0 as follows: DISPLAYFORM0 \n\nwhere INLINEFORM0 is the score produced by NMT: DISPLAYFORM0 \n\nand INLINEFORM0 is the attention output: DISPLAYFORM0 \n\nthe attention model calculates INLINEFORM0 as the weighted sum of the source-side context vectors: DISPLAYFORM0 DISPLAYFORM1 \n\n INLINEFORM0 is computed using the following formula: DISPLAYFORM0 \n\n## Phrase Table as Recommendation Memory for NMT\n\nIn section 2 we described how the standard NMT models calculate the probability of the next target word (Eq. (2)). Our goal in this paper is to improve the accuracy of this probability estimation by incorporating information from phrase tables. Our main idea is to find the recommendable words and increase their probabilities at each decoding time step. Thus, three questions arise:\n\n1) Which words are worthy to recommend at each decoding step?\n\n2) How to determine an appropriate bonus value for each recommendable word?\n\n3) How to integrate the bonus value into NMT? In this section, we will describe the specific methods to answer above three questions. As the basis of our work, we first introduce two definitions used by our methods.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "extension": ".md",
+        "start_sentence": 32,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 41,
+        "char_start": 4861,
+        "char_end": 6677,
+        "chunk_index": 19,
+        "token_count": 377
+      },
+      "distance": 0.3237729072570801
+    },
+    {
+      "content": "Specifically, coverage mechanism BIBREF9 , BIBREF10 , SMT features BIBREF11 , BIBREF12 , BIBREF13 , BIBREF14 , BIBREF15 and translation lexicons BIBREF6 , BIBREF16 , BIBREF17 have been fully explored. In contrast, phrase translation table, as the core of SMT, has not been fully studied. Recently, BIBREF18 and BIBREF19 explore the possibility of translating phrases in NMT. However, the “phrase” in their approaches are different from that used in phrase-based SMT. In BIBREF18 's models, the phrase pair must be a one-to-one mapping with a source phrase having a unique target phrase (named entity translation pairs). In BIBREF19 's models, the source side of a phrase pair must be a chunk. Therefore, it is still a big challenge to incorporate any phrase pair in the phrase table into NMT system to alleviate the unfaithfulness problem. In this paper, we propose an effective method to incorporate a phrase table as recommendation memory into the NMT system. To achieve this, we add bonuses to the words in recommendation set to help NMT make better predictions. Generally, our method contains three steps. 1) In order to find out which words are worthy to recommend, we first derive a candidate target phrase set by searching the phrase table according to the input sentence. After that, we construct a recommendation word set at each decoding step by matching between candidate target phrases and previously translated target words by NMT. 2) We then determine the specific bonus value for each recommendable word by using the attention vector produced by NMT and phrase translation probability extracted from phrase table. 3) Finally we integrate the word bonus value into the NMT system to improve the final results.",
+      "metadata": {
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 19,
+        "char_end": 4383,
+        "extension": ".md",
+        "token_count": 390,
+        "chunk_index": 6,
+        "char_start": 2659,
+        "end_sentence": 29
+      },
+      "distance": 0.3240966200828552
+    },
+    {
+      "content": "BIBREF16 moved forward further by incorporating a bilingual dictionaries in NMT. In above works, integrating the phrase translation table of SMT into NMT has not been fully studied. Translating phrase in NMT. The most related works are BIBREF18 and BIBREF19 . Both methods attempted to explore the possibility of translating phrases as a whole in NMT. In their models, NMT can generate a target phrase in phrase memory or a word in vocabulary by using a gate. However, their “phrases” are different from that are used in phrase-based SMT. BIBREF18 's models only support a unique translation for a source phrase. In BIBREF19 's models, the source side of a phrase pair must be a chunk. Different from above two methods, our model can use any phrase pair in the phrase translation table and promising results can be achieved.\n\n## Conclusions and Future Work\n\nIn this paper, we have proposed a method to incorporate a phrase translation table as recommendation memory into NMT systems to alleviate the problem that the NMT system is opt to generate fluent but unfaithful translations. Given a source sentence and a phrase translation table, we first construct a word recommendation set at each decoding step by using a matching method. Then we calculate a bonus value for each recommendable word. Finally we integrate the bonus value into NMT. The extensive experiments show that our method achieved substantial increases in both Chinese-English and English-Japanese translation tasks. In the future, we plan to design more effective methods to calculate accurate bonus values.\n\n## Acknowledgments\n\nThe research work described in this paper has been supported by the National Key Research and Development Program of China under Grant No. 2016QY02D0303 and the Natural Science Foundation of China under Grant No. 61333018 and 61673380.",
+      "metadata": {
+        "end_sentence": 170,
+        "start_sentence": 156,
+        "token_count": 399,
+        "char_end": 25635,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "chunk_index": 94,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "extension": ".md",
+        "char_start": 23802
+      },
+      "distance": 0.33301687240600586
+    },
+    {
+      "content": "For English-Japanese translation, the improvement can reach 1.96 BLEU points. We further find that the phrase table is much more beneficial than bilingual lexicons to NMT.\n\n## Neural Machine Translation\n\nNMT contains two parts, encoder and decoder, where encoder transforms the source sentence INLINEFORM0 into context vectors INLINEFORM1 . This context set is constructed by INLINEFORM2 stacked Long Short Term Memory (LSTM) BIBREF20 layers. INLINEFORM3 can be calculated as follows: DISPLAYFORM0 \n\nThe decoder generates one target word at a time by computing the probability of INLINEFORM0 as follows: DISPLAYFORM0 \n\nwhere INLINEFORM0 is the score produced by NMT: DISPLAYFORM0 \n\nand INLINEFORM0 is the attention output: DISPLAYFORM0 \n\nthe attention model calculates INLINEFORM0 as the weighted sum of the source-side context vectors: DISPLAYFORM0 DISPLAYFORM1 \n\n INLINEFORM0 is computed using the following formula: DISPLAYFORM0 \n\n## Phrase Table as Recommendation Memory for NMT\n\nIn section 2 we described how the standard NMT models calculate the probability of the next target word (Eq. (2)). Our goal in this paper is to improve the accuracy of this probability estimation by incorporating information from phrase tables. Our main idea is to find the recommendable words and increase their probabilities at each decoding time step. Thus, three questions arise:\n\n1) Which words are worthy to recommend at each decoding step?\n\n2) How to determine an appropriate bonus value for each recommendable word?\n\n3) How to integrate the bonus value into NMT? In this section, we will describe the specific methods to answer above three questions. As the basis of our work, we first introduce two definitions used by our methods. Definition 1 (prefix of phrase): the prefix of a phrase is a word sequence which begins with the first word of the phrase and ends with any word of the phrase. Note that the prefix string can be empty.",
+      "metadata": {
+        "start_sentence": 33,
+        "chunk_index": 20,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 43,
+        "token_count": 399,
+        "extension": ".md",
+        "char_end": 6879,
+        "char_start": 4952,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md"
+      },
+      "distance": 0.33607250452041626
+    },
+    {
+      "content": "We use case-insensitive 4-gram BLEU score as the automatic metric BIBREF21 for translation quality evaluation.\n\n## Phrase Translation Table\n\nOur phrase translation table is learned directly from parallel data by Moses BIBREF22 . To ensure the quality of the phrase pair, in all experiments, the phrase translation table is filtered as follows: 1) out-of-vocabulary words in the phrase table are replaced by UNK; 2) we remove the phrase pairs whose words are all punctuations and UNK; 3) for a source phrase, we retain at most 10 target phrases having the highest phrase translation probabilities.\n\n## Translation Methods\n\nWe compare our method with other relevant methods as follows:\n\n1) Moses: It is a widely used phrasal SMT system BIBREF22 .\n\n2) Baseline: It is the baseline attention-based NMT system BIBREF23 , BIBREF24 .\n\n3) Arthur: It is the state-of-the-art method which incorporates discrete translation lexicons into NMT model BIBREF6 . We choose automatically learned lexicons and bias method. We implement the method on the base of the baseline attention-based NMT system. Hyper parameter INLINEFORM0 is 0.001, the same as that reported in their work.\n\n## Translation Results\n\nTable 1 reports the detailed translation results for different methods. Comparing the first two rows in Table 1, it is very obvious that the attention-based NMT system Baseline substantially outperforms the phrase-based SMT system Moses on both CH-EN translation and EN-JA translation.",
+      "metadata": {
+        "start_sentence": 100,
+        "char_start": 15400,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "extension": ".md",
+        "char_end": 16875,
+        "end_sentence": 105,
+        "token_count": 331,
+        "chunk_index": 66,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md"
+      },
+      "distance": 0.3386383056640625
+    },
+    {
+      "content": "Traditional SMT can avoid this problem as it produces the translations based on phrase mappings. Therefore, it will be beneficial to combine SMT and NMT to alleviate the previously mentioned problem. Actually, researchers have made some effective attempts to achieve this goal. Earlier studies were based on the SMT framework, and have been deeply discussed in BIBREF8 . Later, the researchers transfers to NMT framework. Specifically, coverage mechanism BIBREF9 , BIBREF10 , SMT features BIBREF11 , BIBREF12 , BIBREF13 , BIBREF14 , BIBREF15 and translation lexicons BIBREF6 , BIBREF16 , BIBREF17 have been fully explored. In contrast, phrase translation table, as the core of SMT, has not been fully studied. Recently, BIBREF18 and BIBREF19 explore the possibility of translating phrases in NMT. However, the “phrase” in their approaches are different from that used in phrase-based SMT. In BIBREF18 's models, the phrase pair must be a one-to-one mapping with a source phrase having a unique target phrase (named entity translation pairs). In BIBREF19 's models, the source side of a phrase pair must be a chunk. Therefore, it is still a big challenge to incorporate any phrase pair in the phrase table into NMT system to alleviate the unfaithfulness problem. In this paper, we propose an effective method to incorporate a phrase table as recommendation memory into the NMT system. To achieve this, we add bonuses to the words in recommendation set to help NMT make better predictions. Generally, our method contains three steps. 1) In order to find out which words are worthy to recommend, we first derive a candidate target phrase set by searching the phrase table according to the input sentence.",
+      "metadata": {
+        "token_count": 389,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_end": 3939,
+        "chunk_index": 5,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 28,
+        "start_sentence": 14,
+        "char_start": 2237
+      },
+      "distance": 0.34136146306991577
+    },
+    {
+      "content": "It indicates that incorporating a phrase table into NMT can substantially improve NMT's translation quality. In Fig. 3, we show an illustrative example of CH-EN translation. In this example, our method is able to obtain a correct translation while the baseline is not. Specifically, baseline NMT system mistranslates “jinkou dafu xiahua (the sharp decline in imports)” into “import of imports”, and incorrectly translates “maoyi shuncha (trade surplus)” into “trade”. But these two mistakes are fixed by our method, because there are two phrase translation pairs (“jinkou dafu xiahua” to “the sharp decline in imports” and “maoyi shuncha” to “trade surplus”) in the phrase table, and the correct translations are obtained due to our recommendation method.\n\n## Lexicon vs. Phrase\n\nA natural question arises that whether it is more beneficial to incorporate a phrase translation table than the translation lexicons. From Table 1, we can conclude that both translation lexicons and phrase translation table can improve NMT system's translation quality. In CH-EN translation, Arthur improves the baseline NMT system with 0.81 BLEU points, while our method improves the baseline NMT system with 2.23 BLEU points. In EN-JA translation, Arthur improves the baseline NMT system with 0.73 BLEU points, while our method improves the baseline NMT system with 1.96 BLEU points. Therefore, it is very obvious that phrase information is more effective than lexicon information when we use them to improve the NMT system. Fig. 4 shows an illustrative example. In this example, baseline NMT mistranslates “dianli (electricity) anquan (safe)” into “coal”.",
+      "metadata": {
+        "chunk_index": 76,
+        "token_count": 377,
+        "end_sentence": 120,
+        "start_sentence": 110,
+        "char_start": 17511,
+        "char_end": 19150,
+        "extension": ".md",
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md"
+      },
+      "distance": 0.3428550958633423
+    },
+    {
+      "content": "In order to learn a strong and domain-independent paraphrase model, we leverage existing statistical machine translation (SMT) phrase tables. A phrase table is defined as a quadruple, namely $PT = \\lbrace  \\langle src_i,trg_i, p(trg_i|src_i), p(src_i|trg_i) \\rangle \\rbrace $ , where $src_i$ (or $trg_i$ ) denotes a phrase, in source (or target) language, $p(trg_i|src_i)$ (or $p(src_i|trg_i)$ ) denotes the translation probability from $srg_i$ (or $trg_i$ ) to $trg_i$ (or $src_i$ ). We use an existing SMT approach BIBREF5 to extract a phrase table $PT = \\lbrace  \\langle src_i,trg_i, p(trg_i|src_i), p(src_i|trg_i) \\rangle \\rbrace $0 from a bilingual corpus. Afterwards, we use $PT = \\lbrace  \\langle src_i,trg_i, p(trg_i|src_i), p(src_i|trg_i) \\rangle \\rbrace $1 to calculate the relevance between a query and a table in paraphrase level. The intuition is that, two source phrases that are aligned to the same target phrase tend to be paraphrased.",
+      "metadata": {
+        "token_count": 286,
+        "start_sentence": 74,
+        "chunk_index": 37,
+        "filename": "Content-Based Table Retrieval for Web Queries.md",
+        "extension": ".md",
+        "char_start": 10820,
+        "char_end": 11772,
+        "end_sentence": 78,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Content-Based Table Retrieval for Web Queries.md"
+      },
+      "distance": 0.34702736139297485
+    },
+    {
+      "content": "We limit the vocabulary to 30K most frequent words for both the source and target languages. Other words are replaced by a special symbol “UNK”. At test time, we employ beam search and beam size is set to 12. We use case-insensitive 4-gram BLEU score as the automatic metric BIBREF21 for translation quality evaluation.\n\n## Phrase Translation Table\n\nOur phrase translation table is learned directly from parallel data by Moses BIBREF22 . To ensure the quality of the phrase pair, in all experiments, the phrase translation table is filtered as follows: 1) out-of-vocabulary words in the phrase table are replaced by UNK; 2) we remove the phrase pairs whose words are all punctuations and UNK; 3) for a source phrase, we retain at most 10 target phrases having the highest phrase translation probabilities.\n\n## Translation Methods\n\nWe compare our method with other relevant methods as follows:\n\n1) Moses: It is a widely used phrasal SMT system BIBREF22 .\n\n2) Baseline: It is the baseline attention-based NMT system BIBREF23 , BIBREF24 .\n\n3) Arthur: It is the state-of-the-art method which incorporates discrete translation lexicons into NMT model BIBREF6 . We choose automatically learned lexicons and bias method. We implement the method on the base of the baseline attention-based NMT system. Hyper parameter INLINEFORM0 is 0.001, the same as that reported in their work.\n\n## Translation Results\n\nTable 1 reports the detailed translation results for different methods. Comparing the first two rows in Table 1, it is very obvious that the attention-based NMT system Baseline substantially outperforms the phrase-based SMT system Moses on both CH-EN translation and EN-JA translation.",
+      "metadata": {
+        "token_count": 380,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 105,
+        "start_sentence": 97,
+        "char_end": 16875,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_start": 15191,
+        "chunk_index": 63
+      },
+      "distance": 0.349611759185791
+    },
+    {
+      "content": "We further find that the phrase table is much more beneficial than bilingual lexicons to NMT.\n\n## Neural Machine Translation\n\nNMT contains two parts, encoder and decoder, where encoder transforms the source sentence INLINEFORM0 into context vectors INLINEFORM1 . This context set is constructed by INLINEFORM2 stacked Long Short Term Memory (LSTM) BIBREF20 layers. INLINEFORM3 can be calculated as follows: DISPLAYFORM0 \n\nThe decoder generates one target word at a time by computing the probability of INLINEFORM0 as follows: DISPLAYFORM0 \n\nwhere INLINEFORM0 is the score produced by NMT: DISPLAYFORM0 \n\nand INLINEFORM0 is the attention output: DISPLAYFORM0 \n\nthe attention model calculates INLINEFORM0 as the weighted sum of the source-side context vectors: DISPLAYFORM0 DISPLAYFORM1 \n\n INLINEFORM0 is computed using the following formula: DISPLAYFORM0 \n\n## Phrase Table as Recommendation Memory for NMT\n\nIn section 2 we described how the standard NMT models calculate the probability of the next target word (Eq. (2)). Our goal in this paper is to improve the accuracy of this probability estimation by incorporating information from phrase tables. Our main idea is to find the recommendable words and increase their probabilities at each decoding time step. Thus, three questions arise:\n\n1) Which words are worthy to recommend at each decoding step?\n\n2) How to determine an appropriate bonus value for each recommendable word?\n\n3) How to integrate the bonus value into NMT? In this section, we will describe the specific methods to answer above three questions. As the basis of our work, we first introduce two definitions used by our methods. Definition 1 (prefix of phrase): the prefix of a phrase is a word sequence which begins with the first word of the phrase and ends with any word of the phrase. Note that the prefix string can be empty. For a phrase INLINEFORM0 , this phrase contains four prefixes: INLINEFORM1 .",
+      "metadata": {
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 34,
+        "char_end": 6956,
+        "end_sentence": 44,
+        "char_start": 5030,
+        "token_count": 397,
+        "chunk_index": 21
+      },
+      "distance": 0.35024726390838623
+    },
+    {
+      "content": "BIBREF12 presented a log-linear model to integrate SMT features (translation model and the language model) into NMT. BIBREF26 and BIBREF27 proposed a supervised attention model for NMT to minimize the alignment disagreement between NMT and SMT. BIBREF11 proposed a method that incorporates the translations of SMT into NMT with an auxiliary classifier and a gating function. BIBREF28 proposed a neural combination model to fuse the NMT translation results and SMT translation results. Incorporating translation lexicons. BIBREF6 , BIBREF17 attempted to integrate NMT with the probabilistic translation lexicons. BIBREF16 moved forward further by incorporating a bilingual dictionaries in NMT. In above works, integrating the phrase translation table of SMT into NMT has not been fully studied. Translating phrase in NMT. The most related works are BIBREF18 and BIBREF19 . Both methods attempted to explore the possibility of translating phrases as a whole in NMT. In their models, NMT can generate a target phrase in phrase memory or a word in vocabulary by using a gate. However, their “phrases” are different from that are used in phrase-based SMT. BIBREF18 's models only support a unique translation for a source phrase. In BIBREF19 's models, the source side of a phrase pair must be a chunk. Different from above two methods, our model can use any phrase pair in the phrase translation table and promising results can be achieved.\n\n## Conclusions and Future Work\n\nIn this paper, we have proposed a method to incorporate a phrase translation table as recommendation memory into NMT systems to alleviate the problem that the NMT system is opt to generate fluent but unfaithful translations.",
+      "metadata": {
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "token_count": 376,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "extension": ".md",
+        "start_sentence": 150,
+        "end_sentence": 165,
+        "chunk_index": 93,
+        "char_start": 23190,
+        "char_end": 24885
+      },
+      "distance": 0.3506643772125244
+    },
+    {
+      "content": "At test time, we employ beam search and beam size is set to 12. We use case-insensitive 4-gram BLEU score as the automatic metric BIBREF21 for translation quality evaluation.\n\n## Phrase Translation Table\n\nOur phrase translation table is learned directly from parallel data by Moses BIBREF22 . To ensure the quality of the phrase pair, in all experiments, the phrase translation table is filtered as follows: 1) out-of-vocabulary words in the phrase table are replaced by UNK; 2) we remove the phrase pairs whose words are all punctuations and UNK; 3) for a source phrase, we retain at most 10 target phrases having the highest phrase translation probabilities.\n\n## Translation Methods\n\nWe compare our method with other relevant methods as follows:\n\n1) Moses: It is a widely used phrasal SMT system BIBREF22 .\n\n2) Baseline: It is the baseline attention-based NMT system BIBREF23 , BIBREF24 .\n\n3) Arthur: It is the state-of-the-art method which incorporates discrete translation lexicons into NMT model BIBREF6 . We choose automatically learned lexicons and bias method. We implement the method on the base of the baseline attention-based NMT system. Hyper parameter INLINEFORM0 is 0.001, the same as that reported in their work.\n\n## Translation Results\n\nTable 1 reports the detailed translation results for different methods. Comparing the first two rows in Table 1, it is very obvious that the attention-based NMT system Baseline substantially outperforms the phrase-based SMT system Moses on both CH-EN translation and EN-JA translation.",
+      "metadata": {
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "chunk_index": 65,
+        "char_start": 15336,
+        "end_sentence": 105,
+        "extension": ".md",
+        "char_end": 16875,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "token_count": 349,
+        "start_sentence": 99
+      },
+      "distance": 0.35137128829956055
+    },
+    {
+      "content": "The phrase table stores the probabilities of the possible target phrase translations corresponding to the source phrases, which can be referred to as $P(s|t)$, with $s$ and $t$ representing the source and target phrases. The source and target phrases are mapped according to inferred cross-lingual word embeddings, which are trained with monolingual corpora and aligned into a shared space without any parallel data BIBREF12, BIBREF0. We use a pre-trained n-gram language model to score the phrase translation candidates by providing the relative likelihood estimation $P(t)$, so that the translation of a source phrase is derived from: $arg max_{t} P(t|s)=arg max_{t} P(s|t)P(t)$. Back-translation enables the PBSMT models to be trained in a supervised way by providing pseudo-parallel data from the translation in the reverse direction, which indicates that the PBSMT models need to be trained in dual directions so that the two models trained in the opposite directions can promote each other's performance. In this task, we follow the method proposed by BIBREF10 to initialize the phrase table, train the KenLM language models BIBREF17 and train a PBSMT model, but we make two changes. First, we only initialize a uni-gram phrase table because of the large vocabulary size of German and Czech and the limitation of computational resources. Second, instead of training the model in the truecase mode, we maintain the same pre-processing step (see more details in §SECREF20) as the NMT models.\n\n## Methodology ::: Unsupervised Machine Translation ::: Fine-tuning NMT\n\nWe further fine-tune the NMT models mentioned above on the pseudo-parallel data generated by a PBSMT model. We choose the best PBSMT model and mix the pseudo-parallel data from the NMT models and the PBSMT model, which are used for back-translation.",
+      "metadata": {
+        "end_sentence": 41,
+        "filename": "Incorporating Word and Subword Units in Unsupervised Machine Translation Using Language Model Rescoring.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incorporating Word and Subword Units in Unsupervised Machine Translation Using Language Model Rescoring.md",
+        "start_sentence": 34,
+        "char_end": 8608,
+        "chunk_index": 33,
+        "token_count": 400,
+        "extension": ".md",
+        "char_start": 6788
+      },
+      "distance": 0.35405147075653076
+    },
+    {
+      "content": "Other words are replaced by a special symbol “UNK”. At test time, we employ beam search and beam size is set to 12. We use case-insensitive 4-gram BLEU score as the automatic metric BIBREF21 for translation quality evaluation.\n\n## Phrase Translation Table\n\nOur phrase translation table is learned directly from parallel data by Moses BIBREF22 . To ensure the quality of the phrase pair, in all experiments, the phrase translation table is filtered as follows: 1) out-of-vocabulary words in the phrase table are replaced by UNK; 2) we remove the phrase pairs whose words are all punctuations and UNK; 3) for a source phrase, we retain at most 10 target phrases having the highest phrase translation probabilities.\n\n## Translation Methods\n\nWe compare our method with other relevant methods as follows:\n\n1) Moses: It is a widely used phrasal SMT system BIBREF22 .\n\n2) Baseline: It is the baseline attention-based NMT system BIBREF23 , BIBREF24 .\n\n3) Arthur: It is the state-of-the-art method which incorporates discrete translation lexicons into NMT model BIBREF6 . We choose automatically learned lexicons and bias method. We implement the method on the base of the baseline attention-based NMT system. Hyper parameter INLINEFORM0 is 0.001, the same as that reported in their work.\n\n## Translation Results\n\nTable 1 reports the detailed translation results for different methods. Comparing the first two rows in Table 1, it is very obvious that the attention-based NMT system Baseline substantially outperforms the phrase-based SMT system Moses on both CH-EN translation and EN-JA translation.",
+      "metadata": {
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "extension": ".md",
+        "start_sentence": 98,
+        "char_end": 16875,
+        "char_start": 15284,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "token_count": 360,
+        "end_sentence": 105,
+        "chunk_index": 64
+      },
+      "distance": 0.35414057970046997
+    },
+    {
+      "content": "We choose automatically learned lexicons and bias method. We implement the method on the base of the baseline attention-based NMT system. Hyper parameter INLINEFORM0 is 0.001, the same as that reported in their work.\n\n## Translation Results\n\nTable 1 reports the detailed translation results for different methods. Comparing the first two rows in Table 1, it is very obvious that the attention-based NMT system Baseline substantially outperforms the phrase-based SMT system Moses on both CH-EN translation and EN-JA translation. The average improvement for CH-EN and EN-JA translation is up to 3.99 BLEU points (32.71 vs. 28.72) and 3.59 BLEU (25.99 vs. 22.40) points, respectively.\n\n## Effect of Integrating Phrase Translation Table\n\nThe first question we are interested in is whether or not phrase translation table can improve the translation quality of NMT. Compared to the baseline, our method markedly improves the translation quality on both CH-EN translation and EN-JA translation. In CH-EN translation, the average improvement is up to 2.23 BLEU points (34.94 vs. 32.71). In EN-JA translation, the improvement can reach 1.96 BLEU points (27.95 vs. 25.99). It indicates that incorporating a phrase table into NMT can substantially improve NMT's translation quality. In Fig. 3, we show an illustrative example of CH-EN translation. In this example, our method is able to obtain a correct translation while the baseline is not.",
+      "metadata": {
+        "chunk_index": 68,
+        "start_sentence": 102,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "token_count": 357,
+        "char_end": 17780,
+        "extension": ".md",
+        "char_start": 16347,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 112
+      },
+      "distance": 0.3563425540924072
+    },
+    {
+      "content": "The minibatch size is set to 128. We limit the vocabulary to 30K most frequent words for both the source and target languages. Other words are replaced by a special symbol “UNK”. At test time, we employ beam search and beam size is set to 12. We use case-insensitive 4-gram BLEU score as the automatic metric BIBREF21 for translation quality evaluation.\n\n## Phrase Translation Table\n\nOur phrase translation table is learned directly from parallel data by Moses BIBREF22 . To ensure the quality of the phrase pair, in all experiments, the phrase translation table is filtered as follows: 1) out-of-vocabulary words in the phrase table are replaced by UNK; 2) we remove the phrase pairs whose words are all punctuations and UNK; 3) for a source phrase, we retain at most 10 target phrases having the highest phrase translation probabilities.\n\n## Translation Methods\n\nWe compare our method with other relevant methods as follows:\n\n1) Moses: It is a widely used phrasal SMT system BIBREF22 .\n\n2) Baseline: It is the baseline attention-based NMT system BIBREF23 , BIBREF24 .\n\n3) Arthur: It is the state-of-the-art method which incorporates discrete translation lexicons into NMT model BIBREF6 . We choose automatically learned lexicons and bias method. We implement the method on the base of the baseline attention-based NMT system. Hyper parameter INLINEFORM0 is 0.001, the same as that reported in their work.\n\n## Translation Results\n\nTable 1 reports the detailed translation results for different methods. Comparing the first two rows in Table 1, it is very obvious that the attention-based NMT system Baseline substantially outperforms the phrase-based SMT system Moses on both CH-EN translation and EN-JA translation.",
+      "metadata": {
+        "char_start": 15157,
+        "end_sentence": 105,
+        "start_sentence": 96,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "token_count": 392,
+        "extension": ".md",
+        "chunk_index": 62,
+        "char_end": 16875
+      },
+      "distance": 0.36362123489379883
+    },
+    {
+      "content": "But these two mistakes are fixed by our method, because there are two phrase translation pairs (“jinkou dafu xiahua” to “the sharp decline in imports” and “maoyi shuncha” to “trade surplus”) in the phrase table, and the correct translations are obtained due to our recommendation method.\n\n## Lexicon vs. Phrase\n\nA natural question arises that whether it is more beneficial to incorporate a phrase translation table than the translation lexicons. From Table 1, we can conclude that both translation lexicons and phrase translation table can improve NMT system's translation quality. In CH-EN translation, Arthur improves the baseline NMT system with 0.81 BLEU points, while our method improves the baseline NMT system with 2.23 BLEU points. In EN-JA translation, Arthur improves the baseline NMT system with 0.73 BLEU points, while our method improves the baseline NMT system with 1.96 BLEU points. Therefore, it is very obvious that phrase information is more effective than lexicon information when we use them to improve the NMT system. Fig. 4 shows an illustrative example. In this example, baseline NMT mistranslates “dianli (electricity) anquan (safe)” into “coal”. Arthur partially fixes this error and it can correctly translate “dianli (electrical)” into “electrical”, but the source word “anquan (safe)” is still missed. Fortunately, this mistake is fixed by our proposed method.",
+      "metadata": {
+        "char_end": 19368,
+        "extension": ".md",
+        "chunk_index": 80,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "token_count": 318,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 122,
+        "start_sentence": 114,
+        "char_start": 17979
+      },
+      "distance": 0.36439818143844604
+    },
+    {
+      "content": "Fortunately, this mistake is fixed by our proposed method. The reason behind this is that Arthur uses information from translation lexicons, which makes the system only fix the translation mistake of an individual lexicon (in this example, it is “dianli (electrical)”), while our method uses the information from phrases, which makes the system can not only obtain the correct translation of the individual lexicon but also capture local lexicon reordering and fixed collocation etc. \nBesides the BLEU score, we also conduct a subjective evaluation to validate the benefit of incorporating a phrase table in NMT. The subjective evaluation is conducted on CH-EN translation. As our method tries to solve the problem that NMT system cannot reflect the true meaning of the source sentence, the criterion of the subjective evaluation is the faithfulness of translation results. Specifically, five human evaluators, who are native Chinese and expert in English, are asked to evaluate the translations of 500 source sentences randomly sampled from the test sets without knowing which system a translation is selected from. The score ranges from 0 to 5. For a translation result, the higher its score is, the more faithful it is. Table 2 shows the average results of five subjective evaluations on CH-EN translation. As shown in Table 2，the faithfulness of translation results produced by our method is better than Arthur and baseline NMT system.\n\n## Different Methods to Construct Recommendation Set\n\nWhen constructing the word recommendation set, our current methods are adding the next word of the match part into recommendation set. In order to test the validity of this strategy, we compare the current strategy with another system, in which, we can add all words in candidate target phrase set into recommendation set without matching. We denote this system by system(no matching), whose results are reported in line 5 in Table 1.",
+      "metadata": {
+        "end_sentence": 132,
+        "chunk_index": 86,
+        "start_sentence": 122,
+        "char_end": 21239,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_start": 19309,
+        "token_count": 375
+      },
+      "distance": 0.36466795206069946
+    },
+    {
+      "content": "We implement the method on the base of the baseline attention-based NMT system. Hyper parameter INLINEFORM0 is 0.001, the same as that reported in their work.\n\n## Translation Results\n\nTable 1 reports the detailed translation results for different methods. Comparing the first two rows in Table 1, it is very obvious that the attention-based NMT system Baseline substantially outperforms the phrase-based SMT system Moses on both CH-EN translation and EN-JA translation. The average improvement for CH-EN and EN-JA translation is up to 3.99 BLEU points (32.71 vs. 28.72) and 3.59 BLEU (25.99 vs. 22.40) points, respectively.\n\n## Effect of Integrating Phrase Translation Table\n\nThe first question we are interested in is whether or not phrase translation table can improve the translation quality of NMT. Compared to the baseline, our method markedly improves the translation quality on both CH-EN translation and EN-JA translation. In CH-EN translation, the average improvement is up to 2.23 BLEU points (34.94 vs. 32.71). In EN-JA translation, the improvement can reach 1.96 BLEU points (27.95 vs. 25.99). It indicates that incorporating a phrase table into NMT can substantially improve NMT's translation quality. In Fig. 3, we show an illustrative example of CH-EN translation. In this example, our method is able to obtain a correct translation while the baseline is not. Specifically, baseline NMT system mistranslates “jinkou dafu xiahua (the sharp decline in imports)” into “import of imports”, and incorrectly translates “maoyi shuncha (trade surplus)” into “trade”.",
+      "metadata": {
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 113,
+        "char_start": 16405,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_end": 17979,
+        "extension": ".md",
+        "chunk_index": 69,
+        "start_sentence": 103,
+        "token_count": 398
+      },
+      "distance": 0.3662952780723572
+    },
+    {
+      "content": "We design a paraphrase-based feature $f_{pp}$ to deal with the case that a query and a table use different expressions to describe the same meaning. In order to learn a strong and domain-independent paraphrase model, we leverage existing statistical machine translation (SMT) phrase tables. A phrase table is defined as a quadruple, namely $PT = \\lbrace  \\langle src_i,trg_i, p(trg_i|src_i), p(src_i|trg_i) \\rangle \\rbrace $ , where $src_i$ (or $trg_i$ ) denotes a phrase, in source (or target) language, $p(trg_i|src_i)$ (or $p(src_i|trg_i)$ ) denotes the translation probability from $srg_i$ (or $trg_i$ ) to $trg_i$ (or $src_i$ ). We use an existing SMT approach BIBREF5 to extract a phrase table $PT = \\lbrace  \\langle src_i,trg_i, p(trg_i|src_i), p(src_i|trg_i) \\rangle \\rbrace $0 from a bilingual corpus. Afterwards, we use $PT = \\lbrace  \\langle src_i,trg_i, p(trg_i|src_i), p(src_i|trg_i) \\rangle \\rbrace $1 to calculate the relevance between a query and a table in paraphrase level. The intuition is that, two source phrases that are aligned to the same target phrase tend to be paraphrased.",
+      "metadata": {
+        "char_start": 10671,
+        "token_count": 318,
+        "chunk_index": 36,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Content-Based Table Retrieval for Web Queries.md",
+        "end_sentence": 78,
+        "start_sentence": 73,
+        "filename": "Content-Based Table Retrieval for Web Queries.md",
+        "extension": ".md",
+        "char_end": 11772
+      },
+      "distance": 0.36783093214035034
+    },
+    {
+      "content": "The main idea is to add bonus to words worthy of recommendation, so that NMT can make correct predictions. Specifically, we first derive a prefix tree to accommodate all the candidate target phrases by searching the phrase translation table according to the source sentence. Then, we construct a recommendation word set by matching between candidate target phrases and previously translated target words by NMT. After that, we determine the specific bonus value for each recommendable word by using the attention vector and phrase translation probability. Finally, we integrate this bonus value into NMT to improve the translation results. The extensive experiments demonstrate that the proposed methods obtain remarkable improvements over the strong attentionbased NMT.\n\n## Introduction\n\nThe past several years have witnessed a significant progress in Neural Machine Translation (NMT). Most NMT methods are based on the encoder-decoder architecture BIBREF0 , BIBREF1 , BIBREF2 and can achieve promising translation performance in a variety of language pairs BIBREF3 , BIBREF4 , BIBREF5 . However, recent studies BIBREF6 , BIBREF7 show that NMT often generates words that make target sentences fluent, but unfaithful to the source sentences. In contrast, traditional Statistical Machine Translation (SMT) methods tend to rarely make this kind of mistakes. Fig. 1 shows an example that NMT makes mistakes when translating the phrase “jinkou dafu xiahua (the sharp decline in imports)” and the phrase “maoyi shuncha (the trade surplus)”, but SMT can produce correct results when translating these two phrases. BIBREF6 argues that the reason behind this is the use of distributed representations of words in NMT makes systems often generate words that seem natural in the context, but do not reflect the content of the source sentence. Traditional SMT can avoid this problem as it produces the translations based on phrase mappings.",
+      "metadata": {
+        "token_count": 384,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 14,
+        "char_end": 2334,
+        "extension": ".md",
+        "char_start": 404,
+        "chunk_index": 1,
+        "start_sentence": 3
+      },
+      "distance": 0.3706984519958496
+    },
+    {
+      "content": "In EN-JA translation, the improvement can reach 1.96 BLEU points (27.95 vs. 25.99). It indicates that incorporating a phrase table into NMT can substantially improve NMT's translation quality. In Fig. 3, we show an illustrative example of CH-EN translation. In this example, our method is able to obtain a correct translation while the baseline is not. Specifically, baseline NMT system mistranslates “jinkou dafu xiahua (the sharp decline in imports)” into “import of imports”, and incorrectly translates “maoyi shuncha (trade surplus)” into “trade”. But these two mistakes are fixed by our method, because there are two phrase translation pairs (“jinkou dafu xiahua” to “the sharp decline in imports” and “maoyi shuncha” to “trade surplus”) in the phrase table, and the correct translations are obtained due to our recommendation method.\n\n## Lexicon vs. Phrase\n\nA natural question arises that whether it is more beneficial to incorporate a phrase translation table than the translation lexicons. From Table 1, we can conclude that both translation lexicons and phrase translation table can improve NMT system's translation quality. In CH-EN translation, Arthur improves the baseline NMT system with 0.81 BLEU points, while our method improves the baseline NMT system with 2.23 BLEU points. In EN-JA translation, Arthur improves the baseline NMT system with 0.73 BLEU points, while our method improves the baseline NMT system with 1.96 BLEU points. Therefore, it is very obvious that phrase information is more effective than lexicon information when we use them to improve the NMT system. Fig. 4 shows an illustrative example.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 119,
+        "start_sentence": 109,
+        "char_start": 17427,
+        "token_count": 383,
+        "chunk_index": 75,
+        "char_end": 19056
+      },
+      "distance": 0.37302088737487793
+    },
+    {
+      "content": "Comparing the first two rows in Table 1, it is very obvious that the attention-based NMT system Baseline substantially outperforms the phrase-based SMT system Moses on both CH-EN translation and EN-JA translation. The average improvement for CH-EN and EN-JA translation is up to 3.99 BLEU points (32.71 vs. 28.72) and 3.59 BLEU (25.99 vs. 22.40) points, respectively.\n\n## Effect of Integrating Phrase Translation Table\n\nThe first question we are interested in is whether or not phrase translation table can improve the translation quality of NMT. Compared to the baseline, our method markedly improves the translation quality on both CH-EN translation and EN-JA translation. In CH-EN translation, the average improvement is up to 2.23 BLEU points (34.94 vs. 32.71). In EN-JA translation, the improvement can reach 1.96 BLEU points (27.95 vs. 25.99). It indicates that incorporating a phrase table into NMT can substantially improve NMT's translation quality. In Fig. 3, we show an illustrative example of CH-EN translation. In this example, our method is able to obtain a correct translation while the baseline is not. Specifically, baseline NMT system mistranslates “jinkou dafu xiahua (the sharp decline in imports)” into “import of imports”, and incorrectly translates “maoyi shuncha (trade surplus)” into “trade”.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "chunk_index": 71,
+        "char_start": 16661,
+        "extension": ".md",
+        "end_sentence": 113,
+        "char_end": 17979,
+        "token_count": 344,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 105
+      },
+      "distance": 0.3741058111190796
+    },
+    {
+      "content": "The reason behind this is that Arthur uses information from translation lexicons, which makes the system only fix the translation mistake of an individual lexicon (in this example, it is “dianli (electrical)”), while our method uses the information from phrases, which makes the system can not only obtain the correct translation of the individual lexicon but also capture local lexicon reordering and fixed collocation etc. \nBesides the BLEU score, we also conduct a subjective evaluation to validate the benefit of incorporating a phrase table in NMT. The subjective evaluation is conducted on CH-EN translation. As our method tries to solve the problem that NMT system cannot reflect the true meaning of the source sentence, the criterion of the subjective evaluation is the faithfulness of translation results. Specifically, five human evaluators, who are native Chinese and expert in English, are asked to evaluate the translations of 500 source sentences randomly sampled from the test sets without knowing which system a translation is selected from. The score ranges from 0 to 5. For a translation result, the higher its score is, the more faithful it is. Table 2 shows the average results of five subjective evaluations on CH-EN translation. As shown in Table 2，the faithfulness of translation results produced by our method is better than Arthur and baseline NMT system.\n\n## Different Methods to Construct Recommendation Set\n\nWhen constructing the word recommendation set, our current methods are adding the next word of the match part into recommendation set. In order to test the validity of this strategy, we compare the current strategy with another system, in which, we can add all words in candidate target phrase set into recommendation set without matching. We denote this system by system(no matching), whose results are reported in line 5 in Table 1.",
+      "metadata": {
+        "chunk_index": 87,
+        "start_sentence": 123,
+        "extension": ".md",
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 132,
+        "token_count": 364,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_end": 21239,
+        "char_start": 19368
+      },
+      "distance": 0.3750009536743164
+    },
+    {
+      "content": "The word embedding dimension and the size of hidden layers are both set to 1,000. The minibatch size is set to 128. We limit the vocabulary to 30K most frequent words for both the source and target languages. Other words are replaced by a special symbol “UNK”. At test time, we employ beam search and beam size is set to 12. We use case-insensitive 4-gram BLEU score as the automatic metric BIBREF21 for translation quality evaluation.\n\n## Phrase Translation Table\n\nOur phrase translation table is learned directly from parallel data by Moses BIBREF22 . To ensure the quality of the phrase pair, in all experiments, the phrase translation table is filtered as follows: 1) out-of-vocabulary words in the phrase table are replaced by UNK; 2) we remove the phrase pairs whose words are all punctuations and UNK; 3) for a source phrase, we retain at most 10 target phrases having the highest phrase translation probabilities.\n\n## Translation Methods\n\nWe compare our method with other relevant methods as follows:\n\n1) Moses: It is a widely used phrasal SMT system BIBREF22 .\n\n2) Baseline: It is the baseline attention-based NMT system BIBREF23 , BIBREF24 .\n\n3) Arthur: It is the state-of-the-art method which incorporates discrete translation lexicons into NMT model BIBREF6 . We choose automatically learned lexicons and bias method. We implement the method on the base of the baseline attention-based NMT system. Hyper parameter INLINEFORM0 is 0.001, the same as that reported in their work.\n\n## Translation Results\n\nTable 1 reports the detailed translation results for different methods.",
+      "metadata": {
+        "end_sentence": 104,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_end": 16661,
+        "token_count": 366,
+        "chunk_index": 61,
+        "start_sentence": 95,
+        "char_start": 15075,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "extension": ".md"
+      },
+      "distance": 0.3751966953277588
+    },
+    {
+      "content": "Compared to the baseline, our method markedly improves the translation quality on both CH-EN translation and EN-JA translation. In CH-EN translation, the average improvement is up to 2.23 BLEU points (34.94 vs. 32.71). In EN-JA translation, the improvement can reach 1.96 BLEU points (27.95 vs. 25.99). It indicates that incorporating a phrase table into NMT can substantially improve NMT's translation quality. In Fig. 3, we show an illustrative example of CH-EN translation. In this example, our method is able to obtain a correct translation while the baseline is not. Specifically, baseline NMT system mistranslates “jinkou dafu xiahua (the sharp decline in imports)” into “import of imports”, and incorrectly translates “maoyi shuncha (trade surplus)” into “trade”. But these two mistakes are fixed by our method, because there are two phrase translation pairs (“jinkou dafu xiahua” to “the sharp decline in imports” and “maoyi shuncha” to “trade surplus”) in the phrase table, and the correct translations are obtained due to our recommendation method.\n\n## Lexicon vs. Phrase\n\nA natural question arises that whether it is more beneficial to incorporate a phrase translation table than the translation lexicons. From Table 1, we can conclude that both translation lexicons and phrase translation table can improve NMT system's translation quality. In CH-EN translation, Arthur improves the baseline NMT system with 0.81 BLEU points, while our method improves the baseline NMT system with 2.23 BLEU points.",
+      "metadata": {
+        "token_count": 364,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_start": 17208,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 107,
+        "char_end": 18719,
+        "chunk_index": 73,
+        "end_sentence": 116,
+        "extension": ".md"
+      },
+      "distance": 0.3776642084121704
+    },
+    {
+      "content": "In this example, our method is able to obtain a correct translation while the baseline is not. Specifically, baseline NMT system mistranslates “jinkou dafu xiahua (the sharp decline in imports)” into “import of imports”, and incorrectly translates “maoyi shuncha (trade surplus)” into “trade”. But these two mistakes are fixed by our method, because there are two phrase translation pairs (“jinkou dafu xiahua” to “the sharp decline in imports” and “maoyi shuncha” to “trade surplus”) in the phrase table, and the correct translations are obtained due to our recommendation method.\n\n## Lexicon vs. Phrase\n\nA natural question arises that whether it is more beneficial to incorporate a phrase translation table than the translation lexicons. From Table 1, we can conclude that both translation lexicons and phrase translation table can improve NMT system's translation quality. In CH-EN translation, Arthur improves the baseline NMT system with 0.81 BLEU points, while our method improves the baseline NMT system with 2.23 BLEU points. In EN-JA translation, Arthur improves the baseline NMT system with 0.73 BLEU points, while our method improves the baseline NMT system with 1.96 BLEU points. Therefore, it is very obvious that phrase information is more effective than lexicon information when we use them to improve the NMT system. Fig. 4 shows an illustrative example. In this example, baseline NMT mistranslates “dianli (electricity) anquan (safe)” into “coal”. Arthur partially fixes this error and it can correctly translate “dianli (electrical)” into “electrical”, but the source word “anquan (safe)” is still missed. Fortunately, this mistake is fixed by our proposed method.",
+      "metadata": {
+        "start_sentence": 112,
+        "end_sentence": 122,
+        "char_end": 19368,
+        "chunk_index": 78,
+        "char_start": 17685,
+        "token_count": 388,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md"
+      },
+      "distance": 0.37768256664276123
+    },
+    {
+      "content": "In all experiments, the encoder and decoder include two stacked LSTM layers. The word embedding dimension and the size of hidden layers are both set to 1,000. The minibatch size is set to 128. We limit the vocabulary to 30K most frequent words for both the source and target languages. Other words are replaced by a special symbol “UNK”. At test time, we employ beam search and beam size is set to 12. We use case-insensitive 4-gram BLEU score as the automatic metric BIBREF21 for translation quality evaluation.\n\n## Phrase Translation Table\n\nOur phrase translation table is learned directly from parallel data by Moses BIBREF22 . To ensure the quality of the phrase pair, in all experiments, the phrase translation table is filtered as follows: 1) out-of-vocabulary words in the phrase table are replaced by UNK; 2) we remove the phrase pairs whose words are all punctuations and UNK; 3) for a source phrase, we retain at most 10 target phrases having the highest phrase translation probabilities.\n\n## Translation Methods\n\nWe compare our method with other relevant methods as follows:\n\n1) Moses: It is a widely used phrasal SMT system BIBREF22 .\n\n2) Baseline: It is the baseline attention-based NMT system BIBREF23 , BIBREF24 .\n\n3) Arthur: It is the state-of-the-art method which incorporates discrete translation lexicons into NMT model BIBREF6 . We choose automatically learned lexicons and bias method. We implement the method on the base of the baseline attention-based NMT system. Hyper parameter INLINEFORM0 is 0.001, the same as that reported in their work.\n\n## Translation Results\n\nTable 1 reports the detailed translation results for different methods.",
+      "metadata": {
+        "char_start": 14998,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "token_count": 380,
+        "chunk_index": 60,
+        "end_sentence": 104,
+        "start_sentence": 94,
+        "extension": ".md",
+        "char_end": 16661,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md"
+      },
+      "distance": 0.3777255415916443
+    },
+    {
+      "content": "Then, we construct a recommendation word set by matching between candidate target phrases and previously translated target words by NMT. After that, we determine the specific bonus value for each recommendable word by using the attention vector and phrase translation probability. Finally, we integrate this bonus value into NMT to improve the translation results. The extensive experiments demonstrate that the proposed methods obtain remarkable improvements over the strong attentionbased NMT.\n\n## Introduction\n\nThe past several years have witnessed a significant progress in Neural Machine Translation (NMT). Most NMT methods are based on the encoder-decoder architecture BIBREF0 , BIBREF1 , BIBREF2 and can achieve promising translation performance in a variety of language pairs BIBREF3 , BIBREF4 , BIBREF5 . However, recent studies BIBREF6 , BIBREF7 show that NMT often generates words that make target sentences fluent, but unfaithful to the source sentences. In contrast, traditional Statistical Machine Translation (SMT) methods tend to rarely make this kind of mistakes. Fig. 1 shows an example that NMT makes mistakes when translating the phrase “jinkou dafu xiahua (the sharp decline in imports)” and the phrase “maoyi shuncha (the trade surplus)”, but SMT can produce correct results when translating these two phrases. BIBREF6 argues that the reason behind this is the use of distributed representations of words in NMT makes systems often generate words that seem natural in the context, but do not reflect the content of the source sentence. Traditional SMT can avoid this problem as it produces the translations based on phrase mappings. Therefore, it will be beneficial to combine SMT and NMT to alleviate the previously mentioned problem. Actually, researchers have made some effective attempts to achieve this goal. Earlier studies were based on the SMT framework, and have been deeply discussed in BIBREF8 . Later, the researchers transfers to NMT framework.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "token_count": 398,
+        "extension": ".md",
+        "chunk_index": 2,
+        "start_sentence": 5,
+        "end_sentence": 18,
+        "char_end": 2659,
+        "char_start": 679
+      },
+      "distance": 0.3788473606109619
+    },
+    {
+      "content": "Hyper parameter INLINEFORM0 is 0.001, the same as that reported in their work.\n\n## Translation Results\n\nTable 1 reports the detailed translation results for different methods. Comparing the first two rows in Table 1, it is very obvious that the attention-based NMT system Baseline substantially outperforms the phrase-based SMT system Moses on both CH-EN translation and EN-JA translation. The average improvement for CH-EN and EN-JA translation is up to 3.99 BLEU points (32.71 vs. 28.72) and 3.59 BLEU (25.99 vs. 22.40) points, respectively.\n\n## Effect of Integrating Phrase Translation Table\n\nThe first question we are interested in is whether or not phrase translation table can improve the translation quality of NMT. Compared to the baseline, our method markedly improves the translation quality on both CH-EN translation and EN-JA translation. In CH-EN translation, the average improvement is up to 2.23 BLEU points (34.94 vs. 32.71). In EN-JA translation, the improvement can reach 1.96 BLEU points (27.95 vs. 25.99). It indicates that incorporating a phrase table into NMT can substantially improve NMT's translation quality. In Fig. 3, we show an illustrative example of CH-EN translation. In this example, our method is able to obtain a correct translation while the baseline is not. Specifically, baseline NMT system mistranslates “jinkou dafu xiahua (the sharp decline in imports)” into “import of imports”, and incorrectly translates “maoyi shuncha (trade surplus)” into “trade”.",
+      "metadata": {
+        "char_start": 16485,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 104,
+        "token_count": 382,
+        "char_end": 17979,
+        "chunk_index": 70,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "end_sentence": 113,
+        "extension": ".md"
+      },
+      "distance": 0.37951475381851196
+    },
+    {
+      "content": "From Table 1, we can conclude that both translation lexicons and phrase translation table can improve NMT system's translation quality. In CH-EN translation, Arthur improves the baseline NMT system with 0.81 BLEU points, while our method improves the baseline NMT system with 2.23 BLEU points. In EN-JA translation, Arthur improves the baseline NMT system with 0.73 BLEU points, while our method improves the baseline NMT system with 1.96 BLEU points. Therefore, it is very obvious that phrase information is more effective than lexicon information when we use them to improve the NMT system. Fig. 4 shows an illustrative example. In this example, baseline NMT mistranslates “dianli (electricity) anquan (safe)” into “coal”. Arthur partially fixes this error and it can correctly translate “dianli (electrical)” into “electrical”, but the source word “anquan (safe)” is still missed. Fortunately, this mistake is fixed by our proposed method. The reason behind this is that Arthur uses information from translation lexicons, which makes the system only fix the translation mistake of an individual lexicon (in this example, it is “dianli (electrical)”), while our method uses the information from phrases, which makes the system can not only obtain the correct translation of the individual lexicon but also capture local lexicon reordering and fixed collocation etc. \nBesides the BLEU score, we also conduct a subjective evaluation to validate the benefit of incorporating a phrase table in NMT. The subjective evaluation is conducted on CH-EN translation. As our method tries to solve the problem that NMT system cannot reflect the true meaning of the source sentence, the criterion of the subjective evaluation is the faithfulness of translation results.",
+      "metadata": {
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "chunk_index": 81,
+        "end_sentence": 125,
+        "char_end": 20183,
+        "token_count": 378,
+        "start_sentence": 115,
+        "extension": ".md",
+        "char_start": 18425
+      },
+      "distance": 0.38197171688079834
+    },
+    {
+      "content": "In Fig. 3, we show an illustrative example of CH-EN translation. In this example, our method is able to obtain a correct translation while the baseline is not. Specifically, baseline NMT system mistranslates “jinkou dafu xiahua (the sharp decline in imports)” into “import of imports”, and incorrectly translates “maoyi shuncha (trade surplus)” into “trade”. But these two mistakes are fixed by our method, because there are two phrase translation pairs (“jinkou dafu xiahua” to “the sharp decline in imports” and “maoyi shuncha” to “trade surplus”) in the phrase table, and the correct translations are obtained due to our recommendation method.\n\n## Lexicon vs. Phrase\n\nA natural question arises that whether it is more beneficial to incorporate a phrase translation table than the translation lexicons. From Table 1, we can conclude that both translation lexicons and phrase translation table can improve NMT system's translation quality. In CH-EN translation, Arthur improves the baseline NMT system with 0.81 BLEU points, while our method improves the baseline NMT system with 2.23 BLEU points. In EN-JA translation, Arthur improves the baseline NMT system with 0.73 BLEU points, while our method improves the baseline NMT system with 1.96 BLEU points. Therefore, it is very obvious that phrase information is more effective than lexicon information when we use them to improve the NMT system. Fig. 4 shows an illustrative example. In this example, baseline NMT mistranslates “dianli (electricity) anquan (safe)” into “coal”. Arthur partially fixes this error and it can correctly translate “dianli (electrical)” into “electrical”, but the source word “anquan (safe)” is still missed.",
+      "metadata": {
+        "chunk_index": 77,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "start_sentence": 111,
+        "token_count": 395,
+        "filename": "Phrase Table as Recommendation Memory for Neural Machine Translation.md",
+        "char_end": 19309,
+        "extension": ".md",
+        "char_start": 17620,
+        "end_sentence": 121
+      },
+      "distance": 0.3853994607925415
+    },
+    {
+      "content": "A phrase table is defined as a quadruple, namely $PT = \\lbrace  \\langle src_i,trg_i, p(trg_i|src_i), p(src_i|trg_i) \\rangle \\rbrace $ , where $src_i$ (or $trg_i$ ) denotes a phrase, in source (or target) language, $p(trg_i|src_i)$ (or $p(src_i|trg_i)$ ) denotes the translation probability from $srg_i$ (or $trg_i$ ) to $trg_i$ (or $src_i$ ). We use an existing SMT approach BIBREF5 to extract a phrase table $PT = \\lbrace  \\langle src_i,trg_i, p(trg_i|src_i), p(src_i|trg_i) \\rangle \\rbrace $0 from a bilingual corpus. Afterwards, we use $PT = \\lbrace  \\langle src_i,trg_i, p(trg_i|src_i), p(src_i|trg_i) \\rangle \\rbrace $1 to calculate the relevance between a query and a table in paraphrase level. The intuition is that, two source phrases that are aligned to the same target phrase tend to be paraphrased.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 10962,
+        "token_count": 260,
+        "char_end": 11772,
+        "chunk_index": 38,
+        "end_sentence": 78,
+        "start_sentence": 75,
+        "filename": "Content-Based Table Retrieval for Web Queries.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Content-Based Table Retrieval for Web Queries.md"
+      },
+      "distance": 0.3860316872596741
+    },
+    {
+      "content": "A neural machine translation (NMT) approach was proposed by BIBREF2. Finally, BIBREF10 extracted parallel phrases from an original parallel corpus and used them as an additional training data for their NMT approach. Despise the promising results achieved in last years, machine translation (MT) is still far from producing high-quality translations BIBREF11. Therefore, a human agent has to supervise these translation in a post-editing stage. IMT was introduced with the goal of combining the knowledge of a human translator and the efficiency of an MT system. Although many protocols have been proposed in recent years BIBREF12, BIBREF13, BIBREF14, BIBREF15, the prefix-based remains as one of the most successful approaches BIBREF5, BIBREF16, BIBREF17. In this approach, the user corrects the leftmost wrong word from the translation hypothesis, inherently validating a correct prefix. With each new correction, the system generates a suffix that completes the prefix to produce a new translation.\n\n## Interactive Machine Translation\n\nClassical IMT approaches relay on the statistical formalization of the MT problem. Given a source sentence $\\mathbf {x}$, SMT aims at finding its most likely translation $\\hat{\\mathbf {y}}$ BIBREF18:\n\nFor years, the prevailing approach to compute this expression have been phrase-based models BIBREF19. These models rely on a log-linear combination of different models BIBREF20: namely, phrase-based alignment models, reordering models and language models; among others BIBREF21, BIBREF22.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/An Interactive Machine Translation Framework for Modernizing Historical Documents.md",
+        "filename": "An Interactive Machine Translation Framework for Modernizing Historical Documents.md",
+        "token_count": 343,
+        "chunk_index": 5,
+        "char_start": 3451,
+        "extension": ".md",
+        "start_sentence": 26,
+        "end_sentence": 35,
+        "char_end": 4979
+      },
+      "distance": 0.38757944107055664
+    },
+    {
+      "content": "In this task, we follow the method proposed by BIBREF10 to initialize the phrase table, train the KenLM language models BIBREF17 and train a PBSMT model, but we make two changes. First, we only initialize a uni-gram phrase table because of the large vocabulary size of German and Czech and the limitation of computational resources. Second, instead of training the model in the truecase mode, we maintain the same pre-processing step (see more details in §SECREF20) as the NMT models.\n\n## Methodology ::: Unsupervised Machine Translation ::: Fine-tuning NMT\n\nWe further fine-tune the NMT models mentioned above on the pseudo-parallel data generated by a PBSMT model. We choose the best PBSMT model and mix the pseudo-parallel data from the NMT models and the PBSMT model, which are used for back-translation. The intuition is that we can use the pseudo-parallel data produced by the PBSMT model as the supplementary translations in our NMT model, and these can potentially boost the robustness of the NMT model by increasing the variety of back-translation data.\n\n## Methodology ::: Unknown Word Replacement\n\nAround 10% of words found in our NMT training data are unknown words (<UNK>), which immensely limits the potential of the word-level NMT model. In this case, replacing unknown words with reasonable words can be a good remedy. Then, assuming the translations from the word-level NMT model and PBSMT model are roughly aligned in order, we can replace the unknown words in the NMT translations with the corresponding words in the PBSMT translations. Compared to the word-level NMT model, the PBSMT model ensures that every phrase will be translated without omitting any pieces from the sentences.",
+      "metadata": {
+        "filename": "Incorporating Word and Subword Units in Unsupervised Machine Translation Using Language Model Rescoring.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incorporating Word and Subword Units in Unsupervised Machine Translation Using Language Model Rescoring.md",
+        "char_start": 7799,
+        "chunk_index": 37,
+        "token_count": 365,
+        "char_end": 9502,
+        "end_sentence": 45,
+        "start_sentence": 38
+      },
+      "distance": 0.3898484706878662
+    }
+  ],
+  "question_id": "6656a9472499331f4eda45182ea697a4d63e943c",
+  "paper_id": "1805.09960",
+  "paper_title": "Phrase Table as Recommendation Memory for Neural Machine Translation",
+  "qa": {
+    "question": "what datasets did they use?",
+    "question_id": "6656a9472499331f4eda45182ea697a4d63e943c",
+    "nlp_background": "",
+    "topic_background": "",
+    "paper_read": "",
+    "search_query": "",
+    "question_writer": "c1fbdd7a261021041f75fbe00a55b4c386ebbbb4",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "NIST 2003 (MT03)",
+            "NIST2004-2006 (MT04-06)",
+            "NIST 2008 (MT08)",
+            "KFTT "
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We test the proposed methods on Chinese-to-English (CH-EN) translation and English-to-Japanese (EN-JA) translation. In CH-EN translation, we test the proposed methods with two data sets: 1) small data set, which includes 0.63M sentence pairs; 2) large-scale data set, which contains about 2.1M sentence pairs. NIST 2003 (MT03) dataset is used for validation. NIST2004-2006 (MT04-06) and NIST 2008 (MT08) datasets are used for testing. In EN-JA translation, we use KFTT dataset, which includes 0.44M sentence pairs for training, 1166 sentence pairs for validation and 1160 sentence pairs for testing."
+          ],
+          "highlighted_evidence": [
+            "In CH-EN translation, we test the proposed methods with two data sets: 1) small data set, which includes 0.63M sentence pairs; 2) large-scale data set, which contains about 2.1M sentence pairs. NIST 2003 (MT03) dataset is used for validation. NIST2004-2006 (MT04-06) and NIST 2008 (MT08) datasets are used for testing. In EN-JA translation, we use KFTT dataset, which includes 0.44M sentence pairs for training, 1166 sentence pairs for validation and 1160 sentence pairs for testing."
+          ]
+        },
+        "annotation_id": "57b5cf1f3783f62ec0681d51603283f51913243b",
+        "worker_id": "34c35a1877e453ecaebcf625df3ef788e1953cc4"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "NIST 2003",
+            "NIST2004-2006",
+            "NIST 2008",
+            "KFTT"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We test the proposed methods on Chinese-to-English (CH-EN) translation and English-to-Japanese (EN-JA) translation. In CH-EN translation, we test the proposed methods with two data sets: 1) small data set, which includes 0.63M sentence pairs; 2) large-scale data set, which contains about 2.1M sentence pairs. NIST 2003 (MT03) dataset is used for validation. NIST2004-2006 (MT04-06) and NIST 2008 (MT08) datasets are used for testing. In EN-JA translation, we use KFTT dataset, which includes 0.44M sentence pairs for training, 1166 sentence pairs for validation and 1160 sentence pairs for testing."
+          ],
+          "highlighted_evidence": [
+            "NIST 2003 (MT03) dataset is used for validation. NIST2004-2006 (MT04-06) and NIST 2008 (MT08) datasets are used for testing. In EN-JA translation, we use KFTT dataset, which includes 0.44M sentence pairs for training, 1166 sentence pairs for validation and 1160 sentence pairs for testing."
+          ]
+        },
+        "annotation_id": "6c092c4659acb7fab0fee64e3c604fe9f0f72568",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What datasets did the phrase table as recommendation memory approach for Neural Machine Translation use?",
+      "key_terms_used": [
+        "phrase table as recommendation memory",
+        "Neural Machine Translation"
+      ],
+      "rationale": "The paper's core contribution is using phrase tables as recommendation memory to improve NMT. This distinguishes it from other NMT approaches that use lexicons or other SMT features. The combination of 'phrase table as recommendation memory' and 'Neural Machine Translation' uniquely identifies this work without using the paper title directly.",
+      "confidence": "high"
+    }
+  }
+}

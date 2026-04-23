@@ -1,0 +1,830 @@
+{
+  "question": "What is the architecture of the encoder in XNLG?",
+  "answer": "\n\nBased on the provided context, the encoder architecture in Xnlg (Cross-Lingual Natural Language Generation) is described as follows:\n\nXnlg uses a 10-layer Transformer encoder [Source 1, Source 2, Source 4, Source 6, Source 10]. For each Transformer layer in the encoder, the model uses:\n- 1024 hidden units\n- 8 attention heads\n- GELU activations [Source 1]\n\nThe encoder is part of a sequence-to-sequence model based on Transformer architecture [Source 7, Source 17]. Both the encoder and decoder are designed to support multiple languages, with language tag embeddings used to distinguish between source and target languages [Source 3, Source 8].\n\nThe encoder is pre-trained in two stages: first using XLM for encoding components (with MLM and XMLM tasks), and then in the second stage with DAE and XAE tasks while keeping the encoder fixed and only updating decoder parameters [Source 18, Source 21, Source 22].",
+  "sources": [
+    {
+      "content": "We compare Xnlg with state-of-the-art cross-lingual pre-trained models, and machine-translation-based pipelines.\n\n## Experiments ::: Training Details ::: Pre-Training\n\nWe use a pre-trained Xnlg with a 10-layer encoder and a 6-layer decoder. For every Transformer layer, we use 1024 hidden units, 8 attention heads, and GELU activations BIBREF26. In the first pre-training stage, we directly use the 15-language pre-trained XLM BIBREF5 to initialize the parameters of our encoder and decoder. In the second stage, we use Wikipedia as the monolingual data for the DAE objective, and MultiUN BIBREF27 as the parallel data for the XAE objective. The DAE loss is trained with a weight of $0.5$. We train a two-language (English/Chinese) and a three-language (English/French/Chinese) Xnlg for two downstream NLG tasks, respectively. Following BIBREF5, we use the tokenizer provided by BIBREF28 for Chinese, and Moses for other languages, respectively. Then the words in all languages are split with a shared subword vocabulary learned by BPE BIBREF29. We use Adam optimizer with a linear warm-up over the first 4,000 steps and linear decay for later steps, and the learning rate is set to $10^{-4}$. The pre-training batch size is 64, and the sequence length is set to 256.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 15314,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 62,
+        "start_sentence": 85,
+        "end_sentence": 94,
+        "token_count": 322,
+        "char_start": 14046,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md"
+      },
+      "distance": 0.4029751420021057
+    },
+    {
+      "content": "In practice, we found that the proposed fine-tuning method prevents the model from only decoding English words for the Any-to-Others setting.\n\n## Methods ::: Fine-Tuning on Downstream NLG Tasks ::: Fine-Tuning for Any-to-English NLG\n\nFor the Any-to-English NLG transfer, the decoder always generates English. So we can freeze the encoder parameters, and update the decoder parameters to retain the cross-lingual ability. As an alternative way, we can also fine-tune all the parameters to obtain the best results on the English dataset while having a slight drop in performance.\n\n## Experiments\n\nWe conduct experiments over two cross-lingual NLG downstream tasks, i.e., cross-lingual question generation, and cross-lingual abstractive summarization. We compare Xnlg with state-of-the-art cross-lingual pre-trained models, and machine-translation-based pipelines.\n\n## Experiments ::: Training Details ::: Pre-Training\n\nWe use a pre-trained Xnlg with a 10-layer encoder and a 6-layer decoder. For every Transformer layer, we use 1024 hidden units, 8 attention heads, and GELU activations BIBREF26. In the first pre-training stage, we directly use the 15-language pre-trained XLM BIBREF5 to initialize the parameters of our encoder and decoder. In the second stage, we use Wikipedia as the monolingual data for the DAE objective, and MultiUN BIBREF27 as the parallel data for the XAE objective. The DAE loss is trained with a weight of $0.5$. We train a two-language (English/Chinese) and a three-language (English/French/Chinese) Xnlg for two downstream NLG tasks, respectively. Following BIBREF5, we use the tokenizer provided by BIBREF28 for Chinese, and Moses for other languages, respectively.",
+      "metadata": {
+        "start_sentence": 82,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_end": 14992,
+        "char_start": 13297,
+        "extension": ".md",
+        "end_sentence": 91,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 59,
+        "token_count": 396
+      },
+      "distance": 0.4167913794517517
+    },
+    {
+      "content": "Both the encoder and the decoder are supposed to support multiple languages. Following BIBREF5, we use language tag embeddings to distinguish the source and target languages. Given a sentence and its corresponding language tag, Xnlg encodes the input into vector representations. By conditioning on the encoding vectors and a specific language tag, the decoder generates the output sequence in the target language. Figure FIGREF6 illustrates the pre-training objectives and the pre-training protocol designed for Xnlg.\n\n## Methods ::: Pre-Training Tasks ::: Monolingual MLM\n\nThe masked language modeling (MLM) BIBREF13 task, also known as the Cloze task BIBREF23, aims at predicting the randomly masked words according to their context. The objective pretrains the bidirectional encoder to obtain contextual representations. Following BIBREF13, we randomly mask 15% of the tokens in a monolingual sentence. For each masked token, we substitute it with a special token M, a random token, or the unchanged token with a probability of 0.8, 0.1, and 0.1, respectively. Let $x$ denote a sentence from the monolingual training corpus, and $M_{x}$ the set of randomly masked positions. The monolingual MLM loss is defined as: MLM(x) = -i Mxp( xi | xMx) where $x_{\\setminus M_{x}}$ is the masked version of input $x$. Notice that language tags are fed into the model for all pre-training tasks.\n\n## Methods ::: Pre-Training Tasks ::: Denoising Auto-Encoding (DAE)\n\nWe use the denoising auto-encoding (DAE) objective BIBREF24 to pretrain the encoder-decoder attention mechanism. Given sentence $x$ from the monolingual corpus, we use three types of noise to obtain the randomly perturbed text $\\hat{x}$.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 25,
+        "token_count": 395,
+        "start_sentence": 45,
+        "char_start": 7255,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_end": 8950,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "end_sentence": 56
+      },
+      "distance": 0.41779041290283203
+    },
+    {
+      "content": "So we can freeze the encoder parameters, and update the decoder parameters to retain the cross-lingual ability. As an alternative way, we can also fine-tune all the parameters to obtain the best results on the English dataset while having a slight drop in performance.\n\n## Experiments\n\nWe conduct experiments over two cross-lingual NLG downstream tasks, i.e., cross-lingual question generation, and cross-lingual abstractive summarization. We compare Xnlg with state-of-the-art cross-lingual pre-trained models, and machine-translation-based pipelines.\n\n## Experiments ::: Training Details ::: Pre-Training\n\nWe use a pre-trained Xnlg with a 10-layer encoder and a 6-layer decoder. For every Transformer layer, we use 1024 hidden units, 8 attention heads, and GELU activations BIBREF26. In the first pre-training stage, we directly use the 15-language pre-trained XLM BIBREF5 to initialize the parameters of our encoder and decoder. In the second stage, we use Wikipedia as the monolingual data for the DAE objective, and MultiUN BIBREF27 as the parallel data for the XAE objective. The DAE loss is trained with a weight of $0.5$. We train a two-language (English/Chinese) and a three-language (English/French/Chinese) Xnlg for two downstream NLG tasks, respectively. Following BIBREF5, we use the tokenizer provided by BIBREF28 for Chinese, and Moses for other languages, respectively. Then the words in all languages are split with a shared subword vocabulary learned by BPE BIBREF29. We use Adam optimizer with a linear warm-up over the first 4,000 steps and linear decay for later steps, and the learning rate is set to $10^{-4}$.",
+      "metadata": {
+        "char_start": 13606,
+        "token_count": 392,
+        "chunk_index": 60,
+        "char_end": 15240,
+        "extension": ".md",
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "start_sentence": 83,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "end_sentence": 93
+      },
+      "distance": 0.41983264684677124
+    },
+    {
+      "content": "It can be observed that fine-tuning encoder parameters, our model obtain an impressive performance for both English and Chinese QG, which shows the strong cross-lingual transfer ability of our model. When fine-tuning all the parameters, the model achieves the best score for English QG, but it suffers a performance drop when evaluating on Chinese QG. We find that fine-tuning decoder hurts cross-lingual decoding, and the model learns to only decodes English words. For only fine-tuning decoder, the performance degrades by a large margin for both languages because of the underfitting issue, which indicates the necessity of fine-tuning encoder.\n\n## Experiments ::: Ablation Studies ::: Effects of Cross-Lingual Transfer\n\nWe examine whether low-resource NLG can benefit from cross-lingual transfer. We consider English as the rich-resource language, and conduct experiments for few-shot French/Chinese AS. Specifically, we first fine-tune Xnlg on the English AS data, and then fine-tune it on the French or Chinese AS data. We compare with the monolingual supervised model that Xnlg is only fine-tuned on the dataset of the target language. As shown in Figure FIGREF49, we can observe that the cross-lingual supervision improves performance for few-shot abstractive summarization. As the training data size becomes larger, the performance of two models is getting closer.\n\n## Experiments ::: Case Studies\n\nAs shown in Figure FIGREF42, we present some examples generated by Xnlg and the baselines in four directions (En-En, En-Zh, Zh-En, and Zh-Zh). When decoding on an unseen language, Xlm tends to generate random output, because it is not designed for cross-lingual NLG.",
+      "metadata": {
+        "token_count": 367,
+        "end_sentence": 154,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "start_sentence": 145,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 96,
+        "char_end": 24449,
+        "extension": ".md",
+        "char_start": 22774
+      },
+      "distance": 0.42059528827667236
+    },
+    {
+      "content": "As an alternative way, we can also fine-tune all the parameters to obtain the best results on the English dataset while having a slight drop in performance.\n\n## Experiments\n\nWe conduct experiments over two cross-lingual NLG downstream tasks, i.e., cross-lingual question generation, and cross-lingual abstractive summarization. We compare Xnlg with state-of-the-art cross-lingual pre-trained models, and machine-translation-based pipelines.\n\n## Experiments ::: Training Details ::: Pre-Training\n\nWe use a pre-trained Xnlg with a 10-layer encoder and a 6-layer decoder. For every Transformer layer, we use 1024 hidden units, 8 attention heads, and GELU activations BIBREF26. In the first pre-training stage, we directly use the 15-language pre-trained XLM BIBREF5 to initialize the parameters of our encoder and decoder. In the second stage, we use Wikipedia as the monolingual data for the DAE objective, and MultiUN BIBREF27 as the parallel data for the XAE objective. The DAE loss is trained with a weight of $0.5$. We train a two-language (English/Chinese) and a three-language (English/French/Chinese) Xnlg for two downstream NLG tasks, respectively. Following BIBREF5, we use the tokenizer provided by BIBREF28 for Chinese, and Moses for other languages, respectively. Then the words in all languages are split with a shared subword vocabulary learned by BPE BIBREF29. We use Adam optimizer with a linear warm-up over the first 4,000 steps and linear decay for later steps, and the learning rate is set to $10^{-4}$. The pre-training batch size is 64, and the sequence length is set to 256.",
+      "metadata": {
+        "start_sentence": 84,
+        "char_start": 13718,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 61,
+        "token_count": 392,
+        "char_end": 15314,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "end_sentence": 94
+      },
+      "distance": 0.4214884638786316
+    },
+    {
+      "content": "Apart from pre-training encoders, several pre-trained models BIBREF18, BIBREF19 are proposed for generation tasks. In comparison, our goal is to investigate a pre-training method for cross-lingual NLG tasks.\n\n## Related Work ::: Cross-Lingual Pre-Training\n\nCross-lingual pre-training aims at building universal cross-lingual encoders that can encode multilingual sentences to a shared embedding space. BIBREF20 artetxe2018massively use the sequence encoder of the multilingual translation model BIBREF3 to produce cross-lingual sentence embeddings. However, as shown in the experiments (Section SECREF4), it is difficult to control the target language by directly fine-tuning the pre-trained translation model on downstream NLG tasks. BIBREF4 xnli propose an alignment loss function to encourage parallel sentences to have similar representations. By pre-training BERT BIBREF13 on corpora of multiple languages, it shows a surprising ability to produce cross-lingual representations BIBREF21. More recently, BIBREF5 xlm extend mask language modeling pre-training to cross-lingual settings, which shows significant improvements on cross-lingual text classification and unsupervised machine translation. By comparison, we pretrain both encoder and decoder for cross-lingual generation tasks, rather than only focusing on encoder.\n\n## Methods\n\nXnlg is a pre-trained sequence-to-sequence model, which is based on Transformer BIBREF22. Both the encoder and the decoder are supposed to support multiple languages. Following BIBREF5, we use language tag embeddings to distinguish the source and target languages. Given a sentence and its corresponding language tag, Xnlg encodes the input into vector representations. By conditioning on the encoding vectors and a specific language tag, the decoder generates the output sequence in the target language.",
+      "metadata": {
+        "char_start": 5824,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "start_sentence": 37,
+        "end_sentence": 48,
+        "char_end": 7670,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 21,
+        "token_count": 385,
+        "extension": ".md"
+      },
+      "distance": 0.4226558804512024
+    },
+    {
+      "content": "Given a sentence and its corresponding language tag, Xnlg encodes the input into vector representations. By conditioning on the encoding vectors and a specific language tag, the decoder generates the output sequence in the target language. Figure FIGREF6 illustrates the pre-training objectives and the pre-training protocol designed for Xnlg.\n\n## Methods ::: Pre-Training Tasks ::: Monolingual MLM\n\nThe masked language modeling (MLM) BIBREF13 task, also known as the Cloze task BIBREF23, aims at predicting the randomly masked words according to their context. The objective pretrains the bidirectional encoder to obtain contextual representations. Following BIBREF13, we randomly mask 15% of the tokens in a monolingual sentence. For each masked token, we substitute it with a special token M, a random token, or the unchanged token with a probability of 0.8, 0.1, and 0.1, respectively. Let $x$ denote a sentence from the monolingual training corpus, and $M_{x}$ the set of randomly masked positions. The monolingual MLM loss is defined as: MLM(x) = -i Mxp( xi | xMx) where $x_{\\setminus M_{x}}$ is the masked version of input $x$. Notice that language tags are fed into the model for all pre-training tasks.\n\n## Methods ::: Pre-Training Tasks ::: Denoising Auto-Encoding (DAE)\n\nWe use the denoising auto-encoding (DAE) objective BIBREF24 to pretrain the encoder-decoder attention mechanism. Given sentence $x$ from the monolingual corpus, we use three types of noise to obtain the randomly perturbed text $\\hat{x}$. First, the word order is locally shuffled. Second, we randomly drop tokens of the sentence with a probability of $0.1$.",
+      "metadata": {
+        "start_sentence": 47,
+        "char_start": 7430,
+        "chunk_index": 26,
+        "char_end": 9070,
+        "extension": ".md",
+        "end_sentence": 58,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "token_count": 390
+      },
+      "distance": 0.4309764504432678
+    },
+    {
+      "content": "We compare with the monolingual supervised model that Xnlg is only fine-tuned on the dataset of the target language. As shown in Figure FIGREF49, we can observe that the cross-lingual supervision improves performance for few-shot abstractive summarization. As the training data size becomes larger, the performance of two models is getting closer.\n\n## Experiments ::: Case Studies\n\nAs shown in Figure FIGREF42, we present some examples generated by Xnlg and the baselines in four directions (En-En, En-Zh, Zh-En, and Zh-Zh). When decoding on an unseen language, Xlm tends to generate random output, because it is not designed for cross-lingual NLG. In terms of the pipeline model, we can observe that it suffers from the error propagation issue, especially when the source and target languages are all different from the training data. For example, when the pipeline model performs Zh-Zh-QG, keywords are translated twice, increasing the risk of mistranslation. In the second example, “atomic bomb” is mistranslated to “nuclear bomb”, resulting in its low correctness. On the contrary, by directly transferring English supervision signals to the other generation directions, the generated questions of Xnlg match the references better than baselines.\n\n## Conclusion\n\nIn this paper, we propose a pre-training method for cross-lingual natural language generation (NLG) that can transfer monolingual NLG supervision signals to all pre-trained languages. With the pre-trained model, we achieve zero-shot cross-lingual NLG on several languages by only fine-tuning once. Experimental results show that our model outperforms the machine-translation-based pipeline model on several cross-lingual NLG tasks. For future work, we would like to improve our pre-training method towards the fully unsupervised setting.",
+      "metadata": {
+        "start_sentence": 151,
+        "token_count": 382,
+        "char_end": 25605,
+        "end_sentence": 161,
+        "char_start": 23800,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 102,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "extension": ".md"
+      },
+      "distance": 0.4317854642868042
+    },
+    {
+      "content": "For every Transformer layer, we use 1024 hidden units, 8 attention heads, and GELU activations BIBREF26. In the first pre-training stage, we directly use the 15-language pre-trained XLM BIBREF5 to initialize the parameters of our encoder and decoder. In the second stage, we use Wikipedia as the monolingual data for the DAE objective, and MultiUN BIBREF27 as the parallel data for the XAE objective. The DAE loss is trained with a weight of $0.5$. We train a two-language (English/Chinese) and a three-language (English/French/Chinese) Xnlg for two downstream NLG tasks, respectively. Following BIBREF5, we use the tokenizer provided by BIBREF28 for Chinese, and Moses for other languages, respectively. Then the words in all languages are split with a shared subword vocabulary learned by BPE BIBREF29. We use Adam optimizer with a linear warm-up over the first 4,000 steps and linear decay for later steps, and the learning rate is set to $10^{-4}$. The pre-training batch size is 64, and the sequence length is set to 256. It takes about 30 hours to run 23,000 steps for the pre-training procedure by using 4 Nvidia Telsa V100-16GB GPUs.\n\n## Experiments ::: Training Details ::: Fine-Tuning\n\nFor fine-tuning on downstream NLG tasks, we use Adam optimizer with a learning rate of $5\\times 10^{-6}$. We set the batch size as 16 and 32 for question generation and abstractive summarization, respectively. When the target language is the same as the language of training data, we fine-tune all parameters.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "token_count": 391,
+        "start_sentence": 86,
+        "extension": ".md",
+        "char_end": 15793,
+        "chunk_index": 63,
+        "char_start": 14287,
+        "end_sentence": 97,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md"
+      },
+      "distance": 0.4365707039833069
+    },
+    {
+      "content": "In this paper, we propose a cross-lingual pre-trained model (named as Xnlg) in order to transfer monolingual NLG supervision to other pre-trained languages by fine-tuning. Specifically, Xnlg shares the same sequence-to-sequence model across languages, and is pre-trained with both monolingual and cross-lingual objectives. The model not only learns to understand multilingual input, but also is able to generate specific languages by conditioning on the encoded semantics. Figure FIGREF2 demonstrates how to use Xnlg to perform cross-lingual transfer for downstream tasks. The proposed model enables us to fine-tune the pre-trained model on monolingual NLG training data, and then evaluate it beyond a single language, including zero-shot cross-lingual generation. Besides, we explore several fine-tuning strategies to make a compromise between cross-lingual ability and task ability. In addition, we introduce two cross-lingual NLG datasets (i.e., question generation, and abstractive summarization) for evaluation, which includes three languages, namely English, Chinese, and French. Experimental results on the NLG tasks show that Xnlg achieves competitive performance compared with the machine-translation-based pipeline model in zero-shot cross-lingual settings.\n\n## Related Work ::: Cross-Lingual NLG\n\nSeveral previous methods have been proposed for cross-lingual abstractive summarization. BIBREF7 xnhg and BIBREF8 xsummacl use translated documents or summaries as pseudo training data. BIBREF9 ncls incorporate monolingual summarization and machine translation in the training procedure to improve cross-lingual summarization. However, the systems only conduct experiments that generate summaries with different languages from the input language, rather than transferring supervision signals across all language pairs.",
+      "metadata": {
+        "chunk_index": 8,
+        "end_sentence": 34,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_start": 3429,
+        "char_end": 5256,
+        "token_count": 371,
+        "start_sentence": 24,
+        "extension": ".md"
+      },
+      "distance": 0.4372161626815796
+    },
+    {
+      "content": "Specifically, we first fine-tune Xnlg on the English AS data, and then fine-tune it on the French or Chinese AS data. We compare with the monolingual supervised model that Xnlg is only fine-tuned on the dataset of the target language. As shown in Figure FIGREF49, we can observe that the cross-lingual supervision improves performance for few-shot abstractive summarization. As the training data size becomes larger, the performance of two models is getting closer.\n\n## Experiments ::: Case Studies\n\nAs shown in Figure FIGREF42, we present some examples generated by Xnlg and the baselines in four directions (En-En, En-Zh, Zh-En, and Zh-Zh). When decoding on an unseen language, Xlm tends to generate random output, because it is not designed for cross-lingual NLG. In terms of the pipeline model, we can observe that it suffers from the error propagation issue, especially when the source and target languages are all different from the training data. For example, when the pipeline model performs Zh-Zh-QG, keywords are translated twice, increasing the risk of mistranslation. In the second example, “atomic bomb” is mistranslated to “nuclear bomb”, resulting in its low correctness. On the contrary, by directly transferring English supervision signals to the other generation directions, the generated questions of Xnlg match the references better than baselines.\n\n## Conclusion\n\nIn this paper, we propose a pre-training method for cross-lingual natural language generation (NLG) that can transfer monolingual NLG supervision signals to all pre-trained languages. With the pre-trained model, we achieve zero-shot cross-lingual NLG on several languages by only fine-tuning once. Experimental results show that our model outperforms the machine-translation-based pipeline model on several cross-lingual NLG tasks.",
+      "metadata": {
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 101,
+        "token_count": 392,
+        "end_sentence": 160,
+        "start_sentence": 150,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_end": 25499,
+        "char_start": 23682,
+        "extension": ".md"
+      },
+      "distance": 0.4415884017944336
+    },
+    {
+      "content": "For only fine-tuning decoder, the performance degrades by a large margin for both languages because of the underfitting issue, which indicates the necessity of fine-tuning encoder.\n\n## Experiments ::: Ablation Studies ::: Effects of Cross-Lingual Transfer\n\nWe examine whether low-resource NLG can benefit from cross-lingual transfer. We consider English as the rich-resource language, and conduct experiments for few-shot French/Chinese AS. Specifically, we first fine-tune Xnlg on the English AS data, and then fine-tune it on the French or Chinese AS data. We compare with the monolingual supervised model that Xnlg is only fine-tuned on the dataset of the target language. As shown in Figure FIGREF49, we can observe that the cross-lingual supervision improves performance for few-shot abstractive summarization. As the training data size becomes larger, the performance of two models is getting closer.\n\n## Experiments ::: Case Studies\n\nAs shown in Figure FIGREF42, we present some examples generated by Xnlg and the baselines in four directions (En-En, En-Zh, Zh-En, and Zh-Zh). When decoding on an unseen language, Xlm tends to generate random output, because it is not designed for cross-lingual NLG. In terms of the pipeline model, we can observe that it suffers from the error propagation issue, especially when the source and target languages are all different from the training data. For example, when the pipeline model performs Zh-Zh-QG, keywords are translated twice, increasing the risk of mistranslation. In the second example, “atomic bomb” is mistranslated to “nuclear bomb”, resulting in its low correctness.",
+      "metadata": {
+        "token_count": 357,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_end": 24869,
+        "start_sentence": 148,
+        "chunk_index": 99,
+        "extension": ".md",
+        "end_sentence": 157,
+        "char_start": 23241,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md"
+      },
+      "distance": 0.4427352547645569
+    },
+    {
+      "content": "Such RNN Encoder-Decoder framework is able to handle variable-length input. Although there may exist a considerable time lag between the input symbols and their corresponding output symbols, LSTM and GRU are able to handle such situation well due to their powerfulness in modeling long-term dependencies.\n\n## Sequence-to-sequence Autoencoder\n\nFigure FIGREF3 depicts the structure of Sequence-to-sequence Autoencoder ( INLINEFORM0 ), which integrates the RNN Encoder-Decoder framework with Autoencoder for unsupervised learning of audio segment representations. INLINEFORM1 consists of an Encoder RNN (the left part of Figure FIGREF3 ) and a RNN Decoder (the right part). Given an audio segment represented as an acoustic feature sequence INLINEFORM2 of any length INLINEFORM3 , the RNN Encoder reads each acoustic feature INLINEFORM4 sequentially and the hidden state INLINEFORM5 is updated accordingly. After the last acoustic feature INLINEFORM6 has been read and processed, the hidden state INLINEFORM7 of the Encoder RNN is viewed as the learned representation INLINEFORM8 of the input sequence (the purple block in Figure FIGREF3 ). The Decoder RNN takes INLINEFORM9 as the initial state of the RNN cell, and generates a output INLINEFORM10 . Instead of taking INLINEFORM11 as the input of the next time step, a zero vector is fed in as input to generate INLINEFORM12 , and so on. This structure is called the historyless decoder. Based on the principles of Autoencoder BIBREF33 , BIBREF34 , the target of the output sequence INLINEFORM13 is the input sequence INLINEFORM14 . In other words, the RNN Encoder and Decoder are jointly trained by minimizing the reconstruction error, measured by the general mean squared error INLINEFORM15 . Because the input sequence is taken as the learning target, the training process does not need any labeled data.",
+      "metadata": {
+        "chunk_index": 30,
+        "start_sentence": 40,
+        "char_start": 6889,
+        "token_count": 385,
+        "end_sentence": 50,
+        "filename": "Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "char_end": 8745,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "extension": ".md"
+      },
+      "distance": 0.44353950023651123
+    },
+    {
+      "content": "When fine-tuning all the parameters, the model achieves the best score for English QG, but it suffers a performance drop when evaluating on Chinese QG. We find that fine-tuning decoder hurts cross-lingual decoding, and the model learns to only decodes English words. For only fine-tuning decoder, the performance degrades by a large margin for both languages because of the underfitting issue, which indicates the necessity of fine-tuning encoder.\n\n## Experiments ::: Ablation Studies ::: Effects of Cross-Lingual Transfer\n\nWe examine whether low-resource NLG can benefit from cross-lingual transfer. We consider English as the rich-resource language, and conduct experiments for few-shot French/Chinese AS. Specifically, we first fine-tune Xnlg on the English AS data, and then fine-tune it on the French or Chinese AS data. We compare with the monolingual supervised model that Xnlg is only fine-tuned on the dataset of the target language. As shown in Figure FIGREF49, we can observe that the cross-lingual supervision improves performance for few-shot abstractive summarization. As the training data size becomes larger, the performance of two models is getting closer.\n\n## Experiments ::: Case Studies\n\nAs shown in Figure FIGREF42, we present some examples generated by Xnlg and the baselines in four directions (En-En, En-Zh, Zh-En, and Zh-Zh). When decoding on an unseen language, Xlm tends to generate random output, because it is not designed for cross-lingual NLG. In terms of the pipeline model, we can observe that it suffers from the error propagation issue, especially when the source and target languages are all different from the training data. For example, when the pipeline model performs Zh-Zh-QG, keywords are translated twice, increasing the risk of mistranslation.",
+      "metadata": {
+        "token_count": 389,
+        "char_end": 24762,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 97,
+        "start_sentence": 146,
+        "end_sentence": 156,
+        "char_start": 22974,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md"
+      },
+      "distance": 0.44384849071502686
+    },
+    {
+      "content": "Specifically, Xnlg shares the same sequence-to-sequence model across languages, and is pre-trained with both monolingual and cross-lingual objectives. The model not only learns to understand multilingual input, but also is able to generate specific languages by conditioning on the encoded semantics. Figure FIGREF2 demonstrates how to use Xnlg to perform cross-lingual transfer for downstream tasks. The proposed model enables us to fine-tune the pre-trained model on monolingual NLG training data, and then evaluate it beyond a single language, including zero-shot cross-lingual generation. Besides, we explore several fine-tuning strategies to make a compromise between cross-lingual ability and task ability. In addition, we introduce two cross-lingual NLG datasets (i.e., question generation, and abstractive summarization) for evaluation, which includes three languages, namely English, Chinese, and French. Experimental results on the NLG tasks show that Xnlg achieves competitive performance compared with the machine-translation-based pipeline model in zero-shot cross-lingual settings.\n\n## Related Work ::: Cross-Lingual NLG\n\nSeveral previous methods have been proposed for cross-lingual abstractive summarization. BIBREF7 xnhg and BIBREF8 xsummacl use translated documents or summaries as pseudo training data. BIBREF9 ncls incorporate monolingual summarization and machine translation in the training procedure to improve cross-lingual summarization. However, the systems only conduct experiments that generate summaries with different languages from the input language, rather than transferring supervision signals across all language pairs. BIBREF10 kumar2019cross introduce a cross-lingual model for question generation, which uses training data annotated in multiple languages to jointly train a sequence-to-sequence model.",
+      "metadata": {
+        "start_sentence": 25,
+        "char_end": 5441,
+        "token_count": 371,
+        "extension": ".md",
+        "end_sentence": 35,
+        "chunk_index": 9,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_start": 3601
+      },
+      "distance": 0.44574904441833496
+    },
+    {
+      "content": "More recently, BIBREF5 xlm extend mask language modeling pre-training to cross-lingual settings, which shows significant improvements on cross-lingual text classification and unsupervised machine translation. By comparison, we pretrain both encoder and decoder for cross-lingual generation tasks, rather than only focusing on encoder.\n\n## Methods\n\nXnlg is a pre-trained sequence-to-sequence model, which is based on Transformer BIBREF22. Both the encoder and the decoder are supposed to support multiple languages. Following BIBREF5, we use language tag embeddings to distinguish the source and target languages. Given a sentence and its corresponding language tag, Xnlg encodes the input into vector representations. By conditioning on the encoding vectors and a specific language tag, the decoder generates the output sequence in the target language. Figure FIGREF6 illustrates the pre-training objectives and the pre-training protocol designed for Xnlg.\n\n## Methods ::: Pre-Training Tasks ::: Monolingual MLM\n\nThe masked language modeling (MLM) BIBREF13 task, also known as the Cloze task BIBREF23, aims at predicting the randomly masked words according to their context. The objective pretrains the bidirectional encoder to obtain contextual representations. Following BIBREF13, we randomly mask 15% of the tokens in a monolingual sentence. For each masked token, we substitute it with a special token M, a random token, or the unchanged token with a probability of 0.8, 0.1, and 0.1, respectively. Let $x$ denote a sentence from the monolingual training corpus, and $M_{x}$ the set of randomly masked positions. The monolingual MLM loss is defined as: MLM(x) = -i Mxp( xi | xMx) where $x_{\\setminus M_{x}}$ is the masked version of input $x$.",
+      "metadata": {
+        "char_start": 6817,
+        "char_end": 8565,
+        "start_sentence": 43,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "token_count": 396,
+        "end_sentence": 54,
+        "chunk_index": 24,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md"
+      },
+      "distance": 0.4464108347892761
+    },
+    {
+      "content": "To solve the above problem, we use machine translation as the cross-lingual auto-encoding (XAE) task, which decreases mutual information between the target sentences and the source language tag. XAE can be viewed as the multilingual-version DAE task in the sense that both of them recover the sentence by conditioning on the encoded representations. The cross-lingual auto-encoding loss is defined as: XAE(x,y) = -p(y|x) - p(x|y) where $(x,y)$ is a pair of sentences in the parallel corpus.\n\n## Methods ::: Pre-Training Protocol\n\nAs shown in Figure FIGREF6(b), we propose a two-stage pre-training protocol for Xnlg. The first stage pretrains the encoding components, where the model learns to encode multilingual sentences to a shared embedding space. We consider using MLM and XMLM as the pre-training tasks. The objective of the first stage is to minimize: 1= (x,y) p XMLM(x,y) + x m MLM(x) where ${_{\\textnormal {p}}}$ indicates the parallel corpus, and ${_{\\textnormal {m}}}$ is the monolingual corpus. Although the pre-trained encoder in the first stage enables the model to encode multilingual sentences. However, it cannot directly be used in cross-lingual NLG because: 1) encoder-decoder attention is not pre-trained; 2) the decoding algorithm is different between masked language modeling and autoregressive decoding, resulting in the mismatch between pre-training and fine-tuning. Therefore, we conduct decoding pre-training in the second stage by using DAE and XAE as the tasks. Besides, we only update decoder parameters and keep the encoder fixed.",
+      "metadata": {
+        "start_sentence": 68,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 45,
+        "extension": ".md",
+        "char_end": 12380,
+        "char_start": 10819,
+        "end_sentence": 77,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "token_count": 354
+      },
+      "distance": 0.44667649269104004
+    },
+    {
+      "content": "However, we observe the catastrophic forgetting phenomenon of target language controllability, if we fine-tune all the model parameters for Any-to-Others NLG. So we keep the decoder and word embeddings frozen and only update the encoder parameters during fine-tuning. In practice, we found that the proposed fine-tuning method prevents the model from only decoding English words for the Any-to-Others setting.\n\n## Methods ::: Fine-Tuning on Downstream NLG Tasks ::: Fine-Tuning for Any-to-English NLG\n\nFor the Any-to-English NLG transfer, the decoder always generates English. So we can freeze the encoder parameters, and update the decoder parameters to retain the cross-lingual ability. As an alternative way, we can also fine-tune all the parameters to obtain the best results on the English dataset while having a slight drop in performance.\n\n## Experiments\n\nWe conduct experiments over two cross-lingual NLG downstream tasks, i.e., cross-lingual question generation, and cross-lingual abstractive summarization. We compare Xnlg with state-of-the-art cross-lingual pre-trained models, and machine-translation-based pipelines.\n\n## Experiments ::: Training Details ::: Pre-Training\n\nWe use a pre-trained Xnlg with a 10-layer encoder and a 6-layer decoder. For every Transformer layer, we use 1024 hidden units, 8 attention heads, and GELU activations BIBREF26. In the first pre-training stage, we directly use the 15-language pre-trained XLM BIBREF5 to initialize the parameters of our encoder and decoder. In the second stage, we use Wikipedia as the monolingual data for the DAE objective, and MultiUN BIBREF27 as the parallel data for the XAE objective. The DAE loss is trained with a weight of $0.5$.",
+      "metadata": {
+        "char_start": 13029,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_end": 14736,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "start_sentence": 80,
+        "chunk_index": 57,
+        "token_count": 387,
+        "end_sentence": 89,
+        "extension": ".md"
+      },
+      "distance": 0.4474092125892639
+    },
+    {
+      "content": "Moreover, because the pipeline-based methods do not explicitly share the same parameter space across the languages, we can not directly transfer the task-specific supervision to other low-resource languages. In this paper, we propose a cross-lingual pre-trained model (named as Xnlg) in order to transfer monolingual NLG supervision to other pre-trained languages by fine-tuning. Specifically, Xnlg shares the same sequence-to-sequence model across languages, and is pre-trained with both monolingual and cross-lingual objectives. The model not only learns to understand multilingual input, but also is able to generate specific languages by conditioning on the encoded semantics. Figure FIGREF2 demonstrates how to use Xnlg to perform cross-lingual transfer for downstream tasks. The proposed model enables us to fine-tune the pre-trained model on monolingual NLG training data, and then evaluate it beyond a single language, including zero-shot cross-lingual generation. Besides, we explore several fine-tuning strategies to make a compromise between cross-lingual ability and task ability. In addition, we introduce two cross-lingual NLG datasets (i.e., question generation, and abstractive summarization) for evaluation, which includes three languages, namely English, Chinese, and French. Experimental results on the NLG tasks show that Xnlg achieves competitive performance compared with the machine-translation-based pipeline model in zero-shot cross-lingual settings.\n\n## Related Work ::: Cross-Lingual NLG\n\nSeveral previous methods have been proposed for cross-lingual abstractive summarization. BIBREF7 xnhg and BIBREF8 xsummacl use translated documents or summaries as pseudo training data. BIBREF9 ncls incorporate monolingual summarization and machine translation in the training procedure to improve cross-lingual summarization.",
+      "metadata": {
+        "token_count": 377,
+        "chunk_index": 7,
+        "char_start": 3221,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "start_sentence": 23,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "end_sentence": 33,
+        "extension": ".md",
+        "char_end": 5064
+      },
+      "distance": 0.4481855630874634
+    },
+    {
+      "content": "XAE can be viewed as the multilingual-version DAE task in the sense that both of them recover the sentence by conditioning on the encoded representations. The cross-lingual auto-encoding loss is defined as: XAE(x,y) = -p(y|x) - p(x|y) where $(x,y)$ is a pair of sentences in the parallel corpus.\n\n## Methods ::: Pre-Training Protocol\n\nAs shown in Figure FIGREF6(b), we propose a two-stage pre-training protocol for Xnlg. The first stage pretrains the encoding components, where the model learns to encode multilingual sentences to a shared embedding space. We consider using MLM and XMLM as the pre-training tasks. The objective of the first stage is to minimize: 1= (x,y) p XMLM(x,y) + x m MLM(x) where ${_{\\textnormal {p}}}$ indicates the parallel corpus, and ${_{\\textnormal {m}}}$ is the monolingual corpus. Although the pre-trained encoder in the first stage enables the model to encode multilingual sentences. However, it cannot directly be used in cross-lingual NLG because: 1) encoder-decoder attention is not pre-trained; 2) the decoding algorithm is different between masked language modeling and autoregressive decoding, resulting in the mismatch between pre-training and fine-tuning. Therefore, we conduct decoding pre-training in the second stage by using DAE and XAE as the tasks. Besides, we only update decoder parameters and keep the encoder fixed. The objective of the second stage is to minimize: 2 = (x,y) pXAE(x,y) + x mDAE(x)\n\n## Methods ::: Fine-Tuning on Downstream NLG Tasks\n\nIn the fine-tuning procedure, let us assume that we only have English training data for downstream NLG tasks.",
+      "metadata": {
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "extension": ".md",
+        "char_start": 11014,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_end": 12625,
+        "chunk_index": 46,
+        "start_sentence": 69,
+        "token_count": 381,
+        "end_sentence": 78
+      },
+      "distance": 0.449890673160553
+    },
+    {
+      "content": "The cross-lingual auto-encoding loss is defined as: XAE(x,y) = -p(y|x) - p(x|y) where $(x,y)$ is a pair of sentences in the parallel corpus.\n\n## Methods ::: Pre-Training Protocol\n\nAs shown in Figure FIGREF6(b), we propose a two-stage pre-training protocol for Xnlg. The first stage pretrains the encoding components, where the model learns to encode multilingual sentences to a shared embedding space. We consider using MLM and XMLM as the pre-training tasks. The objective of the first stage is to minimize: 1= (x,y) p XMLM(x,y) + x m MLM(x) where ${_{\\textnormal {p}}}$ indicates the parallel corpus, and ${_{\\textnormal {m}}}$ is the monolingual corpus. Although the pre-trained encoder in the first stage enables the model to encode multilingual sentences. However, it cannot directly be used in cross-lingual NLG because: 1) encoder-decoder attention is not pre-trained; 2) the decoding algorithm is different between masked language modeling and autoregressive decoding, resulting in the mismatch between pre-training and fine-tuning. Therefore, we conduct decoding pre-training in the second stage by using DAE and XAE as the tasks. Besides, we only update decoder parameters and keep the encoder fixed. The objective of the second stage is to minimize: 2 = (x,y) pXAE(x,y) + x mDAE(x)\n\n## Methods ::: Fine-Tuning on Downstream NLG Tasks\n\nIn the fine-tuning procedure, let us assume that we only have English training data for downstream NLG tasks.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_end": 12625,
+        "extension": ".md",
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "token_count": 351,
+        "start_sentence": 70,
+        "chunk_index": 47,
+        "char_start": 11169,
+        "end_sentence": 78
+      },
+      "distance": 0.45200270414352417
+    },
+    {
+      "content": "Despite achieving promising results on cross-lingual classification problems, cross-lingual pre-trained models purposed for NLG tasks remains relatively understudied. The cross-lingual generation problem is challenging due to the following reasons. First, it requires the models to understand multilingual input texts, and generate multilingual target sequences. So both encoder and decoder should be pre-trained together. Second, the many-to-many nature of cross-lingual NLG increases language pairs with the square of the number of languages. Third, the prediction space of cross-lingual NLG is much larger than classification tasks, which makes the knowledge transfer of decoders quite critical. Previous work mainly relies on machine translation (MT) systems to map texts to different languages. The first strand of research directly uses MT in a pipeline manner BIBREF6. For example, the input written in other languages is first translated to English, and fed into the NLG model that is trained by English data. Then the generated English text is translated back to the target language. Another strand of work employs MT to generate pseudo training data for other language pairs that are lack of annotations BIBREF7, BIBREF8. However, such methods have to use multiple MT systems, which renders them suffering from error propagation. Moreover, because the pipeline-based methods do not explicitly share the same parameter space across the languages, we can not directly transfer the task-specific supervision to other low-resource languages. In this paper, we propose a cross-lingual pre-trained model (named as Xnlg) in order to transfer monolingual NLG supervision to other pre-trained languages by fine-tuning. Specifically, Xnlg shares the same sequence-to-sequence model across languages, and is pre-trained with both monolingual and cross-lingual objectives. The model not only learns to understand multilingual input, but also is able to generate specific languages by conditioning on the encoded semantics.",
+      "metadata": {
+        "char_start": 1881,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "token_count": 393,
+        "chunk_index": 4,
+        "start_sentence": 11,
+        "end_sentence": 26,
+        "extension": ".md",
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_end": 3902
+      },
+      "distance": 0.452631413936615
+    },
+    {
+      "content": "We find that fine-tuning decoder hurts cross-lingual decoding, and the model learns to only decodes English words. For only fine-tuning decoder, the performance degrades by a large margin for both languages because of the underfitting issue, which indicates the necessity of fine-tuning encoder.\n\n## Experiments ::: Ablation Studies ::: Effects of Cross-Lingual Transfer\n\nWe examine whether low-resource NLG can benefit from cross-lingual transfer. We consider English as the rich-resource language, and conduct experiments for few-shot French/Chinese AS. Specifically, we first fine-tune Xnlg on the English AS data, and then fine-tune it on the French or Chinese AS data. We compare with the monolingual supervised model that Xnlg is only fine-tuned on the dataset of the target language. As shown in Figure FIGREF49, we can observe that the cross-lingual supervision improves performance for few-shot abstractive summarization. As the training data size becomes larger, the performance of two models is getting closer.\n\n## Experiments ::: Case Studies\n\nAs shown in Figure FIGREF42, we present some examples generated by Xnlg and the baselines in four directions (En-En, En-Zh, Zh-En, and Zh-Zh). When decoding on an unseen language, Xlm tends to generate random output, because it is not designed for cross-lingual NLG. In terms of the pipeline model, we can observe that it suffers from the error propagation issue, especially when the source and target languages are all different from the training data. For example, when the pipeline model performs Zh-Zh-QG, keywords are translated twice, increasing the risk of mistranslation. In the second example, “atomic bomb” is mistranslated to “nuclear bomb”, resulting in its low correctness.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "extension": ".md",
+        "char_start": 23126,
+        "end_sentence": 157,
+        "token_count": 382,
+        "char_end": 24869,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 98,
+        "start_sentence": 147
+      },
+      "distance": 0.4543943405151367
+    },
+    {
+      "content": "The structure of proposed model is shown in Fig FIGREF12. We detail each parts in the following sections.\n\n## Proposed Model ::: Embedding Layer\n\nTo alleviate the problems of data sparsity and out-of-vocabulary (OOV), most NER models adopted the CNN character encoder BIBREF5, BIBREF30, BIBREF8 to represent words. Compared to BiLSTM based character encoder BIBREF6, BIBREF31, CNN is more efficient. Since Transformer can also fully exploit the GPU's parallelism, it is interesting to use Transformer as the character encoder. A potential benefit of Transformer-based character encoder is to extract different n-grams and even uncontinuous character patterns, like “un..ily” in “unhappily” and “uneasily”. For the model's uniformity, we use the “adapted Transformer” to represent the Transformer introduced in next subsection. The final word embedding is the concatenation of the character features extracted by the character encoder and the pre-trained word embeddings.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer\n\nAlthough Transformer encoder has potential advantage in modeling long-range context, it is not working well for NER task. In this paper, we propose an adapted Transformer for NER task with two improvements.\n\n## Proposed Model ::: Encoding Layer with Adapted Transformer ::: Direction- and Distance-Aware Attention\n\nInspired by the success of BiLSTM in NER tasks, we consider what properties the Transformer lacks compared to BiLSTM-based models. One observation is that BiLSTM can discriminatively collect the context information of a token from its left and right sides. But it is not easy for the Transformer to distinguish which side the context information comes from. Although the dot product between two sinusoidal position embeddings is able to reflect their distance, it lacks directionality and this property will be broken by the vanilla Transformer attention.",
+      "metadata": {
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "extension": ".md",
+        "start_sentence": 73,
+        "char_end": 13030,
+        "token_count": 385,
+        "end_sentence": 83,
+        "char_start": 11124,
+        "chunk_index": 51
+      },
+      "distance": 0.45521485805511475
+    },
+    {
+      "content": "We consider English as the rich-resource language, and conduct experiments for few-shot French/Chinese AS. Specifically, we first fine-tune Xnlg on the English AS data, and then fine-tune it on the French or Chinese AS data. We compare with the monolingual supervised model that Xnlg is only fine-tuned on the dataset of the target language. As shown in Figure FIGREF49, we can observe that the cross-lingual supervision improves performance for few-shot abstractive summarization. As the training data size becomes larger, the performance of two models is getting closer.\n\n## Experiments ::: Case Studies\n\nAs shown in Figure FIGREF42, we present some examples generated by Xnlg and the baselines in four directions (En-En, En-Zh, Zh-En, and Zh-Zh). When decoding on an unseen language, Xlm tends to generate random output, because it is not designed for cross-lingual NLG. In terms of the pipeline model, we can observe that it suffers from the error propagation issue, especially when the source and target languages are all different from the training data. For example, when the pipeline model performs Zh-Zh-QG, keywords are translated twice, increasing the risk of mistranslation. In the second example, “atomic bomb” is mistranslated to “nuclear bomb”, resulting in its low correctness. On the contrary, by directly transferring English supervision signals to the other generation directions, the generated questions of Xnlg match the references better than baselines.\n\n## Conclusion\n\nIn this paper, we propose a pre-training method for cross-lingual natural language generation (NLG) that can transfer monolingual NLG supervision signals to all pre-trained languages. With the pre-trained model, we achieve zero-shot cross-lingual NLG on several languages by only fine-tuning once.",
+      "metadata": {
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "end_sentence": 159,
+        "char_start": 23575,
+        "token_count": 386,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_end": 25365,
+        "chunk_index": 100,
+        "extension": ".md",
+        "start_sentence": 149
+      },
+      "distance": 0.45561909675598145
+    },
+    {
+      "content": "Previous work mainly relies on machine translation (MT) systems to map texts to different languages. The first strand of research directly uses MT in a pipeline manner BIBREF6. For example, the input written in other languages is first translated to English, and fed into the NLG model that is trained by English data. Then the generated English text is translated back to the target language. Another strand of work employs MT to generate pseudo training data for other language pairs that are lack of annotations BIBREF7, BIBREF8. However, such methods have to use multiple MT systems, which renders them suffering from error propagation. Moreover, because the pipeline-based methods do not explicitly share the same parameter space across the languages, we can not directly transfer the task-specific supervision to other low-resource languages. In this paper, we propose a cross-lingual pre-trained model (named as Xnlg) in order to transfer monolingual NLG supervision to other pre-trained languages by fine-tuning. Specifically, Xnlg shares the same sequence-to-sequence model across languages, and is pre-trained with both monolingual and cross-lingual objectives. The model not only learns to understand multilingual input, but also is able to generate specific languages by conditioning on the encoded semantics. Figure FIGREF2 demonstrates how to use Xnlg to perform cross-lingual transfer for downstream tasks. The proposed model enables us to fine-tune the pre-trained model on monolingual NLG training data, and then evaluate it beyond a single language, including zero-shot cross-lingual generation. Besides, we explore several fine-tuning strategies to make a compromise between cross-lingual ability and task ability. In addition, we introduce two cross-lingual NLG datasets (i.e., question generation, and abstractive summarization) for evaluation, which includes three languages, namely English, Chinese, and French.",
+      "metadata": {
+        "char_start": 2580,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 5,
+        "start_sentence": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "end_sentence": 30,
+        "extension": ".md",
+        "char_end": 4515,
+        "token_count": 388
+      },
+      "distance": 0.4559863805770874
+    },
+    {
+      "content": "Another strand of work employs MT to generate pseudo training data for other language pairs that are lack of annotations BIBREF7, BIBREF8. However, such methods have to use multiple MT systems, which renders them suffering from error propagation. Moreover, because the pipeline-based methods do not explicitly share the same parameter space across the languages, we can not directly transfer the task-specific supervision to other low-resource languages. In this paper, we propose a cross-lingual pre-trained model (named as Xnlg) in order to transfer monolingual NLG supervision to other pre-trained languages by fine-tuning. Specifically, Xnlg shares the same sequence-to-sequence model across languages, and is pre-trained with both monolingual and cross-lingual objectives. The model not only learns to understand multilingual input, but also is able to generate specific languages by conditioning on the encoded semantics. Figure FIGREF2 demonstrates how to use Xnlg to perform cross-lingual transfer for downstream tasks. The proposed model enables us to fine-tune the pre-trained model on monolingual NLG training data, and then evaluate it beyond a single language, including zero-shot cross-lingual generation. Besides, we explore several fine-tuning strategies to make a compromise between cross-lingual ability and task ability. In addition, we introduce two cross-lingual NLG datasets (i.e., question generation, and abstractive summarization) for evaluation, which includes three languages, namely English, Chinese, and French. Experimental results on the NLG tasks show that Xnlg achieves competitive performance compared with the machine-translation-based pipeline model in zero-shot cross-lingual settings.\n\n## Related Work ::: Cross-Lingual NLG\n\nSeveral previous methods have been proposed for cross-lingual abstractive summarization. BIBREF7 xnhg and BIBREF8 xsummacl use translated documents or summaries as pseudo training data.",
+      "metadata": {
+        "char_end": 4923,
+        "start_sentence": 21,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "end_sentence": 32,
+        "extension": ".md",
+        "char_start": 2974,
+        "token_count": 398,
+        "chunk_index": 6
+      },
+      "distance": 0.4566773772239685
+    },
+    {
+      "content": "Although there may exist a considerable time lag between the input symbols and their corresponding output symbols, LSTM and GRU are able to handle such situation well due to their powerfulness in modeling long-term dependencies.\n\n## Sequence-to-sequence Autoencoder\n\nFigure FIGREF3 depicts the structure of Sequence-to-sequence Autoencoder ( INLINEFORM0 ), which integrates the RNN Encoder-Decoder framework with Autoencoder for unsupervised learning of audio segment representations. INLINEFORM1 consists of an Encoder RNN (the left part of Figure FIGREF3 ) and a RNN Decoder (the right part). Given an audio segment represented as an acoustic feature sequence INLINEFORM2 of any length INLINEFORM3 , the RNN Encoder reads each acoustic feature INLINEFORM4 sequentially and the hidden state INLINEFORM5 is updated accordingly. After the last acoustic feature INLINEFORM6 has been read and processed, the hidden state INLINEFORM7 of the Encoder RNN is viewed as the learned representation INLINEFORM8 of the input sequence (the purple block in Figure FIGREF3 ). The Decoder RNN takes INLINEFORM9 as the initial state of the RNN cell, and generates a output INLINEFORM10 . Instead of taking INLINEFORM11 as the input of the next time step, a zero vector is fed in as input to generate INLINEFORM12 , and so on. This structure is called the historyless decoder. Based on the principles of Autoencoder BIBREF33 , BIBREF34 , the target of the output sequence INLINEFORM13 is the input sequence INLINEFORM14 . In other words, the RNN Encoder and Decoder are jointly trained by minimizing the reconstruction error, measured by the general mean squared error INLINEFORM15 . Because the input sequence is taken as the learning target, the training process does not need any labeled data.",
+      "metadata": {
+        "end_sentence": 50,
+        "char_end": 8745,
+        "token_count": 370,
+        "extension": ".md",
+        "filename": "Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "chunk_index": 31,
+        "char_start": 6965,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "start_sentence": 41
+      },
+      "distance": 0.4566882252693176
+    },
+    {
+      "content": "We consider using MLM and XMLM as the pre-training tasks. The objective of the first stage is to minimize: 1= (x,y) p XMLM(x,y) + x m MLM(x) where ${_{\\textnormal {p}}}$ indicates the parallel corpus, and ${_{\\textnormal {m}}}$ is the monolingual corpus. Although the pre-trained encoder in the first stage enables the model to encode multilingual sentences. However, it cannot directly be used in cross-lingual NLG because: 1) encoder-decoder attention is not pre-trained; 2) the decoding algorithm is different between masked language modeling and autoregressive decoding, resulting in the mismatch between pre-training and fine-tuning. Therefore, we conduct decoding pre-training in the second stage by using DAE and XAE as the tasks. Besides, we only update decoder parameters and keep the encoder fixed. The objective of the second stage is to minimize: 2 = (x,y) pXAE(x,y) + x mDAE(x)\n\n## Methods ::: Fine-Tuning on Downstream NLG Tasks\n\nIn the fine-tuning procedure, let us assume that we only have English training data for downstream NLG tasks. According to whether the target language is English, the directions of NLG can be categorized into two classes: any languages to non-English languages (Any-to-Others), and any languages to English (Any-to-English).\n\n## Methods ::: Fine-Tuning on Downstream NLG Tasks ::: Fine-Tuning for Any-to-Others NLG\n\nIdeally, the model can be fine-tuned towards a new task without losing its cross-lingual ability. However, we observe the catastrophic forgetting phenomenon of target language controllability, if we fine-tune all the model parameters for Any-to-Others NLG. So we keep the decoder and word embeddings frozen and only update the encoder parameters during fine-tuning.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "end_sentence": 81,
+        "token_count": 395,
+        "char_end": 13297,
+        "extension": ".md",
+        "start_sentence": 72,
+        "char_start": 11571,
+        "chunk_index": 49,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md"
+      },
+      "distance": 0.45807111263275146
+    },
+    {
+      "content": "The network structure and the hyper parameters were set as below:\n\nBoth RNN Encoder and Decoder consisted one hidden layer of GRU cells BIBREF20 , BIBREF21 . The number of units in the layer would be discussed in the experiment. The networks were trained by SGD without momentum. The initial learning rate was 1 and decayed with a factor of 0.95 every 500 batches.\n\n## Baseline: Naive Encoder (NENE)\n\nWe used naive encoder ( INLINEFORM0 ) as the baseline approach. In this encoder, the input acoustic feature sequence INLINEFORM1 = ( INLINEFORM2 ), where INLINEFORM3 was the 39-dimension MFCC feature vector at time t, were divided into INLINEFORM4 partitions with roughly equal length INLINEFORM5 . Then, we averaged each partition into a single 39-dimension vector, and finally got the vector representation through concatenating the INLINEFORM6 average vectors sequentially into a vector representation of dimensionality INLINEFORM7 . Although INLINEFORM8 is simple, similar approaches have been used in STD and achieved successful results BIBREF2 , BIBREF3 , BIBREF4 .\n\n## Experiments\n\nIn this section, we first examine how changing the hidden layer size of the RNN Encoder/Decoder, the dimension of Audio Word2Vec, affects the MAP performance of query-by-example STD (Section 6.1). After obtaining the best hidden layer size, we analyze the transferability of the Audio Word2Vec by comparing the cosine similarity of the learned representations to phoneme sequence edit distance (Section 6.2) . Visualization of multiple word pairs in different target languages is also provided (Section 6.3). Last but not least, we performed the query-by-example STD on target languages (Section 6.4).",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "char_end": 15867,
+        "token_count": 372,
+        "end_sentence": 97,
+        "start_sentence": 88,
+        "char_start": 14175,
+        "filename": "Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "extension": ".md",
+        "chunk_index": 56
+      },
+      "distance": 0.45978844165802
+    },
+    {
+      "content": "The decoder is a recurrent neural network that predicts a target sequence INLINEFORM0 . Each word INLINEFORM1 is predicted based on a recurrent hidden state INLINEFORM2 , the previously predicted word INLINEFORM3 , and a context vector INLINEFORM4 . INLINEFORM5 is computed as a weighted sum of the annotations INLINEFORM6 . The weight of each annotation INLINEFORM7 is computed through an alignment model INLINEFORM8 , which models the probability that INLINEFORM9 is aligned to INLINEFORM10 . The alignment model is a single-layer feedforward neural network that is learned jointly with the rest of the network through backpropagation. A detailed description can be found in BIBREF0 , although our implementation is based on a slightly modified form of this architecture, released for the dl4mt tutorial. Training is performed on a parallel corpus with stochastic gradient descent. For translation, a beam search with small beam size is employed.\n\n## Adding Input Features\n\nOur main innovation over the standard encoder-decoder architecture is that we represent the encoder input as a combination of features BIBREF4 . We here show the equation for the forward states of the encoder (for the simple RNN case; consider BIBREF0 for GRU): DISPLAYFORM0 \n\nwhere INLINEFORM0 is a word embedding matrix, INLINEFORM1 , INLINEFORM2 are weight matrices, with INLINEFORM3 and INLINEFORM4 being the word embedding size and number of hidden units, respectively, and INLINEFORM5 being the vocabulary size of the source language. We generalize this to an arbitrary number of features INLINEFORM0 : DISPLAYFORM0 \n\nwhere INLINEFORM0 is the vector concatenation, INLINEFORM1 are the feature embedding matrices, with INLINEFORM2 , and INLINEFORM3 is the vocabulary size of the INLINEFORM4 th feature. In other words, we look up separate embedding vectors for each feature, which are then concatenated.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "extension": ".md",
+        "token_count": 380,
+        "char_end": 6387,
+        "start_sentence": 24,
+        "chunk_index": 19,
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md",
+        "end_sentence": 34,
+        "char_start": 4502
+      },
+      "distance": 0.4604306221008301
+    },
+    {
+      "content": "While LSTM achieves many amazing results BIBREF22 , BIBREF23 , BIBREF24 , BIBREF25 , BIBREF26 , BIBREF20 , BIBREF27 , the relative new GRU performs just as well with less parameters and training effort BIBREF28 , BIBREF29 , BIBREF30 , BIBREF31 . RNN Encoder-Decoder BIBREF26 , BIBREF32 consists of an Encoder RNN and a Decoder RNN.The Encoder RNN reads the input sequence INLINEFORM0 sequentially and the hidden state INLINEFORM1 of the RNN is updated accordingly. After the last symbol INLINEFORM2 is processed, the hidden state INLINEFORM3 is interpreted as the learned representation of the whole input sequence. Then, by taking INLINEFORM4 as input, the Decoder RNN generates the output sequence INLINEFORM5 sequentially, where INLINEFORM6 and INLINEFORM7 can be different, or the length of INLINEFORM8 and INLINEFORM9 can be different. Such RNN Encoder-Decoder framework is able to handle variable-length input. Although there may exist a considerable time lag between the input symbols and their corresponding output symbols, LSTM and GRU are able to handle such situation well due to their powerfulness in modeling long-term dependencies.\n\n## Sequence-to-sequence Autoencoder\n\nFigure FIGREF3 depicts the structure of Sequence-to-sequence Autoencoder ( INLINEFORM0 ), which integrates the RNN Encoder-Decoder framework with Autoencoder for unsupervised learning of audio segment representations. INLINEFORM1 consists of an Encoder RNN (the left part of Figure FIGREF3 ) and a RNN Decoder (the right part). Given an audio segment represented as an acoustic feature sequence INLINEFORM2 of any length INLINEFORM3 , the RNN Encoder reads each acoustic feature INLINEFORM4 sequentially and the hidden state INLINEFORM5 is updated accordingly.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 395,
+        "char_start": 6048,
+        "char_end": 7793,
+        "filename": "Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "chunk_index": 26,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "end_sentence": 43,
+        "start_sentence": 36
+      },
+      "distance": 0.46060287952423096
+    },
+    {
+      "content": "Then, by taking INLINEFORM4 as input, the Decoder RNN generates the output sequence INLINEFORM5 sequentially, where INLINEFORM6 and INLINEFORM7 can be different, or the length of INLINEFORM8 and INLINEFORM9 can be different. Such RNN Encoder-Decoder framework is able to handle variable-length input. Although there may exist a considerable time lag between the input symbols and their corresponding output symbols, LSTM and GRU are able to handle such situation well due to their powerfulness in modeling long-term dependencies.\n\n## Sequence-to-sequence Autoencoder\n\nFigure FIGREF3 depicts the structure of Sequence-to-sequence Autoencoder ( INLINEFORM0 ), which integrates the RNN Encoder-Decoder framework with Autoencoder for unsupervised learning of audio segment representations. INLINEFORM1 consists of an Encoder RNN (the left part of Figure FIGREF3 ) and a RNN Decoder (the right part). Given an audio segment represented as an acoustic feature sequence INLINEFORM2 of any length INLINEFORM3 , the RNN Encoder reads each acoustic feature INLINEFORM4 sequentially and the hidden state INLINEFORM5 is updated accordingly. After the last acoustic feature INLINEFORM6 has been read and processed, the hidden state INLINEFORM7 of the Encoder RNN is viewed as the learned representation INLINEFORM8 of the input sequence (the purple block in Figure FIGREF3 ). The Decoder RNN takes INLINEFORM9 as the initial state of the RNN cell, and generates a output INLINEFORM10 . Instead of taking INLINEFORM11 as the input of the next time step, a zero vector is fed in as input to generate INLINEFORM12 , and so on. This structure is called the historyless decoder. Based on the principles of Autoencoder BIBREF33 , BIBREF34 , the target of the output sequence INLINEFORM13 is the input sequence INLINEFORM14 .",
+      "metadata": {
+        "token_count": 383,
+        "extension": ".md",
+        "start_sentence": 39,
+        "chunk_index": 29,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "char_start": 6664,
+        "filename": "Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "end_sentence": 48,
+        "char_end": 8470
+      },
+      "distance": 0.46072113513946533
+    },
+    {
+      "content": "I have not come up with a complete solution yet but some ideas which will be explored further next. First, the architecture showed in Figure FIGREF19 can be used as a general improvement scheme for ANN, and I will try to figure out the structure of changeless neural network for encoder. What's more, word sequences are commonly taken as signals for LM, and it is easy to take linguistical properties of words or sentences as the features of signals. However, it maybe not a proper way to deal with natural languages. Natural languages are not natural but man-made, and linguistical knowledge are also created by human long after natural language appeared. Liguistical knowledge only covers the \"right\" word sequences in a natural language, but it is common to deal with \"wrong\" ones in real world. In nature, every natural language is a mechanism of linking voices or signs with objects, both concrete and abstract. Therefore, the proper way to deal with natural languages is to find the relations between special voices or signs and objects, and the features of voices or signs can be defined easier than a natural language itself. Every voice or sign can be encoded as a unique code, vector or matrix, according to its features, and the similarities among voices or signs are indeed can be recognized from their codes. It is really difficult to model the relation between voices or signs and objects at once, and this work should be split into several steps. The first step is to covert voice or sign into characters, i.e., speech recognition or image recognition, but it is achieved using the architecture described in Figure FIGREF19 .\n\n## Conclusion\n\nIn this paper, different architectures of neural network language models were described, and the results of comparative experiment suggest RNNLM and LSTM-RNNLM do not show any advantages over FNNLM on small corpus.",
+      "metadata": {
+        "char_end": 38762,
+        "end_sentence": 188,
+        "filename": "A Study on Neural Network Language Modeling.md",
+        "char_start": 36890,
+        "token_count": 369,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Study on Neural Network Language Modeling.md",
+        "chunk_index": 153,
+        "start_sentence": 178
+      },
+      "distance": 0.4619636535644531
+    },
+    {
+      "content": "We train a two-language (English/Chinese) and a three-language (English/French/Chinese) Xnlg for two downstream NLG tasks, respectively. Following BIBREF5, we use the tokenizer provided by BIBREF28 for Chinese, and Moses for other languages, respectively. Then the words in all languages are split with a shared subword vocabulary learned by BPE BIBREF29. We use Adam optimizer with a linear warm-up over the first 4,000 steps and linear decay for later steps, and the learning rate is set to $10^{-4}$. The pre-training batch size is 64, and the sequence length is set to 256. It takes about 30 hours to run 23,000 steps for the pre-training procedure by using 4 Nvidia Telsa V100-16GB GPUs.\n\n## Experiments ::: Training Details ::: Fine-Tuning\n\nFor fine-tuning on downstream NLG tasks, we use Adam optimizer with a learning rate of $5\\times 10^{-6}$. We set the batch size as 16 and 32 for question generation and abstractive summarization, respectively. When the target language is the same as the language of training data, we fine-tune all parameters. When the target language is different from the language of training data, we fine-tune the Transformer layers of the encoder. We truncate the input sentences to the first 256 tokens. During decoding, we use beam search with beam size of 3, and limit the length of the target sequence to 80 tokens.\n\n## Experiments ::: Question Generation\n\nWe evaluate our model on the zero-shot cross-lingual answer-aware question generation task. The goal of question generation (QG) is to generate a question that asks towards the answer with the given passage and the expected answer.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 393,
+        "char_end": 16364,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 65,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "start_sentence": 90,
+        "char_start": 14736,
+        "end_sentence": 101
+      },
+      "distance": 0.46227771043777466
+    },
+    {
+      "content": "Our proposed model has an asymmetric encoder-decoder structure, which keeps an RNN as the encoder and has a CNN as the decoder, and the model explores using only the subsequent context information as the supervision. The asymmetry in both model architecture and training pair reduces a large amount of the training time. The contribution of our work is summarised as:\n\nThe following sections will introduce the components in our “RNN-CNN” model, and discuss our experimental design.\n\n## RNN-CNN Model\n\nOur model is highly asymmetric in terms of both the training pairs and the model structure. Specifically, our model has an RNN as the encoder, and a CNN as the decoder. During training, the encoder takes the INLINEFORM0 -th sentence INLINEFORM1 as the input, and then produces a fixed-dimension vector INLINEFORM2 as the sentence representation; the decoder is applied to reconstruct the paired target sequence INLINEFORM3 that contains the subsequent contiguous words. The distance between the generated sequence and the target one is measured by the cross-entropy loss at each position in INLINEFORM4 . An illustration is in Figure FIGREF4 . (For simplicity, we omit the subscript INLINEFORM5 in this section.)\n\n1. Encoder: The encoder is a bi-directional Gated Recurrent Unit (GRU, BIBREF7 ). Suppose that an input sentence INLINEFORM0 contains INLINEFORM1 words, which are INLINEFORM2 , and they are transformed by an embedding matrix INLINEFORM3 to word vectors. The bi-directional GRU takes one word vector at a time, and processes the input sentence in both the forward and backward directions; both sets of hidden states are concatenated to form the hidden state matrix INLINEFORM7 , where INLINEFORM8 is the dimension of the hidden states INLINEFORM9 ( INLINEFORM10 ).\n\n2.",
+      "metadata": {
+        "start_sentence": 20,
+        "char_start": 3809,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Speeding up Context-based Sentence Representation Learning with Non-autoregressive Convolutional Decoding.md",
+        "token_count": 370,
+        "char_end": 5593,
+        "extension": ".md",
+        "filename": "Speeding up Context-based Sentence Representation Learning with Non-autoregressive Convolutional Decoding.md",
+        "end_sentence": 29,
+        "chunk_index": 19
+      },
+      "distance": 0.4623795747756958
+    },
+    {
+      "content": "According to whether the target language is English, the directions of NLG can be categorized into two classes: any languages to non-English languages (Any-to-Others), and any languages to English (Any-to-English).\n\n## Methods ::: Fine-Tuning on Downstream NLG Tasks ::: Fine-Tuning for Any-to-Others NLG\n\nIdeally, the model can be fine-tuned towards a new task without losing its cross-lingual ability. However, we observe the catastrophic forgetting phenomenon of target language controllability, if we fine-tune all the model parameters for Any-to-Others NLG. So we keep the decoder and word embeddings frozen and only update the encoder parameters during fine-tuning. In practice, we found that the proposed fine-tuning method prevents the model from only decoding English words for the Any-to-Others setting.\n\n## Methods ::: Fine-Tuning on Downstream NLG Tasks ::: Fine-Tuning for Any-to-English NLG\n\nFor the Any-to-English NLG transfer, the decoder always generates English. So we can freeze the encoder parameters, and update the decoder parameters to retain the cross-lingual ability. As an alternative way, we can also fine-tune all the parameters to obtain the best results on the English dataset while having a slight drop in performance.\n\n## Experiments\n\nWe conduct experiments over two cross-lingual NLG downstream tasks, i.e., cross-lingual question generation, and cross-lingual abstractive summarization. We compare Xnlg with state-of-the-art cross-lingual pre-trained models, and machine-translation-based pipelines.\n\n## Experiments ::: Training Details ::: Pre-Training\n\nWe use a pre-trained Xnlg with a 10-layer encoder and a 6-layer decoder. For every Transformer layer, we use 1024 hidden units, 8 attention heads, and GELU activations BIBREF26.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "token_count": 393,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "extension": ".md",
+        "end_sentence": 86,
+        "char_start": 12625,
+        "start_sentence": 79,
+        "char_end": 14392,
+        "chunk_index": 56
+      },
+      "distance": 0.4625778794288635
+    },
+    {
+      "content": "After the last symbol INLINEFORM2 is processed, the hidden state INLINEFORM3 is interpreted as the learned representation of the whole input sequence. Then, by taking INLINEFORM4 as input, the Decoder RNN generates the output sequence INLINEFORM5 sequentially, where INLINEFORM6 and INLINEFORM7 can be different, or the length of INLINEFORM8 and INLINEFORM9 can be different. Such RNN Encoder-Decoder framework is able to handle variable-length input. Although there may exist a considerable time lag between the input symbols and their corresponding output symbols, LSTM and GRU are able to handle such situation well due to their powerfulness in modeling long-term dependencies.\n\n## Sequence-to-sequence Autoencoder\n\nFigure FIGREF3 depicts the structure of Sequence-to-sequence Autoencoder ( INLINEFORM0 ), which integrates the RNN Encoder-Decoder framework with Autoencoder for unsupervised learning of audio segment representations. INLINEFORM1 consists of an Encoder RNN (the left part of Figure FIGREF3 ) and a RNN Decoder (the right part). Given an audio segment represented as an acoustic feature sequence INLINEFORM2 of any length INLINEFORM3 , the RNN Encoder reads each acoustic feature INLINEFORM4 sequentially and the hidden state INLINEFORM5 is updated accordingly. After the last acoustic feature INLINEFORM6 has been read and processed, the hidden state INLINEFORM7 of the Encoder RNN is viewed as the learned representation INLINEFORM8 of the input sequence (the purple block in Figure FIGREF3 ). The Decoder RNN takes INLINEFORM9 as the initial state of the RNN cell, and generates a output INLINEFORM10 . Instead of taking INLINEFORM11 as the input of the next time step, a zero vector is fed in as input to generate INLINEFORM12 , and so on. This structure is called the historyless decoder.",
+      "metadata": {
+        "token_count": 373,
+        "start_sentence": 38,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "chunk_index": 28,
+        "char_start": 6513,
+        "filename": "Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "char_end": 8325,
+        "end_sentence": 47,
+        "extension": ".md"
+      },
+      "distance": 0.4630544185638428
+    },
+    {
+      "content": "The encoder consists of convolutional layers to extract features from the characters and an LSTM layer to encode the sequence of features to a vector representation, while the decoder consists of two LSTM layers which predict the character at each time step from the output of encoder.\n\n## Character-Level CNN Tweet Model\n\nCharacter-level CNN (CharCNN) is a slight variant of the deep character-level convolutional neural network introduced by Zhang et al BIBREF5 . In this model, we perform temporal convolutional and temporal max-pooling operations, which computes one-dimensional convolution and pooling functions, respectively, between input and output. Given a discrete input function INLINEFORM0 , a discrete kernel function INLINEFORM1 and stride INLINEFORM2 , the convolution INLINEFORM3 between INLINEFORM4 and INLINEFORM5 and pooling operation INLINEFORM6 of INLINEFORM7 is calculated as: DISPLAYFORM0 DISPLAYFORM1 \n\nwhere INLINEFORM0 is an offset constant. We adapted this model, which employs temporal convolution and pooling operations, for tweets. The character set includes the English alphabets, numbers, special characters and unknown character. There are 70 characters in total, given below:\n\nabcdefghijklmnopqrstuvwxyz0123456789\n\n-,;.!?:'\"/\\|_#$%&^*~`+-=<>()[]{}\n\nEach character in the tweets can be encoded using one-hot vector INLINEFORM0 . Hence, the tweets are represented as a binary matrix INLINEFORM1 with padding wherever necessary, where 150 is the maximum number of characters in a tweet (140 tweet characters and padding) and 70 is the size of the character set. Each tweet, in the form of a matrix, is now fed into a deep model consisting of four 1-d convolutional layers.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Tweet2Vec Learning Tweet Embeddings Using Character-level CNN-LSTM Encoder-Decoder.md",
+        "extension": ".md",
+        "end_sentence": 31,
+        "start_sentence": 24,
+        "filename": "Tweet2Vec Learning Tweet Embeddings Using Character-level CNN-LSTM Encoder-Decoder.md",
+        "token_count": 361,
+        "char_end": 5254,
+        "char_start": 3550,
+        "chunk_index": 14
+      },
+      "distance": 0.4635695815086365
+    },
+    {
+      "content": "We compare our model to the following baselines:\n\nCorefNqg BIBREF33 A sequence-to-sequence model with attention mechanism and a feature-rich encoder. Mp-Gsn BIBREF31 A sequence-to-sequence model with gated self-attention and maxout pointer mechanism. Xlm BIBREF5 The current state-of-the-art cross-lingual pre-training model. We initialize the Transformer-based sequence-to-sequence model with pre-trained XLM. We evaluate models with BLEU-4 (BL-4), ROUGE (RG) and METEOR (MTR) metrics. As shown in Table TABREF16, our model outperforms the baselines, which demonstrates that our pre-trained model provides a good initialization for NLG.\n\n## Experiments ::: Question Generation ::: Chinese-Chinese Question Generation\n\nWe conduct experiments on the zero-shot Chinese-Chinese QG task to evaluate the cross-lingual transfer ability. In this task, models are trained with English QG data but evaluated with Chinese QG examples. We include the following models as our baselines:\n\nXlm Fine-tuning XLM with the English QG data. Pipeline (Xlm) The pipeline of translating input Chinese sentences into English first, then performing En-En-QG with the XLM model, and finally translating back to the Chinese. We use the Transformer as the translator, which is also trained on the MultiUN dataset. Pipeline (Xlm) with Google Translator Same to Pipeline (Xlm) but using Google Translator to translate the texts. We evaluate models by both automatic evaluation metrics and human experts. The automatic metrics scores are computed by regarding each Chinese character as a token. For human evaluation, we consider three metrics for the generated questions: relatedness, fluency, and correctness, which are represented as integers ranged from 1 to 3.",
+      "metadata": {
+        "char_end": 19322,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "chunk_index": 73,
+        "end_sentence": 124,
+        "char_start": 17587,
+        "token_count": 378,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "start_sentence": 111,
+        "extension": ".md"
+      },
+      "distance": 0.4643430709838867
+    },
+    {
+      "content": "The objective of the first stage is to minimize: 1= (x,y) p XMLM(x,y) + x m MLM(x) where ${_{\\textnormal {p}}}$ indicates the parallel corpus, and ${_{\\textnormal {m}}}$ is the monolingual corpus. Although the pre-trained encoder in the first stage enables the model to encode multilingual sentences. However, it cannot directly be used in cross-lingual NLG because: 1) encoder-decoder attention is not pre-trained; 2) the decoding algorithm is different between masked language modeling and autoregressive decoding, resulting in the mismatch between pre-training and fine-tuning. Therefore, we conduct decoding pre-training in the second stage by using DAE and XAE as the tasks. Besides, we only update decoder parameters and keep the encoder fixed. The objective of the second stage is to minimize: 2 = (x,y) pXAE(x,y) + x mDAE(x)\n\n## Methods ::: Fine-Tuning on Downstream NLG Tasks\n\nIn the fine-tuning procedure, let us assume that we only have English training data for downstream NLG tasks. According to whether the target language is English, the directions of NLG can be categorized into two classes: any languages to non-English languages (Any-to-Others), and any languages to English (Any-to-English).\n\n## Methods ::: Fine-Tuning on Downstream NLG Tasks ::: Fine-Tuning for Any-to-Others NLG\n\nIdeally, the model can be fine-tuned towards a new task without losing its cross-lingual ability. However, we observe the catastrophic forgetting phenomenon of target language controllability, if we fine-tune all the model parameters for Any-to-Others NLG. So we keep the decoder and word embeddings frozen and only update the encoder parameters during fine-tuning.",
+      "metadata": {
+        "char_end": 13297,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_start": 11629,
+        "start_sentence": 73,
+        "token_count": 382,
+        "chunk_index": 50,
+        "extension": ".md",
+        "end_sentence": 81,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md"
+      },
+      "distance": 0.46444171667099
+    },
+    {
+      "content": "To conquer such difficulties, LSTM BIBREF19 and GRU BIBREF20 , BIBREF21 were proposed. While LSTM achieves many amazing results BIBREF22 , BIBREF23 , BIBREF24 , BIBREF25 , BIBREF26 , BIBREF20 , BIBREF27 , the relative new GRU performs just as well with less parameters and training effort BIBREF28 , BIBREF29 , BIBREF30 , BIBREF31 . RNN Encoder-Decoder BIBREF26 , BIBREF32 consists of an Encoder RNN and a Decoder RNN.The Encoder RNN reads the input sequence INLINEFORM0 sequentially and the hidden state INLINEFORM1 of the RNN is updated accordingly. After the last symbol INLINEFORM2 is processed, the hidden state INLINEFORM3 is interpreted as the learned representation of the whole input sequence. Then, by taking INLINEFORM4 as input, the Decoder RNN generates the output sequence INLINEFORM5 sequentially, where INLINEFORM6 and INLINEFORM7 can be different, or the length of INLINEFORM8 and INLINEFORM9 can be different. Such RNN Encoder-Decoder framework is able to handle variable-length input. Although there may exist a considerable time lag between the input symbols and their corresponding output symbols, LSTM and GRU are able to handle such situation well due to their powerfulness in modeling long-term dependencies.\n\n## Sequence-to-sequence Autoencoder\n\nFigure FIGREF3 depicts the structure of Sequence-to-sequence Autoencoder ( INLINEFORM0 ), which integrates the RNN Encoder-Decoder framework with Autoencoder for unsupervised learning of audio segment representations. INLINEFORM1 consists of an Encoder RNN (the left part of Figure FIGREF3 ) and a RNN Decoder (the right part).",
+      "metadata": {
+        "char_end": 7560,
+        "extension": ".md",
+        "filename": "Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "char_start": 5961,
+        "end_sentence": 42,
+        "token_count": 380,
+        "start_sentence": 35,
+        "chunk_index": 25
+      },
+      "distance": 0.4645957350730896
+    },
+    {
+      "content": "RNN Encoder-Decoder BIBREF26 , BIBREF32 consists of an Encoder RNN and a Decoder RNN.The Encoder RNN reads the input sequence INLINEFORM0 sequentially and the hidden state INLINEFORM1 of the RNN is updated accordingly. After the last symbol INLINEFORM2 is processed, the hidden state INLINEFORM3 is interpreted as the learned representation of the whole input sequence. Then, by taking INLINEFORM4 as input, the Decoder RNN generates the output sequence INLINEFORM5 sequentially, where INLINEFORM6 and INLINEFORM7 can be different, or the length of INLINEFORM8 and INLINEFORM9 can be different. Such RNN Encoder-Decoder framework is able to handle variable-length input. Although there may exist a considerable time lag between the input symbols and their corresponding output symbols, LSTM and GRU are able to handle such situation well due to their powerfulness in modeling long-term dependencies.\n\n## Sequence-to-sequence Autoencoder\n\nFigure FIGREF3 depicts the structure of Sequence-to-sequence Autoencoder ( INLINEFORM0 ), which integrates the RNN Encoder-Decoder framework with Autoencoder for unsupervised learning of audio segment representations. INLINEFORM1 consists of an Encoder RNN (the left part of Figure FIGREF3 ) and a RNN Decoder (the right part). Given an audio segment represented as an acoustic feature sequence INLINEFORM2 of any length INLINEFORM3 , the RNN Encoder reads each acoustic feature INLINEFORM4 sequentially and the hidden state INLINEFORM5 is updated accordingly. After the last acoustic feature INLINEFORM6 has been read and processed, the hidden state INLINEFORM7 of the Encoder RNN is viewed as the learned representation INLINEFORM8 of the input sequence (the purple block in Figure FIGREF3 ). The Decoder RNN takes INLINEFORM9 as the initial state of the RNN cell, and generates a output INLINEFORM10 .",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 37,
+        "token_count": 383,
+        "end_sentence": 45,
+        "char_end": 8137,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "chunk_index": 27,
+        "filename": "Language Transfer of Audio Word2Vec Learning Audio Segment Representations without Target Language Data.md",
+        "char_start": 6294
+      },
+      "distance": 0.4647640585899353
+    },
+    {
+      "content": "Assuming our fixed constraint on maximum depth, it is linear.\n\n## Comparison to Other Models\n\nOur generation algorithm algorithm differs from previous stack-based parsing/generation algorithms in two ways. First, it constructs rooted tree structures top down (rather than bottom up), and second, the transition operators are capable of directly generating arbitrary tree structures rather than, e.g., assuming binarized trees, as is the case in much prior work that has used transition-based algorithms to produce phrase-structure trees BIBREF12 , BIBREF13 , BIBREF21 .\n\n## Generative Model\n\nRNNGs use the generator transition set just presented to define a joint distribution on syntax trees ( INLINEFORM0 ) and words ( INLINEFORM1 ). This distribution is defined as a sequence model over generator transitions that is parameterized using a continuous space embedding of the algorithm state at each time step ( INLINEFORM2 ); i.e., INLINEFORM3 \n\n and where action-specific embeddings INLINEFORM0 and bias vector INLINEFORM1 are parameters in INLINEFORM2 . The representation of the algorithm state at time INLINEFORM0 , INLINEFORM1 , is computed by combining the representation of the generator's three data structures: the output buffer ( INLINEFORM2 ), represented by an embedding INLINEFORM3 , the stack ( INLINEFORM4 ), represented by an embedding INLINEFORM5 , and the history of actions ( INLINEFORM6 ) taken by the generator, represented by an embedding INLINEFORM7 , INLINEFORM8 \n\n where INLINEFORM0 and INLINEFORM1 are parameters. Refer to Figure FIGREF26 for an illustration of the architecture. The output buffer, stack, and history are sequences that grow unboundedly, and to obtain representations of them we use recurrent neural networks to “encode” their contents BIBREF22 . Since the output buffer and history of actions are only appended to and only contain symbols from a finite alphabet, it is straightforward to apply a standard RNN encoding architecture.",
+      "metadata": {
+        "token_count": 396,
+        "extension": ".md",
+        "end_sentence": 60,
+        "filename": "Recurrent Neural Network Grammars.md",
+        "chunk_index": 50,
+        "char_end": 13388,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Recurrent Neural Network Grammars.md",
+        "char_start": 11411,
+        "start_sentence": 54
+      },
+      "distance": 0.4650411605834961
+    },
+    {
+      "content": "NER has been widely studied in the field of natural language processing (NLP) because of its potential assistance in question generation BIBREF0, relation extraction BIBREF1, and coreference resolution BIBREF2. Since BIBREF3, various neural models have been introduced to avoid hand-crafted features BIBREF4, BIBREF5, BIBREF6. NER is usually viewed as a sequence labeling task, the neural models usually contain three components: word embedding layer, context encoder layer, and decoder layer BIBREF4, BIBREF5, BIBREF6, BIBREF7, BIBREF8, BIBREF9, BIBREF10. The difference between various NER models mainly lies in the variance in these components. Recurrent Neural Networks (RNNs) are widely employed in NLP tasks due to its sequential characteristic, which is aligned well with language. Specifically, bidirectional long short-term memory networks (BiLSTM) BIBREF11 is one of the most widely used RNN structures. BIBREF4 was the first one to apply the BiLSTM and Conditional Random Fields (CRF) BIBREF12 to sequence labeling tasks. Owing to BiLSTM's high power to learn the contextual representation of words, it has been adopted by the majority of NER models as the encoder BIBREF5, BIBREF6, BIBREF9, BIBREF10. Recently, Transformer BIBREF13 began to prevail in various NLP tasks, like machine translation BIBREF13, language modeling BIBREF14, and pretraining models BIBREF15. The Transformer encoder adopts a fully-connected self-attention structure to model the long-range context, which is the weakness of RNNs. Moreover, Transformer has better parallelism ability than RNNs.",
+      "metadata": {
+        "chunk_index": 5,
+        "start_sentence": 5,
+        "char_start": 983,
+        "char_end": 2564,
+        "end_sentence": 15,
+        "extension": ".md",
+        "token_count": 387,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/TENER Adapting Transformer Encoder for Named Entity Recognition.md",
+        "filename": "TENER Adapting Transformer Encoder for Named Entity Recognition.md"
+      },
+      "distance": 0.46508246660232544
+    },
+    {
+      "content": "We observe that our model greatly benefits from the DAE objective for the zero-shot Chinese question generation task. The results also demonstrate that combining DAE and XAE can alleviate the spurious correlation issue and improves cross-lingual NLG.\n\n## Experiments ::: Ablation Studies ::: Effects of Fine-Tuning Strategies\n\nAs shown in Table TABREF41, we use the En-En-QG and Zh-Zh-QG tasks to analyze the effects of using different fine-tuning strategies. It can be observed that fine-tuning encoder parameters, our model obtain an impressive performance for both English and Chinese QG, which shows the strong cross-lingual transfer ability of our model. When fine-tuning all the parameters, the model achieves the best score for English QG, but it suffers a performance drop when evaluating on Chinese QG. We find that fine-tuning decoder hurts cross-lingual decoding, and the model learns to only decodes English words. For only fine-tuning decoder, the performance degrades by a large margin for both languages because of the underfitting issue, which indicates the necessity of fine-tuning encoder.\n\n## Experiments ::: Ablation Studies ::: Effects of Cross-Lingual Transfer\n\nWe examine whether low-resource NLG can benefit from cross-lingual transfer. We consider English as the rich-resource language, and conduct experiments for few-shot French/Chinese AS. Specifically, we first fine-tune Xnlg on the English AS data, and then fine-tune it on the French or Chinese AS data. We compare with the monolingual supervised model that Xnlg is only fine-tuned on the dataset of the target language. As shown in Figure FIGREF49, we can observe that the cross-lingual supervision improves performance for few-shot abstractive summarization.",
+      "metadata": {
+        "char_end": 24057,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "start_sentence": 143,
+        "extension": ".md",
+        "end_sentence": 152,
+        "token_count": 372,
+        "chunk_index": 94,
+        "char_start": 22314
+      },
+      "distance": 0.46553587913513184
+    },
+    {
+      "content": "The results also demonstrate that combining DAE and XAE can alleviate the spurious correlation issue and improves cross-lingual NLG.\n\n## Experiments ::: Ablation Studies ::: Effects of Fine-Tuning Strategies\n\nAs shown in Table TABREF41, we use the En-En-QG and Zh-Zh-QG tasks to analyze the effects of using different fine-tuning strategies. It can be observed that fine-tuning encoder parameters, our model obtain an impressive performance for both English and Chinese QG, which shows the strong cross-lingual transfer ability of our model. When fine-tuning all the parameters, the model achieves the best score for English QG, but it suffers a performance drop when evaluating on Chinese QG. We find that fine-tuning decoder hurts cross-lingual decoding, and the model learns to only decodes English words. For only fine-tuning decoder, the performance degrades by a large margin for both languages because of the underfitting issue, which indicates the necessity of fine-tuning encoder.\n\n## Experiments ::: Ablation Studies ::: Effects of Cross-Lingual Transfer\n\nWe examine whether low-resource NLG can benefit from cross-lingual transfer. We consider English as the rich-resource language, and conduct experiments for few-shot French/Chinese AS. Specifically, we first fine-tune Xnlg on the English AS data, and then fine-tune it on the French or Chinese AS data. We compare with the monolingual supervised model that Xnlg is only fine-tuned on the dataset of the target language. As shown in Figure FIGREF49, we can observe that the cross-lingual supervision improves performance for few-shot abstractive summarization.",
+      "metadata": {
+        "chunk_index": 95,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "char_end": 24057,
+        "char_start": 22432,
+        "end_sentence": 152,
+        "start_sentence": 144,
+        "extension": ".md",
+        "token_count": 351,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md"
+      },
+      "distance": 0.4658963680267334
+    },
+    {
+      "content": "In other words, the DAE loss captures the spurious correlation between the source language tag and the target sentences, but we expect the language of generated sentences can be controlled by the target language tag. To solve the above problem, we use machine translation as the cross-lingual auto-encoding (XAE) task, which decreases mutual information between the target sentences and the source language tag. XAE can be viewed as the multilingual-version DAE task in the sense that both of them recover the sentence by conditioning on the encoded representations. The cross-lingual auto-encoding loss is defined as: XAE(x,y) = -p(y|x) - p(x|y) where $(x,y)$ is a pair of sentences in the parallel corpus.\n\n## Methods ::: Pre-Training Protocol\n\nAs shown in Figure FIGREF6(b), we propose a two-stage pre-training protocol for Xnlg. The first stage pretrains the encoding components, where the model learns to encode multilingual sentences to a shared embedding space. We consider using MLM and XMLM as the pre-training tasks. The objective of the first stage is to minimize: 1= (x,y) p XMLM(x,y) + x m MLM(x) where ${_{\\textnormal {p}}}$ indicates the parallel corpus, and ${_{\\textnormal {m}}}$ is the monolingual corpus. Although the pre-trained encoder in the first stage enables the model to encode multilingual sentences. However, it cannot directly be used in cross-lingual NLG because: 1) encoder-decoder attention is not pre-trained; 2) the decoding algorithm is different between masked language modeling and autoregressive decoding, resulting in the mismatch between pre-training and fine-tuning. Therefore, we conduct decoding pre-training in the second stage by using DAE and XAE as the tasks. Besides, we only update decoder parameters and keep the encoder fixed.",
+      "metadata": {
+        "char_start": 10602,
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "end_sentence": 77,
+        "char_end": 12380,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "start_sentence": 67,
+        "chunk_index": 44,
+        "token_count": 394
+      },
+      "distance": 0.46613287925720215
+    },
+    {
+      "content": "We find that Xnlg outperforms all the baseline models on both French and Chinese AS. Comparing with French, there is a larger gap between baselines and our model on zero-shot Chinese AS, which indicates that the error propagation issue is more serious on distant language pairs.\n\n## Experiments ::: Ablation Studies ::: Effects of Pre-Training\n\nWe conduct ablation studies for pre-training objectives, and the results can be seen in Table TABREF40. We observe that our model greatly benefits from the DAE objective for the zero-shot Chinese question generation task. The results also demonstrate that combining DAE and XAE can alleviate the spurious correlation issue and improves cross-lingual NLG.\n\n## Experiments ::: Ablation Studies ::: Effects of Fine-Tuning Strategies\n\nAs shown in Table TABREF41, we use the En-En-QG and Zh-Zh-QG tasks to analyze the effects of using different fine-tuning strategies. It can be observed that fine-tuning encoder parameters, our model obtain an impressive performance for both English and Chinese QG, which shows the strong cross-lingual transfer ability of our model. When fine-tuning all the parameters, the model achieves the best score for English QG, but it suffers a performance drop when evaluating on Chinese QG. We find that fine-tuning decoder hurts cross-lingual decoding, and the model learns to only decodes English words. For only fine-tuning decoder, the performance degrades by a large margin for both languages because of the underfitting issue, which indicates the necessity of fine-tuning encoder.\n\n## Experiments ::: Ablation Studies ::: Effects of Cross-Lingual Transfer\n\nWe examine whether low-resource NLG can benefit from cross-lingual transfer. We consider English as the rich-resource language, and conduct experiments for few-shot French/Chinese AS.",
+      "metadata": {
+        "char_end": 23682,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "end_sentence": 149,
+        "extension": ".md",
+        "filename": "Cross-Lingual Natural Language Generation via Pre-Training.md",
+        "token_count": 380,
+        "chunk_index": 92,
+        "char_start": 21865,
+        "start_sentence": 141
+      },
+      "distance": 0.46622538566589355
+    }
+  ],
+  "question_id": "b6aa5665c981e3b582db4760759217e2979d5626",
+  "paper_id": "1909.10481",
+  "paper_title": "Cross-Lingual Natural Language Generation via Pre-Training",
+  "qa": {
+    "question": "What is the architecture of the encoder?",
+    "question_id": "b6aa5665c981e3b582db4760759217e2979d5626",
+    "nlp_background": "five",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "5053f146237e8fc8859ed3984b5d3f02f39266b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "pre-trained Xnlg with a 10-layer encoder"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We use a pre-trained Xnlg with a 10-layer encoder and a 6-layer decoder. For every Transformer layer, we use 1024 hidden units, 8 attention heads, and GELU activations BIBREF26. In the first pre-training stage, we directly use the 15-language pre-trained XLM BIBREF5 to initialize the parameters of our encoder and decoder. In the second stage, we use Wikipedia as the monolingual data for the DAE objective, and MultiUN BIBREF27 as the parallel data for the XAE objective. The DAE loss is trained with a weight of $0.5$. We train a two-language (English/Chinese) and a three-language (English/French/Chinese) Xnlg for two downstream NLG tasks, respectively. Following BIBREF5, we use the tokenizer provided by BIBREF28 for Chinese, and Moses for other languages, respectively. Then the words in all languages are split with a shared subword vocabulary learned by BPE BIBREF29. We use Adam optimizer with a linear warm-up over the first 4,000 steps and linear decay for later steps, and the learning rate is set to $10^{-4}$. The pre-training batch size is 64, and the sequence length is set to 256. It takes about 30 hours to run 23,000 steps for the pre-training procedure by using 4 Nvidia Telsa V100-16GB GPUs."
+          ],
+          "highlighted_evidence": [
+            "We use a pre-trained Xnlg with a 10-layer encoder and a 6-layer decoder."
+          ]
+        },
+        "annotation_id": "23413f8ffea0d4d3bbe83b6c75b0e577f7f94c30",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "denoising auto-encoding (DAE) objective BIBREF24"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We use the denoising auto-encoding (DAE) objective BIBREF24 to pretrain the encoder-decoder attention mechanism. Given sentence $x$ from the monolingual corpus, we use three types of noise to obtain the randomly perturbed text $\\hat{x}$. First, the word order is locally shuffled. Second, we randomly drop tokens of the sentence with a probability of $0.1$. Third, we substitute tokens with the special padding token P with a probability of $0.1$. The pre-training objective is to recover the original sentence $x$ by conditioning on $\\hat{x}$. The DAE loss is computed via: DAE(x) = -p(x|x) = -i = 1|x|p(xi | x, x<i) where $x_{<i}$ represents the tokens of previous time steps $x_1,\\cdots ,x_{i-1}$."
+          ],
+          "highlighted_evidence": [
+            "We use the denoising auto-encoding (DAE) objective BIBREF24 to pretrain the encoder-decoder attention mechanism."
+          ]
+        },
+        "annotation_id": "9e449fdefbd330743f01d3c14dd2ad829c18e1d3",
+        "worker_id": "34c35a1877e453ecaebcf625df3ef788e1953cc4"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "10 transformer layers, each layer containing 1024 hidden units, 8 attentions heads, and GELU activations.",
+          "evidence": [
+            "We use a pre-trained Xnlg with a 10-layer encoder and a 6-layer decoder. For every Transformer layer, we use 1024 hidden units, 8 attention heads, and GELU activations BIBREF26. In the first pre-training stage, we directly use the 15-language pre-trained XLM BIBREF5 to initialize the parameters of our encoder and decoder. In the second stage, we use Wikipedia as the monolingual data for the DAE objective, and MultiUN BIBREF27 as the parallel data for the XAE objective. The DAE loss is trained with a weight of $0.5$. We train a two-language (English/Chinese) and a three-language (English/French/Chinese) Xnlg for two downstream NLG tasks, respectively. Following BIBREF5, we use the tokenizer provided by BIBREF28 for Chinese, and Moses for other languages, respectively. Then the words in all languages are split with a shared subword vocabulary learned by BPE BIBREF29. We use Adam optimizer with a linear warm-up over the first 4,000 steps and linear decay for later steps, and the learning rate is set to $10^{-4}$. The pre-training batch size is 64, and the sequence length is set to 256. It takes about 30 hours to run 23,000 steps for the pre-training procedure by using 4 Nvidia Telsa V100-16GB GPUs."
+          ],
+          "highlighted_evidence": [
+            "We use a pre-trained Xnlg with a 10-layer encoder and a 6-layer decoder. For every Transformer layer, we use 1024 hidden units, 8 attention heads, and GELU activations BIBREF26. "
+          ]
+        },
+        "annotation_id": "ebea122cd441970e06379e03114bed7b8054a1a1",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What is the architecture of the encoder in XNLG?",
+      "key_terms_used": [
+        "XNLG"
+      ],
+      "rationale": "The paper introduces XNLG as the specific cross-lingual pre-trained model name. This distinguishes it from other models discussed like XLM, BERT, or Transformer-based systems. The question asks about 'the encoder' which in context clearly refers to XNLG's encoder component used for cross-lingual NLG tasks.",
+      "confidence": "high"
+    }
+  }
+}

@@ -1,0 +1,812 @@
+{
+  "question": "How do Yoon et al. propose to combine BM25 and word embedding similarity using LambdaMART for PubMed document ranking?",
+  "answer": "\n\nBased on the provided context, Yoon et al. propose to combine BM25 and their semantic similarity measure using LambdaMART (a learning to rank approach) for PubMed document ranking in the following way:\n\n1. They recognize that BM25 scores and their proposed semantic measure (based on Word Mover's Distance) complement each other, creating a synergistic effect when combined.\n\n2. For their implementation, they used the LambdaMART algorithm (a boosted tree version of LambdaRank) which learns an optimal way of weighting and combining multiple features.\n\n3. Specifically, they applied learning to rank to combine BM25 scores with their semantic measure in two different ways:\n   - BM25 + SEMTitle: finding semantically closest words in document titles\n   - BM25 + SEMAbstract: finding semantically closest words in document abstracts\n\n4. Their model was trained on real-world PubMed user queries and corresponding click-through data (70% of the PubMed dataset for training, 30% for testing), rather than using the smaller TREC dataset which had only 62 queries.\n\n5. The semantic measure was designed to address limitations in traditional IR approaches that rely on exact word matching. Unlike common methods that take centroids of word embeddings, their approach evaluates distances between individual words from queries and documents.\n\n6. They found that while their semantic measure alone outperformed BM25 on TREC datasets, it was particularly effective when combined with BM25 for PubMed search. This is because PubMed user queries are typically short (around three words on average), making the semantic measure's ability to find meaningful matches (like \"pressure\" → \"NPWT\") valuable.\n\n7. Evaluation showed significant improvements: BM25 + SEMTitle increased NDCG@20 by 23%, NDCG@5 by 23%, and NDCG@10 by 25% compared to BM25 alone. SEMTitle performed better than SEMAbstract because PubMed users primarily base clicks on titles (not abstracts), though abstract-based semantic distance still contributed to better performance.\n\n8. The implementation demonstrated good efficiency, processing 900 queries per second with 100 computing threads and an average processing time of 100 milliseconds per query, making it suitable for production systems.",
+  "sources": [
+    {
+      "content": "We argue that the single scores (or features) produced by BM25 and our proposed semantic measure complement each other, thus merging these two has a synergistic effect. To confirm this, we measured the impact on document ranking by combining BM25 and semantic scores using the learning to rank approach, LamdaMART BIBREF25 , BIBREF26 . Trained on PubMed user queries and their click-through data, we evaluated the search performance based on the most highly ranked 20 documents. As a result, we found that using our semantic measure further improved the performance of BM25. Taken together, we make the following important contributions in this work. First, to the best of our knowledge, this work represents the first investigation of query-document similarity for information retrieval using the recently proposed Word Mover's Distance. Second, we modify the original Word Mover's Distance algorithm so that it is computationally less expensive and thus more practical and scalable for real-world search scenarios (e.g. biomedical literature search). Third, we measure the actual impact of neural word embeddings in PubMed by utilizing user queries and relevance information derived from click-through data. Finally, on TREC and PubMed datasets, our proposed method achieves stronger performance than BM25.\n\n## Methods\n\nA common approach to computing similarity between texts (e.g. phrases, sentences or documents) is to take a centroid of word embeddings, and evaluate an inner product or cosine similarity between centroids BIBREF14 , BIBREF27 . This has found use in classification and clustering because they seek an overall topic of each document. However, taking a simple centroid is not a good approximator for calculating a distance between a query and a document BIBREF19 . This is mostly because queries tend to be short and finding the actual query words in documents is feasible and more accurate than comparing lossy centroids.",
+      "metadata": {
+        "token_count": 380,
+        "start_sentence": 33,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_end": 7289,
+        "end_sentence": 44,
+        "char_start": 5346,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "extension": ".md",
+        "chunk_index": 19
+      },
+      "distance": 0.2697991132736206
+    },
+    {
+      "content": "In this regard, learning to rank BIBREF22 has drawn much attention as a scheme to learn how to combine diverse features. Given feature vectors of documents and their relevance levels, a learning to rank approach learns an optimal way of weighting and combining multiple features. We argue that the single scores (or features) produced by BM25 and our proposed semantic measure complement each other, thus merging these two has a synergistic effect. To confirm this, we measured the impact on document ranking by combining BM25 and semantic scores using the learning to rank approach, LamdaMART BIBREF25 , BIBREF26 . Trained on PubMed user queries and their click-through data, we evaluated the search performance based on the most highly ranked 20 documents. As a result, we found that using our semantic measure further improved the performance of BM25. Taken together, we make the following important contributions in this work. First, to the best of our knowledge, this work represents the first investigation of query-document similarity for information retrieval using the recently proposed Word Mover's Distance. Second, we modify the original Word Mover's Distance algorithm so that it is computationally less expensive and thus more practical and scalable for real-world search scenarios (e.g. biomedical literature search). Third, we measure the actual impact of neural word embeddings in PubMed by utilizing user queries and relevance information derived from click-through data. Finally, on TREC and PubMed datasets, our proposed method achieves stronger performance than BM25.\n\n## Methods\n\nA common approach to computing similarity between texts (e.g. phrases, sentences or documents) is to take a centroid of word embeddings, and evaluate an inner product or cosine similarity between centroids BIBREF14 , BIBREF27 . This has found use in classification and clustering because they seek an overall topic of each document.",
+      "metadata": {
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "end_sentence": 42,
+        "token_count": 377,
+        "char_end": 7001,
+        "chunk_index": 18,
+        "char_start": 5066,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "extension": ".md",
+        "start_sentence": 31
+      },
+      "distance": 0.2773282527923584
+    },
+    {
+      "content": "In general, conventional ranking models (e.g. BM25) rely on a manually designed ranking function and require heuristic optimization for parameters BIBREF22 , BIBREF23 . In the age of information explosion, this one-size-fits-all solution is no longer adequate. For instance, it is well known that links to a web page are an important source of information in web document search BIBREF24 , hence using the link information as well as the relevance between a query and a document is crucial for better ranking. In this regard, learning to rank BIBREF22 has drawn much attention as a scheme to learn how to combine diverse features. Given feature vectors of documents and their relevance levels, a learning to rank approach learns an optimal way of weighting and combining multiple features. We argue that the single scores (or features) produced by BM25 and our proposed semantic measure complement each other, thus merging these two has a synergistic effect. To confirm this, we measured the impact on document ranking by combining BM25 and semantic scores using the learning to rank approach, LamdaMART BIBREF25 , BIBREF26 . Trained on PubMed user queries and their click-through data, we evaluated the search performance based on the most highly ranked 20 documents. As a result, we found that using our semantic measure further improved the performance of BM25. Taken together, we make the following important contributions in this work. First, to the best of our knowledge, this work represents the first investigation of query-document similarity for information retrieval using the recently proposed Word Mover's Distance. Second, we modify the original Word Mover's Distance algorithm so that it is computationally less expensive and thus more practical and scalable for real-world search scenarios (e.g. biomedical literature search). Third, we measure the actual impact of neural word embeddings in PubMed by utilizing user queries and relevance information derived from click-through data.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 396,
+        "chunk_index": 17,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "start_sentence": 27,
+        "end_sentence": 40,
+        "char_end": 6556,
+        "extension": ".md",
+        "char_start": 4556
+      },
+      "distance": 0.2973517179489136
+    },
+    {
+      "content": "Unlike the common similarity measure taking query/document centroids of word embeddings, the proposed method evaluates a distance between individual words from a query and a document. Our first experiment was performed on the TREC 2006 and 2007 Genomics benchmark sets BIBREF20 , BIBREF21 , and the experimental results showed that our approach was better than BM25 ranking. This was solely based on matching queries and documents by the semantic measure and no other feature was used for ranking documents. In general, conventional ranking models (e.g. BM25) rely on a manually designed ranking function and require heuristic optimization for parameters BIBREF22 , BIBREF23 . In the age of information explosion, this one-size-fits-all solution is no longer adequate. For instance, it is well known that links to a web page are an important source of information in web document search BIBREF24 , hence using the link information as well as the relevance between a query and a document is crucial for better ranking. In this regard, learning to rank BIBREF22 has drawn much attention as a scheme to learn how to combine diverse features. Given feature vectors of documents and their relevance levels, a learning to rank approach learns an optimal way of weighting and combining multiple features. We argue that the single scores (or features) produced by BM25 and our proposed semantic measure complement each other, thus merging these two has a synergistic effect. To confirm this, we measured the impact on document ranking by combining BM25 and semantic scores using the learning to rank approach, LamdaMART BIBREF25 , BIBREF26 . Trained on PubMed user queries and their click-through data, we evaluated the search performance based on the most highly ranked 20 documents. As a result, we found that using our semantic measure further improved the performance of BM25.",
+      "metadata": {
+        "token_count": 390,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_start": 4048,
+        "extension": ".md",
+        "end_sentence": 36,
+        "char_end": 5921,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "start_sentence": 24,
+        "chunk_index": 16
+      },
+      "distance": 0.29870837926864624
+    },
+    {
+      "content": "NDCG BIBREF45 is a measure for ranking quality and it penalizes relevant documents appearing in lower ranks by adding a rank-based discount factor. In the table, reranking documents by learning to rank performs better than BM25 overall, however the larger gain is obtained from using titles (BM25 + SEMTitle) by increasing NDCG@20 by 23%. NDCG@5 and NDCG@10 also perform better than BM25 by 23% and 25%, respectively. It is not surprising that SEMTitle produces better performance than SEMAbstract. The current PubMed search interface does not allow users to see abstracts on the results page, hence users click documents mostly based on titles. Nevertheless, it is clear that the abstract-based semantic distance helps achieve better performance. After our experiments for Table TABREF19 , we also assessed the efficiency of learning to rank (BM25 + SEMTitle) by measuring query processing speed in PubMed relevance search. Using 100 computing threads, 900 queries are processed per second, and for each query, the average processing time is 100 milliseconds, which is fast enough to be used in the production system.\n\n## Conclusion\n\nWe presented a word embedding approach for measuring similarity between a query and a document. Starting from the Word Mover's Distance, we reinterpreted the model for a query-document search problem. Even with the INLINEFORM0 flow only, the word embedding approach is already efficient and effective. In this setup, the proposed approach cannot distinguish documents when they include all query words, but surprisingly, the word embedding approach shows remarkable performance on the TREC Genomics datasets. Moreover, applied to PubMed user queries and click-through data, our semantic measure allows to further improves BM25 ranking performance. This demonstrates that the semantic measure is an important feature for IR and is closely related to user clicks.",
+      "metadata": {
+        "token_count": 391,
+        "start_sentence": 169,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "chunk_index": 73,
+        "extension": ".md",
+        "end_sentence": 181,
+        "char_start": 23859,
+        "char_end": 25756,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.31836646795272827
+    },
+    {
+      "content": "From the table, the embedding approach boosts the average precision of BM25 by 19% and 6% on TREC 2006 and 2007, respectively. However, CENTROID provides scores lower than BM25 and SEM approaches. Although our approach outperforms BM25 on TREC, we do not claim that BM25 and other traditional approaches can be completely replaced with the semantic method. We see the semantic approach as a means to narrow the gap between words in documents and those in queries (or users' intentions). This leads to the next experiment using our semantic measure as a feature for ranking in learning to rank.\n\n## PubMed Experiments\n\nFor the PubMed dataset, we used learning to rank to combine BM25 and our semantic measure. An advantage of using learning to rank is its flexibility to add more features and optimize performance by learning their importance. PubMed documents are semi-structured, consisting of title, abstract and many more fields. Since our interest lies in text, we only used titles and abstracts, and applied learning to rank in two different ways: 1) to find semantically closest words in titles (BM25 + SEMTitle) and 2) to find semantically closest words in abstracts (BM25 + SEMAbstract). Although our semantic measure alone produces better ranking scores on the TREC set, this does not apply to user queries in PubMed. It is because user queries are often short, including around three words on average, and the semantic measure cannot differentiate documents when they include all query words. Table TABREF19 shows normalized discounted cumulative gain (NDCG) scores for top 5, 10 and 20 ranked documents for each approach. NDCG BIBREF45 is a measure for ranking quality and it penalizes relevant documents appearing in lower ranks by adding a rank-based discount factor.",
+      "metadata": {
+        "start_sentence": 158,
+        "chunk_index": 68,
+        "extension": ".md",
+        "char_start": 22226,
+        "token_count": 386,
+        "char_end": 24007,
+        "end_sentence": 169,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.32421112060546875
+    },
+    {
+      "content": "These parameters were optimized to produce high recall for synonyms BIBREF40 . Note that an independent set (i.e. synonyms) was used for tuning word2vec parameters, and the trained model is available online (https://www.ncbi.nlm.nih.gov/IRET/DATASET). For experiments, we removed stopwords from queries and documents. BM25 was chosen for performance comparison and the parameters were set to INLINEFORM0 and INLINEFORM1 BIBREF41 . Among document ranking functions, BM25 shows a competitive performance BIBREF42 . It also outperforms co-occurrence based word embedding models BIBREF13 , BIBREF14 . For learning to rank approaches, 70% of the PubMed set was used for training and the rest for testing. The RankLib library (https://sourceforge.net/p/lemur/wiki/RankLib) was used for implementing LambdaMART and the PubMed experiments.\n\n## TREC Experiments\n\nTable TABREF17 presents the average precision of tf-idf (TFIDF), BM25, word vector centroid (CENTROID) and our embedding approach on the TREC dataset. Average precision BIBREF43 is the average of the precisions at the ranks where relevant documents appear. Relevance judgements in TREC are based on the pooling method BIBREF44 , i.e. relevance is manually assessed for top ranking documents returned by participating systems. Therefore, we only used the documents that annotators reviewed for our evaluation BIBREF1 . As shown in Table TABREF17 , BM25 performs better than TFIDF and CENTROID. CENTROID maps each query and document to a vector by taking a centroid of word embedding vectors, and the cosine similarity between two vectors is used for scoring and ranking documents. As mentioned earlier, this approach is not effective when multiple topics exist in a document.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "chunk_index": 63,
+        "char_start": 20497,
+        "char_end": 22226,
+        "token_count": 388,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "extension": ".md",
+        "start_sentence": 144,
+        "end_sentence": 157
+      },
+      "distance": 0.32553374767303467
+    },
+    {
+      "content": "Among document ranking functions, BM25 shows a competitive performance BIBREF42 . It also outperforms co-occurrence based word embedding models BIBREF13 , BIBREF14 . For learning to rank approaches, 70% of the PubMed set was used for training and the rest for testing. The RankLib library (https://sourceforge.net/p/lemur/wiki/RankLib) was used for implementing LambdaMART and the PubMed experiments.\n\n## TREC Experiments\n\nTable TABREF17 presents the average precision of tf-idf (TFIDF), BM25, word vector centroid (CENTROID) and our embedding approach on the TREC dataset. Average precision BIBREF43 is the average of the precisions at the ranks where relevant documents appear. Relevance judgements in TREC are based on the pooling method BIBREF44 , i.e. relevance is manually assessed for top ranking documents returned by participating systems. Therefore, we only used the documents that annotators reviewed for our evaluation BIBREF1 . As shown in Table TABREF17 , BM25 performs better than TFIDF and CENTROID. CENTROID maps each query and document to a vector by taking a centroid of word embedding vectors, and the cosine similarity between two vectors is used for scoring and ranking documents. As mentioned earlier, this approach is not effective when multiple topics exist in a document. From the table, the embedding approach boosts the average precision of BM25 by 19% and 6% on TREC 2006 and 2007, respectively. However, CENTROID provides scores lower than BM25 and SEM approaches. Although our approach outperforms BM25 on TREC, we do not claim that BM25 and other traditional approaches can be completely replaced with the semantic method.",
+      "metadata": {
+        "char_end": 22583,
+        "token_count": 382,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "extension": ".md",
+        "char_start": 20928,
+        "start_sentence": 148,
+        "chunk_index": 64,
+        "end_sentence": 160,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.32651960849761963
+    },
+    {
+      "content": "The RankLib library (https://sourceforge.net/p/lemur/wiki/RankLib) was used for implementing LambdaMART and the PubMed experiments.\n\n## TREC Experiments\n\nTable TABREF17 presents the average precision of tf-idf (TFIDF), BM25, word vector centroid (CENTROID) and our embedding approach on the TREC dataset. Average precision BIBREF43 is the average of the precisions at the ranks where relevant documents appear. Relevance judgements in TREC are based on the pooling method BIBREF44 , i.e. relevance is manually assessed for top ranking documents returned by participating systems. Therefore, we only used the documents that annotators reviewed for our evaluation BIBREF1 . As shown in Table TABREF17 , BM25 performs better than TFIDF and CENTROID. CENTROID maps each query and document to a vector by taking a centroid of word embedding vectors, and the cosine similarity between two vectors is used for scoring and ranking documents. As mentioned earlier, this approach is not effective when multiple topics exist in a document. From the table, the embedding approach boosts the average precision of BM25 by 19% and 6% on TREC 2006 and 2007, respectively. However, CENTROID provides scores lower than BM25 and SEM approaches. Although our approach outperforms BM25 on TREC, we do not claim that BM25 and other traditional approaches can be completely replaced with the semantic method. We see the semantic approach as a means to narrow the gap between words in documents and those in queries (or users' intentions). This leads to the next experiment using our semantic measure as a feature for ranking in learning to rank.\n\n## PubMed Experiments\n\nFor the PubMed dataset, we used learning to rank to combine BM25 and our semantic measure.",
+      "metadata": {
+        "end_sentence": 162,
+        "start_sentence": 151,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_end": 22935,
+        "token_count": 386,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "extension": ".md",
+        "chunk_index": 65,
+        "char_start": 21197
+      },
+      "distance": 0.3320891261100769
+    },
+    {
+      "content": "Trained on PubMed user queries and their click-through data, we evaluated the search performance based on the most highly ranked 20 documents. As a result, we found that using our semantic measure further improved the performance of BM25. Taken together, we make the following important contributions in this work. First, to the best of our knowledge, this work represents the first investigation of query-document similarity for information retrieval using the recently proposed Word Mover's Distance. Second, we modify the original Word Mover's Distance algorithm so that it is computationally less expensive and thus more practical and scalable for real-world search scenarios (e.g. biomedical literature search). Third, we measure the actual impact of neural word embeddings in PubMed by utilizing user queries and relevance information derived from click-through data. Finally, on TREC and PubMed datasets, our proposed method achieves stronger performance than BM25.\n\n## Methods\n\nA common approach to computing similarity between texts (e.g. phrases, sentences or documents) is to take a centroid of word embeddings, and evaluate an inner product or cosine similarity between centroids BIBREF14 , BIBREF27 . This has found use in classification and clustering because they seek an overall topic of each document. However, taking a simple centroid is not a good approximator for calculating a distance between a query and a document BIBREF19 . This is mostly because queries tend to be short and finding the actual query words in documents is feasible and more accurate than comparing lossy centroids. Consistent with this, our approach here is to measure the distance between individual words, not the average distance between a query and a document.\n\n## Word Mover's Distance\n\nOur work is based on the Word Mover's Distance between text documents BIBREF19 , which calculates the minimum cumulative distance that words from a document need to travel to match words from a second document.",
+      "metadata": {
+        "chunk_index": 20,
+        "char_start": 5682,
+        "start_sentence": 35,
+        "char_end": 7677,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "extension": ".md",
+        "end_sentence": 45,
+        "token_count": 381,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.34009093046188354
+    },
+    {
+      "content": "The experimental results on TREC and PubMed show that our approach provides significantly better performance than BM25. We also discuss the pros and cons of our approach and show that there is a synergy effect when the word embedding measure is combined with the BM25 function.\n\n## Introduction\n\nIn information retrieval (IR), queries and documents are typically represented by term vectors where each term is a content word and weighted by tf-idf, i.e. the product of the term frequency and the inverse document frequency, or other weighting schemes BIBREF0 . The similarity of a query and a document is then determined as a dot product or cosine similarity. Although this works reasonably, the traditional IR scheme often fails to find relevant documents when synonymous or polysemous words are used in a dataset, e.g. a document including only “neoplasm\" cannot be found when the word “cancer\" is used in a query. One solution of this problem is to use query expansion BIBREF1 , BIBREF2 , BIBREF3 , BIBREF4 or dictionaries, but these alternatives still depend on the same philosophy, i.e. queries and documents should share exactly the same words. While the term vector model computes similarities in a sparse and high-dimensional space, the semantic analysis methods such as latent semantic analysis (LSA) BIBREF5 , BIBREF6 and latent Dirichlet allocation (LDA) BIBREF7 learn dense vector representations in a low-dimensional space. These methods choose a vector embedding for each term and estimate a similarity between terms by taking an inner product of their corresponding embeddings BIBREF8 . Since the similarity is calculated in a latent (semantic) space based on context, the semantic analysis approaches do not require having common words between a query and documents.",
+      "metadata": {
+        "end_sentence": 13,
+        "char_start": 890,
+        "char_end": 2673,
+        "extension": ".md",
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "start_sentence": 6,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 361,
+        "chunk_index": 6
+      },
+      "distance": 0.34193772077560425
+    },
+    {
+      "content": "CENTROID maps each query and document to a vector by taking a centroid of word embedding vectors, and the cosine similarity between two vectors is used for scoring and ranking documents. As mentioned earlier, this approach is not effective when multiple topics exist in a document. From the table, the embedding approach boosts the average precision of BM25 by 19% and 6% on TREC 2006 and 2007, respectively. However, CENTROID provides scores lower than BM25 and SEM approaches. Although our approach outperforms BM25 on TREC, we do not claim that BM25 and other traditional approaches can be completely replaced with the semantic method. We see the semantic approach as a means to narrow the gap between words in documents and those in queries (or users' intentions). This leads to the next experiment using our semantic measure as a feature for ranking in learning to rank.\n\n## PubMed Experiments\n\nFor the PubMed dataset, we used learning to rank to combine BM25 and our semantic measure. An advantage of using learning to rank is its flexibility to add more features and optimize performance by learning their importance. PubMed documents are semi-structured, consisting of title, abstract and many more fields. Since our interest lies in text, we only used titles and abstracts, and applied learning to rank in two different ways: 1) to find semantically closest words in titles (BM25 + SEMTitle) and 2) to find semantically closest words in abstracts (BM25 + SEMAbstract). Although our semantic measure alone produces better ranking scores on the TREC set, this does not apply to user queries in PubMed. It is because user queries are often short, including around three words on average, and the semantic measure cannot differentiate documents when they include all query words.",
+      "metadata": {
+        "char_end": 23729,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "end_sentence": 167,
+        "char_start": 21944,
+        "extension": ".md",
+        "token_count": 371,
+        "start_sentence": 156,
+        "chunk_index": 67
+      },
+      "distance": 0.3426917791366577
+    },
+    {
+      "content": "Although our approach outperforms BM25 on TREC, we do not claim that BM25 and other traditional approaches can be completely replaced with the semantic method. We see the semantic approach as a means to narrow the gap between words in documents and those in queries (or users' intentions). This leads to the next experiment using our semantic measure as a feature for ranking in learning to rank.\n\n## PubMed Experiments\n\nFor the PubMed dataset, we used learning to rank to combine BM25 and our semantic measure. An advantage of using learning to rank is its flexibility to add more features and optimize performance by learning their importance. PubMed documents are semi-structured, consisting of title, abstract and many more fields. Since our interest lies in text, we only used titles and abstracts, and applied learning to rank in two different ways: 1) to find semantically closest words in titles (BM25 + SEMTitle) and 2) to find semantically closest words in abstracts (BM25 + SEMAbstract). Although our semantic measure alone produces better ranking scores on the TREC set, this does not apply to user queries in PubMed. It is because user queries are often short, including around three words on average, and the semantic measure cannot differentiate documents when they include all query words. Table TABREF19 shows normalized discounted cumulative gain (NDCG) scores for top 5, 10 and 20 ranked documents for each approach. NDCG BIBREF45 is a measure for ranking quality and it penalizes relevant documents appearing in lower ranks by adding a rank-based discount factor. In the table, reranking documents by learning to rank performs better than BM25 overall, however the larger gain is obtained from using titles (BM25 + SEMTitle) by increasing NDCG@20 by 23%.",
+      "metadata": {
+        "char_start": 22423,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "end_sentence": 170,
+        "chunk_index": 69,
+        "start_sentence": 160,
+        "char_end": 24198,
+        "token_count": 379
+      },
+      "distance": 0.35010242462158203
+    },
+    {
+      "content": "The alternative models such as GloVe BIBREF11 and FastText BIBREF37 are available, but their performance varies depending on tasks and is comparable to word2vec overall BIBREF38 , BIBREF39 . word2vec was trained on titles and abstracts from over 25 million PubMed documents. Word vector size and window size were set to 100 and 10, respectively. These parameters were optimized to produce high recall for synonyms BIBREF40 . Note that an independent set (i.e. synonyms) was used for tuning word2vec parameters, and the trained model is available online (https://www.ncbi.nlm.nih.gov/IRET/DATASET). For experiments, we removed stopwords from queries and documents. BM25 was chosen for performance comparison and the parameters were set to INLINEFORM0 and INLINEFORM1 BIBREF41 . Among document ranking functions, BM25 shows a competitive performance BIBREF42 . It also outperforms co-occurrence based word embedding models BIBREF13 , BIBREF14 . For learning to rank approaches, 70% of the PubMed set was used for training and the rest for testing. The RankLib library (https://sourceforge.net/p/lemur/wiki/RankLib) was used for implementing LambdaMART and the PubMed experiments.\n\n## TREC Experiments\n\nTable TABREF17 presents the average precision of tf-idf (TFIDF), BM25, word vector centroid (CENTROID) and our embedding approach on the TREC dataset. Average precision BIBREF43 is the average of the precisions at the ranks where relevant documents appear. Relevance judgements in TREC are based on the pooling method BIBREF44 , i.e. relevance is manually assessed for top ranking documents returned by participating systems.",
+      "metadata": {
+        "char_end": 21777,
+        "start_sentence": 142,
+        "end_sentence": 153,
+        "extension": ".md",
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "chunk_index": 62,
+        "char_start": 20151,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 385
+      },
+      "distance": 0.3530367612838745
+    },
+    {
+      "content": "Our method is efficient and straightforward to implement. The experimental results on TREC and PubMed show that our approach provides significantly better performance than BM25. We also discuss the pros and cons of our approach and show that there is a synergy effect when the word embedding measure is combined with the BM25 function.\n\n## Introduction\n\nIn information retrieval (IR), queries and documents are typically represented by term vectors where each term is a content word and weighted by tf-idf, i.e. the product of the term frequency and the inverse document frequency, or other weighting schemes BIBREF0 . The similarity of a query and a document is then determined as a dot product or cosine similarity. Although this works reasonably, the traditional IR scheme often fails to find relevant documents when synonymous or polysemous words are used in a dataset, e.g. a document including only “neoplasm\" cannot be found when the word “cancer\" is used in a query. One solution of this problem is to use query expansion BIBREF1 , BIBREF2 , BIBREF3 , BIBREF4 or dictionaries, but these alternatives still depend on the same philosophy, i.e. queries and documents should share exactly the same words. While the term vector model computes similarities in a sparse and high-dimensional space, the semantic analysis methods such as latent semantic analysis (LSA) BIBREF5 , BIBREF6 and latent Dirichlet allocation (LDA) BIBREF7 learn dense vector representations in a low-dimensional space. These methods choose a vector embedding for each term and estimate a similarity between terms by taking an inner product of their corresponding embeddings BIBREF8 . Since the similarity is calculated in a latent (semantic) space based on context, the semantic analysis approaches do not require having common words between a query and documents.",
+      "metadata": {
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_start": 832,
+        "end_sentence": 13,
+        "extension": ".md",
+        "char_end": 2673,
+        "chunk_index": 5,
+        "start_sentence": 5,
+        "token_count": 370,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.3556942343711853
+    },
+    {
+      "content": "Baroni2014 showed that neural word embedding approaches generally performed better on such tasks with less effort required for parameter optimization. The neural word embedding models have also gained popularity in recent years due to their high performance in NLP tasks BIBREF18 . Here we present a query-document similarity measure using a neural word embedding approach. This work is particularly motivated by the Word Mover's Distance BIBREF19 . Unlike the common similarity measure taking query/document centroids of word embeddings, the proposed method evaluates a distance between individual words from a query and a document. Our first experiment was performed on the TREC 2006 and 2007 Genomics benchmark sets BIBREF20 , BIBREF21 , and the experimental results showed that our approach was better than BM25 ranking. This was solely based on matching queries and documents by the semantic measure and no other feature was used for ranking documents. In general, conventional ranking models (e.g. BM25) rely on a manually designed ranking function and require heuristic optimization for parameters BIBREF22 , BIBREF23 . In the age of information explosion, this one-size-fits-all solution is no longer adequate. For instance, it is well known that links to a web page are an important source of information in web document search BIBREF24 , hence using the link information as well as the relevance between a query and a document is crucial for better ranking. In this regard, learning to rank BIBREF22 has drawn much attention as a scheme to learn how to combine diverse features. Given feature vectors of documents and their relevance levels, a learning to rank approach learns an optimal way of weighting and combining multiple features. We argue that the single scores (or features) produced by BM25 and our proposed semantic measure complement each other, thus merging these two has a synergistic effect.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_start": 3598,
+        "extension": ".md",
+        "token_count": 386,
+        "end_sentence": 33,
+        "chunk_index": 15,
+        "start_sentence": 20,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_end": 5515
+      },
+      "distance": 0.3577326536178589
+    },
+    {
+      "content": "As a result, we found that using our semantic measure further improved the performance of BM25. Taken together, we make the following important contributions in this work. First, to the best of our knowledge, this work represents the first investigation of query-document similarity for information retrieval using the recently proposed Word Mover's Distance. Second, we modify the original Word Mover's Distance algorithm so that it is computationally less expensive and thus more practical and scalable for real-world search scenarios (e.g. biomedical literature search). Third, we measure the actual impact of neural word embeddings in PubMed by utilizing user queries and relevance information derived from click-through data. Finally, on TREC and PubMed datasets, our proposed method achieves stronger performance than BM25.\n\n## Methods\n\nA common approach to computing similarity between texts (e.g. phrases, sentences or documents) is to take a centroid of word embeddings, and evaluate an inner product or cosine similarity between centroids BIBREF14 , BIBREF27 . This has found use in classification and clustering because they seek an overall topic of each document. However, taking a simple centroid is not a good approximator for calculating a distance between a query and a document BIBREF19 . This is mostly because queries tend to be short and finding the actual query words in documents is feasible and more accurate than comparing lossy centroids. Consistent with this, our approach here is to measure the distance between individual words, not the average distance between a query and a document.\n\n## Word Mover's Distance\n\nOur work is based on the Word Mover's Distance between text documents BIBREF19 , which calculates the minimum cumulative distance that words from a document need to travel to match words from a second document. In this subsection, we outline the original Word Mover's Distance algorithm, and our adapted model is described in Section 2.2. First, following Kusner et al.",
+      "metadata": {
+        "start_sentence": 36,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 390,
+        "char_end": 7836,
+        "end_sentence": 47,
+        "char_start": 5825,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "extension": ".md",
+        "chunk_index": 21
+      },
+      "distance": 0.3600035309791565
+    },
+    {
+      "content": "It is not surprising that SEMTitle produces better performance than SEMAbstract. The current PubMed search interface does not allow users to see abstracts on the results page, hence users click documents mostly based on titles. Nevertheless, it is clear that the abstract-based semantic distance helps achieve better performance. After our experiments for Table TABREF19 , we also assessed the efficiency of learning to rank (BM25 + SEMTitle) by measuring query processing speed in PubMed relevance search. Using 100 computing threads, 900 queries are processed per second, and for each query, the average processing time is 100 milliseconds, which is fast enough to be used in the production system.\n\n## Conclusion\n\nWe presented a word embedding approach for measuring similarity between a query and a document. Starting from the Word Mover's Distance, we reinterpreted the model for a query-document search problem. Even with the INLINEFORM0 flow only, the word embedding approach is already efficient and effective. In this setup, the proposed approach cannot distinguish documents when they include all query words, but surprisingly, the word embedding approach shows remarkable performance on the TREC Genomics datasets. Moreover, applied to PubMed user queries and click-through data, our semantic measure allows to further improves BM25 ranking performance. This demonstrates that the semantic measure is an important feature for IR and is closely related to user clicks. While many deep learning solutions have been proposed recently, their slow training and lack of flexibility to adopt various features limit real-world use. However, our approach is more straightforward and can be easily added as a feature in the current PubMed relevance search framework. Proven by our PubMed search results, our semantic measure improves ranking performance without adding much overhead to the system.\n\n## Acknowledgments\n\nThis research was supported by the Intramural Research Program of the NIH, National Library of Medicine.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "start_sentence": 172,
+        "extension": ".md",
+        "token_count": 375,
+        "end_sentence": 184,
+        "chunk_index": 74,
+        "char_start": 24277,
+        "char_end": 26302,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.3615758419036865
+    },
+    {
+      "content": "LambdaMART is a pairwise learning to rank approach and is being used for PubMed relevance search. While the simplest approach (pointwise learning) is to train the function INLINEFORM0 directly, pairwise approaches seek to train the model to place correct pairs higher than incorrect pairs, i.e. INLINEFORM1 , where the document INLINEFORM2 is relevant and INLINEFORM3 is irrelevant. INLINEFORM4 indicates a margin. LambdaMART is a boosted tree version of LambdaRank BIBREF26 . An ensemble of LambdaMART, LambdaRank and logistic regression models won the Yahoo! learning to rank challenge BIBREF23 .\n\n## Results and Discussion\n\nOur resulting formula from the Word Mover's Distance seeks to find the closest terms for each query word. Figure FIGREF11 depicts an example with and without using our semantic matching. For the query, “negative pressure wound therapy\", a traditional way of searching documents is to find those documents which include the words “negative\", “pressure\", “wound\" and “therapy\". As shown in the figure, the words, “pressure\" and “therapy\", cannot be found by perfect string match. On the other hand, within the same context, the semantic measure finds the closest words “NPWT\" and “therapies\" for “pressure\" and “therapy\", respectively. Identifying abbreviations and singular/plural would help match the same words, but this example is to give a general idea about the semantic matching process. Also note that using dictionaries such as synonyms and abbreviations requires an additional effort for manual annotation. In the following subsections, we describe the datasets and experiments, and discuss our results.\n\n## Datasets\n\nTo evaluate our word embedding approach, we used two scientific literature datasets: TREC Genomics data and PubMed. Table TABREF13 shows the number of queries and documents in each dataset.",
+      "metadata": {
+        "start_sentence": 96,
+        "end_sentence": 109,
+        "char_end": 15873,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_start": 14030,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "chunk_index": 44,
+        "extension": ".md",
+        "token_count": 378
+      },
+      "distance": 0.3631318211555481
+    },
+    {
+      "content": "Unlike other similarity measures, the proposed method relies on neural word embeddings to calculate the distance between words. Our method is efficient and straightforward to implement. The experimental results on TREC and PubMed show that our approach provides significantly better performance than BM25. We also discuss the pros and cons of our approach and show that there is a synergy effect when the word embedding measure is combined with the BM25 function.\n\n## Introduction\n\nIn information retrieval (IR), queries and documents are typically represented by term vectors where each term is a content word and weighted by tf-idf, i.e. the product of the term frequency and the inverse document frequency, or other weighting schemes BIBREF0 . The similarity of a query and a document is then determined as a dot product or cosine similarity. Although this works reasonably, the traditional IR scheme often fails to find relevant documents when synonymous or polysemous words are used in a dataset, e.g. a document including only “neoplasm\" cannot be found when the word “cancer\" is used in a query. One solution of this problem is to use query expansion BIBREF1 , BIBREF2 , BIBREF3 , BIBREF4 or dictionaries, but these alternatives still depend on the same philosophy, i.e. queries and documents should share exactly the same words. While the term vector model computes similarities in a sparse and high-dimensional space, the semantic analysis methods such as latent semantic analysis (LSA) BIBREF5 , BIBREF6 and latent Dirichlet allocation (LDA) BIBREF7 learn dense vector representations in a low-dimensional space. These methods choose a vector embedding for each term and estimate a similarity between terms by taking an inner product of their corresponding embeddings BIBREF8 . Since the similarity is calculated in a latent (semantic) space based on context, the semantic analysis approaches do not require having common words between a query and documents.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_start": 704,
+        "char_end": 2673,
+        "end_sentence": 13,
+        "start_sentence": 4,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 390,
+        "chunk_index": 4
+      },
+      "distance": 0.3637407422065735
+    },
+    {
+      "content": "Although our semantic measure alone produces better ranking scores on the TREC set, this does not apply to user queries in PubMed. It is because user queries are often short, including around three words on average, and the semantic measure cannot differentiate documents when they include all query words. Table TABREF19 shows normalized discounted cumulative gain (NDCG) scores for top 5, 10 and 20 ranked documents for each approach. NDCG BIBREF45 is a measure for ranking quality and it penalizes relevant documents appearing in lower ranks by adding a rank-based discount factor. In the table, reranking documents by learning to rank performs better than BM25 overall, however the larger gain is obtained from using titles (BM25 + SEMTitle) by increasing NDCG@20 by 23%. NDCG@5 and NDCG@10 also perform better than BM25 by 23% and 25%, respectively. It is not surprising that SEMTitle produces better performance than SEMAbstract. The current PubMed search interface does not allow users to see abstracts on the results page, hence users click documents mostly based on titles. Nevertheless, it is clear that the abstract-based semantic distance helps achieve better performance. After our experiments for Table TABREF19 , we also assessed the efficiency of learning to rank (BM25 + SEMTitle) by measuring query processing speed in PubMed relevance search. Using 100 computing threads, 900 queries are processed per second, and for each query, the average processing time is 100 milliseconds, which is fast enough to be used in the production system.\n\n## Conclusion\n\nWe presented a word embedding approach for measuring similarity between a query and a document. Starting from the Word Mover's Distance, we reinterpreted the model for a query-document search problem. Even with the INLINEFORM0 flow only, the word embedding approach is already efficient and effective.",
+      "metadata": {
+        "token_count": 400,
+        "extension": ".md",
+        "end_sentence": 178,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "chunk_index": 72,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_end": 25296,
+        "char_start": 23422,
+        "start_sentence": 166
+      },
+      "distance": 0.36468279361724854
+    },
+    {
+      "content": "We see the semantic approach as a means to narrow the gap between words in documents and those in queries (or users' intentions). This leads to the next experiment using our semantic measure as a feature for ranking in learning to rank.\n\n## PubMed Experiments\n\nFor the PubMed dataset, we used learning to rank to combine BM25 and our semantic measure. An advantage of using learning to rank is its flexibility to add more features and optimize performance by learning their importance. PubMed documents are semi-structured, consisting of title, abstract and many more fields. Since our interest lies in text, we only used titles and abstracts, and applied learning to rank in two different ways: 1) to find semantically closest words in titles (BM25 + SEMTitle) and 2) to find semantically closest words in abstracts (BM25 + SEMAbstract). Although our semantic measure alone produces better ranking scores on the TREC set, this does not apply to user queries in PubMed. It is because user queries are often short, including around three words on average, and the semantic measure cannot differentiate documents when they include all query words. Table TABREF19 shows normalized discounted cumulative gain (NDCG) scores for top 5, 10 and 20 ranked documents for each approach. NDCG BIBREF45 is a measure for ranking quality and it penalizes relevant documents appearing in lower ranks by adding a rank-based discount factor. In the table, reranking documents by learning to rank performs better than BM25 overall, however the larger gain is obtained from using titles (BM25 + SEMTitle) by increasing NDCG@20 by 23%. NDCG@5 and NDCG@10 also perform better than BM25 by 23% and 25%, respectively. It is not surprising that SEMTitle produces better performance than SEMAbstract.",
+      "metadata": {
+        "char_end": 24358,
+        "char_start": 22583,
+        "start_sentence": 161,
+        "extension": ".md",
+        "end_sentence": 172,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "chunk_index": 70,
+        "token_count": 390,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.3676375150680542
+    },
+    {
+      "content": "In our experiments, the TREC set was used for evaluating BM25 and the semantic measure separately and the PubMed set was used for evaluating the learning to rank approach. We did not use the TREC set for learning to rank due to the small number of queries. Only 62 queries and 162,259 documents are available in TREC, whereas the PubMed set consists of many more queries and documents.\n\n## Word Embeddings and Other Experimental Setup\n\nWe used the skip-gram model of word2vec BIBREF16 to obtain word embeddings. The alternative models such as GloVe BIBREF11 and FastText BIBREF37 are available, but their performance varies depending on tasks and is comparable to word2vec overall BIBREF38 , BIBREF39 . word2vec was trained on titles and abstracts from over 25 million PubMed documents. Word vector size and window size were set to 100 and 10, respectively. These parameters were optimized to produce high recall for synonyms BIBREF40 . Note that an independent set (i.e. synonyms) was used for tuning word2vec parameters, and the trained model is available online (https://www.ncbi.nlm.nih.gov/IRET/DATASET). For experiments, we removed stopwords from queries and documents. BM25 was chosen for performance comparison and the parameters were set to INLINEFORM0 and INLINEFORM1 BIBREF41 . Among document ranking functions, BM25 shows a competitive performance BIBREF42 . It also outperforms co-occurrence based word embedding models BIBREF13 , BIBREF14 . For learning to rank approaches, 70% of the PubMed set was used for training and the rest for testing.",
+      "metadata": {
+        "chunk_index": 60,
+        "char_end": 21197,
+        "end_sentence": 150,
+        "char_start": 19639,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 369,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "start_sentence": 139,
+        "extension": ".md"
+      },
+      "distance": 0.3687301278114319
+    },
+    {
+      "content": "We also discuss the pros and cons of our approach and show that there is a synergy effect when the word embedding measure is combined with the BM25 function.\n\n## Introduction\n\nIn information retrieval (IR), queries and documents are typically represented by term vectors where each term is a content word and weighted by tf-idf, i.e. the product of the term frequency and the inverse document frequency, or other weighting schemes BIBREF0 . The similarity of a query and a document is then determined as a dot product or cosine similarity. Although this works reasonably, the traditional IR scheme often fails to find relevant documents when synonymous or polysemous words are used in a dataset, e.g. a document including only “neoplasm\" cannot be found when the word “cancer\" is used in a query. One solution of this problem is to use query expansion BIBREF1 , BIBREF2 , BIBREF3 , BIBREF4 or dictionaries, but these alternatives still depend on the same philosophy, i.e. queries and documents should share exactly the same words. While the term vector model computes similarities in a sparse and high-dimensional space, the semantic analysis methods such as latent semantic analysis (LSA) BIBREF5 , BIBREF6 and latent Dirichlet allocation (LDA) BIBREF7 learn dense vector representations in a low-dimensional space. These methods choose a vector embedding for each term and estimate a similarity between terms by taking an inner product of their corresponding embeddings BIBREF8 . Since the similarity is calculated in a latent (semantic) space based on context, the semantic analysis approaches do not require having common words between a query and documents.",
+      "metadata": {
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 340,
+        "extension": ".md",
+        "char_end": 2673,
+        "chunk_index": 7,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "start_sentence": 7,
+        "char_start": 1010,
+        "end_sentence": 13
+      },
+      "distance": 0.37327301502227783
+    },
+    {
+      "content": "A drawback of this approach, however, is that it may fail to detect relevant documents where no or only few words from a query are found. The semantic analysis methods such as LSA (latent semantic analysis) and LDA (latent Dirichlet allocation) have been proposed to address the issue, but their performance is not superior compared to common IR approaches. Here we present a query-document similarity measure motivated by the Word Mover's Distance. Unlike other similarity measures, the proposed method relies on neural word embeddings to calculate the distance between words. Our method is efficient and straightforward to implement. The experimental results on TREC and PubMed show that our approach provides significantly better performance than BM25. We also discuss the pros and cons of our approach and show that there is a synergy effect when the word embedding measure is combined with the BM25 function.\n\n## Introduction\n\nIn information retrieval (IR), queries and documents are typically represented by term vectors where each term is a content word and weighted by tf-idf, i.e. the product of the term frequency and the inverse document frequency, or other weighting schemes BIBREF0 . The similarity of a query and a document is then determined as a dot product or cosine similarity. Although this works reasonably, the traditional IR scheme often fails to find relevant documents when synonymous or polysemous words are used in a dataset, e.g. a document including only “neoplasm\" cannot be found when the word “cancer\" is used in a query. One solution of this problem is to use query expansion BIBREF1 , BIBREF2 , BIBREF3 , BIBREF4 or dictionaries, but these alternatives still depend on the same philosophy, i.e. queries and documents should share exactly the same words.",
+      "metadata": {
+        "char_end": 2041,
+        "extension": ".md",
+        "token_count": 357,
+        "chunk_index": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_start": 254,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "start_sentence": 1,
+        "end_sentence": 10
+      },
+      "distance": 0.3745807409286499
+    },
+    {
+      "content": "LambdaMART is a boosted tree version of LambdaRank BIBREF26 . An ensemble of LambdaMART, LambdaRank and logistic regression models won the Yahoo! learning to rank challenge BIBREF23 .\n\n## Results and Discussion\n\nOur resulting formula from the Word Mover's Distance seeks to find the closest terms for each query word. Figure FIGREF11 depicts an example with and without using our semantic matching. For the query, “negative pressure wound therapy\", a traditional way of searching documents is to find those documents which include the words “negative\", “pressure\", “wound\" and “therapy\". As shown in the figure, the words, “pressure\" and “therapy\", cannot be found by perfect string match. On the other hand, within the same context, the semantic measure finds the closest words “NPWT\" and “therapies\" for “pressure\" and “therapy\", respectively. Identifying abbreviations and singular/plural would help match the same words, but this example is to give a general idea about the semantic matching process. Also note that using dictionaries such as synonyms and abbreviations requires an additional effort for manual annotation. In the following subsections, we describe the datasets and experiments, and discuss our results.\n\n## Datasets\n\nTo evaluate our word embedding approach, we used two scientific literature datasets: TREC Genomics data and PubMed. Table TABREF13 shows the number of queries and documents in each dataset. TREC represents the benchmark sets created for the TREC 2006 and 2007 Genomics Tracks BIBREF20 , BIBREF21 . The original task is to retrieve passages relevant to topics (i.e. queries) from full-text articles, but the same set can be utilized for searching relevant PubMed documents.",
+      "metadata": {
+        "token_count": 366,
+        "char_end": 16156,
+        "extension": ".md",
+        "char_start": 14445,
+        "chunk_index": 45,
+        "start_sentence": 100,
+        "end_sentence": 111,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.3783000707626343
+    },
+    {
+      "content": "However, it has been shown that LSA and LDA methods do not produce superior results in various IR tasks BIBREF9 , BIBREF10 , BIBREF11 and the classic ranking method, BM25 BIBREF12 , usually outperforms those methods in document ranking BIBREF13 , BIBREF14 . Neural word embedding BIBREF15 , BIBREF16 is similar to the semantic analysis methods described above. It learns low-dimensional word vectors from text, but while LSA and LDA utilize co-occurrences of words, neural word embedding learns word vectors to predict context words BIBREF10 . Moreover, training of semantic vectors is derived from neural networks. Both co-occurrence and neural word embedding approaches have been used for lexical semantic tasks such as semantic relatedness (e.g. king and queen), synonym detection (e.g. cancer and carcinoma) and concept categorization (e.g. banana and pineapple belong to fruits) BIBREF10 , BIBREF17 . But, Baroni et al. Baroni2014 showed that neural word embedding approaches generally performed better on such tasks with less effort required for parameter optimization. The neural word embedding models have also gained popularity in recent years due to their high performance in NLP tasks BIBREF18 . Here we present a query-document similarity measure using a neural word embedding approach. This work is particularly motivated by the Word Mover's Distance BIBREF19 . Unlike the common similarity measure taking query/document centroids of word embeddings, the proposed method evaluates a distance between individual words from a query and a document. Our first experiment was performed on the TREC 2006 and 2007 Genomics benchmark sets BIBREF20 , BIBREF21 , and the experimental results showed that our approach was better than BM25 ranking.",
+      "metadata": {
+        "start_sentence": 14,
+        "token_count": 392,
+        "end_sentence": 25,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_end": 4423,
+        "char_start": 2673,
+        "extension": ".md",
+        "chunk_index": 13
+      },
+      "distance": 0.37893182039260864
+    },
+    {
+      "content": "Given a query $q = {x_1, x_2, ..., x_n}$ , a table $t$ and the whole table set $T$ , the BM25 score of query $q$ and table $t$ is calculated as follows. \n\n$$BM25(q, t) \\\\\n= \\sum _{i=1}^{n} idf(x_{i}) \\frac{tf(x_{i}, t) \\cdot (k_1+1)}{tf(x_{i}, T) + k_1 (1-b+b \\frac{|t|}{avg_{tl}})} \\nonumber $$   (Eq. 4) \n\n where $tf(x_{i}, t)$ is the term frequency of word $x_i$ in $t$ , $idf(x_i)$ is its inverse document frequency, $avg_{tl}$ is the average sequence length in the whole table set $T$ , and $k_1$ and $b$ are hyper-parameters.\n\n## Table Ranking\n\nThe goal of table ranking is to rank a short list of candidate tables by measuring the relevance between a query and a table. We develop a feature-based approach and a neural network approach, both of them effectively take into account the structure of table. The details about the features will be described in next section. We use each feature to calculate a relevance score, representing the similarity between a query and a table from some perspective. Afterwards, we use LambdaMART BIBREF4 , a successful algorithm for solving real world ranking problem, to get the final ranking score of each table. The basic idea of LambdaMART is that it constructs a forest of decision trees, and its output is a linear combination of the results of decision trees. Each binary branch in a decision tree specifies a threshold to apply to a single feature, and each leaf node is real value.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Content-Based Table Retrieval for Web Queries.md",
+        "start_sentence": 55,
+        "char_start": 6979,
+        "chunk_index": 18,
+        "char_end": 8412,
+        "token_count": 386,
+        "end_sentence": 61,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Content-Based Table Retrieval for Web Queries.md"
+      },
+      "distance": 0.37974900007247925
+    },
+    {
+      "content": "# Bridging the Gap: Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents\n\n## Abstract\n\nThe main approach of traditional information retrieval (IR) is to examine how many words from a query appear in a document. A drawback of this approach, however, is that it may fail to detect relevant documents where no or only few words from a query are found. The semantic analysis methods such as LSA (latent semantic analysis) and LDA (latent Dirichlet allocation) have been proposed to address the issue, but their performance is not superior compared to common IR approaches. Here we present a query-document similarity measure motivated by the Word Mover's Distance. Unlike other similarity measures, the proposed method relies on neural word embeddings to calculate the distance between words. Our method is efficient and straightforward to implement. The experimental results on TREC and PubMed show that our approach provides significantly better performance than BM25. We also discuss the pros and cons of our approach and show that there is a synergy effect when the word embedding measure is combined with the BM25 function.\n\n## Introduction\n\nIn information retrieval (IR), queries and documents are typically represented by term vectors where each term is a content word and weighted by tf-idf, i.e. the product of the term frequency and the inverse document frequency, or other weighting schemes BIBREF0 . The similarity of a query and a document is then determined as a dot product or cosine similarity. Although this works reasonably, the traditional IR scheme often fails to find relevant documents when synonymous or polysemous words are used in a dataset, e.g. a document including only “neoplasm\" cannot be found when the word “cancer\" is used in a query.",
+      "metadata": {
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 351,
+        "start_sentence": 0,
+        "chunk_index": 0,
+        "char_start": 0,
+        "extension": ".md",
+        "end_sentence": 9,
+        "char_end": 1807
+      },
+      "distance": 0.38299208879470825
+    },
+    {
+      "content": "Relevance judgements in TREC are based on the pooling method BIBREF44 , i.e. relevance is manually assessed for top ranking documents returned by participating systems. Therefore, we only used the documents that annotators reviewed for our evaluation BIBREF1 . As shown in Table TABREF17 , BM25 performs better than TFIDF and CENTROID. CENTROID maps each query and document to a vector by taking a centroid of word embedding vectors, and the cosine similarity between two vectors is used for scoring and ranking documents. As mentioned earlier, this approach is not effective when multiple topics exist in a document. From the table, the embedding approach boosts the average precision of BM25 by 19% and 6% on TREC 2006 and 2007, respectively. However, CENTROID provides scores lower than BM25 and SEM approaches. Although our approach outperforms BM25 on TREC, we do not claim that BM25 and other traditional approaches can be completely replaced with the semantic method. We see the semantic approach as a means to narrow the gap between words in documents and those in queries (or users' intentions). This leads to the next experiment using our semantic measure as a feature for ranking in learning to rank.\n\n## PubMed Experiments\n\nFor the PubMed dataset, we used learning to rank to combine BM25 and our semantic measure. An advantage of using learning to rank is its flexibility to add more features and optimize performance by learning their importance. PubMed documents are semi-structured, consisting of title, abstract and many more fields. Since our interest lies in text, we only used titles and abstracts, and applied learning to rank in two different ways: 1) to find semantically closest words in titles (BM25 + SEMTitle) and 2) to find semantically closest words in abstracts (BM25 + SEMAbstract).",
+      "metadata": {
+        "start_sentence": 153,
+        "char_start": 21608,
+        "end_sentence": 165,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "chunk_index": 66,
+        "char_end": 23422,
+        "extension": ".md",
+        "token_count": 392,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.3831367492675781
+    },
+    {
+      "content": "Here we present a query-document similarity measure motivated by the Word Mover's Distance. Unlike other similarity measures, the proposed method relies on neural word embeddings to calculate the distance between words. Our method is efficient and straightforward to implement. The experimental results on TREC and PubMed show that our approach provides significantly better performance than BM25. We also discuss the pros and cons of our approach and show that there is a synergy effect when the word embedding measure is combined with the BM25 function.\n\n## Introduction\n\nIn information retrieval (IR), queries and documents are typically represented by term vectors where each term is a content word and weighted by tf-idf, i.e. the product of the term frequency and the inverse document frequency, or other weighting schemes BIBREF0 . The similarity of a query and a document is then determined as a dot product or cosine similarity. Although this works reasonably, the traditional IR scheme often fails to find relevant documents when synonymous or polysemous words are used in a dataset, e.g. a document including only “neoplasm\" cannot be found when the word “cancer\" is used in a query. One solution of this problem is to use query expansion BIBREF1 , BIBREF2 , BIBREF3 , BIBREF4 or dictionaries, but these alternatives still depend on the same philosophy, i.e. queries and documents should share exactly the same words. While the term vector model computes similarities in a sparse and high-dimensional space, the semantic analysis methods such as latent semantic analysis (LSA) BIBREF5 , BIBREF6 and latent Dirichlet allocation (LDA) BIBREF7 learn dense vector representations in a low-dimensional space. These methods choose a vector embedding for each term and estimate a similarity between terms by taking an inner product of their corresponding embeddings BIBREF8 .",
+      "metadata": {
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 375,
+        "extension": ".md",
+        "start_sentence": 3,
+        "char_start": 612,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "end_sentence": 12,
+        "char_end": 2492,
+        "chunk_index": 3
+      },
+      "distance": 0.3837153911590576
+    },
+    {
+      "content": "An advantage of using learning to rank is its flexibility to add more features and optimize performance by learning their importance. PubMed documents are semi-structured, consisting of title, abstract and many more fields. Since our interest lies in text, we only used titles and abstracts, and applied learning to rank in two different ways: 1) to find semantically closest words in titles (BM25 + SEMTitle) and 2) to find semantically closest words in abstracts (BM25 + SEMAbstract). Although our semantic measure alone produces better ranking scores on the TREC set, this does not apply to user queries in PubMed. It is because user queries are often short, including around three words on average, and the semantic measure cannot differentiate documents when they include all query words. Table TABREF19 shows normalized discounted cumulative gain (NDCG) scores for top 5, 10 and 20 ranked documents for each approach. NDCG BIBREF45 is a measure for ranking quality and it penalizes relevant documents appearing in lower ranks by adding a rank-based discount factor. In the table, reranking documents by learning to rank performs better than BM25 overall, however the larger gain is obtained from using titles (BM25 + SEMTitle) by increasing NDCG@20 by 23%. NDCG@5 and NDCG@10 also perform better than BM25 by 23% and 25%, respectively. It is not surprising that SEMTitle produces better performance than SEMAbstract. The current PubMed search interface does not allow users to see abstracts on the results page, hence users click documents mostly based on titles. Nevertheless, it is clear that the abstract-based semantic distance helps achieve better performance. After our experiments for Table TABREF19 , we also assessed the efficiency of learning to rank (BM25 + SEMTitle) by measuring query processing speed in PubMed relevance search.",
+      "metadata": {
+        "token_count": 399,
+        "char_start": 22935,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "end_sentence": 175,
+        "start_sentence": 163,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "extension": ".md",
+        "chunk_index": 71,
+        "char_end": 24784
+      },
+      "distance": 0.3865010738372803
+    },
+    {
+      "content": "Specifically, we represent a query as bag-of-words, and represent table with plain text composed by the words from caption and headers. Given a query $q = {x_1, x_2, ..., x_n}$ , a table $t$ and the whole table set $T$ , the BM25 score of query $q$ and table $t$ is calculated as follows. \n\n$$BM25(q, t) \\\\\n= \\sum _{i=1}^{n} idf(x_{i}) \\frac{tf(x_{i}, t) \\cdot (k_1+1)}{tf(x_{i}, T) + k_1 (1-b+b \\frac{|t|}{avg_{tl}})} \\nonumber $$   (Eq. 4) \n\n where $tf(x_{i}, t)$ is the term frequency of word $x_i$ in $t$ , $idf(x_i)$ is its inverse document frequency, $avg_{tl}$ is the average sequence length in the whole table set $T$ , and $k_1$ and $b$ are hyper-parameters.\n\n## Table Ranking\n\nThe goal of table ranking is to rank a short list of candidate tables by measuring the relevance between a query and a table. We develop a feature-based approach and a neural network approach, both of them effectively take into account the structure of table. The details about the features will be described in next section. We use each feature to calculate a relevance score, representing the similarity between a query and a table from some perspective. Afterwards, we use LambdaMART BIBREF4 , a successful algorithm for solving real world ranking problem, to get the final ranking score of each table. The basic idea of LambdaMART is that it constructs a forest of decision trees, and its output is a linear combination of the results of decision trees.",
+      "metadata": {
+        "filename": "Content-Based Table Retrieval for Web Queries.md",
+        "extension": ".md",
+        "token_count": 389,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Content-Based Table Retrieval for Web Queries.md",
+        "end_sentence": 60,
+        "chunk_index": 17,
+        "char_start": 6843,
+        "start_sentence": 54,
+        "char_end": 8288
+      },
+      "distance": 0.3866094946861267
+    },
+    {
+      "content": "First, to the best of our knowledge, this work represents the first investigation of query-document similarity for information retrieval using the recently proposed Word Mover's Distance. Second, we modify the original Word Mover's Distance algorithm so that it is computationally less expensive and thus more practical and scalable for real-world search scenarios (e.g. biomedical literature search). Third, we measure the actual impact of neural word embeddings in PubMed by utilizing user queries and relevance information derived from click-through data. Finally, on TREC and PubMed datasets, our proposed method achieves stronger performance than BM25.\n\n## Methods\n\nA common approach to computing similarity between texts (e.g. phrases, sentences or documents) is to take a centroid of word embeddings, and evaluate an inner product or cosine similarity between centroids BIBREF14 , BIBREF27 . This has found use in classification and clustering because they seek an overall topic of each document. However, taking a simple centroid is not a good approximator for calculating a distance between a query and a document BIBREF19 . This is mostly because queries tend to be short and finding the actual query words in documents is feasible and more accurate than comparing lossy centroids. Consistent with this, our approach here is to measure the distance between individual words, not the average distance between a query and a document.\n\n## Word Mover's Distance\n\nOur work is based on the Word Mover's Distance between text documents BIBREF19 , which calculates the minimum cumulative distance that words from a document need to travel to match words from a second document. In this subsection, we outline the original Word Mover's Distance algorithm, and our adapted model is described in Section 2.2. First, following Kusner et al.",
+      "metadata": {
+        "end_sentence": 47,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 357,
+        "start_sentence": 38,
+        "char_start": 5997,
+        "char_end": 7836,
+        "chunk_index": 22
+      },
+      "distance": 0.39014363288879395
+    },
+    {
+      "content": "Only 62 queries and 162,259 documents are available in TREC, whereas the PubMed set consists of many more queries and documents.\n\n## Word Embeddings and Other Experimental Setup\n\nWe used the skip-gram model of word2vec BIBREF16 to obtain word embeddings. The alternative models such as GloVe BIBREF11 and FastText BIBREF37 are available, but their performance varies depending on tasks and is comparable to word2vec overall BIBREF38 , BIBREF39 . word2vec was trained on titles and abstracts from over 25 million PubMed documents. Word vector size and window size were set to 100 and 10, respectively. These parameters were optimized to produce high recall for synonyms BIBREF40 . Note that an independent set (i.e. synonyms) was used for tuning word2vec parameters, and the trained model is available online (https://www.ncbi.nlm.nih.gov/IRET/DATASET). For experiments, we removed stopwords from queries and documents. BM25 was chosen for performance comparison and the parameters were set to INLINEFORM0 and INLINEFORM1 BIBREF41 . Among document ranking functions, BM25 shows a competitive performance BIBREF42 . It also outperforms co-occurrence based word embedding models BIBREF13 , BIBREF14 . For learning to rank approaches, 70% of the PubMed set was used for training and the rest for testing. The RankLib library (https://sourceforge.net/p/lemur/wiki/RankLib) was used for implementing LambdaMART and the PubMed experiments.\n\n## TREC Experiments\n\nTable TABREF17 presents the average precision of tf-idf (TFIDF), BM25, word vector centroid (CENTROID) and our embedding approach on the TREC dataset.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "start_sentence": 141,
+        "token_count": 391,
+        "chunk_index": 61,
+        "end_sentence": 151,
+        "char_end": 21502,
+        "char_start": 19896
+      },
+      "distance": 0.3906900882720947
+    },
+    {
+      "content": "The semantic analysis methods such as LSA (latent semantic analysis) and LDA (latent Dirichlet allocation) have been proposed to address the issue, but their performance is not superior compared to common IR approaches. Here we present a query-document similarity measure motivated by the Word Mover's Distance. Unlike other similarity measures, the proposed method relies on neural word embeddings to calculate the distance between words. Our method is efficient and straightforward to implement. The experimental results on TREC and PubMed show that our approach provides significantly better performance than BM25. We also discuss the pros and cons of our approach and show that there is a synergy effect when the word embedding measure is combined with the BM25 function.\n\n## Introduction\n\nIn information retrieval (IR), queries and documents are typically represented by term vectors where each term is a content word and weighted by tf-idf, i.e. the product of the term frequency and the inverse document frequency, or other weighting schemes BIBREF0 . The similarity of a query and a document is then determined as a dot product or cosine similarity. Although this works reasonably, the traditional IR scheme often fails to find relevant documents when synonymous or polysemous words are used in a dataset, e.g. a document including only “neoplasm\" cannot be found when the word “cancer\" is used in a query. One solution of this problem is to use query expansion BIBREF1 , BIBREF2 , BIBREF3 , BIBREF4 or dictionaries, but these alternatives still depend on the same philosophy, i.e. queries and documents should share exactly the same words. While the term vector model computes similarities in a sparse and high-dimensional space, the semantic analysis methods such as latent semantic analysis (LSA) BIBREF5 , BIBREF6 and latent Dirichlet allocation (LDA) BIBREF7 learn dense vector representations in a low-dimensional space.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 389,
+        "chunk_index": 2,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_end": 2327,
+        "extension": ".md",
+        "end_sentence": 11,
+        "start_sentence": 2,
+        "char_start": 392
+      },
+      "distance": 0.39336496591567993
+    },
+    {
+      "content": "It learns low-dimensional word vectors from text, but while LSA and LDA utilize co-occurrences of words, neural word embedding learns word vectors to predict context words BIBREF10 . Moreover, training of semantic vectors is derived from neural networks. Both co-occurrence and neural word embedding approaches have been used for lexical semantic tasks such as semantic relatedness (e.g. king and queen), synonym detection (e.g. cancer and carcinoma) and concept categorization (e.g. banana and pineapple belong to fruits) BIBREF10 , BIBREF17 . But, Baroni et al. Baroni2014 showed that neural word embedding approaches generally performed better on such tasks with less effort required for parameter optimization. The neural word embedding models have also gained popularity in recent years due to their high performance in NLP tasks BIBREF18 . Here we present a query-document similarity measure using a neural word embedding approach. This work is particularly motivated by the Word Mover's Distance BIBREF19 . Unlike the common similarity measure taking query/document centroids of word embeddings, the proposed method evaluates a distance between individual words from a query and a document. Our first experiment was performed on the TREC 2006 and 2007 Genomics benchmark sets BIBREF20 , BIBREF21 , and the experimental results showed that our approach was better than BM25 ranking. This was solely based on matching queries and documents by the semantic measure and no other feature was used for ranking documents. In general, conventional ranking models (e.g. BM25) rely on a manually designed ranking function and require heuristic optimization for parameters BIBREF22 , BIBREF23 . In the age of information explosion, this one-size-fits-all solution is no longer adequate.",
+      "metadata": {
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_start": 3034,
+        "extension": ".md",
+        "end_sentence": 29,
+        "char_end": 4817,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "chunk_index": 14,
+        "token_count": 374,
+        "start_sentence": 16
+      },
+      "distance": 0.39384889602661133
+    },
+    {
+      "content": "The time complexity for getting the optimal solution is INLINEFORM7 , where INLINEFORM8 is the number of unique query words and INLINEFORM9 is the number of unique document words. In general, INLINEFORM10 and evaluating the similarity between a query and a document can be implemented in parallel computation. Thus, the document ranking process can be quite efficient.\n\n## Learning to Rank\n\nIn our study, we use learning to rank to merge two distinctive features, BM25 scores and our semantic measures. This approach is trained and evaluated on real-world PubMed user queries and their responses based on click-through data BIBREF31 . While it is not common to use only two features for learning to rank, this approach is scalable and versatile. Adding more features subsequently should be straightforward and easy to implement. The performance result we obtain demonstrates the semantic measure is useful to rank documents according to users' interests. We briefly outline learning to rank approaches BIBREF32 , BIBREF33 in this subsection. For a list of retrieved documents, i.e. for a query INLINEFORM0 and a set of candidate documents, INLINEFORM1 , we are given their relevancy judgements INLINEFORM2 , where INLINEFORM3 is a positive integer when the document INLINEFORM4 is relevant and 0 otherwise. The goal of learning to rank is to build a model INLINEFORM5 that can rank relevant documents near or at the top of the ranked retrieval list. To accomplish this, it is common to learn a function INLINEFORM6 , where INLINEFORM7 is a weight vector applied to the feature vector INLINEFORM8 . A part of learning involves learning the weight vector but the form of INLINEFORM9 may also require learning. For example, INLINEFORM10 may involve learned decision trees as in our application. In particular, we use LambdaMART BIBREF25 , BIBREF26 for our experiments.",
+      "metadata": {
+        "token_count": 385,
+        "char_start": 12164,
+        "start_sentence": 82,
+        "chunk_index": 41,
+        "extension": ".md",
+        "char_end": 14030,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "end_sentence": 95,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.39608991146087646
+    },
+    {
+      "content": "While the TREC and PubMed sets share essentially the same type of documents, the tested queries are quite different. The queries in TREC are a question type, e.g. “what is the role of MMS2 in cancer?\" However, the PubMed set uses actual queries from PubMed users. In our experiments, the TREC set was used for evaluating BM25 and the semantic measure separately and the PubMed set was used for evaluating the learning to rank approach. We did not use the TREC set for learning to rank due to the small number of queries. Only 62 queries and 162,259 documents are available in TREC, whereas the PubMed set consists of many more queries and documents.\n\n## Word Embeddings and Other Experimental Setup\n\nWe used the skip-gram model of word2vec BIBREF16 to obtain word embeddings. The alternative models such as GloVe BIBREF11 and FastText BIBREF37 are available, but their performance varies depending on tasks and is comparable to word2vec overall BIBREF38 , BIBREF39 . word2vec was trained on titles and abstracts from over 25 million PubMed documents. Word vector size and window size were set to 100 and 10, respectively. These parameters were optimized to produce high recall for synonyms BIBREF40 . Note that an independent set (i.e. synonyms) was used for tuning word2vec parameters, and the trained model is available online (https://www.ncbi.nlm.nih.gov/IRET/DATASET). For experiments, we removed stopwords from queries and documents. BM25 was chosen for performance comparison and the parameters were set to INLINEFORM0 and INLINEFORM1 BIBREF41 . Among document ranking functions, BM25 shows a competitive performance BIBREF42 .",
+      "metadata": {
+        "token_count": 379,
+        "chunk_index": 59,
+        "char_start": 19375,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "start_sentence": 137,
+        "end_sentence": 148,
+        "char_end": 21010
+      },
+      "distance": 0.3961280584335327
+    },
+    {
+      "content": "These methods choose a vector embedding for each term and estimate a similarity between terms by taking an inner product of their corresponding embeddings BIBREF8 . Since the similarity is calculated in a latent (semantic) space based on context, the semantic analysis approaches do not require having common words between a query and documents. However, it has been shown that LSA and LDA methods do not produce superior results in various IR tasks BIBREF9 , BIBREF10 , BIBREF11 and the classic ranking method, BM25 BIBREF12 , usually outperforms those methods in document ranking BIBREF13 , BIBREF14 . Neural word embedding BIBREF15 , BIBREF16 is similar to the semantic analysis methods described above. It learns low-dimensional word vectors from text, but while LSA and LDA utilize co-occurrences of words, neural word embedding learns word vectors to predict context words BIBREF10 . Moreover, training of semantic vectors is derived from neural networks. Both co-occurrence and neural word embedding approaches have been used for lexical semantic tasks such as semantic relatedness (e.g. king and queen), synonym detection (e.g. cancer and carcinoma) and concept categorization (e.g. banana and pineapple belong to fruits) BIBREF10 , BIBREF17 . But, Baroni et al. Baroni2014 showed that neural word embedding approaches generally performed better on such tasks with less effort required for parameter optimization. The neural word embedding models have also gained popularity in recent years due to their high performance in NLP tasks BIBREF18 . Here we present a query-document similarity measure using a neural word embedding approach. This work is particularly motivated by the Word Mover's Distance BIBREF19 .",
+      "metadata": {
+        "start_sentence": 12,
+        "token_count": 372,
+        "extension": ".md",
+        "chunk_index": 12,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_start": 2327,
+        "char_end": 4048,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "end_sentence": 23
+      },
+      "distance": 0.40032196044921875
+    },
+    {
+      "content": "Second, we modify the original Word Mover's Distance algorithm so that it is computationally less expensive and thus more practical and scalable for real-world search scenarios (e.g. biomedical literature search). Third, we measure the actual impact of neural word embeddings in PubMed by utilizing user queries and relevance information derived from click-through data. Finally, on TREC and PubMed datasets, our proposed method achieves stronger performance than BM25.\n\n## Methods\n\nA common approach to computing similarity between texts (e.g. phrases, sentences or documents) is to take a centroid of word embeddings, and evaluate an inner product or cosine similarity between centroids BIBREF14 , BIBREF27 . This has found use in classification and clustering because they seek an overall topic of each document. However, taking a simple centroid is not a good approximator for calculating a distance between a query and a document BIBREF19 . This is mostly because queries tend to be short and finding the actual query words in documents is feasible and more accurate than comparing lossy centroids. Consistent with this, our approach here is to measure the distance between individual words, not the average distance between a query and a document.\n\n## Word Mover's Distance\n\nOur work is based on the Word Mover's Distance between text documents BIBREF19 , which calculates the minimum cumulative distance that words from a document need to travel to match words from a second document. In this subsection, we outline the original Word Mover's Distance algorithm, and our adapted model is described in Section 2.2. First, following Kusner et al. Kusner2015, documents are represented by normalized bag-of-words (BOW) vectors, i.e. if a word INLINEFORM0 appears INLINEFORM1 times in a document, the weight is DISPLAYFORM0 \n\nwhere INLINEFORM0 is number of words in the document. The higher the weight, the more important the word.",
+      "metadata": {
+        "chunk_index": 23,
+        "char_start": 6185,
+        "start_sentence": 39,
+        "end_sentence": 49,
+        "char_end": 8119,
+        "token_count": 396,
+        "extension": ".md",
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.40149956941604614
+    },
+    {
+      "content": "Third, we measure the actual impact of neural word embeddings in PubMed by utilizing user queries and relevance information derived from click-through data. Finally, on TREC and PubMed datasets, our proposed method achieves stronger performance than BM25.\n\n## Methods\n\nA common approach to computing similarity between texts (e.g. phrases, sentences or documents) is to take a centroid of word embeddings, and evaluate an inner product or cosine similarity between centroids BIBREF14 , BIBREF27 . This has found use in classification and clustering because they seek an overall topic of each document. However, taking a simple centroid is not a good approximator for calculating a distance between a query and a document BIBREF19 . This is mostly because queries tend to be short and finding the actual query words in documents is feasible and more accurate than comparing lossy centroids. Consistent with this, our approach here is to measure the distance between individual words, not the average distance between a query and a document.\n\n## Word Mover's Distance\n\nOur work is based on the Word Mover's Distance between text documents BIBREF19 , which calculates the minimum cumulative distance that words from a document need to travel to match words from a second document. In this subsection, we outline the original Word Mover's Distance algorithm, and our adapted model is described in Section 2.2. First, following Kusner et al. Kusner2015, documents are represented by normalized bag-of-words (BOW) vectors, i.e. if a word INLINEFORM0 appears INLINEFORM1 times in a document, the weight is DISPLAYFORM0 \n\nwhere INLINEFORM0 is number of words in the document. The higher the weight, the more important the word. They assume a word embedding so that each word INLINEFORM1 has an associated vector INLINEFORM2 .",
+      "metadata": {
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "end_sentence": 50,
+        "token_count": 377,
+        "char_end": 8217,
+        "start_sentence": 40,
+        "chunk_index": 24,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_start": 6399
+      },
+      "distance": 0.40415000915527344
+    },
+    {
+      "content": "In order to guarantee the efficiency of the searching process, we calculate the similarity between table and query with Okapi BM25 BIBREF3 , which is computationally efficient and has been successfully used in information retrieval. Specifically, we represent a query as bag-of-words, and represent table with plain text composed by the words from caption and headers. Given a query $q = {x_1, x_2, ..., x_n}$ , a table $t$ and the whole table set $T$ , the BM25 score of query $q$ and table $t$ is calculated as follows. \n\n$$BM25(q, t) \\\\\n= \\sum _{i=1}^{n} idf(x_{i}) \\frac{tf(x_{i}, t) \\cdot (k_1+1)}{tf(x_{i}, T) + k_1 (1-b+b \\frac{|t|}{avg_{tl}})} \\nonumber $$   (Eq. 4) \n\n where $tf(x_{i}, t)$ is the term frequency of word $x_i$ in $t$ , $idf(x_i)$ is its inverse document frequency, $avg_{tl}$ is the average sequence length in the whole table set $T$ , and $k_1$ and $b$ are hyper-parameters.\n\n## Table Ranking\n\nThe goal of table ranking is to rank a short list of candidate tables by measuring the relevance between a query and a table. We develop a feature-based approach and a neural network approach, both of them effectively take into account the structure of table. The details about the features will be described in next section. We use each feature to calculate a relevance score, representing the similarity between a query and a table from some perspective.",
+      "metadata": {
+        "start_sentence": 53,
+        "chunk_index": 16,
+        "char_end": 7987,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Content-Based Table Retrieval for Web Queries.md",
+        "end_sentence": 58,
+        "extension": ".md",
+        "char_start": 6610,
+        "filename": "Content-Based Table Retrieval for Web Queries.md",
+        "token_count": 369
+      },
+      "distance": 0.4165682792663574
+    },
+    {
+      "content": "The goal of learning to rank is to build a model INLINEFORM5 that can rank relevant documents near or at the top of the ranked retrieval list. To accomplish this, it is common to learn a function INLINEFORM6 , where INLINEFORM7 is a weight vector applied to the feature vector INLINEFORM8 . A part of learning involves learning the weight vector but the form of INLINEFORM9 may also require learning. For example, INLINEFORM10 may involve learned decision trees as in our application. In particular, we use LambdaMART BIBREF25 , BIBREF26 for our experiments. LambdaMART is a pairwise learning to rank approach and is being used for PubMed relevance search. While the simplest approach (pointwise learning) is to train the function INLINEFORM0 directly, pairwise approaches seek to train the model to place correct pairs higher than incorrect pairs, i.e. INLINEFORM1 , where the document INLINEFORM2 is relevant and INLINEFORM3 is irrelevant. INLINEFORM4 indicates a margin. LambdaMART is a boosted tree version of LambdaRank BIBREF26 . An ensemble of LambdaMART, LambdaRank and logistic regression models won the Yahoo! learning to rank challenge BIBREF23 .\n\n## Results and Discussion\n\nOur resulting formula from the Word Mover's Distance seeks to find the closest terms for each query word. Figure FIGREF11 depicts an example with and without using our semantic matching. For the query, “negative pressure wound therapy\", a traditional way of searching documents is to find those documents which include the words “negative\", “pressure\", “wound\" and “therapy\". As shown in the figure, the words, “pressure\" and “therapy\", cannot be found by perfect string match. On the other hand, within the same context, the semantic measure finds the closest words “NPWT\" and “therapies\" for “pressure\" and “therapy\", respectively.",
+      "metadata": {
+        "chunk_index": 43,
+        "char_start": 13471,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "end_sentence": 105,
+        "extension": ".md",
+        "start_sentence": 91,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_end": 15291,
+        "token_count": 392
+      },
+      "distance": 0.41752320528030396
+    },
+    {
+      "content": "One solution of this problem is to use query expansion BIBREF1 , BIBREF2 , BIBREF3 , BIBREF4 or dictionaries, but these alternatives still depend on the same philosophy, i.e. queries and documents should share exactly the same words. While the term vector model computes similarities in a sparse and high-dimensional space, the semantic analysis methods such as latent semantic analysis (LSA) BIBREF5 , BIBREF6 and latent Dirichlet allocation (LDA) BIBREF7 learn dense vector representations in a low-dimensional space. These methods choose a vector embedding for each term and estimate a similarity between terms by taking an inner product of their corresponding embeddings BIBREF8 . Since the similarity is calculated in a latent (semantic) space based on context, the semantic analysis approaches do not require having common words between a query and documents. However, it has been shown that LSA and LDA methods do not produce superior results in various IR tasks BIBREF9 , BIBREF10 , BIBREF11 and the classic ranking method, BM25 BIBREF12 , usually outperforms those methods in document ranking BIBREF13 , BIBREF14 . Neural word embedding BIBREF15 , BIBREF16 is similar to the semantic analysis methods described above. It learns low-dimensional word vectors from text, but while LSA and LDA utilize co-occurrences of words, neural word embedding learns word vectors to predict context words BIBREF10 . Moreover, training of semantic vectors is derived from neural networks. Both co-occurrence and neural word embedding approaches have been used for lexical semantic tasks such as semantic relatedness (e.g. king and queen), synonym detection (e.g. cancer and carcinoma) and concept categorization (e.g. banana and pineapple belong to fruits) BIBREF10 , BIBREF17 .",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "end_sentence": 18,
+        "char_start": 1807,
+        "token_count": 395,
+        "start_sentence": 10,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_end": 3579,
+        "chunk_index": 10
+      },
+      "distance": 0.4233282208442688
+    },
+    {
+      "content": "Shown in Table 3 , we compare our domain-relevance evaluation method (section \"Experiments\" ) with previous state-of-the-art methods: phan2008learning first derives latent topics with LDA BIBREF15 from Wikipedia, then uses the topics as appended features to expand the short text. chen2011short further expanded phan2008learning by using multi-granularity topics. ma-EtAl:2015:VSM-NLP adopts a Bayesian model that the probability a document $D$ belongs to a topic $t$ equals to the prior of $t$ times the probability each word $w$ in $D$ comes from $t$ . Our method first concatenates training documents of the same domain into one “domain document”, then calculates each document embedding by averaging word embeddings within it, before finally assigns the label of the nearest (cosine similarity) “domain document” to each test document. Simple as it is, our method outperforms all previous methods proving its effectiveness. The reason can be that word embeddings captures the similarity between distinct words (such as “finance” and “economy”), while it is hard for traditional methods. On the order hand, LDA only learns probabilities of words belonging to topics.\n\n## Evaluation on the Domain-specific KB\n\nThe last experiment is on our in-house KB in the power tool domain. It contains 67 distinct predicates, 293 distinct subjects and 279 distinct objects respectively. For the 67 predicates, we hand-craft 163 templates. Here we use the same language model as in our first experiment, and learn a skip-gram model BIBREF11 on Wikipedia for evaluating domain relevance. We generate 12,228 seed questions from which 20,000 more questions are expanded with Google.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 49,
+        "char_start": 9834,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Question Generation from a Knowledge Base with Web Exploration.md",
+        "char_end": 11503,
+        "filename": "Question Generation from a Knowledge Base with Web Exploration.md",
+        "chunk_index": 44,
+        "token_count": 385,
+        "end_sentence": 57
+      },
+      "distance": 0.425007700920105
+    },
+    {
+      "content": "Let INLINEFORM0 and INLINEFORM1 be BOW representations of a query INLINEFORM2 and a document INLINEFORM3 . INLINEFORM4 and INLINEFORM5 in Section 2.1 are now replaced by INLINEFORM6 and INLINEFORM7 , respectively. Since we want to have a higher score for documents relevant to INLINEFORM8 , INLINEFORM9 is redefined as a cosine similarity, i.e. DISPLAYFORM0 \n\nIn addition, the problem we try to solve is the flow INLINEFORM0 . Hence, Eq. ( EQREF5 ) is rewritten as follows. DISPLAYFORM0 \n\nwhere INLINEFORM0 represents the word INLINEFORM1 in INLINEFORM2 . INLINEFORM3 in Eq. ( EQREF7 ) is unknown for queries, therefore we compute INLINEFORM4 based on the document collection. The optimal solution of the expression in Eq. ( EQREF9 ) is to map each word in INLINEFORM5 to the most similar word in INLINEFORM6 based on word embeddings. The time complexity for getting the optimal solution is INLINEFORM7 , where INLINEFORM8 is the number of unique query words and INLINEFORM9 is the number of unique document words. In general, INLINEFORM10 and evaluating the similarity between a query and a document can be implemented in parallel computation. Thus, the document ranking process can be quite efficient.\n\n## Learning to Rank\n\nIn our study, we use learning to rank to merge two distinctive features, BM25 scores and our semantic measures. This approach is trained and evaluated on real-world PubMed user queries and their responses based on click-through data BIBREF31 . While it is not common to use only two features for learning to rank, this approach is scalable and versatile. Adding more features subsequently should be straightforward and easy to implement. The performance result we obtain demonstrates the semantic measure is useful to rank documents according to users' interests.",
+      "metadata": {
+        "start_sentence": 74,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_end": 13119,
+        "extension": ".md",
+        "end_sentence": 88,
+        "char_start": 11329,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "token_count": 381,
+        "chunk_index": 39
+      },
+      "distance": 0.42706966400146484
+    },
+    {
+      "content": "Different methods of combining query embeddings with answer passage embeddings were explored including: cosine similarity (no trainable parameter), bilinear function, concatenation, and $(u, v, u * v, |u - v|)$ where $u$ and $v$ are query embedding and answer embedding, respectively. A logistic regression layer or an MLP layer is added on top of the embeddings to output a ranking score. We apply the pairwise rank hinge loss $l(q, +a, -a; \\theta ) = max\\lbrace 0, - S(q, +a; \\theta )+S(q, -a; \\theta )\\rbrace $ to every tuple of $(query, +answer, -answer)$. Ranking metrics such as MRR (mean reciprocal rank), MAP (mean average precision), Precision@K and Recall@K are used to measure the performance. We compared BERT passage embeddings against the baseline of BM25, other state-of-the-art models, and a fine-tuned BERT on in-domain supervised data which serves as the upper bound. For in-domain BERT fine-tuning, we feed the hidden state of the [CLS] token from the top layer into a two-layer MLP which outputs a relevance score between the question and candidate answer passage. We fine-tune all BERT parameters except the word embedding layers. Results: The comparison between BERT embeddings and other models is presented in Table TABREF5. Overall, in-domain fine-tuned BERT delivers the best performance. We report new state-of-the-art results on WikiPassageQA ($33\\%$ improvement in MAP) and InsuranceQA (version 1.0) ($3.6\\%$ improvement in P@1) by supervised fine-tuning BERT using pairwise rank hinge loss.",
+      "metadata": {
+        "filename": "Universal Text Representation from BERT An Empirical Study.md",
+        "char_start": 10287,
+        "chunk_index": 33,
+        "extension": ".md",
+        "char_end": 11807,
+        "token_count": 366,
+        "start_sentence": 64,
+        "end_sentence": 73,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Universal Text Representation from BERT An Empirical Study.md"
+      },
+      "distance": 0.42878246307373047
+    },
+    {
+      "content": "Word2vec BIBREF4 garnered significant attention by demonstrating the use of word embeddings to capture semantic structure; synonyms cluster together in the embedding space. This technique was successfully applied to document ranking for web search with the DESM model BIBREF5 . Building from the ideas in word2vec, BIBREF6 trained neural word embeddings to find neighboring words to expand queries with synonyms. Ultimately, based on these recent advancements and other key insights, the state-of-the-art models for semantic search can generally be classified into three categories:\n\n BIBREF7 introduced Latent Semantic Analysis (LSA), which computes a low-rank factorization of a term-document matrix to identify semantic concepts and was further refined by BIBREF8 , BIBREF9 and extended by ideas from Latent Dirichlet Allocation (LDA) BIBREF10 in BIBREF11 . In 2013, BIBREF12 published the seminal paper in the space of factorized models by introducing the Deep Semantic Similarity Model (DSSM). Inspired by LSA and Semantic Hashing BIBREF13 , DSSM involves training an end-to-end deep neural network with a discriminative loss to learn a fixed-width representation for queries and documents. Fully connected units in the DSSM architecture were subsequently replaced with Convolutional Neural Networks (CNNs) BIBREF14 , BIBREF15 and Recurrent Neural Networks (RNNs) BIBREF16 to respect word ordering. In an alternate approach, which articulated the idea of interaction models, BIBREF17 introduced the Deep Relevance Matching Model (DRMM) which leverages an interaction matrix to capture local term matching within neural approaches which has been successfully extended by MatchPyramid BIBREF18 and other techniques BIBREF19 , BIBREF20 , BIBREF21 , BIBREF22 , BIBREF23 .",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Semantic Product Search.md",
+        "char_end": 7345,
+        "filename": "Semantic Product Search.md",
+        "char_start": 5572,
+        "chunk_index": 18,
+        "token_count": 400,
+        "end_sentence": 38
+      },
+      "distance": 0.4305579662322998
+    },
+    {
+      "content": "We can then calculate the relevance, INLINEFORM11 , of a document for a given query: DISPLAYFORM0 \n\n INLINEFORM0 is the trade-off between the importance of abstract clicks and full-text clicks. The last term of the relevance function gives a slight boost to documents without full-text links, so that they get a better relevance (thus rank) than those for which full-text is available but never clicked, assuming they all have the same amount of abstract clicks. We manually tuned the parameters based on user behavior and log analyses, and used the settings, INLINEFORM1 and INLINEFORM2 . Compared to the TREC Genomics set, the full PubMed set is much larger, including all 27 million documents in PubMed. While the TREC and PubMed sets share essentially the same type of documents, the tested queries are quite different. The queries in TREC are a question type, e.g. “what is the role of MMS2 in cancer?\" However, the PubMed set uses actual queries from PubMed users. In our experiments, the TREC set was used for evaluating BM25 and the semantic measure separately and the PubMed set was used for evaluating the learning to rank approach. We did not use the TREC set for learning to rank due to the small number of queries. Only 62 queries and 162,259 documents are available in TREC, whereas the PubMed set consists of many more queries and documents.\n\n## Word Embeddings and Other Experimental Setup\n\nWe used the skip-gram model of word2vec BIBREF16 to obtain word embeddings. The alternative models such as GloVe BIBREF11 and FastText BIBREF37 are available, but their performance varies depending on tasks and is comparable to word2vec overall BIBREF38 , BIBREF39 . word2vec was trained on titles and abstracts from over 25 million PubMed documents.",
+      "metadata": {
+        "token_count": 393,
+        "char_end": 20426,
+        "extension": ".md",
+        "start_sentence": 133,
+        "chunk_index": 56,
+        "end_sentence": 142,
+        "filename": "Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md",
+        "char_start": 18668,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Bridging the Gap Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents.md"
+      },
+      "distance": 0.43159008026123047
+    }
+  ],
+  "question_id": "31a3ec8d550054465e55a26b0136f4d50d72d354",
+  "paper_id": "1608.01972",
+  "paper_title": "Bridging the Gap: Incorporating a Semantic Similarity Measure for Effectively Mapping PubMed Queries to Documents",
+  "qa": {
+    "question": "How do they propose to combine BM25 and word embedding similarity?",
+    "question_id": "31a3ec8d550054465e55a26b0136f4d50d72d354",
+    "nlp_background": "infinity",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "2cfd959e433f290bb50b55722370f0d22fe090b7",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "They merge features of BM25 and semantic measures.",
+          "evidence": [
+            "In our study, we use learning to rank to merge two distinctive features, BM25 scores and our semantic measures. This approach is trained and evaluated on real-world PubMed user queries and their responses based on click-through data BIBREF31 . While it is not common to use only two features for learning to rank, this approach is scalable and versatile. Adding more features subsequently should be straightforward and easy to implement. The performance result we obtain demonstrates the semantic measure is useful to rank documents according to users' interests."
+          ],
+          "highlighted_evidence": [
+            "In our study, we use learning to rank to merge two distinctive features, BM25 scores and our semantic measures. "
+          ]
+        },
+        "annotation_id": "0768ad749992ae1cdc0329f42a7fc6ea484e570f",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": true,
+          "free_form_answer": "",
+          "evidence": [
+            "For the PubMed dataset, we used learning to rank to combine BM25 and our semantic measure. An advantage of using learning to rank is its flexibility to add more features and optimize performance by learning their importance. PubMed documents are semi-structured, consisting of title, abstract and many more fields. Since our interest lies in text, we only used titles and abstracts, and applied learning to rank in two different ways: 1) to find semantically closest words in titles (BM25 + SEMTitle) and 2) to find semantically closest words in abstracts (BM25 + SEMAbstract). Although our semantic measure alone produces better ranking scores on the TREC set, this does not apply to user queries in PubMed. It is because user queries are often short, including around three words on average, and the semantic measure cannot differentiate documents when they include all query words."
+          ],
+          "highlighted_evidence": [
+            "For the PubMed dataset, we used learning to rank to combine BM25 and our semantic measure."
+          ]
+        },
+        "annotation_id": "f07aca9d391327eea56a50e7f996f7fb802e923e",
+        "worker_id": "258ee4069f740c400c0049a2580945a1cc7f044c"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "How do Yoon et al. propose to combine BM25 and word embedding similarity using LambdaMART for PubMed document ranking?",
+      "key_terms_used": [
+        "Yoon et al.",
+        "LambdaMART",
+        "PubMed document ranking"
+      ],
+      "rationale": "The document describes using LambdaMART (a specific learning to rank algorithm) to combine BM25 scores with their semantic measure. 'Yoon et al.' identifies the authors, and 'PubMed document ranking' specifies the application domain where this combination is tested and deployed. These terms distinguish this work from other Word Mover's Distance or information retrieval papers.",
+      "confidence": "high"
+    }
+  }
+}

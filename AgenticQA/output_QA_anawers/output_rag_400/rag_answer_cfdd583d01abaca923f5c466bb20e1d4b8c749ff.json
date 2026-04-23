@@ -1,0 +1,903 @@
+{
+  "question": "What context-aware models were experimented with for English-German pronoun translation using the contrastive test set on OpenSubtitles data?",
+  "answer": "\n\nBased on the provided context, the following context-aware models were experimented with for English-German pronoun translation using the contrastive test set on OpenSubtitles data:\n\n1. **Multi-encoder architectures**:\n   - s-hier-to-2.tied (the best performing model)\n   - s-hier-to-2 (without parameter tying)\n   - s-hier.tied (an earlier RNN-based version)\n   - s-t-hier (another variant)\n   - s-t-hier.tied (with parameter tying)\n\n2. **Concatenative baseline models**:\n   - concat22 (both RNN-based and Transformer-based versions)\n   - The concatenative baseline was similar to the approach described by BIBREF5\n\n3. **Other specific models mentioned**:\n   - The model by BIBREF8 (which only uses source context)\n   - Transformer-based models (which performed strongest on pronouns with intra-segmental antecedent)\n\nAccording to Source 33 and Source 47, the key findings about these models were:\n- The best performing model was s-hier-to-2.tied, achieving a +16 percentage points gain in accuracy over the baseline\n- Parameter tying demonstrated significant benefits: \"We observe an improvement of 5 percentage points from s-hier-to-2 to s-hier-to-2.tied, and 4 percentage points from s-t-hier to s-t-hier.tied\"\n- Multi-encoder architectures outperformed a simple concatenation system\n- The Transformer-based models performed best on pronouns with intra-segmental antecedent, outperforming the recurrent baseline by 9-18 percentage points\n- The Transformer-based concat22 slightly underperformed the RNN-based concat22, indicating future work is needed to better exploit target context with Transformer-based models\n\nThe paper emphasizes that while BLEU scores showed only moderate improvements for these context-aware models, their performance on the specific pronoun translation task (measured through contrastive evaluation) was significantly better than sentence-level baselines.",
+  "sources": [
+    {
+      "content": "As additional goals, our test set is designed to 1) focus on hard cases, so that it can be used as a benchmark to track progress in context-aware translation and 2) allow for fine-grained analysis. Section SECREF14 describes how we extract our data set. Section SECREF26 explains how, given a set of contrastive examples, contrastive evaluation works.\n\n## Automatic extraction of contrastive examples from corpora\n\nWe automatically create a test set from the OpenSubtitles corpus BIBREF22 . The goal is to provide a large number of difficult test cases where an English pronoun has to be translated to a German pronoun. The most challenging cases are translating it to either er, sie or es, depending on the grammatical gender of the antecedent. Not only is the translation of it ambiguous, there is also class imbalance in the training data (see Table TABREF18 ). There is roughly a 30% probability that it is aligned to es, which makes it difficult to learn to translate er and sie. We use parsing and automatic co-reference resolution to find translation pairs that satisfy our constraints. To provide a basis for filtering with constraints, we tokenize the whole data set with the Moses tokenizer, generate symmetric word alignments with fast_align BIBREF23 , parse the English text with CoreNLP BIBREF24 , parse the German text with ParZu BIBREF25 and perform coreference resolution on both sides. The coreference chains are obtained with the neural model of CoreNLP for English, and with CorZu for German BIBREF26 , respectively.",
+      "metadata": {
+        "start_sentence": 56,
+        "token_count": 334,
+        "char_start": 9601,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "chunk_index": 32,
+        "char_end": 11137,
+        "extension": ".md",
+        "end_sentence": 65,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.31018197536468506
+    },
+    {
+      "content": "To evaluate pronoun translation, we perform contrastive evaluation and report the accuracy of models on our contrastive test set.\n\n## Evaluation\n\nThe BLEU scores in Table TABREF30 show a moderate improvement for most context-aware systems. This suggests that the architectural changes for the context-aware models do not degrade overall translation quality. The contrastive evaluation on our test set on the other hand shows a clear increase in the accuracy of pronoun translation: The best model s-hier-to-2.tied achieves a total of +16 percentage points accuracy on the test set over the baseline, see Table TABREF31 . Table TABREF32 shows that context-aware models perform better than the baseline when the antecedent is outside the current sentence. In our experiments, all context-aware models consider one preceding sentence as context. The evaluation according to the distance of the antecedent in Table TABREF35 confirms that the subset of sentences with antecedent distance 1 benefits most from the tested context-aware models (up to +20 percentage points accuracy). However, we note two surprising patterns:\n\nThe first observation can be explained by the distribution of German pronouns in the test set. The further away the antecedent, the higher the percentage of it INLINEFORM0 es cases, which are the majority class, and thus the class that will be predicted most often if evidence for other classes is lacking. We speculate that this is due to our more permissive extraction heuristics for it INLINEFORM1 es. We attribute the second observation to the existence of coreference chains where the preceding sentence contains a pronoun that refers to the same nominal antecedent as the pronoun in the current sentence. Consider the example in Table TABREF36 : The nominal antecedent of it in the current sentence is door, Tür in German with feminine gender.",
+      "metadata": {
+        "chunk_index": 63,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "start_sentence": 134,
+        "token_count": 375,
+        "char_end": 22608,
+        "extension": ".md",
+        "end_sentence": 144,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_start": 20739
+      },
+      "distance": 0.31281089782714844
+    },
+    {
+      "content": "# A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation\n\n## Abstract\n\nThe translation of pronouns presents a special challenge to machine translation to this day, since it often requires context outside the current sentence. Recent work on models that have access to information across sentence boundaries has seen only moderate improvements in terms of automatic evaluation metrics such as BLEU. However, metrics that quantify the overall translation quality are ill-equipped to measure gains from additional context. We argue that a different kind of evaluation is needed to assess how well models translate inter-sentential phenomena such as pronouns. This paper therefore presents a test suite of contrastive translations focused specifically on the translation of pronouns. Furthermore, we perform experiments with several context-aware models. We show that, while gains in BLEU are moderate for those systems, they outperform baselines by a large margin in terms of accuracy on our contrastive test set. Our experiments also show the effectiveness of parameter tying for multi-encoder architectures.\n\n## Introduction\n\nEven though machine translation has improved considerably with the advent of neural machine translation (NMT) BIBREF0 , BIBREF1 , the translation of pronouns remains a major issue. They are notoriously hard to translate since they often require context outside the current sentence. As an example, consider the sentences in Figure FIGREF1 . In both languages, there is a pronoun in the second sentence that refers to the European Central Bank. When the second sentence is translated from English to German, the translation of the pronoun it is ambiguous. This ambiguity can only be resolved with context awareness: if a translation system has access to the previous English sentence, the previous German translation, or both, it can determine the antecedent the pronoun refers to. In this German sentence, the antecedent Europäische Zentralbank dictates the feminine gender of the pronoun sie.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "extension": ".md",
+        "token_count": 385,
+        "end_sentence": 13,
+        "char_end": 2073,
+        "start_sentence": 0,
+        "chunk_index": 0,
+        "char_start": 0
+      },
+      "distance": 0.31371617317199707
+    },
+    {
+      "content": "BIBREF21 perform a human meta-evaluation and show substantial disagreement between reference-based metrics and human judges, especially because there often exist valid alternative translations that use different pronouns than the reference. Our test set, and our protocol of generating contrastive examples, is focused on selected pronouns to minimize the risk of producing contrastive examples that are actually valid translations.\n\n## Test set with contrastive examples\n\nContrastive evaluation requires a large set of suitable examples that involve the translation of pronouns. As additional goals, our test set is designed to 1) focus on hard cases, so that it can be used as a benchmark to track progress in context-aware translation and 2) allow for fine-grained analysis. Section SECREF14 describes how we extract our data set. Section SECREF26 explains how, given a set of contrastive examples, contrastive evaluation works.\n\n## Automatic extraction of contrastive examples from corpora\n\nWe automatically create a test set from the OpenSubtitles corpus BIBREF22 . The goal is to provide a large number of difficult test cases where an English pronoun has to be translated to a German pronoun. The most challenging cases are translating it to either er, sie or es, depending on the grammatical gender of the antecedent. Not only is the translation of it ambiguous, there is also class imbalance in the training data (see Table TABREF18 ). There is roughly a 30% probability that it is aligned to es, which makes it difficult to learn to translate er and sie. We use parsing and automatic co-reference resolution to find translation pairs that satisfy our constraints.",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 63,
+        "char_end": 10695,
+        "token_count": 334,
+        "chunk_index": 30,
+        "start_sentence": 54,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_start": 9021,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.31490129232406616
+    },
+    {
+      "content": "Our test set, and our protocol of generating contrastive examples, is focused on selected pronouns to minimize the risk of producing contrastive examples that are actually valid translations.\n\n## Test set with contrastive examples\n\nContrastive evaluation requires a large set of suitable examples that involve the translation of pronouns. As additional goals, our test set is designed to 1) focus on hard cases, so that it can be used as a benchmark to track progress in context-aware translation and 2) allow for fine-grained analysis. Section SECREF14 describes how we extract our data set. Section SECREF26 explains how, given a set of contrastive examples, contrastive evaluation works.\n\n## Automatic extraction of contrastive examples from corpora\n\nWe automatically create a test set from the OpenSubtitles corpus BIBREF22 . The goal is to provide a large number of difficult test cases where an English pronoun has to be translated to a German pronoun. The most challenging cases are translating it to either er, sie or es, depending on the grammatical gender of the antecedent. Not only is the translation of it ambiguous, there is also class imbalance in the training data (see Table TABREF18 ). There is roughly a 30% probability that it is aligned to es, which makes it difficult to learn to translate er and sie. We use parsing and automatic co-reference resolution to find translation pairs that satisfy our constraints. To provide a basis for filtering with constraints, we tokenize the whole data set with the Moses tokenizer, generate symmetric word alignments with fast_align BIBREF23 , parse the English text with CoreNLP BIBREF24 , parse the German text with ParZu BIBREF25 and perform coreference resolution on both sides. The coreference chains are obtained with the neural model of CoreNLP for English, and with CorZu for German BIBREF26 , respectively.",
+      "metadata": {
+        "end_sentence": 65,
+        "extension": ".md",
+        "token_count": 395,
+        "char_start": 9262,
+        "start_sentence": 55,
+        "chunk_index": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_end": 11137
+      },
+      "distance": 0.3190869688987732
+    },
+    {
+      "content": "Section SECREF26 explains how, given a set of contrastive examples, contrastive evaluation works.\n\n## Automatic extraction of contrastive examples from corpora\n\nWe automatically create a test set from the OpenSubtitles corpus BIBREF22 . The goal is to provide a large number of difficult test cases where an English pronoun has to be translated to a German pronoun. The most challenging cases are translating it to either er, sie or es, depending on the grammatical gender of the antecedent. Not only is the translation of it ambiguous, there is also class imbalance in the training data (see Table TABREF18 ). There is roughly a 30% probability that it is aligned to es, which makes it difficult to learn to translate er and sie. We use parsing and automatic co-reference resolution to find translation pairs that satisfy our constraints. To provide a basis for filtering with constraints, we tokenize the whole data set with the Moses tokenizer, generate symmetric word alignments with fast_align BIBREF23 , parse the English text with CoreNLP BIBREF24 , parse the German text with ParZu BIBREF25 and perform coreference resolution on both sides. The coreference chains are obtained with the neural model of CoreNLP for English, and with CorZu for German BIBREF26 , respectively. Then we opt for high-precision, aggressive filtering, according to the following protocol: for each pair of sentences INLINEFORM0 in English and German, extract iff\n\n INLINEFORM0 contains the English pronoun it, and INLINEFORM1 contains a German pronoun that is third person singular (er, sie or es), as indicated by their part-of-speech tags;\n\nthose pronouns are aligned to each other;\n\nboth pronouns are in a coreference chain;\n\ntheir nominal antecedents in the coreference chain are aligned on word level.",
+      "metadata": {
+        "char_start": 9855,
+        "char_end": 11646,
+        "end_sentence": 66,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "chunk_index": 34,
+        "token_count": 385,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "start_sentence": 58,
+        "extension": ".md"
+      },
+      "distance": 0.319765567779541
+    },
+    {
+      "content": "Our test suite focuses on allowing the comparison of end-to-end context-aware NMT systems, and we thus extract a large number of inter-sentential anaphora, with meta-data allowing for a focus on inter-sentential anaphora with a long distance between the pronoun and its antecedent. Our focus on evaluating end-to-end NMT systems also relieves us from having to provide annotated training sets, and reduces pressure to achieve balance and full coverage of phenomena. An alternative approach to automatically evaluate pronoun translation are reference-based methods that produce a score based on word alignment between source, translation output, and reference translation, and identification of pronouns in them, such as AutoPRF BIBREF19 and APT BIBREF20 . BIBREF21 perform a human meta-evaluation and show substantial disagreement between reference-based metrics and human judges, especially because there often exist valid alternative translations that use different pronouns than the reference. Our test set, and our protocol of generating contrastive examples, is focused on selected pronouns to minimize the risk of producing contrastive examples that are actually valid translations.\n\n## Test set with contrastive examples\n\nContrastive evaluation requires a large set of suitable examples that involve the translation of pronouns. As additional goals, our test set is designed to 1) focus on hard cases, so that it can be used as a benchmark to track progress in context-aware translation and 2) allow for fine-grained analysis. Section SECREF14 describes how we extract our data set. Section SECREF26 explains how, given a set of contrastive examples, contrastive evaluation works.\n\n## Automatic extraction of contrastive examples from corpora\n\nWe automatically create a test set from the OpenSubtitles corpus BIBREF22 . The goal is to provide a large number of difficult test cases where an English pronoun has to be translated to a German pronoun.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 27,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 391,
+        "end_sentence": 59,
+        "start_sentence": 51,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_start": 8265,
+        "char_end": 10221
+      },
+      "distance": 0.32289111614227295
+    },
+    {
+      "content": "In both languages, there is a pronoun in the second sentence that refers to the European Central Bank. When the second sentence is translated from English to German, the translation of the pronoun it is ambiguous. This ambiguity can only be resolved with context awareness: if a translation system has access to the previous English sentence, the previous German translation, or both, it can determine the antecedent the pronoun refers to. In this German sentence, the antecedent Europäische Zentralbank dictates the feminine gender of the pronoun sie. It is unfortunate, then, that current NMT systems generally operate on the sentence level BIBREF2 , BIBREF3 , BIBREF4 . Documents are translated sentence-by-sentence for practical reasons, such as line-based processing in a pipeline and reduced computational complexity. Furthermore, improvements of larger-context models over baselines in terms of document-level metrics such as BLEU or RIBES have been moderate, so that their computational overhead does not seem justified, and so that it is hard to develop more effective context-aware architectures and empirically validate them. To address this issue, we present an alternative way of evaluating larger-context models on a test set that allows to specifically measure a model's capability to correctly translate pronouns. The test suite consists of pairs of source and target sentences, in combination with contrastive translation variants (for evaluation by model scoring) and additional linguistic and contextual information (for further analysis). The resource is freely available. Additionally, we evaluate several context-aware models that have recently been proposed in the literature on this test set, and extend existing models with parameter tying. The main contributions of our paper are:\n\nSection SECREF2 explains how our paper relates to existing work on context-aware models and the evaluation of pronoun translation. Section SECREF3 describes our test suite. The context-aware models we use in our experiments are detailed in Section SECREF4 .",
+      "metadata": {
+        "end_sentence": 23,
+        "char_end": 3586,
+        "char_start": 1520,
+        "chunk_index": 3,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "start_sentence": 10,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 387
+      },
+      "distance": 0.32526808977127075
+    },
+    {
+      "content": "An alternative approach to automatically evaluate pronoun translation are reference-based methods that produce a score based on word alignment between source, translation output, and reference translation, and identification of pronouns in them, such as AutoPRF BIBREF19 and APT BIBREF20 . BIBREF21 perform a human meta-evaluation and show substantial disagreement between reference-based metrics and human judges, especially because there often exist valid alternative translations that use different pronouns than the reference. Our test set, and our protocol of generating contrastive examples, is focused on selected pronouns to minimize the risk of producing contrastive examples that are actually valid translations.\n\n## Test set with contrastive examples\n\nContrastive evaluation requires a large set of suitable examples that involve the translation of pronouns. As additional goals, our test set is designed to 1) focus on hard cases, so that it can be used as a benchmark to track progress in context-aware translation and 2) allow for fine-grained analysis. Section SECREF14 describes how we extract our data set. Section SECREF26 explains how, given a set of contrastive examples, contrastive evaluation works.\n\n## Automatic extraction of contrastive examples from corpora\n\nWe automatically create a test set from the OpenSubtitles corpus BIBREF22 . The goal is to provide a large number of difficult test cases where an English pronoun has to be translated to a German pronoun. The most challenging cases are translating it to either er, sie or es, depending on the grammatical gender of the antecedent. Not only is the translation of it ambiguous, there is also class imbalance in the training data (see Table TABREF18 ). There is roughly a 30% probability that it is aligned to es, which makes it difficult to learn to translate er and sie. We use parsing and automatic co-reference resolution to find translation pairs that satisfy our constraints.",
+      "metadata": {
+        "chunk_index": 29,
+        "char_end": 10695,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_start": 8731,
+        "start_sentence": 53,
+        "token_count": 392,
+        "end_sentence": 63,
+        "extension": ".md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.3273974657058716
+    },
+    {
+      "content": "This paper therefore presents a test suite of contrastive translations focused specifically on the translation of pronouns. Furthermore, we perform experiments with several context-aware models. We show that, while gains in BLEU are moderate for those systems, they outperform baselines by a large margin in terms of accuracy on our contrastive test set. Our experiments also show the effectiveness of parameter tying for multi-encoder architectures.\n\n## Introduction\n\nEven though machine translation has improved considerably with the advent of neural machine translation (NMT) BIBREF0 , BIBREF1 , the translation of pronouns remains a major issue. They are notoriously hard to translate since they often require context outside the current sentence. As an example, consider the sentences in Figure FIGREF1 . In both languages, there is a pronoun in the second sentence that refers to the European Central Bank. When the second sentence is translated from English to German, the translation of the pronoun it is ambiguous. This ambiguity can only be resolved with context awareness: if a translation system has access to the previous English sentence, the previous German translation, or both, it can determine the antecedent the pronoun refers to. In this German sentence, the antecedent Europäische Zentralbank dictates the feminine gender of the pronoun sie. It is unfortunate, then, that current NMT systems generally operate on the sentence level BIBREF2 , BIBREF3 , BIBREF4 . Documents are translated sentence-by-sentence for practical reasons, such as line-based processing in a pipeline and reduced computational complexity. Furthermore, improvements of larger-context models over baselines in terms of document-level metrics such as BLEU or RIBES have been moderate, so that their computational overhead does not seem justified, and so that it is hard to develop more effective context-aware architectures and empirically validate them.",
+      "metadata": {
+        "token_count": 374,
+        "extension": ".md",
+        "start_sentence": 4,
+        "char_end": 2657,
+        "chunk_index": 1,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 16,
+        "char_start": 710
+      },
+      "distance": 0.32846343517303467
+    },
+    {
+      "content": "Our focus on evaluating end-to-end NMT systems also relieves us from having to provide annotated training sets, and reduces pressure to achieve balance and full coverage of phenomena. An alternative approach to automatically evaluate pronoun translation are reference-based methods that produce a score based on word alignment between source, translation output, and reference translation, and identification of pronouns in them, such as AutoPRF BIBREF19 and APT BIBREF20 . BIBREF21 perform a human meta-evaluation and show substantial disagreement between reference-based metrics and human judges, especially because there often exist valid alternative translations that use different pronouns than the reference. Our test set, and our protocol of generating contrastive examples, is focused on selected pronouns to minimize the risk of producing contrastive examples that are actually valid translations.\n\n## Test set with contrastive examples\n\nContrastive evaluation requires a large set of suitable examples that involve the translation of pronouns. As additional goals, our test set is designed to 1) focus on hard cases, so that it can be used as a benchmark to track progress in context-aware translation and 2) allow for fine-grained analysis. Section SECREF14 describes how we extract our data set. Section SECREF26 explains how, given a set of contrastive examples, contrastive evaluation works.\n\n## Automatic extraction of contrastive examples from corpora\n\nWe automatically create a test set from the OpenSubtitles corpus BIBREF22 . The goal is to provide a large number of difficult test cases where an English pronoun has to be translated to a German pronoun. The most challenging cases are translating it to either er, sie or es, depending on the grammatical gender of the antecedent. Not only is the translation of it ambiguous, there is also class imbalance in the training data (see Table TABREF18 ).",
+      "metadata": {
+        "chunk_index": 28,
+        "start_sentence": 52,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 381,
+        "end_sentence": 61,
+        "char_start": 8547,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_end": 10466
+      },
+      "distance": 0.3297787308692932
+    },
+    {
+      "content": "Section SECREF14 describes how we extract our data set. Section SECREF26 explains how, given a set of contrastive examples, contrastive evaluation works.\n\n## Automatic extraction of contrastive examples from corpora\n\nWe automatically create a test set from the OpenSubtitles corpus BIBREF22 . The goal is to provide a large number of difficult test cases where an English pronoun has to be translated to a German pronoun. The most challenging cases are translating it to either er, sie or es, depending on the grammatical gender of the antecedent. Not only is the translation of it ambiguous, there is also class imbalance in the training data (see Table TABREF18 ). There is roughly a 30% probability that it is aligned to es, which makes it difficult to learn to translate er and sie. We use parsing and automatic co-reference resolution to find translation pairs that satisfy our constraints. To provide a basis for filtering with constraints, we tokenize the whole data set with the Moses tokenizer, generate symmetric word alignments with fast_align BIBREF23 , parse the English text with CoreNLP BIBREF24 , parse the German text with ParZu BIBREF25 and perform coreference resolution on both sides. The coreference chains are obtained with the neural model of CoreNLP for English, and with CorZu for German BIBREF26 , respectively. Then we opt for high-precision, aggressive filtering, according to the following protocol: for each pair of sentences INLINEFORM0 in English and German, extract iff\n\n INLINEFORM0 contains the English pronoun it, and INLINEFORM1 contains a German pronoun that is third person singular (er, sie or es), as indicated by their part-of-speech tags;\n\nthose pronouns are aligned to each other;\n\nboth pronouns are in a coreference chain;\n\ntheir nominal antecedents in the coreference chain are aligned on word level.",
+      "metadata": {
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "chunk_index": 33,
+        "start_sentence": 57,
+        "end_sentence": 66,
+        "extension": ".md",
+        "char_start": 9799,
+        "token_count": 398,
+        "char_end": 11646,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.33154428005218506
+    },
+    {
+      "content": "A contrastive translation is a translation variant where the correct pronoun is swapped with an incorrect one. For an example, see Table TABREF19 , where the pronoun it in the original translation corresponds to sie because the antecedent bat is a feminine noun in German (Fledermaus). We produce wrong translations by replacing sie with one of the other pronouns (er, es). Note that, by themselves, these contrastive translations are grammatically correct if the antecedent is outside the current sentence. The test set also contains pronouns with an antecedent in the same sentence (antecedent distance 0). Those examples do not require any additional context for disambiguation and we therefore expect the sentence-level baseline to perform well on them. We take extra care to ensure that the resulting contrastive translations are grammatically correct, because ungrammatical sentences are easily dismissed by an NMT system. For instance, if there are any possessive pronouns (such as seine) in the sentence, we also change their gender to match the personal pronoun replacement. The German coreference resolution system does not resolve es because most instances of es in German are either non-referential forms, or they refer to a clause instead of a nominal antecedent. We limit the test set to nominal antecedents, as these are the only ambiguous cases with respect to translation. For this reason, we have to rely entirely on the English coreference links for the extraction of sentence pairs with it INLINEFORM0 es, as opposed to pairs with it INLINEFORM1 er and it INLINEFORM2 sie where we have coreference chains in both languages. Our extraction process respects document boundaries, to ensure we always search for the right context.",
+      "metadata": {
+        "extension": ".md",
+        "token_count": 355,
+        "char_end": 13936,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_start": 12189,
+        "start_sentence": 72,
+        "end_sentence": 83,
+        "chunk_index": 43
+      },
+      "distance": 0.35321933031082153
+    },
+    {
+      "content": "Our experiments also show the effectiveness of parameter tying for multi-encoder architectures.\n\n## Introduction\n\nEven though machine translation has improved considerably with the advent of neural machine translation (NMT) BIBREF0 , BIBREF1 , the translation of pronouns remains a major issue. They are notoriously hard to translate since they often require context outside the current sentence. As an example, consider the sentences in Figure FIGREF1 . In both languages, there is a pronoun in the second sentence that refers to the European Central Bank. When the second sentence is translated from English to German, the translation of the pronoun it is ambiguous. This ambiguity can only be resolved with context awareness: if a translation system has access to the previous English sentence, the previous German translation, or both, it can determine the antecedent the pronoun refers to. In this German sentence, the antecedent Europäische Zentralbank dictates the feminine gender of the pronoun sie. It is unfortunate, then, that current NMT systems generally operate on the sentence level BIBREF2 , BIBREF3 , BIBREF4 . Documents are translated sentence-by-sentence for practical reasons, such as line-based processing in a pipeline and reduced computational complexity. Furthermore, improvements of larger-context models over baselines in terms of document-level metrics such as BLEU or RIBES have been moderate, so that their computational overhead does not seem justified, and so that it is hard to develop more effective context-aware architectures and empirically validate them. To address this issue, we present an alternative way of evaluating larger-context models on a test set that allows to specifically measure a model's capability to correctly translate pronouns. The test suite consists of pairs of source and target sentences, in combination with contrastive translation variants (for evaluation by model scoring) and additional linguistic and contextual information (for further analysis). The resource is freely available.",
+      "metadata": {
+        "end_sentence": 19,
+        "extension": ".md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_end": 3113,
+        "start_sentence": 7,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 385,
+        "char_start": 1065,
+        "chunk_index": 2
+      },
+      "distance": 0.35449421405792236
+    },
+    {
+      "content": "The test set also contains pronouns with an antecedent in the same sentence (antecedent distance 0). Those examples do not require any additional context for disambiguation and we therefore expect the sentence-level baseline to perform well on them. We take extra care to ensure that the resulting contrastive translations are grammatically correct, because ungrammatical sentences are easily dismissed by an NMT system. For instance, if there are any possessive pronouns (such as seine) in the sentence, we also change their gender to match the personal pronoun replacement. The German coreference resolution system does not resolve es because most instances of es in German are either non-referential forms, or they refer to a clause instead of a nominal antecedent. We limit the test set to nominal antecedents, as these are the only ambiguous cases with respect to translation. For this reason, we have to rely entirely on the English coreference links for the extraction of sentence pairs with it INLINEFORM0 es, as opposed to pairs with it INLINEFORM1 er and it INLINEFORM2 sie where we have coreference chains in both languages. Our extraction process respects document boundaries, to ensure we always search for the right context. We extract additional information from the annotated documents, such as the distance (in sentences) between pronouns and their antecedents, the document of origin, lemma, morphology and dependency information if available.\n\n## Evaluation by scoring\n\nContrastive evaluation is different from conventional evaluation of machine translation in that it does not require any translation. Rather than testing a model's ability to translate, it is a method to test a model's ability to discriminate between given good and bad translations. We exploit the fact that NMT systems are in fact language models of the target language, conditioned on source text. Like language models, NMT systems can be used to compute a model score (the negative log probability) for an existing translation.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "chunk_index": 45,
+        "char_end": 14717,
+        "extension": ".md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "start_sentence": 76,
+        "end_sentence": 87,
+        "token_count": 393,
+        "char_start": 12697
+      },
+      "distance": 0.35471439361572266
+    },
+    {
+      "content": "This is likely an effect of increased model depth and the self-attentional architecture in this set of experiments. The model by BIBREF8 only uses source context, and outperforms the most comparable RNN system, s-hier.tied. However, the Transformer-based concat22 slightly underperforms the RNN-based concat22, and we consider it future research how to better exploit target context with Transformer-based models.\n\n## Conclusions\n\nWe present a large-scale test suite to specifically test the capacity of NMT models to translate pronouns correctly. The test set contains 12,000 difficult cases of pronoun translations from English it to its German counterparts er, sie and es, extracted automatically from OpenSubtitles BIBREF22 . We evaluate recently proposed context-aware models on our test set. Even though the increase in BLEU score is moderate for all context-aware models, the improvement in the translation of pronouns is considerable: The best model (s-hier-to-2.tied) achieves a +16 percentage points gain in accuracy over the baseline. Our experiments confirm the importance of careful architecture design, with multi-encoder architectures outperforming a model that simply concatenates context sentences. We also demonstrate the effectiveness of parameter sharing between encoders of a context-aware model. We hope the test set will prove useful for empirically validating novel architectures for context-aware NMT. So far, we have only evaluated models that consider one sentence of context, but the nominal antecedent is more distant for a sizable proportion of the test set, and the evaluation of variable-size context models BIBREF7 , BIBREF10 is interesting future work.\n\n## Acknowledgements\n\nWe are grateful to the Swiss National Science Foundation (SNF) for supporting the project CoNTra (grant number 105212_169888).",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 164,
+        "char_start": 24576,
+        "token_count": 385,
+        "chunk_index": 83,
+        "start_sentence": 155,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_end": 26412
+      },
+      "distance": 0.35827839374542236
+    },
+    {
+      "content": "We produce wrong translations by replacing sie with one of the other pronouns (er, es). Note that, by themselves, these contrastive translations are grammatically correct if the antecedent is outside the current sentence. The test set also contains pronouns with an antecedent in the same sentence (antecedent distance 0). Those examples do not require any additional context for disambiguation and we therefore expect the sentence-level baseline to perform well on them. We take extra care to ensure that the resulting contrastive translations are grammatically correct, because ungrammatical sentences are easily dismissed by an NMT system. For instance, if there are any possessive pronouns (such as seine) in the sentence, we also change their gender to match the personal pronoun replacement. The German coreference resolution system does not resolve es because most instances of es in German are either non-referential forms, or they refer to a clause instead of a nominal antecedent. We limit the test set to nominal antecedents, as these are the only ambiguous cases with respect to translation. For this reason, we have to rely entirely on the English coreference links for the extraction of sentence pairs with it INLINEFORM0 es, as opposed to pairs with it INLINEFORM1 er and it INLINEFORM2 sie where we have coreference chains in both languages. Our extraction process respects document boundaries, to ensure we always search for the right context. We extract additional information from the annotated documents, such as the distance (in sentences) between pronouns and their antecedents, the document of origin, lemma, morphology and dependency information if available.\n\n## Evaluation by scoring\n\nContrastive evaluation is different from conventional evaluation of machine translation in that it does not require any translation. Rather than testing a model's ability to translate, it is a method to test a model's ability to discriminate between given good and bad translations.",
+      "metadata": {
+        "end_sentence": 85,
+        "token_count": 388,
+        "chunk_index": 44,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_start": 12475,
+        "start_sentence": 74,
+        "char_end": 14469,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.36263424158096313
+    },
+    {
+      "content": "The German coreference resolution system does not resolve es because most instances of es in German are either non-referential forms, or they refer to a clause instead of a nominal antecedent. We limit the test set to nominal antecedents, as these are the only ambiguous cases with respect to translation. For this reason, we have to rely entirely on the English coreference links for the extraction of sentence pairs with it INLINEFORM0 es, as opposed to pairs with it INLINEFORM1 er and it INLINEFORM2 sie where we have coreference chains in both languages. Our extraction process respects document boundaries, to ensure we always search for the right context. We extract additional information from the annotated documents, such as the distance (in sentences) between pronouns and their antecedents, the document of origin, lemma, morphology and dependency information if available.\n\n## Evaluation by scoring\n\nContrastive evaluation is different from conventional evaluation of machine translation in that it does not require any translation. Rather than testing a model's ability to translate, it is a method to test a model's ability to discriminate between given good and bad translations. We exploit the fact that NMT systems are in fact language models of the target language, conditioned on source text. Like language models, NMT systems can be used to compute a model score (the negative log probability) for an existing translation. Contrastive evaluation, then, means to compare the model score of two pairs of inputs: INLINEFORM0 and INLINEFORM1 . If the model score of the actual reference translation is higher, we assume that this model can detect wrong pronoun translations. However, this does not mean that systems actually produce the reference translation when given the source sentence for translation. An entirely different target sequence might rank higher in the system's beam during decoding. The only conclusion permitted by contrastive evaluation is whether or not the reference translation is more probable than a contrastive variant.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 47,
+        "token_count": 389,
+        "char_start": 13273,
+        "start_sentence": 80,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 92,
+        "char_end": 15336
+      },
+      "distance": 0.36667871475219727
+    },
+    {
+      "content": "This removes most candidate pairs, but is necessary to overcome the noise introduced by our preprocessing pipeline, most notably coreference resolution. From the filtered set, we create a balanced test set by randomly sampling 4000 instances of each of the three translations of it under consideration (er, sie, es). We do not balance antecedent distance. See Table TABREF25 for the distribution of pronoun pairs and antecedent distance in the test set. For each sentence pair in the resulting test set, we introduce contrastive translations. A contrastive translation is a translation variant where the correct pronoun is swapped with an incorrect one. For an example, see Table TABREF19 , where the pronoun it in the original translation corresponds to sie because the antecedent bat is a feminine noun in German (Fledermaus). We produce wrong translations by replacing sie with one of the other pronouns (er, es). Note that, by themselves, these contrastive translations are grammatically correct if the antecedent is outside the current sentence. The test set also contains pronouns with an antecedent in the same sentence (antecedent distance 0). Those examples do not require any additional context for disambiguation and we therefore expect the sentence-level baseline to perform well on them. We take extra care to ensure that the resulting contrastive translations are grammatically correct, because ungrammatical sentences are easily dismissed by an NMT system. For instance, if there are any possessive pronouns (such as seine) in the sentence, we also change their gender to match the personal pronoun replacement. The German coreference resolution system does not resolve es because most instances of es in German are either non-referential forms, or they refer to a clause instead of a nominal antecedent. We limit the test set to nominal antecedents, as these are the only ambiguous cases with respect to translation.",
+      "metadata": {
+        "start_sentence": 67,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_start": 11646,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 394,
+        "chunk_index": 42,
+        "char_end": 13579,
+        "end_sentence": 81
+      },
+      "distance": 0.3684822916984558
+    },
+    {
+      "content": "We take extra care to ensure that the resulting contrastive translations are grammatically correct, because ungrammatical sentences are easily dismissed by an NMT system. For instance, if there are any possessive pronouns (such as seine) in the sentence, we also change their gender to match the personal pronoun replacement. The German coreference resolution system does not resolve es because most instances of es in German are either non-referential forms, or they refer to a clause instead of a nominal antecedent. We limit the test set to nominal antecedents, as these are the only ambiguous cases with respect to translation. For this reason, we have to rely entirely on the English coreference links for the extraction of sentence pairs with it INLINEFORM0 es, as opposed to pairs with it INLINEFORM1 er and it INLINEFORM2 sie where we have coreference chains in both languages. Our extraction process respects document boundaries, to ensure we always search for the right context. We extract additional information from the annotated documents, such as the distance (in sentences) between pronouns and their antecedents, the document of origin, lemma, morphology and dependency information if available.\n\n## Evaluation by scoring\n\nContrastive evaluation is different from conventional evaluation of machine translation in that it does not require any translation. Rather than testing a model's ability to translate, it is a method to test a model's ability to discriminate between given good and bad translations. We exploit the fact that NMT systems are in fact language models of the target language, conditioned on source text. Like language models, NMT systems can be used to compute a model score (the negative log probability) for an existing translation. Contrastive evaluation, then, means to compare the model score of two pairs of inputs: INLINEFORM0 and INLINEFORM1 . If the model score of the actual reference translation is higher, we assume that this model can detect wrong pronoun translations.",
+      "metadata": {
+        "start_sentence": 78,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "extension": ".md",
+        "end_sentence": 89,
+        "token_count": 393,
+        "chunk_index": 46,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_start": 12947,
+        "char_end": 14965
+      },
+      "distance": 0.36856406927108765
+    },
+    {
+      "content": "The Transformer-based models perform strongest on pronouns with intra-segmental antecedent, outperforming the recurrent baseline by 9–18 percentage points. This is likely an effect of increased model depth and the self-attentional architecture in this set of experiments. The model by BIBREF8 only uses source context, and outperforms the most comparable RNN system, s-hier.tied. However, the Transformer-based concat22 slightly underperforms the RNN-based concat22, and we consider it future research how to better exploit target context with Transformer-based models.\n\n## Conclusions\n\nWe present a large-scale test suite to specifically test the capacity of NMT models to translate pronouns correctly. The test set contains 12,000 difficult cases of pronoun translations from English it to its German counterparts er, sie and es, extracted automatically from OpenSubtitles BIBREF22 . We evaluate recently proposed context-aware models on our test set. Even though the increase in BLEU score is moderate for all context-aware models, the improvement in the translation of pronouns is considerable: The best model (s-hier-to-2.tied) achieves a +16 percentage points gain in accuracy over the baseline. Our experiments confirm the importance of careful architecture design, with multi-encoder architectures outperforming a model that simply concatenates context sentences. We also demonstrate the effectiveness of parameter sharing between encoders of a context-aware model. We hope the test set will prove useful for empirically validating novel architectures for context-aware NMT.",
+      "metadata": {
+        "start_sentence": 154,
+        "token_count": 319,
+        "chunk_index": 82,
+        "char_end": 26003,
+        "end_sentence": 163,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "extension": ".md",
+        "char_start": 24420,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.3699667453765869
+    },
+    {
+      "content": "We compute scores with SacreBLEU BIBREF31 . Evaluation with BLEU is done mainly to control for overall translation quality. To evaluate pronoun translation, we perform contrastive evaluation and report the accuracy of models on our contrastive test set.\n\n## Evaluation\n\nThe BLEU scores in Table TABREF30 show a moderate improvement for most context-aware systems. This suggests that the architectural changes for the context-aware models do not degrade overall translation quality. The contrastive evaluation on our test set on the other hand shows a clear increase in the accuracy of pronoun translation: The best model s-hier-to-2.tied achieves a total of +16 percentage points accuracy on the test set over the baseline, see Table TABREF31 . Table TABREF32 shows that context-aware models perform better than the baseline when the antecedent is outside the current sentence. In our experiments, all context-aware models consider one preceding sentence as context. The evaluation according to the distance of the antecedent in Table TABREF35 confirms that the subset of sentences with antecedent distance 1 benefits most from the tested context-aware models (up to +20 percentage points accuracy). However, we note two surprising patterns:\n\nThe first observation can be explained by the distribution of German pronouns in the test set. The further away the antecedent, the higher the percentage of it INLINEFORM0 es cases, which are the majority class, and thus the class that will be predicted most often if evidence for other classes is lacking. We speculate that this is due to our more permissive extraction heuristics for it INLINEFORM1 es. We attribute the second observation to the existence of coreference chains where the preceding sentence contains a pronoun that refers to the same nominal antecedent as the pronoun in the current sentence.",
+      "metadata": {
+        "char_end": 22469,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 372,
+        "end_sentence": 143,
+        "extension": ".md",
+        "char_start": 20615,
+        "chunk_index": 62,
+        "start_sentence": 132,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.3702128529548645
+    },
+    {
+      "content": "The contrastive evaluation on our test set on the other hand shows a clear increase in the accuracy of pronoun translation: The best model s-hier-to-2.tied achieves a total of +16 percentage points accuracy on the test set over the baseline, see Table TABREF31 . Table TABREF32 shows that context-aware models perform better than the baseline when the antecedent is outside the current sentence. In our experiments, all context-aware models consider one preceding sentence as context. The evaluation according to the distance of the antecedent in Table TABREF35 confirms that the subset of sentences with antecedent distance 1 benefits most from the tested context-aware models (up to +20 percentage points accuracy). However, we note two surprising patterns:\n\nThe first observation can be explained by the distribution of German pronouns in the test set. The further away the antecedent, the higher the percentage of it INLINEFORM0 es cases, which are the majority class, and thus the class that will be predicted most often if evidence for other classes is lacking. We speculate that this is due to our more permissive extraction heuristics for it INLINEFORM1 es. We attribute the second observation to the existence of coreference chains where the preceding sentence contains a pronoun that refers to the same nominal antecedent as the pronoun in the current sentence. Consider the example in Table TABREF36 : The nominal antecedent of it in the current sentence is door, Tür in German with feminine gender. The nominal antecedent occurs two sentences before the current sentence, but the German sentence in between contains the pronoun sie, which is a useful signal for the context-aware models, even though they cannot know the nominal antecedent.",
+      "metadata": {
+        "char_end": 22850,
+        "char_start": 21097,
+        "end_sentence": 145,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "start_sentence": 136,
+        "token_count": 357,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "extension": ".md",
+        "chunk_index": 65
+      },
+      "distance": 0.3727131485939026
+    },
+    {
+      "content": "To provide a basis for filtering with constraints, we tokenize the whole data set with the Moses tokenizer, generate symmetric word alignments with fast_align BIBREF23 , parse the English text with CoreNLP BIBREF24 , parse the German text with ParZu BIBREF25 and perform coreference resolution on both sides. The coreference chains are obtained with the neural model of CoreNLP for English, and with CorZu for German BIBREF26 , respectively. Then we opt for high-precision, aggressive filtering, according to the following protocol: for each pair of sentences INLINEFORM0 in English and German, extract iff\n\n INLINEFORM0 contains the English pronoun it, and INLINEFORM1 contains a German pronoun that is third person singular (er, sie or es), as indicated by their part-of-speech tags;\n\nthose pronouns are aligned to each other;\n\nboth pronouns are in a coreference chain;\n\ntheir nominal antecedents in the coreference chain are aligned on word level. This removes most candidate pairs, but is necessary to overcome the noise introduced by our preprocessing pipeline, most notably coreference resolution. From the filtered set, we create a balanced test set by randomly sampling 4000 instances of each of the three translations of it under consideration (er, sie, es). We do not balance antecedent distance. See Table TABREF25 for the distribution of pronoun pairs and antecedent distance in the test set. For each sentence pair in the resulting test set, we introduce contrastive translations. A contrastive translation is a translation variant where the correct pronoun is swapped with an incorrect one. For an example, see Table TABREF19 , where the pronoun it in the original translation corresponds to sie because the antecedent bat is a feminine noun in German (Fledermaus).",
+      "metadata": {
+        "chunk_index": 40,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "start_sentence": 64,
+        "char_end": 12475,
+        "char_start": 10695,
+        "token_count": 382,
+        "end_sentence": 73,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "extension": ".md"
+      },
+      "distance": 0.37735557556152344
+    },
+    {
+      "content": "The goal is to provide a large number of difficult test cases where an English pronoun has to be translated to a German pronoun. The most challenging cases are translating it to either er, sie or es, depending on the grammatical gender of the antecedent. Not only is the translation of it ambiguous, there is also class imbalance in the training data (see Table TABREF18 ). There is roughly a 30% probability that it is aligned to es, which makes it difficult to learn to translate er and sie. We use parsing and automatic co-reference resolution to find translation pairs that satisfy our constraints. To provide a basis for filtering with constraints, we tokenize the whole data set with the Moses tokenizer, generate symmetric word alignments with fast_align BIBREF23 , parse the English text with CoreNLP BIBREF24 , parse the German text with ParZu BIBREF25 and perform coreference resolution on both sides. The coreference chains are obtained with the neural model of CoreNLP for English, and with CorZu for German BIBREF26 , respectively. Then we opt for high-precision, aggressive filtering, according to the following protocol: for each pair of sentences INLINEFORM0 in English and German, extract iff\n\n INLINEFORM0 contains the English pronoun it, and INLINEFORM1 contains a German pronoun that is third person singular (er, sie or es), as indicated by their part-of-speech tags;\n\nthose pronouns are aligned to each other;\n\nboth pronouns are in a coreference chain;\n\ntheir nominal antecedents in the coreference chain are aligned on word level. This removes most candidate pairs, but is necessary to overcome the noise introduced by our preprocessing pipeline, most notably coreference resolution. From the filtered set, we create a balanced test set by randomly sampling 4000 instances of each of the three translations of it under consideration (er, sie, es).",
+      "metadata": {
+        "token_count": 397,
+        "char_end": 11963,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_start": 10092,
+        "end_sentence": 68,
+        "start_sentence": 59,
+        "chunk_index": 35
+      },
+      "distance": 0.3777797222137451
+    },
+    {
+      "content": "This suggests that the architectural changes for the context-aware models do not degrade overall translation quality. The contrastive evaluation on our test set on the other hand shows a clear increase in the accuracy of pronoun translation: The best model s-hier-to-2.tied achieves a total of +16 percentage points accuracy on the test set over the baseline, see Table TABREF31 . Table TABREF32 shows that context-aware models perform better than the baseline when the antecedent is outside the current sentence. In our experiments, all context-aware models consider one preceding sentence as context. The evaluation according to the distance of the antecedent in Table TABREF35 confirms that the subset of sentences with antecedent distance 1 benefits most from the tested context-aware models (up to +20 percentage points accuracy). However, we note two surprising patterns:\n\nThe first observation can be explained by the distribution of German pronouns in the test set. The further away the antecedent, the higher the percentage of it INLINEFORM0 es cases, which are the majority class, and thus the class that will be predicted most often if evidence for other classes is lacking. We speculate that this is due to our more permissive extraction heuristics for it INLINEFORM1 es. We attribute the second observation to the existence of coreference chains where the preceding sentence contains a pronoun that refers to the same nominal antecedent as the pronoun in the current sentence. Consider the example in Table TABREF36 : The nominal antecedent of it in the current sentence is door, Tür in German with feminine gender. The nominal antecedent occurs two sentences before the current sentence, but the German sentence in between contains the pronoun sie, which is a useful signal for the context-aware models, even though they cannot know the nominal antecedent.",
+      "metadata": {
+        "char_start": 20979,
+        "start_sentence": 135,
+        "char_end": 22850,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "extension": ".md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 375,
+        "chunk_index": 64,
+        "end_sentence": 145
+      },
+      "distance": 0.378115713596344
+    },
+    {
+      "content": "The first edition of the task focused on English INLINEFORM0 French, and it was found that local context (such as the verb group) was a strong signal for pronoun prediction. Hence, future editions only provided target-side lemmas instead of fully inflected forms, which makes the task less suitable to evaluate end-to-end neural machine translation systems, although such systems have been trained on the task BIBREF18 . BIBREF17 do not report on the proportion of intra-sentential and inter-sentential anaphora in their test set, but the two top-performing systems only made use of intra-sentential information. Our test suite focuses on allowing the comparison of end-to-end context-aware NMT systems, and we thus extract a large number of inter-sentential anaphora, with meta-data allowing for a focus on inter-sentential anaphora with a long distance between the pronoun and its antecedent. Our focus on evaluating end-to-end NMT systems also relieves us from having to provide annotated training sets, and reduces pressure to achieve balance and full coverage of phenomena. An alternative approach to automatically evaluate pronoun translation are reference-based methods that produce a score based on word alignment between source, translation output, and reference translation, and identification of pronouns in them, such as AutoPRF BIBREF19 and APT BIBREF20 . BIBREF21 perform a human meta-evaluation and show substantial disagreement between reference-based metrics and human judges, especially because there often exist valid alternative translations that use different pronouns than the reference. Our test set, and our protocol of generating contrastive examples, is focused on selected pronouns to minimize the risk of producing contrastive examples that are actually valid translations.\n\n## Test set with contrastive examples\n\nContrastive evaluation requires a large set of suitable examples that involve the translation of pronouns.",
+      "metadata": {
+        "start_sentence": 48,
+        "char_start": 7652,
+        "token_count": 388,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 55,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_end": 9601,
+        "chunk_index": 24
+      },
+      "distance": 0.37963759899139404
+    },
+    {
+      "content": "We use parsing and automatic co-reference resolution to find translation pairs that satisfy our constraints. To provide a basis for filtering with constraints, we tokenize the whole data set with the Moses tokenizer, generate symmetric word alignments with fast_align BIBREF23 , parse the English text with CoreNLP BIBREF24 , parse the German text with ParZu BIBREF25 and perform coreference resolution on both sides. The coreference chains are obtained with the neural model of CoreNLP for English, and with CorZu for German BIBREF26 , respectively. Then we opt for high-precision, aggressive filtering, according to the following protocol: for each pair of sentences INLINEFORM0 in English and German, extract iff\n\n INLINEFORM0 contains the English pronoun it, and INLINEFORM1 contains a German pronoun that is third person singular (er, sie or es), as indicated by their part-of-speech tags;\n\nthose pronouns are aligned to each other;\n\nboth pronouns are in a coreference chain;\n\ntheir nominal antecedents in the coreference chain are aligned on word level. This removes most candidate pairs, but is necessary to overcome the noise introduced by our preprocessing pipeline, most notably coreference resolution. From the filtered set, we create a balanced test set by randomly sampling 4000 instances of each of the three translations of it under consideration (er, sie, es). We do not balance antecedent distance. See Table TABREF25 for the distribution of pronoun pairs and antecedent distance in the test set. For each sentence pair in the resulting test set, we introduce contrastive translations. A contrastive translation is a translation variant where the correct pronoun is swapped with an incorrect one. For an example, see Table TABREF19 , where the pronoun it in the original translation corresponds to sie because the antecedent bat is a feminine noun in German (Fledermaus).",
+      "metadata": {
+        "char_end": 12475,
+        "extension": ".md",
+        "start_sentence": 63,
+        "token_count": 399,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "chunk_index": 39,
+        "char_start": 10586,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 73
+      },
+      "distance": 0.38220876455307007
+    },
+    {
+      "content": "The coreference chains are obtained with the neural model of CoreNLP for English, and with CorZu for German BIBREF26 , respectively. Then we opt for high-precision, aggressive filtering, according to the following protocol: for each pair of sentences INLINEFORM0 in English and German, extract iff\n\n INLINEFORM0 contains the English pronoun it, and INLINEFORM1 contains a German pronoun that is third person singular (er, sie or es), as indicated by their part-of-speech tags;\n\nthose pronouns are aligned to each other;\n\nboth pronouns are in a coreference chain;\n\ntheir nominal antecedents in the coreference chain are aligned on word level. This removes most candidate pairs, but is necessary to overcome the noise introduced by our preprocessing pipeline, most notably coreference resolution. From the filtered set, we create a balanced test set by randomly sampling 4000 instances of each of the three translations of it under consideration (er, sie, es). We do not balance antecedent distance. See Table TABREF25 for the distribution of pronoun pairs and antecedent distance in the test set. For each sentence pair in the resulting test set, we introduce contrastive translations. A contrastive translation is a translation variant where the correct pronoun is swapped with an incorrect one. For an example, see Table TABREF19 , where the pronoun it in the original translation corresponds to sie because the antecedent bat is a feminine noun in German (Fledermaus). We produce wrong translations by replacing sie with one of the other pronouns (er, es). Note that, by themselves, these contrastive translations are grammatically correct if the antecedent is outside the current sentence. The test set also contains pronouns with an antecedent in the same sentence (antecedent distance 0).",
+      "metadata": {
+        "char_start": 11004,
+        "chunk_index": 41,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 76,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 381,
+        "char_end": 12798,
+        "start_sentence": 65
+      },
+      "distance": 0.3833118677139282
+    },
+    {
+      "content": "To address this issue, we present an alternative way of evaluating larger-context models on a test set that allows to specifically measure a model's capability to correctly translate pronouns. The test suite consists of pairs of source and target sentences, in combination with contrastive translation variants (for evaluation by model scoring) and additional linguistic and contextual information (for further analysis). The resource is freely available. Additionally, we evaluate several context-aware models that have recently been proposed in the literature on this test set, and extend existing models with parameter tying. The main contributions of our paper are:\n\nSection SECREF2 explains how our paper relates to existing work on context-aware models and the evaluation of pronoun translation. Section SECREF3 describes our test suite. The context-aware models we use in our experiments are detailed in Section SECREF4 . We discuss our experiments in Section SECREF5 and the results in Section SECREF6 .\n\n## Related Work\n\nTwo lines of work are related to our paper: research on context-aware translation (described in Section SECREF8 ) and research on focused evaluation of pronoun translation (described in Section SECREF11 ).\n\n## Context-Aware NMT Models\n\nIf the translation of a pronoun requires context beyond the current sentence (see the example in Figure FIGREF1 ), a natural extension of sentence-level NMT models is to condition the model prediction on this necessary context. In the following, we describe a number of existing approaches to making models “aware” of additional context. The simplest possible extension is to translate units larger than sentences. BIBREF5 concatenate each sentence with the sentence that precedes it, for the source side of the corpus or both sides. All of their models are standard sequence-to-sequence models built with recurrent neural networks (RNNs), since the method does not require any architectural change. BIBREF11 use the same concatenation technique with a Transformer architecture BIBREF2 , and experiment with wider context.",
+      "metadata": {
+        "char_end": 4746,
+        "chunk_index": 6,
+        "char_start": 2657,
+        "end_sentence": 29,
+        "token_count": 396,
+        "extension": ".md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "start_sentence": 17,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.3847014904022217
+    },
+    {
+      "content": "Models consist of 6 encoder and decoder layers with 8 attention heads. The hidden state size is 512, the size of feedforward layers is 2048. Model performance is evaluated in terms of BLEU, on newstest2017, newstest2018 and all sentence pairs from our pronoun test set. We compute scores with SacreBLEU BIBREF31 . Evaluation with BLEU is done mainly to control for overall translation quality. To evaluate pronoun translation, we perform contrastive evaluation and report the accuracy of models on our contrastive test set.\n\n## Evaluation\n\nThe BLEU scores in Table TABREF30 show a moderate improvement for most context-aware systems. This suggests that the architectural changes for the context-aware models do not degrade overall translation quality. The contrastive evaluation on our test set on the other hand shows a clear increase in the accuracy of pronoun translation: The best model s-hier-to-2.tied achieves a total of +16 percentage points accuracy on the test set over the baseline, see Table TABREF31 . Table TABREF32 shows that context-aware models perform better than the baseline when the antecedent is outside the current sentence. In our experiments, all context-aware models consider one preceding sentence as context. The evaluation according to the distance of the antecedent in Table TABREF35 confirms that the subset of sentences with antecedent distance 1 benefits most from the tested context-aware models (up to +20 percentage points accuracy). However, we note two surprising patterns:\n\nThe first observation can be explained by the distribution of German pronouns in the test set. The further away the antecedent, the higher the percentage of it INLINEFORM0 es cases, which are the majority class, and thus the class that will be predicted most often if evidence for other classes is lacking.",
+      "metadata": {
+        "char_start": 20345,
+        "end_sentence": 141,
+        "chunk_index": 61,
+        "start_sentence": 129,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_end": 22165,
+        "extension": ".md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 387
+      },
+      "distance": 0.3892240524291992
+    },
+    {
+      "content": "For instance, both the dependency labels and the morphological features encode the distinction between German subjects and accusative objects, the former through different labels (subj and obja), the latter through grammatical case (nominative and accusative). We also evaluated adding linguistic features to a stronger baseline, which includes synthetic parallel training data. In addition, we compare our neural systems against phrase-based (PBSMT) and syntax-based (SBSMT) systems by BIBREF18 , all of which make use of linguistic annotation on the source and/or target side. Results are shown in Table TABREF34 . For German INLINEFORM0 English, we observe similar improvements in the best development perplexity (45.2 INLINEFORM1 44.1), test set Bleu (37.5 INLINEFORM2 38.5) and chrF3 (62.2 INLINEFORM3 62.8). Our test set Bleu is on par to the best submitted system to this year's WMT 16 shared translation task, which is similar to our baseline MT system, but which also uses a right-to-left decoder for reranking BIBREF19 . We expect that linguistic input features and bidirectional decoding are orthogonal, and that we could obtain further improvements by combining the two. For English INLINEFORM0 German, improvements in development set perplexity carry over (49.7 INLINEFORM1 48.4), but we see only small, non-significant differences in Bleu and chrF3. While we cannot clearly account for the discrepancy between perplexity and translation metrics, factors that potentially lower the usefulness of linguistic features in this setting are the stronger baseline, trained on more data, and the low robustness of linguistic tools in the annotation of the noisy, synthetic data sets. Both our baseline neural MT systems and the systems with linguistic features substantially outperform phrase-based and syntax-based systems for both translation directions.",
+      "metadata": {
+        "end_sentence": 105,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md",
+        "char_end": 17836,
+        "token_count": 397,
+        "char_start": 15973,
+        "start_sentence": 96,
+        "chunk_index": 69
+      },
+      "distance": 0.3925093412399292
+    },
+    {
+      "content": "Context encoders introduce a large number of extra parameters, while inter-sentential context is only relevant for a relatively small number of predictions. We hypothesize that the training signal is thus too weak to train a strong contextual encoder in an end-to-end fashion without parameter sharing. Our results also confirm the finding by BIBREF9 that multi-encoder architectures, specifically s-hier-to-2(.tied), can outperform a simple concatenation system in the translation of coreferential pronouns. The Transformer-based models perform strongest on pronouns with intra-segmental antecedent, outperforming the recurrent baseline by 9–18 percentage points. This is likely an effect of increased model depth and the self-attentional architecture in this set of experiments. The model by BIBREF8 only uses source context, and outperforms the most comparable RNN system, s-hier.tied. However, the Transformer-based concat22 slightly underperforms the RNN-based concat22, and we consider it future research how to better exploit target context with Transformer-based models.\n\n## Conclusions\n\nWe present a large-scale test suite to specifically test the capacity of NMT models to translate pronouns correctly. The test set contains 12,000 difficult cases of pronoun translations from English it to its German counterparts er, sie and es, extracted automatically from OpenSubtitles BIBREF22 . We evaluate recently proposed context-aware models on our test set. Even though the increase in BLEU score is moderate for all context-aware models, the improvement in the translation of pronouns is considerable: The best model (s-hier-to-2.tied) achieves a +16 percentage points gain in accuracy over the baseline. Our experiments confirm the importance of careful architecture design, with multi-encoder architectures outperforming a model that simply concatenates context sentences. We also demonstrate the effectiveness of parameter sharing between encoders of a context-aware model.",
+      "metadata": {
+        "char_end": 25894,
+        "char_start": 23911,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "chunk_index": 80,
+        "end_sentence": 162,
+        "start_sentence": 151,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 400,
+        "extension": ".md"
+      },
+      "distance": 0.3940966725349426
+    },
+    {
+      "content": "Our experiments are based on models from BIBREF9 , who have released their source code. We extend their models with parameter sharing, which was shown to be beneficial by BIBREF8 . Additionally, we consider a concatenative baseline, similar to BIBREF5 , and Transformer-based models BIBREF8 . This section describes several context-aware NMT models that we use in our experiments. They fall into two major categories: models based on RNNs and models based on the Transformer architecture BIBREF2 . We experiment with additional context on the source side and target side.\n\n## Evaluation of Pronoun Translation\n\nPronouns can serve a variety of functions with complex cross-lingual variation BIBREF12 , and hand-picked, manually annotated test suites have been presented for the evaluation of pronoun translation BIBREF13 , BIBREF14 , BIBREF9 . While suitable for analysis, the small size of the test suites makes it hard to make statistically confident comparisons between systems, and the hand-picked nature of the test suites introduces biases. To overcome these problems, we opted for a fully automatic approach to constructing a large-scale test suite. Conceptually, our test set is most similar to the “cross-lingual pronoun prediction” task held at DiscoMT and WMT in recent years BIBREF15 , BIBREF16 , BIBREF17 : participants are asked to fill a gap in a target sentence, where gaps correspond to pronouns. The first edition of the task focused on English INLINEFORM0 French, and it was found that local context (such as the verb group) was a strong signal for pronoun prediction. Hence, future editions only provided target-side lemmas instead of fully inflected forms, which makes the task less suitable to evaluate end-to-end neural machine translation systems, although such systems have been trained on the task BIBREF18 .",
+      "metadata": {
+        "chunk_index": 15,
+        "char_end": 8073,
+        "extension": ".md",
+        "token_count": 393,
+        "start_sentence": 39,
+        "char_start": 6239,
+        "end_sentence": 49,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.39665234088897705
+    },
+    {
+      "content": "Our results also confirm the finding by BIBREF9 that multi-encoder architectures, specifically s-hier-to-2(.tied), can outperform a simple concatenation system in the translation of coreferential pronouns. The Transformer-based models perform strongest on pronouns with intra-segmental antecedent, outperforming the recurrent baseline by 9–18 percentage points. This is likely an effect of increased model depth and the self-attentional architecture in this set of experiments. The model by BIBREF8 only uses source context, and outperforms the most comparable RNN system, s-hier.tied. However, the Transformer-based concat22 slightly underperforms the RNN-based concat22, and we consider it future research how to better exploit target context with Transformer-based models.\n\n## Conclusions\n\nWe present a large-scale test suite to specifically test the capacity of NMT models to translate pronouns correctly. The test set contains 12,000 difficult cases of pronoun translations from English it to its German counterparts er, sie and es, extracted automatically from OpenSubtitles BIBREF22 . We evaluate recently proposed context-aware models on our test set. Even though the increase in BLEU score is moderate for all context-aware models, the improvement in the translation of pronouns is considerable: The best model (s-hier-to-2.tied) achieves a +16 percentage points gain in accuracy over the baseline. Our experiments confirm the importance of careful architecture design, with multi-encoder architectures outperforming a model that simply concatenates context sentences. We also demonstrate the effectiveness of parameter sharing between encoders of a context-aware model. We hope the test set will prove useful for empirically validating novel architectures for context-aware NMT.",
+      "metadata": {
+        "extension": ".md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 163,
+        "chunk_index": 81,
+        "token_count": 365,
+        "start_sentence": 153,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_end": 26003,
+        "char_start": 24214
+      },
+      "distance": 0.3966858386993408
+    },
+    {
+      "content": "Some work considers only source context, but for pronoun translation, target-side context is intuitively important for disambiguation, especially if the antecedent itself is ambiguous. In our evaluation, we therefore emphasize models that take into account both source and target context. Our experiments are based on models from BIBREF9 , who have released their source code. We extend their models with parameter sharing, which was shown to be beneficial by BIBREF8 . Additionally, we consider a concatenative baseline, similar to BIBREF5 , and Transformer-based models BIBREF8 . This section describes several context-aware NMT models that we use in our experiments. They fall into two major categories: models based on RNNs and models based on the Transformer architecture BIBREF2 . We experiment with additional context on the source side and target side.\n\n## Evaluation of Pronoun Translation\n\nPronouns can serve a variety of functions with complex cross-lingual variation BIBREF12 , and hand-picked, manually annotated test suites have been presented for the evaluation of pronoun translation BIBREF13 , BIBREF14 , BIBREF9 . While suitable for analysis, the small size of the test suites makes it hard to make statistically confident comparisons between systems, and the hand-picked nature of the test suites introduces biases. To overcome these problems, we opted for a fully automatic approach to constructing a large-scale test suite. Conceptually, our test set is most similar to the “cross-lingual pronoun prediction” task held at DiscoMT and WMT in recent years BIBREF15 , BIBREF16 , BIBREF17 : participants are asked to fill a gap in a target sentence, where gaps correspond to pronouns. The first edition of the task focused on English INLINEFORM0 French, and it was found that local context (such as the verb group) was a strong signal for pronoun prediction.",
+      "metadata": {
+        "chunk_index": 14,
+        "char_end": 7826,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 48,
+        "extension": ".md",
+        "token_count": 398,
+        "start_sentence": 37,
+        "char_start": 5950,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.4001436233520508
+    },
+    {
+      "content": "Additionally, we evaluate several context-aware models that have recently been proposed in the literature on this test set, and extend existing models with parameter tying. The main contributions of our paper are:\n\nSection SECREF2 explains how our paper relates to existing work on context-aware models and the evaluation of pronoun translation. Section SECREF3 describes our test suite. The context-aware models we use in our experiments are detailed in Section SECREF4 . We discuss our experiments in Section SECREF5 and the results in Section SECREF6 .\n\n## Related Work\n\nTwo lines of work are related to our paper: research on context-aware translation (described in Section SECREF8 ) and research on focused evaluation of pronoun translation (described in Section SECREF11 ).\n\n## Context-Aware NMT Models\n\nIf the translation of a pronoun requires context beyond the current sentence (see the example in Figure FIGREF1 ), a natural extension of sentence-level NMT models is to condition the model prediction on this necessary context. In the following, we describe a number of existing approaches to making models “aware” of additional context. The simplest possible extension is to translate units larger than sentences. BIBREF5 concatenate each sentence with the sentence that precedes it, for the source side of the corpus or both sides. All of their models are standard sequence-to-sequence models built with recurrent neural networks (RNNs), since the method does not require any architectural change. BIBREF11 use the same concatenation technique with a Transformer architecture BIBREF2 , and experiment with wider context. A number of works do propose changes to the NMT architecture. A common technique is to extend a standard encoder-decoder model by additional encoders for the context sentence(s), with a modified attention mechanism BIBREF6 , BIBREF9 , BIBREF8 . One aspect that differs between these works is the architecture of the encoder and attention.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "start_sentence": 20,
+        "char_start": 3113,
+        "char_end": 5085,
+        "token_count": 390,
+        "extension": ".md",
+        "chunk_index": 7,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 32
+      },
+      "distance": 0.40236127376556396
+    },
+    {
+      "content": "This section describes several context-aware NMT models that we use in our experiments. They fall into two major categories: models based on RNNs and models based on the Transformer architecture BIBREF2 . We experiment with additional context on the source side and target side.\n\n## Evaluation of Pronoun Translation\n\nPronouns can serve a variety of functions with complex cross-lingual variation BIBREF12 , and hand-picked, manually annotated test suites have been presented for the evaluation of pronoun translation BIBREF13 , BIBREF14 , BIBREF9 . While suitable for analysis, the small size of the test suites makes it hard to make statistically confident comparisons between systems, and the hand-picked nature of the test suites introduces biases. To overcome these problems, we opted for a fully automatic approach to constructing a large-scale test suite. Conceptually, our test set is most similar to the “cross-lingual pronoun prediction” task held at DiscoMT and WMT in recent years BIBREF15 , BIBREF16 , BIBREF17 : participants are asked to fill a gap in a target sentence, where gaps correspond to pronouns. The first edition of the task focused on English INLINEFORM0 French, and it was found that local context (such as the verb group) was a strong signal for pronoun prediction. Hence, future editions only provided target-side lemmas instead of fully inflected forms, which makes the task less suitable to evaluate end-to-end neural machine translation systems, although such systems have been trained on the task BIBREF18 . BIBREF17 do not report on the proportion of intra-sentential and inter-sentential anaphora in their test set, but the two top-performing systems only made use of intra-sentential information.",
+      "metadata": {
+        "char_start": 6532,
+        "end_sentence": 50,
+        "start_sentence": 42,
+        "char_end": 8265,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "extension": ".md",
+        "token_count": 375,
+        "chunk_index": 18
+      },
+      "distance": 0.40377938747406006
+    },
+    {
+      "content": "We encourage evaluation of wider-context models on this subset, which is still large thanks to the size of the full test set. Regarding the comparison of different context-aware architectures, our results demonstrate the effectiveness of parameter sharing between the main encoder (or decoder) and the contextual encoder. We observe an improvement of 5 percentage points from s-hier-to-2 to s-hier-to-2.tied, and 4 percentage points from s-t-hier to s-t-hier.tied. Context encoders introduce a large number of extra parameters, while inter-sentential context is only relevant for a relatively small number of predictions. We hypothesize that the training signal is thus too weak to train a strong contextual encoder in an end-to-end fashion without parameter sharing. Our results also confirm the finding by BIBREF9 that multi-encoder architectures, specifically s-hier-to-2(.tied), can outperform a simple concatenation system in the translation of coreferential pronouns. The Transformer-based models perform strongest on pronouns with intra-segmental antecedent, outperforming the recurrent baseline by 9–18 percentage points. This is likely an effect of increased model depth and the self-attentional architecture in this set of experiments. The model by BIBREF8 only uses source context, and outperforms the most comparable RNN system, s-hier.tied. However, the Transformer-based concat22 slightly underperforms the RNN-based concat22, and we consider it future research how to better exploit target context with Transformer-based models.\n\n## Conclusions\n\nWe present a large-scale test suite to specifically test the capacity of NMT models to translate pronouns correctly. The test set contains 12,000 difficult cases of pronoun translations from English it to its German counterparts er, sie and es, extracted automatically from OpenSubtitles BIBREF22 .",
+      "metadata": {
+        "char_end": 25306,
+        "chunk_index": 77,
+        "char_start": 23446,
+        "start_sentence": 148,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 158,
+        "token_count": 389,
+        "extension": ".md"
+      },
+      "distance": 0.40474259853363037
+    },
+    {
+      "content": "We consider the use of both German (De) and French (Fr) as the pivot language, so we require translation systems for En$\\leftrightarrow $De and En$\\leftrightarrow $Fr. The English-German translation models are trained on WMT datasets, including News Commentary 13, Europarl v7, and Common Crawl, and evaluated on newstest2013 for early stopping. On the newstest2013 dev set, the En$\\rightarrow $De model reaches a BLEU-4 score of 19.6, and the De$\\rightarrow $En model reaches a BLEU-4 score of 24.6. The English-French models are trained on Common Crawl 13, Europarl v7, News Commentary v9, Giga release 2, and UN doc 2000. On the newstest2013 dev set, the En$\\rightarrow $Fr model reaches a BLEU-4 score of 25.6, and the Fr$\\rightarrow $En model reaches a BLEU-4 score of 26.1.\n\n## Models and Experiments ::: Methods Built from Other Resources ::: Grammatical Error Correction (GEC). As some ill-formed questions are not grammatical, we benchmark a state-of-the-art grammatical error correction system on this task. We use the system of BIBREF33, a GEC ensemble model trained from Wikipedia edit histories and round trip translations.\n\n## Models and Experiments ::: Methods Built from Other Resources ::: Paraphrase Generator Trained on ParaNMT. We also train a paraphrase generation model on a subset of the ParaNMT dataset BIBREF24, which was created automatically by using neural machine translation to translate the Czech side of a large Czech-English parallel corpus. We use the filtered subset of 5M pairs provided by the authors.",
+      "metadata": {
+        "filename": "How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "end_sentence": 143,
+        "char_end": 18892,
+        "extension": ".md",
+        "token_count": 389,
+        "start_sentence": 135,
+        "chunk_index": 44,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/How to Ask Better Questions A Large-Scale Multi-Domain Dataset for Rewriting Ill-Formed Questions.md",
+        "char_start": 17353
+      },
+      "distance": 0.4049420952796936
+    },
+    {
+      "content": "There is roughly a 30% probability that it is aligned to es, which makes it difficult to learn to translate er and sie. We use parsing and automatic co-reference resolution to find translation pairs that satisfy our constraints. To provide a basis for filtering with constraints, we tokenize the whole data set with the Moses tokenizer, generate symmetric word alignments with fast_align BIBREF23 , parse the English text with CoreNLP BIBREF24 , parse the German text with ParZu BIBREF25 and perform coreference resolution on both sides. The coreference chains are obtained with the neural model of CoreNLP for English, and with CorZu for German BIBREF26 , respectively. Then we opt for high-precision, aggressive filtering, according to the following protocol: for each pair of sentences INLINEFORM0 in English and German, extract iff\n\n INLINEFORM0 contains the English pronoun it, and INLINEFORM1 contains a German pronoun that is third person singular (er, sie or es), as indicated by their part-of-speech tags;\n\nthose pronouns are aligned to each other;\n\nboth pronouns are in a coreference chain;\n\ntheir nominal antecedents in the coreference chain are aligned on word level. This removes most candidate pairs, but is necessary to overcome the noise introduced by our preprocessing pipeline, most notably coreference resolution. From the filtered set, we create a balanced test set by randomly sampling 4000 instances of each of the three translations of it under consideration (er, sie, es). We do not balance antecedent distance. See Table TABREF25 for the distribution of pronoun pairs and antecedent distance in the test set. For each sentence pair in the resulting test set, we introduce contrastive translations. A contrastive translation is a translation variant where the correct pronoun is swapped with an incorrect one.",
+      "metadata": {
+        "token_count": 385,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "start_sentence": 62,
+        "extension": ".md",
+        "chunk_index": 38,
+        "char_end": 12300,
+        "end_sentence": 72,
+        "char_start": 10466
+      },
+      "distance": 0.4066246747970581
+    },
+    {
+      "content": "Subword tags give small improvements for English INLINEFORM0 German, but not for German INLINEFORM1 English. All other features outperform the baseline in terms of perplexity, and yield significant improvements in Bleu on at least one test set. The gain from different features is not fully cumulative; we note that the information encoded in different features overlaps. For instance, both the dependency labels and the morphological features encode the distinction between German subjects and accusative objects, the former through different labels (subj and obja), the latter through grammatical case (nominative and accusative). We also evaluated adding linguistic features to a stronger baseline, which includes synthetic parallel training data. In addition, we compare our neural systems against phrase-based (PBSMT) and syntax-based (SBSMT) systems by BIBREF18 , all of which make use of linguistic annotation on the source and/or target side. Results are shown in Table TABREF34 . For German INLINEFORM0 English, we observe similar improvements in the best development perplexity (45.2 INLINEFORM1 44.1), test set Bleu (37.5 INLINEFORM2 38.5) and chrF3 (62.2 INLINEFORM3 62.8). Our test set Bleu is on par to the best submitted system to this year's WMT 16 shared translation task, which is similar to our baseline MT system, but which also uses a right-to-left decoder for reranking BIBREF19 . We expect that linguistic input features and bidirectional decoding are orthogonal, and that we could obtain further improvements by combining the two. For English INLINEFORM0 German, improvements in development set perplexity carry over (49.7 INLINEFORM1 48.4), but we see only small, non-significant differences in Bleu and chrF3.",
+      "metadata": {
+        "end_sentence": 103,
+        "token_count": 385,
+        "extension": ".md",
+        "char_end": 17337,
+        "char_start": 15601,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md",
+        "chunk_index": 66,
+        "start_sentence": 93
+      },
+      "distance": 0.40662872791290283
+    },
+    {
+      "content": "We note that our experiments with this data entail a syntactic annotation of automatically translated data, which may be a source of noise. For the systems with synthetic data, we double the training time to two weeks. We also evaluate linguistic features for the lower-resourced translation direction English INLINEFORM0 Romanian, with 0.6 million sentence pairs of parallel training data, and 2.2 million sentence pairs of synthetic parallel data. We use the same linguistic features as for English INLINEFORM1 German. We follow sennrich-wmt16 in the configuration, and use dropout for the English INLINEFORM2 Romanian systems. We drop out full words (both on the source and target side) with a probability of 0.1. For all other layers, the dropout probability is set to 0.2.\n\n## Results\n\nTable TABREF32 shows our main results for German INLINEFORM0 English, and English INLINEFORM1 German. The baseline system is a neural MT system with only one input feature, the (sub)words themselves. For both translation directions, linguistic features improve the best perplexity on the development data (47.3 INLINEFORM2 46.2, and 54.9 INLINEFORM3 52.9, respectively). For German INLINEFORM4 English, the linguistic features lead to an increase of 1.5 Bleu (31.4 INLINEFORM5 32.9) and 0.5 chrF3 (58.0 INLINEFORM6 58.5), on the newstest2016 test set. For English INLINEFORM7 German, we observe improvements of 0.6 Bleu (27.8 INLINEFORM8 28.4) and 1.2 chrF3 (56.0 INLINEFORM9 57.2).",
+      "metadata": {
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md",
+        "extension": ".md",
+        "end_sentence": 89,
+        "char_end": 15210,
+        "start_sentence": 79,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "token_count": 380,
+        "chunk_index": 57,
+        "char_start": 13736
+      },
+      "distance": 0.40770918130874634
+    },
+    {
+      "content": "Documents are translated sentence-by-sentence for practical reasons, such as line-based processing in a pipeline and reduced computational complexity. Furthermore, improvements of larger-context models over baselines in terms of document-level metrics such as BLEU or RIBES have been moderate, so that their computational overhead does not seem justified, and so that it is hard to develop more effective context-aware architectures and empirically validate them. To address this issue, we present an alternative way of evaluating larger-context models on a test set that allows to specifically measure a model's capability to correctly translate pronouns. The test suite consists of pairs of source and target sentences, in combination with contrastive translation variants (for evaluation by model scoring) and additional linguistic and contextual information (for further analysis). The resource is freely available. Additionally, we evaluate several context-aware models that have recently been proposed in the literature on this test set, and extend existing models with parameter tying. The main contributions of our paper are:\n\nSection SECREF2 explains how our paper relates to existing work on context-aware models and the evaluation of pronoun translation. Section SECREF3 describes our test suite. The context-aware models we use in our experiments are detailed in Section SECREF4 . We discuss our experiments in Section SECREF5 and the results in Section SECREF6 .\n\n## Related Work\n\nTwo lines of work are related to our paper: research on context-aware translation (described in Section SECREF8 ) and research on focused evaluation of pronoun translation (described in Section SECREF11 ).\n\n## Context-Aware NMT Models\n\nIf the translation of a pronoun requires context beyond the current sentence (see the example in Figure FIGREF1 ), a natural extension of sentence-level NMT models is to condition the model prediction on this necessary context. In the following, we describe a number of existing approaches to making models “aware” of additional context. The simplest possible extension is to translate units larger than sentences.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 5,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 394,
+        "char_start": 2193,
+        "start_sentence": 15,
+        "char_end": 4338,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 26
+      },
+      "distance": 0.40934300422668457
+    },
+    {
+      "content": "Additionally, we consider a concatenative baseline, similar to BIBREF5 , and Transformer-based models BIBREF8 . This section describes several context-aware NMT models that we use in our experiments. They fall into two major categories: models based on RNNs and models based on the Transformer architecture BIBREF2 . We experiment with additional context on the source side and target side.\n\n## Evaluation of Pronoun Translation\n\nPronouns can serve a variety of functions with complex cross-lingual variation BIBREF12 , and hand-picked, manually annotated test suites have been presented for the evaluation of pronoun translation BIBREF13 , BIBREF14 , BIBREF9 . While suitable for analysis, the small size of the test suites makes it hard to make statistically confident comparisons between systems, and the hand-picked nature of the test suites introduces biases. To overcome these problems, we opted for a fully automatic approach to constructing a large-scale test suite. Conceptually, our test set is most similar to the “cross-lingual pronoun prediction” task held at DiscoMT and WMT in recent years BIBREF15 , BIBREF16 , BIBREF17 : participants are asked to fill a gap in a target sentence, where gaps correspond to pronouns. The first edition of the task focused on English INLINEFORM0 French, and it was found that local context (such as the verb group) was a strong signal for pronoun prediction. Hence, future editions only provided target-side lemmas instead of fully inflected forms, which makes the task less suitable to evaluate end-to-end neural machine translation systems, although such systems have been trained on the task BIBREF18 . BIBREF17 do not report on the proportion of intra-sentential and inter-sentential anaphora in their test set, but the two top-performing systems only made use of intra-sentential information.",
+      "metadata": {
+        "start_sentence": 41,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "extension": ".md",
+        "end_sentence": 50,
+        "char_start": 6420,
+        "char_end": 8265,
+        "token_count": 400,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "chunk_index": 17
+      },
+      "distance": 0.4095877408981323
+    },
+    {
+      "content": "This implies that the sentences will be retrieved by finding overlaps of n-grams between the test set and artificial sentences. Alternatively, the retrieval may be carried by finding overlaps in the target-side (online) as they are human-produced sentences. However, as the test set is in the source language, we need to first generate an approximated translation of the test with a general-domain MT model BIBREF17, BIBREF18. Unlike in batch, the advantage of this approach is that it is not necessary to generate the source side of the whole set of monolingual sentences, but rather only those selected by the TA.\n\n## Experiments ::: Data and Models Settings\n\nWe build German-to-English NMT models using the following datasets:\n\nTraining data: German-English parallel sentences provided in WMT 2015 BIBREF19 (4.5M sentence pairs). Test sets: We evaluate the models with two test sets in different domains:\n\nBIO test set: the Cochrane dataset from the WMT 2017 biomedical translation shared task BIBREF20. NEWS test set: The test set provided in WMT 2015 News Translation Task. All these data sets are tokenized, truecased, and Byte Pair Encoding (BPE) BIBREF21 is applied using 89,500 merge operations. The NMT models are built using the attentional encoder-decoder framework with OpenNMT-py BIBREF22. We use the default values in the parameters: 2-layer LSTM BIBREF23 with 500 hidden units. The size of the vocabulary is 50,000 words for each language.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 8845,
+        "char_end": 10301,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Selecting Artificially-Generated Sentences for Fine-Tuning Neural Machine Translation.md",
+        "chunk_index": 39,
+        "start_sentence": 41,
+        "token_count": 352,
+        "filename": "Selecting Artificially-Generated Sentences for Fine-Tuning Neural Machine Translation.md",
+        "end_sentence": 50
+      },
+      "distance": 0.4097614288330078
+    },
+    {
+      "content": "We observe an improvement of 5 percentage points from s-hier-to-2 to s-hier-to-2.tied, and 4 percentage points from s-t-hier to s-t-hier.tied. Context encoders introduce a large number of extra parameters, while inter-sentential context is only relevant for a relatively small number of predictions. We hypothesize that the training signal is thus too weak to train a strong contextual encoder in an end-to-end fashion without parameter sharing. Our results also confirm the finding by BIBREF9 that multi-encoder architectures, specifically s-hier-to-2(.tied), can outperform a simple concatenation system in the translation of coreferential pronouns. The Transformer-based models perform strongest on pronouns with intra-segmental antecedent, outperforming the recurrent baseline by 9–18 percentage points. This is likely an effect of increased model depth and the self-attentional architecture in this set of experiments. The model by BIBREF8 only uses source context, and outperforms the most comparable RNN system, s-hier.tied. However, the Transformer-based concat22 slightly underperforms the RNN-based concat22, and we consider it future research how to better exploit target context with Transformer-based models.\n\n## Conclusions\n\nWe present a large-scale test suite to specifically test the capacity of NMT models to translate pronouns correctly. The test set contains 12,000 difficult cases of pronoun translations from English it to its German counterparts er, sie and es, extracted automatically from OpenSubtitles BIBREF22 . We evaluate recently proposed context-aware models on our test set. Even though the increase in BLEU score is moderate for all context-aware models, the improvement in the translation of pronouns is considerable: The best model (s-hier-to-2.tied) achieves a +16 percentage points gain in accuracy over the baseline.",
+      "metadata": {
+        "end_sentence": 160,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "chunk_index": 79,
+        "char_start": 23768,
+        "char_end": 25622,
+        "extension": ".md",
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "start_sentence": 150,
+        "token_count": 400
+      },
+      "distance": 0.4104238748550415
+    },
+    {
+      "content": "BIBREF17 do not report on the proportion of intra-sentential and inter-sentential anaphora in their test set, but the two top-performing systems only made use of intra-sentential information. Our test suite focuses on allowing the comparison of end-to-end context-aware NMT systems, and we thus extract a large number of inter-sentential anaphora, with meta-data allowing for a focus on inter-sentential anaphora with a long distance between the pronoun and its antecedent. Our focus on evaluating end-to-end NMT systems also relieves us from having to provide annotated training sets, and reduces pressure to achieve balance and full coverage of phenomena. An alternative approach to automatically evaluate pronoun translation are reference-based methods that produce a score based on word alignment between source, translation output, and reference translation, and identification of pronouns in them, such as AutoPRF BIBREF19 and APT BIBREF20 . BIBREF21 perform a human meta-evaluation and show substantial disagreement between reference-based metrics and human judges, especially because there often exist valid alternative translations that use different pronouns than the reference. Our test set, and our protocol of generating contrastive examples, is focused on selected pronouns to minimize the risk of producing contrastive examples that are actually valid translations.\n\n## Test set with contrastive examples\n\nContrastive evaluation requires a large set of suitable examples that involve the translation of pronouns. As additional goals, our test set is designed to 1) focus on hard cases, so that it can be used as a benchmark to track progress in context-aware translation and 2) allow for fine-grained analysis. Section SECREF14 describes how we extract our data set.",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 8073,
+        "char_end": 9855,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "end_sentence": 57,
+        "start_sentence": 50,
+        "chunk_index": 26,
+        "token_count": 360,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md"
+      },
+      "distance": 0.4106323719024658
+    },
+    {
+      "content": "We use the synthetic corpora produced in these experiments (3.6–4.2 million sentence pairs), and we trained systems which include this data to compare against the state of the art. We note that our experiments with this data entail a syntactic annotation of automatically translated data, which may be a source of noise. For the systems with synthetic data, we double the training time to two weeks. We also evaluate linguistic features for the lower-resourced translation direction English INLINEFORM0 Romanian, with 0.6 million sentence pairs of parallel training data, and 2.2 million sentence pairs of synthetic parallel data. We use the same linguistic features as for English INLINEFORM1 German. We follow sennrich-wmt16 in the configuration, and use dropout for the English INLINEFORM2 Romanian systems. We drop out full words (both on the source and target side) with a probability of 0.1. For all other layers, the dropout probability is set to 0.2.\n\n## Results\n\nTable TABREF32 shows our main results for German INLINEFORM0 English, and English INLINEFORM1 German. The baseline system is a neural MT system with only one input feature, the (sub)words themselves. For both translation directions, linguistic features improve the best perplexity on the development data (47.3 INLINEFORM2 46.2, and 54.9 INLINEFORM3 52.9, respectively). For German INLINEFORM4 English, the linguistic features lead to an increase of 1.5 Bleu (31.4 INLINEFORM5 32.9) and 0.5 chrF3 (58.0 INLINEFORM6 58.5), on the newstest2016 test set.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Linguistic Input Features Improve Neural Machine Translation.md",
+        "end_sentence": 88,
+        "chunk_index": 56,
+        "char_end": 15079,
+        "filename": "Linguistic Input Features Improve Neural Machine Translation.md",
+        "start_sentence": 78,
+        "token_count": 366,
+        "char_start": 13555,
+        "extension": ".md"
+      },
+      "distance": 0.411297082901001
+    },
+    {
+      "content": "Regarding the comparison of different context-aware architectures, our results demonstrate the effectiveness of parameter sharing between the main encoder (or decoder) and the contextual encoder. We observe an improvement of 5 percentage points from s-hier-to-2 to s-hier-to-2.tied, and 4 percentage points from s-t-hier to s-t-hier.tied. Context encoders introduce a large number of extra parameters, while inter-sentential context is only relevant for a relatively small number of predictions. We hypothesize that the training signal is thus too weak to train a strong contextual encoder in an end-to-end fashion without parameter sharing. Our results also confirm the finding by BIBREF9 that multi-encoder architectures, specifically s-hier-to-2(.tied), can outperform a simple concatenation system in the translation of coreferential pronouns. The Transformer-based models perform strongest on pronouns with intra-segmental antecedent, outperforming the recurrent baseline by 9–18 percentage points. This is likely an effect of increased model depth and the self-attentional architecture in this set of experiments. The model by BIBREF8 only uses source context, and outperforms the most comparable RNN system, s-hier.tied. However, the Transformer-based concat22 slightly underperforms the RNN-based concat22, and we consider it future research how to better exploit target context with Transformer-based models.\n\n## Conclusions\n\nWe present a large-scale test suite to specifically test the capacity of NMT models to translate pronouns correctly. The test set contains 12,000 difficult cases of pronoun translations from English it to its German counterparts er, sie and es, extracted automatically from OpenSubtitles BIBREF22 . We evaluate recently proposed context-aware models on our test set.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "char_start": 23572,
+        "chunk_index": 78,
+        "end_sentence": 159,
+        "start_sentence": 149,
+        "filename": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation.md",
+        "token_count": 376,
+        "extension": ".md",
+        "char_end": 25374
+      },
+      "distance": 0.4128371477127075
+    }
+  ],
+  "question_id": "cfdd583d01abaca923f5c466bb20e1d4b8c749ff",
+  "paper_id": "1810.02268",
+  "paper_title": "A Large-Scale Test Set for the Evaluation of Context-Aware Pronoun Translation in Neural Machine Translation",
+  "qa": {
+    "question": "what context aware models were experimented?",
+    "question_id": "cfdd583d01abaca923f5c466bb20e1d4b8c749ff",
+    "nlp_background": "",
+    "topic_background": "",
+    "paper_read": "",
+    "search_query": "",
+    "question_writer": "c1fbdd7a261021041f75fbe00a55b4c386ebbbb4",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "standard bidirectional RNN model with attention",
+            "concat22",
+            "s-hier",
+            "s-t-hier",
+            "s-hier-to-2",
+            "standard context-agnostic Transformer",
+            "concat22",
+            "concat21",
+            "BIBREF8"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We consider the following recurrent baselines:",
+            "baseline Our baseline model is a standard bidirectional RNN model with attention, trained with Nematus. It operates on the sentence level and does not see any additional context. The input and output embeddings of the decoder are tied, encoder embeddings are not.",
+            "concat22 We concatenate each sentence with one preceding sentence, for both the source and target side of the corpus. Then we train on this new data set without any changes to the model architecture. This very simple method is inspired by BIBREF5 .",
+            "s-hier A multi-encoder architecture with hierarchical attention. This model has access to one additional context: the previous source sentence. It is read by a separate encoder, and attended to by an additional attention network. The output of the resulting two attention vectors is combined with yet another attention network.",
+            "s-t-hier Identical to s-hier, except that it considers two additional contexts: the previous source sentence and previous target sentence. Both are read by separate encoders, and sequences from all encoders are combined with hierarchical attention.",
+            "s-hier-to-2 The model has an additional encoder for source context, whereas the target side of the corpus is concatenated, in the same way as for concat22. This model achieved the best results in BIBREF9 .",
+            "baseline A standard context-agnostic Transformer. All model parameters are identical to a Transformer-base in BIBREF2 .",
+            "concat22 A simple concatentation model where only the training data is modified, in the same way as for the recurrent concat22 model.",
+            "concat21 Trained on data where the preceding sentence is concatenated to the current one only on the source side. This model is also taken from BIBREF5 .",
+            "BIBREF8 A more sophisticated context-aware Transformer that uses source context only. It has a separate encoder for source context, but all layers except the last one are shared between encoders. A source and context sentence are first encoded independently, and then a single attention layer and a gating function are used to produce a context-aware representation of the source sentence. Such restricted interaction with context is shown to be beneficial for analysis of contextual phenomena captured by the model. For details the reader is referred to their work."
+          ],
+          "highlighted_evidence": [
+            "We consider the following recurrent baselines:\n\nbaseline Our baseline model is a standard bidirectional RNN model with attention, trained with Nematus.",
+            "concat22 We concatenate each sentence with one preceding sentence, for both the source and target side of the corpus.",
+            "s-hier A multi-encoder architecture with hierarchical attention. ",
+            "s-t-hier Identical to s-hier, except that it considers two additional contexts: the previous source sentence and previous target sentence. ",
+            "s-hier-to-2 The model has an additional encoder for source context, whereas the target side of the corpus is concatenated, in the same way as for concat22. ",
+            "baseline A standard context-agnostic Transformer. All model parameters are identical to a Transformer-base in BIBREF2 .\n\nconcat22 A simple concatentation model where only the training data is modified, in the same way as for the recurrent concat22 model.\n\nconcat21 Trained on data where the preceding sentence is concatenated to the current one only on the source side. This model is also taken from BIBREF5 .\n\nBIBREF8 A more sophisticated context-aware Transformer that uses source context only. "
+          ]
+        },
+        "annotation_id": "980d429255b89f5f06fe84b4b54c47e2fd513c60",
+        "worker_id": "c1018a31c3272ce74964a3280069f62f314a1a58"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "bidirectional RNN",
+            "concat22",
+            "s-hier",
+            "s-t-hier",
+            "s-hier-to-2",
+            "Transformer-base",
+            "concat22",
+            "concat21",
+            "BIBREF8"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "Section SECREF2 explains how our paper relates to existing work on context-aware models and the evaluation of pronoun translation. Section SECREF3 describes our test suite. The context-aware models we use in our experiments are detailed in Section SECREF4 . We discuss our experiments in Section SECREF5 and the results in Section SECREF6 .",
+            "baseline Our baseline model is a standard bidirectional RNN model with attention, trained with Nematus. It operates on the sentence level and does not see any additional context. The input and output embeddings of the decoder are tied, encoder embeddings are not.",
+            "concat22 We concatenate each sentence with one preceding sentence, for both the source and target side of the corpus. Then we train on this new data set without any changes to the model architecture. This very simple method is inspired by BIBREF5 .",
+            "s-hier A multi-encoder architecture with hierarchical attention. This model has access to one additional context: the previous source sentence. It is read by a separate encoder, and attended to by an additional attention network. The output of the resulting two attention vectors is combined with yet another attention network.",
+            "s-t-hier Identical to s-hier, except that it considers two additional contexts: the previous source sentence and previous target sentence. Both are read by separate encoders, and sequences from all encoders are combined with hierarchical attention.",
+            "s-hier-to-2 The model has an additional encoder for source context, whereas the target side of the corpus is concatenated, in the same way as for concat22. This model achieved the best results in BIBREF9 .",
+            "baseline A standard context-agnostic Transformer. All model parameters are identical to a Transformer-base in BIBREF2 .",
+            "concat22 A simple concatentation model where only the training data is modified, in the same way as for the recurrent concat22 model.",
+            "concat21 Trained on data where the preceding sentence is concatenated to the current one only on the source side. This model is also taken from BIBREF5 .",
+            "BIBREF8 A more sophisticated context-aware Transformer that uses source context only. It has a separate encoder for source context, but all layers except the last one are shared between encoders. A source and context sentence are first encoded independently, and then a single attention layer and a gating function are used to produce a context-aware representation of the source sentence. Such restricted interaction with context is shown to be beneficial for analysis of contextual phenomena captured by the model. For details the reader is referred to their work."
+          ],
+          "highlighted_evidence": [
+            " The context-aware models we use in our experiments are detailed in Section SECREF4 .",
+            "baseline Our baseline model is a standard bidirectional RNN model with attention, trained with Nematus. ",
+            "concat22 We concatenate each sentence with one preceding sentence, for both the source and target side of the corpus. ",
+            "s-hier A multi-encoder architecture with hierarchical attention.",
+            "s-t-hier Identical to s-hier, except that it considers two additional contexts: the previous source sentence and previous target sentence. ",
+            "s-hier-to-2 The model has an additional encoder for source context, whereas the target side of the corpus is concatenated, in the same way as for concat22.",
+            "A standard context-agnostic Transformer. All model parameters are identical to a Transformer-base in BIBREF2 .",
+            "concat22 A simple concatentation model where only the training data is modified, in the same way as for the recurrent concat22 model.",
+            "concat21 Trained on data where the preceding sentence is concatenated to the current one only on the source side. ",
+            "BIBREF8 A more sophisticated context-aware Transformer that uses source context only. "
+          ]
+        },
+        "annotation_id": "bfde49133be9ac7026682fa1ebe66592f9a797ac",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "a standard bidirectional RNN model with attention",
+            "concat22 ",
+            "s-hier",
+            "s-t-hier",
+            "s-hier-to-2",
+            "concat21 ",
+            "BIBREF8 "
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "This section describes several context-aware NMT models that we use in our experiments. They fall into two major categories: models based on RNNs and models based on the Transformer architecture BIBREF2 . We experiment with additional context on the source side and target side.",
+            "baseline Our baseline model is a standard bidirectional RNN model with attention, trained with Nematus. It operates on the sentence level and does not see any additional context. The input and output embeddings of the decoder are tied, encoder embeddings are not.",
+            "concat22 We concatenate each sentence with one preceding sentence, for both the source and target side of the corpus. Then we train on this new data set without any changes to the model architecture. This very simple method is inspired by BIBREF5 .",
+            "s-hier A multi-encoder architecture with hierarchical attention. This model has access to one additional context: the previous source sentence. It is read by a separate encoder, and attended to by an additional attention network. The output of the resulting two attention vectors is combined with yet another attention network.",
+            "s-t-hier Identical to s-hier, except that it considers two additional contexts: the previous source sentence and previous target sentence. Both are read by separate encoders, and sequences from all encoders are combined with hierarchical attention.",
+            "s-hier-to-2 The model has an additional encoder for source context, whereas the target side of the corpus is concatenated, in the same way as for concat22. This model achieved the best results in BIBREF9 .",
+            "concat22 A simple concatentation model where only the training data is modified, in the same way as for the recurrent concat22 model.",
+            "concat21 Trained on data where the preceding sentence is concatenated to the current one only on the source side. This model is also taken from BIBREF5 .",
+            "BIBREF8 A more sophisticated context-aware Transformer that uses source context only. It has a separate encoder for source context, but all layers except the last one are shared between encoders. A source and context sentence are first encoded independently, and then a single attention layer and a gating function are used to produce a context-aware representation of the source sentence. Such restricted interaction with context is shown to be beneficial for analysis of contextual phenomena captured by the model. For details the reader is referred to their work."
+          ],
+          "highlighted_evidence": [
+            "This section describes several context-aware NMT models that we use in our experiments. They fall into two major categories: models based on RNNs and models based on the Transformer architecture BIBREF2 . We experiment with additional context on the source side and target side.",
+            "baseline Our baseline model is a standard bidirectional RNN model with attention, trained with Nematus. It operates on the sentence level and does not see any additional context. The input and output embeddings of the decoder are tied, encoder embeddings are not.",
+            "concat22 We concatenate each sentence with one preceding sentence, for both the source and target side of the corpus. Then we train on this new data set without any changes to the model architecture. This very simple method is inspired by BIBREF5 .",
+            "s-hier A multi-encoder architecture with hierarchical attention. This model has access to one additional context: the previous source sentence. It is read by a separate encoder, and attended to by an additional attention network. The output of the resulting two attention vectors is combined with yet another attention network.",
+            "s-t-hier Identical to s-hier, except that it considers two additional contexts: the previous source sentence and previous target sentence. Both are read by separate encoders, and sequences from all encoders are combined with hierarchical attention.",
+            "s-hier-to-2 The model has an additional encoder for source context, whereas the target side of the corpus is concatenated, in the same way as for concat22. This model achieved the best results in BIBREF9 .",
+            "concat22 A simple concatentation model where only the training data is modified, in the same way as for the recurrent concat22 model.\n\nconcat21 Trained on data where the preceding sentence is concatenated to the current one only on the source side. This model is also taken from BIBREF5 .",
+            "BIBREF8 A more sophisticated context-aware Transformer that uses source context only. It has a separate encoder for source context, but all layers except the last one are shared between encoders. A source and context sentence are first encoded independently, and then a single attention layer and a gating function are used to produce a context-aware representation of the source sentence. Such restricted interaction with context is shown to be beneficial for analysis of contextual phenomena captured by the model. For details the reader is referred to their work"
+          ]
+        },
+        "annotation_id": "caa3c74e9d900efaeb883faaa0ce43e76fc1ac32",
+        "worker_id": "a0b403873302db7cada39008f04d01155ef68f4f"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What context-aware models were experimented with for English-German pronoun translation using the contrastive test set on OpenSubtitles data?",
+      "key_terms_used": [
+        "English-German pronoun translation",
+        "contrastive test set",
+        "OpenSubtitles data"
+      ],
+      "rationale": "The paper focuses specifically on context-aware NMT for translating pronouns from English to German, uses a unique contrastive evaluation approach with a large test set extracted from OpenSubtitles corpus. These elements together uniquely identify this work without using the title.",
+      "confidence": "high"
+    }
+  }
+}

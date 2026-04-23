@@ -1,0 +1,814 @@
+{
+  "question": "What QA system architecture was used for the T-Mobile Austria customer care domain question answering based on Rasa NLU framework with spacy_sklearn and tensorflow_embedding pipelines?",
+  "answer": "\n\nBased on the provided context, the QA system architecture used for the T-Mobile Austria customer care domain was implemented using the Rasa natural language understanding (NLU) framework with two standard pipeline configurations:\n\n1. **spacy_sklearn pipeline**:\n   - Uses Spacy for feature extraction with pre-trained word embedding models\n   - Uses Scikit-learn for text classification with a support vector classifier (SVC)\n   - Pre-processing: Generation of Spacy document and tokenization using German language model de_core_news_sm (v2.0.0)\n   - Feature encoding: Returns mean word embedding of all tokens in a query\n   - Model confidences are used for ranking all answer candidates, returning the top-10 results\n\n2. **tensorflow_embedding pipeline**:\n   - Trains custom word embeddings for text similarity estimation using TensorFlow\n   - Text classification done using TensorFlow with an implementation of the StarSpace algorithm\n   - Pre-processing: Uses simple whitespace tokenizer for token extraction\n   - Feature encoding: Based on Scikit-learn's CountVectorizer (bag of words histogram with 1-grams)\n   - Learns one embedding model for user queries and one for answer IDs, minimizing the distance between embeddings of QA training samples\n   - Distances between query and answer IDs are used for ranking\n\nThe system also includes a spellchecker module as the first component, based on a Python port of the SymSpell algorithm initialized with German word frequencies. This addresses frequent spelling mistakes in user queries.\n\nThe authors evaluated both pipelines with three versions of their training corpus (keywords only, keywords with samples from 1 user, and keywords with samples from 2 users), with or without the spellchecker, and using different epoch configurations [Source 1, Source 7, Source 12]. The evaluation corpus consisted of 3084 real user requests from T-Mobile Austria chat logs, assigned to suitable answers from the training corpus [Source 4, Source 5].",
+  "sources": [
+    {
+      "content": "Our pipeline is based on the Rasa natural language understanding (NLU) framework BIBREF21 which offers two standard pipelines for text classification: spacy_sklearn and tensorflow_embedding. The main difference is that spacy_sklearn uses Spacy for feature extraction with pre-trained word embedding models and Scikit-learn BIBREF22 for text classification. In contrast, the tensorflow_embedding pipeline trains custom word embeddings for text similarity estimation using TensorFlow BIBREF23 as machine learning backend. Figure FIGREF5 shows the general structure of both pipelines. We train QA models using both pipelines with the pre-defined set of hyper-parameters. For tensorflow_embedding, we additionally monitor changes in system performance using different epoch configurations. Further, we compare the performances of pipelines with or without a spellchecker and investigate whether model training benefits from additional user examples by training models with the three different versions of our training corpus including no additional samples (kw), samples from 1 user (kw+1u) or samples from 2 users (kw+2u) (see section Corpora). All training conditions are summarized in Table TABREF4 . Next, we describe the implementation details of our QA system as shown in Figure FIGREF5 : the spellchecker module, the subsequent pre-processing and feature encoding, and the text classification. We include descriptions for both pipelines. Spellchecker We address the problem of frequent spelling mistakes in user queries by implementing an automated spell-checking and correction module. It is based on a Python port of the SymSpell algorithm initialized with word frequencies for German. We apply the spellchecker as first component in our pipeline. Pre-Processing and Feature Encoding. The spacy_sklearn pipeline uses Spacy for pre-processing and feature encoding. Pre-processing includes the generation of a Spacy document and tokenization using their German language model de_core_news_sm (v2.0.0).",
+      "metadata": {
+        "end_sentence": 50,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_end": 7562,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_start": 5557,
+        "token_count": 380,
+        "chunk_index": 18,
+        "start_sentence": 35
+      },
+      "distance": 0.337612509727478
+    },
+    {
+      "content": "Text classification for tensorflow_embedding is done using TensorFlow with an implementation of the StarSpace algorithm BIBREF24 . This component learns (and later applies) one embedding model for user queries and one for the answer id. It minimizes the distance between embeddings of QA training samples. The distances between a query and all answer ids are used for ranking.\n\n## Corpora\n\nIn this work, we include two corpora: one for training the baseline system and another for evaluating the performance of the QA pipeline and our re-ranking approach. In the following, we describe the creation of the training corpus and the structure of the test corpus. Both corpora have been anonymised. Training Corpus. The customer care department provides 877 answers to common user questions. Each answer is tagged with a variable amount of keywords or key-phrases ( INLINEFORM0 , INLINEFORM1 ), 3338 in total. We asked students to augment the training corpus with, in total, two additional natural example queries. This process can be scaled by crowdsourcing for an application in productive systems that might include more answers or that requires more sample question per answer or both. The full dataset contains, on average, INLINEFORM2 sample queries per answer totalling in 5092 queries overall. For model training, all questions (including keywords) are used as input with the corresponding answer as output. We generated three versions of the training corpus: keywords only (kw, INLINEFORM3 ), keywords with samples from 1 user (kw+1u, INLINEFORM4 ) and keywords with samples from 2 users (kw+2u, INLINEFORM5 ). Evaluation Corpus. The performance of the implemented QA system and of our re-ranking approach is assessed using a separate test corpus. It includes 3084 real user requests from a chat-log of T-Mobile Austria, which are assigned to suitable answers from the training corpus (at most three).",
+      "metadata": {
+        "extension": ".md",
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_start": 8332,
+        "char_end": 10239,
+        "end_sentence": 75,
+        "chunk_index": 21,
+        "token_count": 390,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "start_sentence": 59
+      },
+      "distance": 0.36017370223999023
+    },
+    {
+      "content": "The spacy_sklearn pipeline uses Spacy for pre-processing and feature encoding. Pre-processing includes the generation of a Spacy document and tokenization using their German language model de_core_news_sm (v2.0.0). The feature encoding is obtained via the vector function of the Spacy document that returns the mean word embedding of all tokens in a query. For German, Spacy provides only a simple dense encoding of queries (no proper word embedding model). The pre-processing step of the tensorflow_embedding pipeline uses a simple whitespace tokenizer for token extraction. The tokens are used for the feature encoding step that is based on Scikit-learn's CountVectorizer. It returns a bag of words histogram with words being the tokens (1-grams). Text Classification. The spacy_sklearn pipeline relies on Scikit-learn for text classification using a support vector classifier (SVC). The model confidences are used for ranking all answer candidates; the top-10 results are returned. Text classification for tensorflow_embedding is done using TensorFlow with an implementation of the StarSpace algorithm BIBREF24 . This component learns (and later applies) one embedding model for user queries and one for the answer id. It minimizes the distance between embeddings of QA training samples. The distances between a query and all answer ids are used for ranking.\n\n## Corpora\n\nIn this work, we include two corpora: one for training the baseline system and another for evaluating the performance of the QA pipeline and our re-ranking approach. In the following, we describe the creation of the training corpus and the structure of the test corpus. Both corpora have been anonymised. Training Corpus. The customer care department provides 877 answers to common user questions. Each answer is tagged with a variable amount of keywords or key-phrases ( INLINEFORM0 , INLINEFORM1 ), 3338 in total. We asked students to augment the training corpus with, in total, two additional natural example queries.",
+      "metadata": {
+        "char_end": 9343,
+        "end_sentence": 68,
+        "chunk_index": 20,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "start_sentence": 49,
+        "token_count": 399,
+        "char_start": 7347,
+        "extension": ".md",
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md"
+      },
+      "distance": 0.37188291549682617
+    },
+    {
+      "content": "It includes 3084 real user requests from a chat-log of T-Mobile Austria, which are assigned to suitable answers from the training corpus (at most three). The assignment was performed manually by domain experts of the wireless network provider. We use this corpus for estimating the baseline performance of the QA pipeline using different pipeline configurations and different versions of the training corpus. In addition, we use the corpus for evaluating our re-ranking approach per cross-validation: we regard the expert annotations as offline human feedback. The queries in this corpus contain a lot of spelling mistakes. We address this in our QA pipeline generation by implementing a custom spell-checking component.\n\n## Baseline Performance Evaluation\n\nWe evaluate the baseline model using all training configurations in Table TABREF4 to find a well-performing baseline for our re-ranking experiment. We use the evaluation corpus as reference data and report the top-1 to top-10 accuracies and the mean reciprocal rank for the top-10 results (MRR@10) as performance metrics. For computing the top-n accuracy, we count all queries for which the QA pipeline contains a correct answer on rank 1 to n and divide the result by the number of test queries. The MRR is computed as the mean of reciprocal ranks over all test queries. The reciprocal rank for one query is defined as INLINEFORM0 : The RR is 1 if the correct answer is ranked first, INLINEFORM1 if it is at the second rank and so on. We set RR to zero, if the answer is not contained in the top-10 results. Results. Figure FIGREF10 shows the accuracy and MRR values for all conditions. We only restrict tensorflow_embedding to the default number of epochs which is 300. At the corpus level, we can observe that the accuracy and the MRR increase when training with additional user annotations for all pipeline configurations.",
+      "metadata": {
+        "chunk_index": 24,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "token_count": 382,
+        "char_end": 11970,
+        "char_start": 10085,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "end_sentence": 89,
+        "start_sentence": 75,
+        "extension": ".md"
+      },
+      "distance": 0.3836261034011841
+    },
+    {
+      "content": "The customer care department provides 877 answers to common user questions. Each answer is tagged with a variable amount of keywords or key-phrases ( INLINEFORM0 , INLINEFORM1 ), 3338 in total. We asked students to augment the training corpus with, in total, two additional natural example queries. This process can be scaled by crowdsourcing for an application in productive systems that might include more answers or that requires more sample question per answer or both. The full dataset contains, on average, INLINEFORM2 sample queries per answer totalling in 5092 queries overall. For model training, all questions (including keywords) are used as input with the corresponding answer as output. We generated three versions of the training corpus: keywords only (kw, INLINEFORM3 ), keywords with samples from 1 user (kw+1u, INLINEFORM4 ) and keywords with samples from 2 users (kw+2u, INLINEFORM5 ). Evaluation Corpus. The performance of the implemented QA system and of our re-ranking approach is assessed using a separate test corpus. It includes 3084 real user requests from a chat-log of T-Mobile Austria, which are assigned to suitable answers from the training corpus (at most three). The assignment was performed manually by domain experts of the wireless network provider. We use this corpus for estimating the baseline performance of the QA pipeline using different pipeline configurations and different versions of the training corpus. In addition, we use the corpus for evaluating our re-ranking approach per cross-validation: we regard the expert annotations as offline human feedback. The queries in this corpus contain a lot of spelling mistakes. We address this in our QA pipeline generation by implementing a custom spell-checking component.\n\n## Baseline Performance Evaluation\n\nWe evaluate the baseline model using all training configurations in Table TABREF4 to find a well-performing baseline for our re-ranking experiment.",
+      "metadata": {
+        "char_start": 9044,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_end": 10991,
+        "extension": ".md",
+        "token_count": 381,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "start_sentence": 66,
+        "end_sentence": 80,
+        "chunk_index": 22
+      },
+      "distance": 0.3977890610694885
+    },
+    {
+      "content": "Overall, the tensorflow_embedding pipelines perform considerably better than the spacy_sklearn pipeline irrespective of the remaining parameter configuration: the best performing methods are achieved by the tensorflow_embedding pipeline with spell-checking. Figure FIGREF11 sheds more light on this particular setting. It provides performance measures for all corpora and for different number of epochs used for model training. Pipelines that use 300 epochs for training range among the best for all corpora. When adding more natural user annotations, using 100 epochs achieves similar or better scores, in particular concerning the top-10 accuracy and the MRR. Re-ranking the top-10 results can only improve the performance in QA, if the correct answer is among the top-10 results. Therefore, we use the tensorflow_embedding pipeline with spellchecking, 100 epochs and the full training corpus as baseline for evaluating the re-ranking approach.\n\n## Re-Ranking Approach\n\nOur re-ranking approach compares a user query with the top-10 results of the baseline QA system. In contrast to the initial ranking, our re-ranking takes the content of the answer candidates into account instead of encoding the user query only. Our algorithm compares the text of the recent user query to each result. We include the answer text and the confidence value of the baseline system for computing a similarity estimate. Finally, we re-rank the results by their similarity to the query (see Algorithm SECREF5 ).\n\na user query INLINEFORM0 ; the corresponding list of top-10 results INLINEFORM1 including an answer INLINEFORM2 and the baseline confidence INLINEFORM3 ; an updated ranking INLINEFORM4 INLINEFORM5 INLINEFORM6 INLINEFORM7 INLINEFORM8 sort R' by confidences c', descending INLINEFORM9 INLINEFORM10 Re-Ranking Algorithm\n\nWe consider a data-driven similarity function that compares linguistic features of the user query and answer candidates and also takes into account the confidence of the baseline QA system.",
+      "metadata": {
+        "char_start": 12986,
+        "token_count": 395,
+        "end_sentence": 107,
+        "char_end": 14988,
+        "extension": ".md",
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "start_sentence": 97,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "chunk_index": 29
+      },
+      "distance": 0.40239888429641724
+    },
+    {
+      "content": "EVORUS learns to select answers from multiple chatbots via crowdsourcing BIBREF19 . The result is a chatbot ensemble excels the performance of each individual chatbot. Williams et al. present a dialogue architecture that continuously learns from user interaction and feedback BIBREF20 . We propose a re-ranking algorithm similar to BIBREF17 : we train a similarity model using n-gram based features of QA pairs for improving the answer selection of a retrieval-based QA system.\n\n## Question Answering System\n\nWe implement our question answering system using state-of-the-art open source components. Our pipeline is based on the Rasa natural language understanding (NLU) framework BIBREF21 which offers two standard pipelines for text classification: spacy_sklearn and tensorflow_embedding. The main difference is that spacy_sklearn uses Spacy for feature extraction with pre-trained word embedding models and Scikit-learn BIBREF22 for text classification. In contrast, the tensorflow_embedding pipeline trains custom word embeddings for text similarity estimation using TensorFlow BIBREF23 as machine learning backend. Figure FIGREF5 shows the general structure of both pipelines. We train QA models using both pipelines with the pre-defined set of hyper-parameters. For tensorflow_embedding, we additionally monitor changes in system performance using different epoch configurations. Further, we compare the performances of pipelines with or without a spellchecker and investigate whether model training benefits from additional user examples by training models with the three different versions of our training corpus including no additional samples (kw), samples from 1 user (kw+1u) or samples from 2 users (kw+2u) (see section Corpora). All training conditions are summarized in Table TABREF4 . Next, we describe the implementation details of our QA system as shown in Figure FIGREF5 : the spellchecker module, the subsequent pre-processing and feature encoding, and the text classification. We include descriptions for both pipelines.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 6998,
+        "chunk_index": 17,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_start": 4958,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "token_count": 392,
+        "end_sentence": 44,
+        "start_sentence": 31
+      },
+      "distance": 0.4029349684715271
+    },
+    {
+      "content": "However, the overall trend is that more user annotations yield better results. In addition, we observe performance improvements for pipelines that use our spell-checking component when compared to the default pipelines that do not make use of it: The spacy_sklearn kw+2u condition performs INLINEFORM0 better, the tensorflow_embedding kw+2u condition performs INLINEFORM1 better, in terms of top-10 accuracy. We can observe similar improvements for the majority of included metrics. Similar to the differentiation by corpus, we can find cases where spell-checking reduces the performance for a particular measure, against the overall trend. Overall, the tensorflow_embedding pipelines perform considerably better than the spacy_sklearn pipeline irrespective of the remaining parameter configuration: the best performing methods are achieved by the tensorflow_embedding pipeline with spell-checking. Figure FIGREF11 sheds more light on this particular setting. It provides performance measures for all corpora and for different number of epochs used for model training. Pipelines that use 300 epochs for training range among the best for all corpora. When adding more natural user annotations, using 100 epochs achieves similar or better scores, in particular concerning the top-10 accuracy and the MRR. Re-ranking the top-10 results can only improve the performance in QA, if the correct answer is among the top-10 results. Therefore, we use the tensorflow_embedding pipeline with spellchecking, 100 epochs and the full training corpus as baseline for evaluating the re-ranking approach.\n\n## Re-Ranking Approach\n\nOur re-ranking approach compares a user query with the top-10 results of the baseline QA system. In contrast to the initial ranking, our re-ranking takes the content of the answer candidates into account instead of encoding the user query only. Our algorithm compares the text of the recent user query to each result. We include the answer text and the confidence value of the baseline system for computing a similarity estimate.",
+      "metadata": {
+        "extension": ".md",
+        "char_end": 14388,
+        "chunk_index": 28,
+        "end_sentence": 106,
+        "char_start": 12345,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "start_sentence": 93,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "token_count": 394
+      },
+      "distance": 0.40959131717681885
+    },
+    {
+      "content": "Buck et al. present a method for reformulating user questions: their method automatically adapts user queries with the goal to improve the answer selection of an existing QA model BIBREF16 . Other works suggest humans-in-the-loop for improving QA systems. Savenkov and Agichtein use crowdsourcing for re-ranking retrieved answer candidates in a real-time QA framework BIBREF17 . In Guardian, crowdworkers prepare a dialogue system based on a certain web API and, after deployment, manage actual conversations with users BIBREF18 . EVORUS learns to select answers from multiple chatbots via crowdsourcing BIBREF19 . The result is a chatbot ensemble excels the performance of each individual chatbot. Williams et al. present a dialogue architecture that continuously learns from user interaction and feedback BIBREF20 . We propose a re-ranking algorithm similar to BIBREF17 : we train a similarity model using n-gram based features of QA pairs for improving the answer selection of a retrieval-based QA system.\n\n## Question Answering System\n\nWe implement our question answering system using state-of-the-art open source components. Our pipeline is based on the Rasa natural language understanding (NLU) framework BIBREF21 which offers two standard pipelines for text classification: spacy_sklearn and tensorflow_embedding. The main difference is that spacy_sklearn uses Spacy for feature extraction with pre-trained word embedding models and Scikit-learn BIBREF22 for text classification. In contrast, the tensorflow_embedding pipeline trains custom word embeddings for text similarity estimation using TensorFlow BIBREF23 as machine learning backend. Figure FIGREF5 shows the general structure of both pipelines. We train QA models using both pipelines with the pre-defined set of hyper-parameters. For tensorflow_embedding, we additionally monitor changes in system performance using different epoch configurations.",
+      "metadata": {
+        "end_sentence": 40,
+        "char_end": 6343,
+        "char_start": 4427,
+        "chunk_index": 16,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "token_count": 376,
+        "start_sentence": 27
+      },
+      "distance": 0.4135187864303589
+    },
+    {
+      "content": "For model training, all questions (including keywords) are used as input with the corresponding answer as output. We generated three versions of the training corpus: keywords only (kw, INLINEFORM3 ), keywords with samples from 1 user (kw+1u, INLINEFORM4 ) and keywords with samples from 2 users (kw+2u, INLINEFORM5 ). Evaluation Corpus. The performance of the implemented QA system and of our re-ranking approach is assessed using a separate test corpus. It includes 3084 real user requests from a chat-log of T-Mobile Austria, which are assigned to suitable answers from the training corpus (at most three). The assignment was performed manually by domain experts of the wireless network provider. We use this corpus for estimating the baseline performance of the QA pipeline using different pipeline configurations and different versions of the training corpus. In addition, we use the corpus for evaluating our re-ranking approach per cross-validation: we regard the expert annotations as offline human feedback. The queries in this corpus contain a lot of spelling mistakes. We address this in our QA pipeline generation by implementing a custom spell-checking component.\n\n## Baseline Performance Evaluation\n\nWe evaluate the baseline model using all training configurations in Table TABREF4 to find a well-performing baseline for our re-ranking experiment. We use the evaluation corpus as reference data and report the top-1 to top-10 accuracies and the mean reciprocal rank for the top-10 results (MRR@10) as performance metrics. For computing the top-n accuracy, we count all queries for which the QA pipeline contains a correct answer on rank 1 to n and divide the result by the number of test queries. The MRR is computed as the mean of reciprocal ranks over all test queries. The reciprocal rank for one query is defined as INLINEFORM0 : The RR is 1 if the correct answer is ranked first, INLINEFORM1 if it is at the second rank and so on.",
+      "metadata": {
+        "char_end": 11579,
+        "token_count": 397,
+        "char_start": 9630,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "extension": ".md",
+        "end_sentence": 84,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "chunk_index": 23,
+        "start_sentence": 71
+      },
+      "distance": 0.4189298152923584
+    },
+    {
+      "content": "For example, the spacy_sklearn pipeline without spell-checking achieves a top-10 accuracy of INLINEFORM0 and a MRR of INLINEFORM1 when using the kw training corpus with keywords only. Both measures increase to INLINEFORM2 and INLINEFORM3 , respectively, when adding two natural queries for training. In some cases, adding only 1 user query results in slightly better scores. However, the overall trend is that more user annotations yield better results. In addition, we observe performance improvements for pipelines that use our spell-checking component when compared to the default pipelines that do not make use of it: The spacy_sklearn kw+2u condition performs INLINEFORM0 better, the tensorflow_embedding kw+2u condition performs INLINEFORM1 better, in terms of top-10 accuracy. We can observe similar improvements for the majority of included metrics. Similar to the differentiation by corpus, we can find cases where spell-checking reduces the performance for a particular measure, against the overall trend. Overall, the tensorflow_embedding pipelines perform considerably better than the spacy_sklearn pipeline irrespective of the remaining parameter configuration: the best performing methods are achieved by the tensorflow_embedding pipeline with spell-checking. Figure FIGREF11 sheds more light on this particular setting. It provides performance measures for all corpora and for different number of epochs used for model training. Pipelines that use 300 epochs for training range among the best for all corpora. When adding more natural user annotations, using 100 epochs achieves similar or better scores, in particular concerning the top-10 accuracy and the MRR. Re-ranking the top-10 results can only improve the performance in QA, if the correct answer is among the top-10 results.",
+      "metadata": {
+        "char_end": 13769,
+        "token_count": 356,
+        "end_sentence": 102,
+        "char_start": 11970,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "chunk_index": 27,
+        "extension": ".md",
+        "start_sentence": 90,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md"
+      },
+      "distance": 0.4266352653503418
+    },
+    {
+      "content": "Further, we compare the performances of pipelines with or without a spellchecker and investigate whether model training benefits from additional user examples by training models with the three different versions of our training corpus including no additional samples (kw), samples from 1 user (kw+1u) or samples from 2 users (kw+2u) (see section Corpora). All training conditions are summarized in Table TABREF4 . Next, we describe the implementation details of our QA system as shown in Figure FIGREF5 : the spellchecker module, the subsequent pre-processing and feature encoding, and the text classification. We include descriptions for both pipelines. Spellchecker We address the problem of frequent spelling mistakes in user queries by implementing an automated spell-checking and correction module. It is based on a Python port of the SymSpell algorithm initialized with word frequencies for German. We apply the spellchecker as first component in our pipeline. Pre-Processing and Feature Encoding. The spacy_sklearn pipeline uses Spacy for pre-processing and feature encoding. Pre-processing includes the generation of a Spacy document and tokenization using their German language model de_core_news_sm (v2.0.0). The feature encoding is obtained via the vector function of the Spacy document that returns the mean word embedding of all tokens in a query. For German, Spacy provides only a simple dense encoding of queries (no proper word embedding model). The pre-processing step of the tensorflow_embedding pipeline uses a simple whitespace tokenizer for token extraction. The tokens are used for the feature encoding step that is based on Scikit-learn's CountVectorizer. It returns a bag of words histogram with words being the tokens (1-grams). Text Classification. The spacy_sklearn pipeline relies on Scikit-learn for text classification using a support vector classifier (SVC). The model confidences are used for ranking all answer candidates; the top-10 results are returned.",
+      "metadata": {
+        "start_sentence": 41,
+        "end_sentence": 58,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "chunk_index": 19,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "token_count": 386,
+        "char_end": 8332,
+        "char_start": 6343
+      },
+      "distance": 0.4432371258735657
+    },
+    {
+      "content": "It provides performance measures for all corpora and for different number of epochs used for model training. Pipelines that use 300 epochs for training range among the best for all corpora. When adding more natural user annotations, using 100 epochs achieves similar or better scores, in particular concerning the top-10 accuracy and the MRR. Re-ranking the top-10 results can only improve the performance in QA, if the correct answer is among the top-10 results. Therefore, we use the tensorflow_embedding pipeline with spellchecking, 100 epochs and the full training corpus as baseline for evaluating the re-ranking approach.\n\n## Re-Ranking Approach\n\nOur re-ranking approach compares a user query with the top-10 results of the baseline QA system. In contrast to the initial ranking, our re-ranking takes the content of the answer candidates into account instead of encoding the user query only. Our algorithm compares the text of the recent user query to each result. We include the answer text and the confidence value of the baseline system for computing a similarity estimate. Finally, we re-rank the results by their similarity to the query (see Algorithm SECREF5 ).\n\na user query INLINEFORM0 ; the corresponding list of top-10 results INLINEFORM1 including an answer INLINEFORM2 and the baseline confidence INLINEFORM3 ; an updated ranking INLINEFORM4 INLINEFORM5 INLINEFORM6 INLINEFORM7 INLINEFORM8 sort R' by confidences c', descending INLINEFORM9 INLINEFORM10 Re-Ranking Algorithm\n\nWe consider a data-driven similarity function that compares linguistic features of the user query and answer candidates and also takes into account the confidence of the baseline QA system. This similarity estimate shall enhance the baseline by using an extended data and feature space, but without neglecting the learned patterns of the baseline system.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "token_count": 371,
+        "start_sentence": 99,
+        "char_end": 15153,
+        "extension": ".md",
+        "char_start": 13305,
+        "chunk_index": 31,
+        "end_sentence": 108
+      },
+      "distance": 0.44800907373428345
+    },
+    {
+      "content": "The reciprocal rank for one query is defined as INLINEFORM0 : The RR is 1 if the correct answer is ranked first, INLINEFORM1 if it is at the second rank and so on. We set RR to zero, if the answer is not contained in the top-10 results. Results. Figure FIGREF10 shows the accuracy and MRR values for all conditions. We only restrict tensorflow_embedding to the default number of epochs which is 300. At the corpus level, we can observe that the accuracy and the MRR increase when training with additional user annotations for all pipeline configurations. For example, the spacy_sklearn pipeline without spell-checking achieves a top-10 accuracy of INLINEFORM0 and a MRR of INLINEFORM1 when using the kw training corpus with keywords only. Both measures increase to INLINEFORM2 and INLINEFORM3 , respectively, when adding two natural queries for training. In some cases, adding only 1 user query results in slightly better scores. However, the overall trend is that more user annotations yield better results. In addition, we observe performance improvements for pipelines that use our spell-checking component when compared to the default pipelines that do not make use of it: The spacy_sklearn kw+2u condition performs INLINEFORM0 better, the tensorflow_embedding kw+2u condition performs INLINEFORM1 better, in terms of top-10 accuracy. We can observe similar improvements for the majority of included metrics. Similar to the differentiation by corpus, we can find cases where spell-checking reduces the performance for a particular measure, against the overall trend. Overall, the tensorflow_embedding pipelines perform considerably better than the spacy_sklearn pipeline irrespective of the remaining parameter configuration: the best performing methods are achieved by the tensorflow_embedding pipeline with spell-checking. Figure FIGREF11 sheds more light on this particular setting. It provides performance measures for all corpora and for different number of epochs used for model training.",
+      "metadata": {
+        "start_sentence": 84,
+        "extension": ".md",
+        "char_start": 11415,
+        "end_sentence": 99,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "chunk_index": 26,
+        "char_end": 13414,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "token_count": 397
+      },
+      "distance": 0.44944071769714355
+    },
+    {
+      "content": "The goal of our re-ranking approach is to improve the answer selection given the user question and the top-10 candidates. We focus on improving deployed QA systems that do not allow re-training or re-training comes at a high cost. Our re-ranking approach learns a similarity function using n-gram based features using the query, the answer and the initial system confidence as input. Our contributions are: (1) we generate a QA training corpus starting from 877 answers from the customer care domain of T-Mobile Austria, (2) we implement a state-of-the-art QA pipeline using neural sentence embeddings that encode queries in the same space than the answer index, and (3) we evaluate the QA pipeline and our re-ranking approach using a separately provided test set. The test set can be considered to be available after deployment of the system, e.g., based on feedback of users. Our results show that the system performance, in terms of top-n accuracy and the mean reciprocal rank, benefits from re-ranking using gradient boosted regression trees. On average, the mean reciprocal rank improves by 9.15%.\n\n## Introduction\n\nIn this work, we examine the problem of incrementally improving deployed QA systems in an industrial setting. We consider the domain of customer care of a wireless network provider and focus on answering frequent questions (focussing on the long tail of the question distribution BIBREF0 ). In this setting, the most frequent topics are covered by a separate industry-standard chatbot based on hand-crafted rules by dialogue engineers. Our proposed process is based on the augmented cross-industry standard process for data mining BIBREF1 (augmented CRISP data mining cycle). In particular, we are interested in methods for improving a model after its deployment through re-ranking of the initial ranking results. In advance, we follow the steps of the CRISP cycle towards deployment for generating a state-of-the-art baseline QA model.",
+      "metadata": {
+        "start_sentence": 1,
+        "end_sentence": 12,
+        "token_count": 387,
+        "char_start": 232,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "extension": ".md",
+        "char_end": 2190,
+        "chunk_index": 1
+      },
+      "distance": 0.45390182733535767
+    },
+    {
+      "content": "Our re-ranking approach learns a similarity function using n-gram based features using the query, the answer and the initial system confidence as input. Our contributions are: (1) we generate a QA training corpus starting from 877 answers from the customer care domain of T-Mobile Austria, (2) we implement a state-of-the-art QA pipeline using neural sentence embeddings that encode queries in the same space than the answer index, and (3) we evaluate the QA pipeline and our re-ranking approach using a separately provided test set. The test set can be considered to be available after deployment of the system, e.g., based on feedback of users. Our results show that the system performance, in terms of top-n accuracy and the mean reciprocal rank, benefits from re-ranking using gradient boosted regression trees. On average, the mean reciprocal rank improves by 9.15%.\n\n## Introduction\n\nIn this work, we examine the problem of incrementally improving deployed QA systems in an industrial setting. We consider the domain of customer care of a wireless network provider and focus on answering frequent questions (focussing on the long tail of the question distribution BIBREF0 ). In this setting, the most frequent topics are covered by a separate industry-standard chatbot based on hand-crafted rules by dialogue engineers. Our proposed process is based on the augmented cross-industry standard process for data mining BIBREF1 (augmented CRISP data mining cycle). In particular, we are interested in methods for improving a model after its deployment through re-ranking of the initial ranking results. In advance, we follow the steps of the CRISP cycle towards deployment for generating a state-of-the-art baseline QA model. First, we examine existing data (data understanding) and prepare a corpus for training (data preparation). Second, we implement and train a QA pipeline using state-of-the-art open source components (modelling).",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_end": 2401,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "end_sentence": 14,
+        "chunk_index": 2,
+        "extension": ".md",
+        "char_start": 463,
+        "start_sentence": 3,
+        "token_count": 381
+      },
+      "distance": 0.4574331045150757
+    },
+    {
+      "content": "Figure FIGREF11 sheds more light on this particular setting. It provides performance measures for all corpora and for different number of epochs used for model training. Pipelines that use 300 epochs for training range among the best for all corpora. When adding more natural user annotations, using 100 epochs achieves similar or better scores, in particular concerning the top-10 accuracy and the MRR. Re-ranking the top-10 results can only improve the performance in QA, if the correct answer is among the top-10 results. Therefore, we use the tensorflow_embedding pipeline with spellchecking, 100 epochs and the full training corpus as baseline for evaluating the re-ranking approach.\n\n## Re-Ranking Approach\n\nOur re-ranking approach compares a user query with the top-10 results of the baseline QA system. In contrast to the initial ranking, our re-ranking takes the content of the answer candidates into account instead of encoding the user query only. Our algorithm compares the text of the recent user query to each result. We include the answer text and the confidence value of the baseline system for computing a similarity estimate. Finally, we re-rank the results by their similarity to the query (see Algorithm SECREF5 ).\n\na user query INLINEFORM0 ; the corresponding list of top-10 results INLINEFORM1 including an answer INLINEFORM2 and the baseline confidence INLINEFORM3 ; an updated ranking INLINEFORM4 INLINEFORM5 INLINEFORM6 INLINEFORM7 INLINEFORM8 sort R' by confidences c', descending INLINEFORM9 INLINEFORM10 Re-Ranking Algorithm\n\nWe consider a data-driven similarity function that compares linguistic features of the user query and answer candidates and also takes into account the confidence of the baseline QA system. This similarity estimate shall enhance the baseline by using an extended data and feature space, but without neglecting the learned patterns of the baseline system.",
+      "metadata": {
+        "start_sentence": 98,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_start": 13244,
+        "end_sentence": 108,
+        "extension": ".md",
+        "chunk_index": 30,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_end": 15153,
+        "token_count": 384
+      },
+      "distance": 0.4606889486312866
+    },
+    {
+      "content": "We focus on the notion of improving an already deployed system. For QA dialogues based on structured knowledge representations, this can be achieved by maintaining and adapting the knowledgebase BIBREF13 , BIBREF14 , BIBREF15 . In addition, BIBREF1 proposes metacognition models for building self-reflective and adaptive AI systems, e.g., dialogue systems, that improve by introspection. Buck et al. present a method for reformulating user questions: their method automatically adapts user queries with the goal to improve the answer selection of an existing QA model BIBREF16 . Other works suggest humans-in-the-loop for improving QA systems. Savenkov and Agichtein use crowdsourcing for re-ranking retrieved answer candidates in a real-time QA framework BIBREF17 . In Guardian, crowdworkers prepare a dialogue system based on a certain web API and, after deployment, manage actual conversations with users BIBREF18 . EVORUS learns to select answers from multiple chatbots via crowdsourcing BIBREF19 . The result is a chatbot ensemble excels the performance of each individual chatbot. Williams et al. present a dialogue architecture that continuously learns from user interaction and feedback BIBREF20 . We propose a re-ranking algorithm similar to BIBREF17 : we train a similarity model using n-gram based features of QA pairs for improving the answer selection of a retrieval-based QA system.\n\n## Question Answering System\n\nWe implement our question answering system using state-of-the-art open source components. Our pipeline is based on the Rasa natural language understanding (NLU) framework BIBREF21 which offers two standard pipelines for text classification: spacy_sklearn and tensorflow_embedding. The main difference is that spacy_sklearn uses Spacy for feature extraction with pre-trained word embedding models and Scikit-learn BIBREF22 for text classification.",
+      "metadata": {
+        "char_end": 5914,
+        "end_sentence": 36,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "extension": ".md",
+        "token_count": 390,
+        "char_start": 4039,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "start_sentence": 24,
+        "chunk_index": 15
+      },
+      "distance": 0.46507638692855835
+    },
+    {
+      "content": "Pipelines that use 300 epochs for training range among the best for all corpora. When adding more natural user annotations, using 100 epochs achieves similar or better scores, in particular concerning the top-10 accuracy and the MRR. Re-ranking the top-10 results can only improve the performance in QA, if the correct answer is among the top-10 results. Therefore, we use the tensorflow_embedding pipeline with spellchecking, 100 epochs and the full training corpus as baseline for evaluating the re-ranking approach.\n\n## Re-Ranking Approach\n\nOur re-ranking approach compares a user query with the top-10 results of the baseline QA system. In contrast to the initial ranking, our re-ranking takes the content of the answer candidates into account instead of encoding the user query only. Our algorithm compares the text of the recent user query to each result. We include the answer text and the confidence value of the baseline system for computing a similarity estimate. Finally, we re-rank the results by their similarity to the query (see Algorithm SECREF5 ).\n\na user query INLINEFORM0 ; the corresponding list of top-10 results INLINEFORM1 including an answer INLINEFORM2 and the baseline confidence INLINEFORM3 ; an updated ranking INLINEFORM4 INLINEFORM5 INLINEFORM6 INLINEFORM7 INLINEFORM8 sort R' by confidences c', descending INLINEFORM9 INLINEFORM10 Re-Ranking Algorithm\n\nWe consider a data-driven similarity function that compares linguistic features of the user query and answer candidates and also takes into account the confidence of the baseline QA system. This similarity estimate shall enhance the baseline by using an extended data and feature space, but without neglecting the learned patterns of the baseline system. The possible improvement in top-1 accuracy is limited by the top-10 accuracy of the baseline system ( INLINEFORM0 ), because our re-ranking cannot choose from the remaining answers.",
+      "metadata": {
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_end": 15335,
+        "extension": ".md",
+        "start_sentence": 100,
+        "token_count": 389,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "chunk_index": 32,
+        "end_sentence": 109,
+        "char_start": 13414
+      },
+      "distance": 0.481143057346344
+    },
+    {
+      "content": "We address this in our QA pipeline generation by implementing a custom spell-checking component.\n\n## Baseline Performance Evaluation\n\nWe evaluate the baseline model using all training configurations in Table TABREF4 to find a well-performing baseline for our re-ranking experiment. We use the evaluation corpus as reference data and report the top-1 to top-10 accuracies and the mean reciprocal rank for the top-10 results (MRR@10) as performance metrics. For computing the top-n accuracy, we count all queries for which the QA pipeline contains a correct answer on rank 1 to n and divide the result by the number of test queries. The MRR is computed as the mean of reciprocal ranks over all test queries. The reciprocal rank for one query is defined as INLINEFORM0 : The RR is 1 if the correct answer is ranked first, INLINEFORM1 if it is at the second rank and so on. We set RR to zero, if the answer is not contained in the top-10 results. Results. Figure FIGREF10 shows the accuracy and MRR values for all conditions. We only restrict tensorflow_embedding to the default number of epochs which is 300. At the corpus level, we can observe that the accuracy and the MRR increase when training with additional user annotations for all pipeline configurations. For example, the spacy_sklearn pipeline without spell-checking achieves a top-10 accuracy of INLINEFORM0 and a MRR of INLINEFORM1 when using the kw training corpus with keywords only. Both measures increase to INLINEFORM2 and INLINEFORM3 , respectively, when adding two natural queries for training. In some cases, adding only 1 user query results in slightly better scores. However, the overall trend is that more user annotations yield better results.",
+      "metadata": {
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "chunk_index": 25,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "token_count": 364,
+        "extension": ".md",
+        "char_start": 10709,
+        "end_sentence": 93,
+        "start_sentence": 80,
+        "char_end": 12424
+      },
+      "distance": 0.48462826013565063
+    },
+    {
+      "content": "Therefore, we use the tensorflow_embedding pipeline with spellchecking, 100 epochs and the full training corpus as baseline for evaluating the re-ranking approach.\n\n## Re-Ranking Approach\n\nOur re-ranking approach compares a user query with the top-10 results of the baseline QA system. In contrast to the initial ranking, our re-ranking takes the content of the answer candidates into account instead of encoding the user query only. Our algorithm compares the text of the recent user query to each result. We include the answer text and the confidence value of the baseline system for computing a similarity estimate. Finally, we re-rank the results by their similarity to the query (see Algorithm SECREF5 ).\n\na user query INLINEFORM0 ; the corresponding list of top-10 results INLINEFORM1 including an answer INLINEFORM2 and the baseline confidence INLINEFORM3 ; an updated ranking INLINEFORM4 INLINEFORM5 INLINEFORM6 INLINEFORM7 INLINEFORM8 sort R' by confidences c', descending INLINEFORM9 INLINEFORM10 Re-Ranking Algorithm\n\nWe consider a data-driven similarity function that compares linguistic features of the user query and answer candidates and also takes into account the confidence of the baseline QA system. This similarity estimate shall enhance the baseline by using an extended data and feature space, but without neglecting the learned patterns of the baseline system. The possible improvement in top-1 accuracy is limited by the top-10 accuracy of the baseline system ( INLINEFORM0 ), because our re-ranking cannot choose from the remaining answers. Figure FIGREF12 shows how the re-ranking model is connected to the deployed QA system: it requires access to its in- and outputs for the additional ranking step. We consider the gradient boosted regression tree for learning a similarity function for re-ranking similar to BIBREF17 . The features for model training are extracted from pre-processed query-answer pairs.",
+      "metadata": {
+        "char_end": 15703,
+        "extension": ".md",
+        "start_sentence": 103,
+        "chunk_index": 35,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "end_sentence": 112,
+        "char_start": 13769,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "token_count": 379
+      },
+      "distance": 0.48484188318252563
+    },
+    {
+      "content": "# Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning\n\n## Abstract\n\nWe implement a method for re-ranking top-10 results of a state-of-the-art question answering (QA) system. The goal of our re-ranking approach is to improve the answer selection given the user question and the top-10 candidates. We focus on improving deployed QA systems that do not allow re-training or re-training comes at a high cost. Our re-ranking approach learns a similarity function using n-gram based features using the query, the answer and the initial system confidence as input. Our contributions are: (1) we generate a QA training corpus starting from 877 answers from the customer care domain of T-Mobile Austria, (2) we implement a state-of-the-art QA pipeline using neural sentence embeddings that encode queries in the same space than the answer index, and (3) we evaluate the QA pipeline and our re-ranking approach using a separately provided test set. The test set can be considered to be available after deployment of the system, e.g., based on feedback of users. Our results show that the system performance, in terms of top-n accuracy and the mean reciprocal rank, benefits from re-ranking using gradient boosted regression trees. On average, the mean reciprocal rank improves by 9.15%.\n\n## Introduction\n\nIn this work, we examine the problem of incrementally improving deployed QA systems in an industrial setting. We consider the domain of customer care of a wireless network provider and focus on answering frequent questions (focussing on the long tail of the question distribution BIBREF0 ). In this setting, the most frequent topics are covered by a separate industry-standard chatbot based on hand-crafted rules by dialogue engineers. Our proposed process is based on the augmented cross-industry standard process for data mining BIBREF1 (augmented CRISP data mining cycle).",
+      "metadata": {
+        "char_start": 0,
+        "start_sentence": 0,
+        "extension": ".md",
+        "chunk_index": 0,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_end": 1929,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "token_count": 385,
+        "end_sentence": 10
+      },
+      "distance": 0.4859837293624878
+    },
+    {
+      "content": "Re-ranking the top-10 results can only improve the performance in QA, if the correct answer is among the top-10 results. Therefore, we use the tensorflow_embedding pipeline with spellchecking, 100 epochs and the full training corpus as baseline for evaluating the re-ranking approach.\n\n## Re-Ranking Approach\n\nOur re-ranking approach compares a user query with the top-10 results of the baseline QA system. In contrast to the initial ranking, our re-ranking takes the content of the answer candidates into account instead of encoding the user query only. Our algorithm compares the text of the recent user query to each result. We include the answer text and the confidence value of the baseline system for computing a similarity estimate. Finally, we re-rank the results by their similarity to the query (see Algorithm SECREF5 ).\n\na user query INLINEFORM0 ; the corresponding list of top-10 results INLINEFORM1 including an answer INLINEFORM2 and the baseline confidence INLINEFORM3 ; an updated ranking INLINEFORM4 INLINEFORM5 INLINEFORM6 INLINEFORM7 INLINEFORM8 sort R' by confidences c', descending INLINEFORM9 INLINEFORM10 Re-Ranking Algorithm\n\nWe consider a data-driven similarity function that compares linguistic features of the user query and answer candidates and also takes into account the confidence of the baseline QA system. This similarity estimate shall enhance the baseline by using an extended data and feature space, but without neglecting the learned patterns of the baseline system. The possible improvement in top-1 accuracy is limited by the top-10 accuracy of the baseline system ( INLINEFORM0 ), because our re-ranking cannot choose from the remaining answers. Figure FIGREF12 shows how the re-ranking model is connected to the deployed QA system: it requires access to its in- and outputs for the additional ranking step. We consider the gradient boosted regression tree for learning a similarity function for re-ranking similar to BIBREF17 .",
+      "metadata": {
+        "chunk_index": 34,
+        "start_sentence": 102,
+        "extension": ".md",
+        "char_end": 15618,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_start": 13648,
+        "end_sentence": 111,
+        "token_count": 393
+      },
+      "distance": 0.48930633068084717
+    },
+    {
+      "content": "When adding more natural user annotations, using 100 epochs achieves similar or better scores, in particular concerning the top-10 accuracy and the MRR. Re-ranking the top-10 results can only improve the performance in QA, if the correct answer is among the top-10 results. Therefore, we use the tensorflow_embedding pipeline with spellchecking, 100 epochs and the full training corpus as baseline for evaluating the re-ranking approach.\n\n## Re-Ranking Approach\n\nOur re-ranking approach compares a user query with the top-10 results of the baseline QA system. In contrast to the initial ranking, our re-ranking takes the content of the answer candidates into account instead of encoding the user query only. Our algorithm compares the text of the recent user query to each result. We include the answer text and the confidence value of the baseline system for computing a similarity estimate. Finally, we re-rank the results by their similarity to the query (see Algorithm SECREF5 ).\n\na user query INLINEFORM0 ; the corresponding list of top-10 results INLINEFORM1 including an answer INLINEFORM2 and the baseline confidence INLINEFORM3 ; an updated ranking INLINEFORM4 INLINEFORM5 INLINEFORM6 INLINEFORM7 INLINEFORM8 sort R' by confidences c', descending INLINEFORM9 INLINEFORM10 Re-Ranking Algorithm\n\nWe consider a data-driven similarity function that compares linguistic features of the user query and answer candidates and also takes into account the confidence of the baseline QA system. This similarity estimate shall enhance the baseline by using an extended data and feature space, but without neglecting the learned patterns of the baseline system. The possible improvement in top-1 accuracy is limited by the top-10 accuracy of the baseline system ( INLINEFORM0 ), because our re-ranking cannot choose from the remaining answers.",
+      "metadata": {
+        "chunk_index": 33,
+        "char_end": 15335,
+        "end_sentence": 109,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "char_start": 13495,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "extension": ".md",
+        "token_count": 369,
+        "start_sentence": 101
+      },
+      "distance": 0.49944519996643066
+    },
+    {
+      "content": "We successfully reproduced the $TQA_1$ and $TQA_2$ architectures and adapted the latter. Then, we replaced the visual features in $TQA_2$ with those learnt by the FCC visual subnetwork both in a completely unsupervised way ($FCC_6$ in table TABREF15) and with pre-trained semantic embeddings ($FCC_7$), resulting in $TQA_4$ and $TQA_5$, respectively. While $TQA_{1-5}$ used no pre-trained embeddings at all, $TQA_{6-10}$ were trained including pre-trained Vecsigrafo semantic embeddings. Unlike FCC, where we used concatenation to combine pre-trained lemma and concept embeddings with the word embeddings learnt by the task, element-wise addition worked best in the case of TQA. Following the recommendations in BIBREF23, we pre-processed the TQA corpus to i) consider knowledge from previous lessons in the textbook in addition to the lesson of the question at hand and ii) address challenges like long question contexts with a large lexicon. In both text and diagram MC, applying the Pareto principle to reduce the maximum token sequence length in the text of each question, their answers and context improved accuracy considerably. This optimization allowed reducing the amount of text to consider for each question, improving the signal to noise ratio. Finally, we obtained the most relevant paragraphs for each question through tf-idf and trained the models using 10-fold cross validation, Adam, learning rate $10^{-2}$ and batch size 128. In text MC we also used 0.5 dropout and recurrent dropout in the LSTM layers. Fitting multi-modal sources into a single memory, the use of visual FCC features clearly outperforms all the TQA baselines in diagram MC.",
+      "metadata": {
+        "filename": "Look, Read and Enrich - Learning from Scientific Figures and their Captions.md",
+        "char_end": 28120,
+        "start_sentence": 149,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Look, Read and Enrich - Learning from Scientific Figures and their Captions.md",
+        "end_sentence": 158,
+        "token_count": 375,
+        "extension": ".md",
+        "chunk_index": 121,
+        "char_start": 26459
+      },
+      "distance": 0.5059903264045715
+    },
+    {
+      "content": "Wulczyn2017. Also, auc considers performance at multiple classification thresholds INLINEFORM0 (rejecting comment INLINEFORM1 when INLINEFORM2 , for different INLINEFORM3 values), which gives a more complete picture compared to reporting precision, recall, or F-scores for a particular INLINEFORM4 only. Accuracy is not an appropriate measure here, because of class imbalance (Table TABREF5 ). For methods that involve random initializations (all but the baselines), the results are averaged over three repetitions; we also report the standard error across the repetitions. User-specific information always improves our original rnn-based method (Table TABREF15 ), but the best results are obtained by adding user embeddings (uernn). Figure FIGREF16 visualizes the user embeddings learned by uernn. The two dimensions of Fig. FIGREF16 correspond to the two principal components of the user embeddings, obtained via pca.The colors and numeric labels reflect the rejection rates INLINEFORM0 of the corresponding users. Moving from left to right in Fig. FIGREF16 , the rejection rate increases, indicating that the user embeddings of uernn capture mostly the rejection rate INLINEFORM1 . This rate (a single scalar value per user) can also be captured by the simpler user-specific biases of ubrnn, which explains why ubrnn also performs well (second best results in Table TABREF15 ). Nevertheless, uernn performs better than ubrnn, suggesting that user embeddings capture more information than just a user-specific rejection rate bias. Three of the user types (Red, Yellow, Green) in effect also measure INLINEFORM0 , but in discretized form (three bins), which also explains why user type embeddings (ternn) also perform well (third best method). The performance of tbrnn is close to that of ternn, suggesting again that most of the information captured by user type embeddings can also be captured by simpler scalar user-type-specific biases.",
+      "metadata": {
+        "filename": "Improved Abusive Comment Moderation with User Embeddings.md",
+        "chunk_index": 24,
+        "end_sentence": 62,
+        "start_sentence": 51,
+        "char_start": 6975,
+        "extension": ".md",
+        "char_end": 8917,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved Abusive Comment Moderation with User Embeddings.md",
+        "token_count": 399
+      },
+      "distance": 0.5082612633705139
+    },
+    {
+      "content": "We focus on multiple-choice questions, 73% of the dataset. Table TABREF24 shows the performance of our model against the results reported in BIBREF23 for five TQA baselines: random, BiDAF (focused on text machine comprehension), text only ($TQA_1$, based on MemoryNet), text+image ($TQA_2$, VQA), and text+diagrams ($TQA_3$, DSDP-NET). We successfully reproduced the $TQA_1$ and $TQA_2$ architectures and adapted the latter. Then, we replaced the visual features in $TQA_2$ with those learnt by the FCC visual subnetwork both in a completely unsupervised way ($FCC_6$ in table TABREF15) and with pre-trained semantic embeddings ($FCC_7$), resulting in $TQA_4$ and $TQA_5$, respectively. While $TQA_{1-5}$ used no pre-trained embeddings at all, $TQA_{6-10}$ were trained including pre-trained Vecsigrafo semantic embeddings. Unlike FCC, where we used concatenation to combine pre-trained lemma and concept embeddings with the word embeddings learnt by the task, element-wise addition worked best in the case of TQA. Following the recommendations in BIBREF23, we pre-processed the TQA corpus to i) consider knowledge from previous lessons in the textbook in addition to the lesson of the question at hand and ii) address challenges like long question contexts with a large lexicon. In both text and diagram MC, applying the Pareto principle to reduce the maximum token sequence length in the text of each question, their answers and context improved accuracy considerably. This optimization allowed reducing the amount of text to consider for each question, improving the signal to noise ratio.",
+      "metadata": {
+        "char_start": 26123,
+        "start_sentence": 147,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Look, Read and Enrich - Learning from Scientific Figures and their Captions.md",
+        "token_count": 378,
+        "end_sentence": 155,
+        "chunk_index": 119,
+        "char_end": 27716,
+        "filename": "Look, Read and Enrich - Learning from Scientific Figures and their Captions.md",
+        "extension": ".md"
+      },
+      "distance": 0.5088425874710083
+    },
+    {
+      "content": "Table TABREF24 shows the performance of our model against the results reported in BIBREF23 for five TQA baselines: random, BiDAF (focused on text machine comprehension), text only ($TQA_1$, based on MemoryNet), text+image ($TQA_2$, VQA), and text+diagrams ($TQA_3$, DSDP-NET). We successfully reproduced the $TQA_1$ and $TQA_2$ architectures and adapted the latter. Then, we replaced the visual features in $TQA_2$ with those learnt by the FCC visual subnetwork both in a completely unsupervised way ($FCC_6$ in table TABREF15) and with pre-trained semantic embeddings ($FCC_7$), resulting in $TQA_4$ and $TQA_5$, respectively. While $TQA_{1-5}$ used no pre-trained embeddings at all, $TQA_{6-10}$ were trained including pre-trained Vecsigrafo semantic embeddings. Unlike FCC, where we used concatenation to combine pre-trained lemma and concept embeddings with the word embeddings learnt by the task, element-wise addition worked best in the case of TQA. Following the recommendations in BIBREF23, we pre-processed the TQA corpus to i) consider knowledge from previous lessons in the textbook in addition to the lesson of the question at hand and ii) address challenges like long question contexts with a large lexicon. In both text and diagram MC, applying the Pareto principle to reduce the maximum token sequence length in the text of each question, their answers and context improved accuracy considerably. This optimization allowed reducing the amount of text to consider for each question, improving the signal to noise ratio.",
+      "metadata": {
+        "char_start": 26182,
+        "filename": "Look, Read and Enrich - Learning from Scientific Figures and their Captions.md",
+        "end_sentence": 155,
+        "extension": ".md",
+        "char_end": 27716,
+        "token_count": 363,
+        "start_sentence": 148,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Look, Read and Enrich - Learning from Scientific Figures and their Captions.md",
+        "chunk_index": 120
+      },
+      "distance": 0.5195347666740417
+    },
+    {
+      "content": "Reschke Noisy-OR: a sequence tagger with a \"Noisy-OR\" form of aggregation that discourages the model from predicting the same value for multiple slots. Reschke Best: a sequence tagger using a cost-sensitive classifier, optimized with SEARN BIBREF17 , a learning-to-search framework. Each of these models uses features drawn from dependency trees, local context (unigram/part-of-speech features for up to 5 neighboring words), sentence context (bag-of-word/part-of-speech), words/part-of-speech of words occurring within the value, as well as the entity type of the mention itself. The representation and scoring components of our architecture, with an additional slot for predicting a null value. The INLINEFORM0 scores are used when constructing the loss and during decoding. These scores can also be aggregated in a max/sum manner after decoding, but such aggregation is not incorporated during training. Representation, scoring, and aggregation components, trained end-to-end with a cluster-level loss. Null values are predicted as described in Sec. UID18 .\n\n\n\nkadlec2016 present AS Reader, a state-of-the-art model for cloze-style QA. Like our architecture, AS Reader aggregates mention-level scores, pooling evidence for each answer candidate. However, in cloze-style QA an entity is often mentioned in complementary contexts throughout the text, but are frequently in similar contexts in news cluster extraction. We tailor AS Reader to event extraction to illustrate the importance of choosing an aggregation which reflects how the gold labels are applied to the data. EE-AS Reader is implemented by applying Eq. EQREF9 and Eq. to each document, as opposed to clusters, as documents are analogous to sentences in the cloze-style QA task. We then concatenate the resulting vectors, and apply sum aggregation as before.\n\n## Evaluation\n\nWe evaluate configurations of our proposed architecture across three measures.",
+      "metadata": {
+        "filename": "Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md",
+        "char_end": 19698,
+        "char_start": 17779,
+        "start_sentence": 104,
+        "end_sentence": 117,
+        "chunk_index": 58,
+        "token_count": 384,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md"
+      },
+      "distance": 0.5200340747833252
+    },
+    {
+      "content": "Most existing biomedical QA systems employ a traditional QA pipeline, similar in structure to the baseline system by weissenborn2013answering. They consist of several discrete steps, e.g., named-entity recognition, question classification, and candidate answer scoring. These systems require a large amount of resources and feature engineering that is specific to the biomedical domain. For example, OAQA BIBREF1 , which has been very successful in last year's challenge, uses a biomedical parser, entity tagger and a thesaurus to retrieve synonyms. Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task. We build upon FastQA BIBREF2 , an extractive factoid QA system which achieves state-of-the-art results on QA benchmarks that provide large amounts of training data. For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions. We do, however, generalize the FastQA output layer in order to be able to answer list questions in addition to factoid questions.\n\n## Model\n\nOur system is a neural network which takes as input a question and a context (i.e., the snippets) and outputs start and end pointers to tokens in the context. At its core, we use FastQA BIBREF2 , a state-of-the-art neural QA system.",
+      "metadata": {
+        "char_start": 2146,
+        "chunk_index": 3,
+        "end_sentence": 31,
+        "char_end": 3827,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "start_sentence": 20,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "token_count": 365,
+        "extension": ".md"
+      },
+      "distance": 0.5209934711456299
+    },
+    {
+      "content": "We want to answer the question whether our re-ranking approach can improve the performance of the baseline QA pipeline after deployment. For that, we use the evaluation corpus ( INLINEFORM0 ) for training and evaluating our re-ranking method using 10-fold cross-validation, i.e., INLINEFORM1 of the data is used for training and INLINEFORM2 for testing with 10 different train-test splits. The training and testing procedure per data split of the cross-validation is shown in Algorithm SECREF5 . For each sample query INLINEFORM0 in the train set INLINEFORM1 , we include the correct answer INLINEFORM2 and one randomly selected negative answer candidate INLINEFORM3 for a balanced model training. We skip a sample, if the correct answer is not contained in the top-10 results: we include INLINEFORM4 of the data (see top-10 accuracy of the baseline QA model in Figure FIGREF11 ). The baseline QA model INLINEFORM5 and the trained re-ranking method INLINEFORM6 are applied to all sample queries in the test set INLINEFORM7 . Considered performance metrics are computed using the re-ranked top-10 INLINEFORM8 . We repeat the cross-validation 5 times to reduce effects introduced by the random selection of negative samples. We report the average metrics from 10 cross-validation folds and the 5 repetitions of the evaluation procedure. Results. The averaged cross-validation results of our evaluation, in terms of top-n accuracies and the MRR@10, are shown in Table TABREF15 : the top-1 to top-9 accuracies improve consistently. The relative improvement decreases from INLINEFORM0 for the top-1 accuracy to INLINEFORM1 for the top-9 accuracy. The top-10 accuracy stays constant, because the re-ranking cannot choose from outside the top-10 candidates.",
+      "metadata": {
+        "chunk_index": 47,
+        "filename": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning.md",
+        "start_sentence": 115,
+        "extension": ".md",
+        "char_end": 18718,
+        "end_sentence": 127,
+        "token_count": 373,
+        "char_start": 16967
+      },
+      "distance": 0.521725594997406
+    },
+    {
+      "content": "Two years ago, this was a contentious decision as the zeitgeist was that new models were frequently published, and this choice would hamstring the developers. However, as the pace of new model building blocks has slowed, domain engineers no longer feel the need to fine-tune individual components at the level of TensorFlow. Ludwig has taken this approach and garnered adoption. Although developed separately, Overton's schema looks very similar to Ludwig's programs and from conversations with the developers, shared similar motivations. Ludwig, however, focused on the one-off model building process not the management of the model lifecycle. Overton itself only supports text processing, but we are prototyping image, video, and multimodal applications.\n\n## An Overview of Overton ::: Major Design Decisions and Lessons ::: Engineers are Comfortable with Automatic Hyperparameter Tuning\n\nHyperparameter tuning is conceptually important as it allows Overton to avoid specifying parameters in the schema for the model builder. Engineers are comfortable with automatic tuning, and first versions of all Overton systems are tuned using standard approaches. Of course, engineers may override the search: Overton is used to produce servable models, and so due to SLAs, production models often pin certain key parameters to avoid tail performance regressions.\n\n## An Overview of Overton ::: Major Design Decisions and Lessons ::: Make it easy to manage ancillary data products\n\nOverton is also used to produce back-end data products (e.g., updated word or multitask embeddings) and multiple versions of the same model. Inspired by HuggingFace BIBREF10, Overton tries to make it easy to drop in new pretrained embeddings as they arrive: they are simply loaded as payloads. Teams use multiple models to train a “large” and a “small” model on the same data. The large model is often used to populate caches and do error analysis, while the small model must meet SLA requirements. Overton makes it easy to keep these two models synchronized.",
+      "metadata": {
+        "start_sentence": 149,
+        "token_count": 400,
+        "extension": ".md",
+        "chunk_index": 73,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Overton A Data System for Monitoring and Improving Machine-Learned Products.md",
+        "end_sentence": 160,
+        "filename": "Overton A Data System for Monitoring and Improving Machine-Learned Products.md",
+        "char_start": 23972,
+        "char_end": 26006
+      },
+      "distance": 0.5218545198440552
+    },
+    {
+      "content": "The INLINEFORM0 scores are used when constructing the loss and during decoding. These scores can also be aggregated in a max/sum manner after decoding, but such aggregation is not incorporated during training. Representation, scoring, and aggregation components, trained end-to-end with a cluster-level loss. Null values are predicted as described in Sec. UID18 .\n\n\n\nkadlec2016 present AS Reader, a state-of-the-art model for cloze-style QA. Like our architecture, AS Reader aggregates mention-level scores, pooling evidence for each answer candidate. However, in cloze-style QA an entity is often mentioned in complementary contexts throughout the text, but are frequently in similar contexts in news cluster extraction. We tailor AS Reader to event extraction to illustrate the importance of choosing an aggregation which reflects how the gold labels are applied to the data. EE-AS Reader is implemented by applying Eq. EQREF9 and Eq. to each document, as opposed to clusters, as documents are analogous to sentences in the cloze-style QA task. We then concatenate the resulting vectors, and apply sum aggregation as before.\n\n## Evaluation\n\nWe evaluate configurations of our proposed architecture across three measures. The first is a modified version of standard precision, recall, and F INLINEFORM0 , as proposed by reschke2014. It deviates from the standard protocol by (1) awarding full recall for any slot when a single predicted value is contained in the gold slot, (2) only penalizing slots for which there are findable gold values in the text, and (3) limiting candidate values to the set of entities proposed by the Stanford NER system and included in the data set release. Eight of the fifteen slots are used in evaluation. Similarly, the second evaluation measure we present is standard precision, recall, and F INLINEFORM1 , specifically for null values. We also evaluate the models using mean reciprocal rank (MRR).",
+      "metadata": {
+        "char_start": 18476,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md",
+        "token_count": 387,
+        "end_sentence": 122,
+        "start_sentence": 108,
+        "extension": ".md",
+        "chunk_index": 59,
+        "char_end": 20407,
+        "filename": "Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md"
+      },
+      "distance": 0.5241962671279907
+    },
+    {
+      "content": "GRU- has been widely used in the literature to model sequential problems. RNN applies the same set of weights recursively as follow: DISPLAYFORM0 \n\nGRU is very similar to LSTM with the following equations: DISPLAYFORM0 DISPLAYFORM1 \n\nGRU has two gates, a reset gate INLINEFORM0 , and an update gate INLINEFORM1 . Intuitively, the reset gate determines how to combine the new input with the previous memory, and the update gate defines how much of the previous memory to keep around. We use Keras GRNN implementation to setup our experiments. We note that GRU units are a concatenation of GRU layers in each task. Attention layer - GRUs update their hidden state h(t) as they process a sequence and the final hidden state holds the summation of all other history information. Attention layer BIBREF2 modifies this process such that representation of each hidden state is an output in each GRU unit to analyze whether this is an important feature for prediction. Model Architecture - our model has an embedding layer of 300 dimensions using fasttext embedding, and 1024 dimensions using ELMo BIBREF3 embedding. GRU layer has 70 hidden unites. We have 3 perceptron layers with size 300. Last layer is a softmax layer to predict emotion tags. Textual information layers (explained in section SECREF8 ) are concatenated with GRU layer as auxiliary layer. We utilize a dropout BIBREF4 layer after the first perceptron layer for regularization.\n\n## Textual Information\n\nSentiment and objective Information (SOI)- relativity of subjectivity and sentiment with emotion are well studied in the literature. To craft these features we use SentiwordNet BIBREF5 , we create sentiment and subjective score per word in each sentences.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/GWU NLP Lab at SemEval-2019 Task 3 EmoContext Effective Contextual Information in Models for Emotion Detection in Sentence-level in a Multigenre Corpus.md",
+        "filename": "GWU NLP Lab at SemEval-2019 Task 3 EmoContext Effective Contextual Information in Models for Emotion Detection in Sentence-level in a Multigenre Corpus.md",
+        "token_count": 372,
+        "end_sentence": 26,
+        "extension": ".md",
+        "start_sentence": 13,
+        "char_start": 2368,
+        "chunk_index": 10,
+        "char_end": 4087
+      },
+      "distance": 0.5253617763519287
+    },
+    {
+      "content": "The two dimensions of Fig. FIGREF16 correspond to the two principal components of the user embeddings, obtained via pca.The colors and numeric labels reflect the rejection rates INLINEFORM0 of the corresponding users. Moving from left to right in Fig. FIGREF16 , the rejection rate increases, indicating that the user embeddings of uernn capture mostly the rejection rate INLINEFORM1 . This rate (a single scalar value per user) can also be captured by the simpler user-specific biases of ubrnn, which explains why ubrnn also performs well (second best results in Table TABREF15 ). Nevertheless, uernn performs better than ubrnn, suggesting that user embeddings capture more information than just a user-specific rejection rate bias. Three of the user types (Red, Yellow, Green) in effect also measure INLINEFORM0 , but in discretized form (three bins), which also explains why user type embeddings (ternn) also perform well (third best method). The performance of tbrnn is close to that of ternn, suggesting again that most of the information captured by user type embeddings can also be captured by simpler scalar user-type-specific biases. The user type biases INLINEFORM1 learned by tbrnn are shown in Table TABREF18 . The bias of the Red type is the largest, the bias of the Green type is the smallest, and the biases of the Unknown and Yellow types are in between, as expected (Section SECREF3 ). The same observations hold for the average user-specific biases INLINEFORM2 learned by ubrnn (Table TABREF18 ). Overall, Table TABREF15 indicates that user-specific information (uernn, ubrnn) is better than user-type information (ternn, tbrnn), and that embeddings (uernn, ternn) are better than the scalar biases (ubrnn, tbrnn), though the differences are small.",
+      "metadata": {
+        "char_end": 9541,
+        "end_sentence": 66,
+        "filename": "Improved Abusive Comment Moderation with User Embeddings.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved Abusive Comment Moderation with User Embeddings.md",
+        "char_start": 7774,
+        "extension": ".md",
+        "start_sentence": 57,
+        "token_count": 390,
+        "chunk_index": 28
+      },
+      "distance": 0.5256791114807129
+    },
+    {
+      "content": "Model architecture and parameter values were tuned on the development set, and are as follows (chosen values in bold):\n\nThe number of training epochs is determined via early stopping with respect to the model performance on development data. The pre-trained word embeddings are 200-dimensional GLoVe embeddings BIBREF16 .\n\n## Systems\n\nWe evaluate on four categories of architecture:\n\nreschke2014 proposed several methods for event extraction in this scenario. We compare against three notable examples drawn from this work:\n\n\n\n[leftmargin=*]\n\nReschke CRF: a conditional random field model. Reschke Noisy-OR: a sequence tagger with a \"Noisy-OR\" form of aggregation that discourages the model from predicting the same value for multiple slots. Reschke Best: a sequence tagger using a cost-sensitive classifier, optimized with SEARN BIBREF17 , a learning-to-search framework. Each of these models uses features drawn from dependency trees, local context (unigram/part-of-speech features for up to 5 neighboring words), sentence context (bag-of-word/part-of-speech), words/part-of-speech of words occurring within the value, as well as the entity type of the mention itself. The representation and scoring components of our architecture, with an additional slot for predicting a null value. The INLINEFORM0 scores are used when constructing the loss and during decoding. These scores can also be aggregated in a max/sum manner after decoding, but such aggregation is not incorporated during training. Representation, scoring, and aggregation components, trained end-to-end with a cluster-level loss. Null values are predicted as described in Sec. UID18 .\n\n\n\nkadlec2016 present AS Reader, a state-of-the-art model for cloze-style QA. Like our architecture, AS Reader aggregates mention-level scores, pooling evidence for each answer candidate.",
+      "metadata": {
+        "chunk_index": 57,
+        "extension": ".md",
+        "char_end": 19028,
+        "start_sentence": 101,
+        "char_start": 17189,
+        "token_count": 378,
+        "filename": "Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md",
+        "end_sentence": 113,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md"
+      },
+      "distance": 0.5265983939170837
+    },
+    {
+      "content": "Figure FIGREF16 visualizes the user embeddings learned by uernn. The two dimensions of Fig. FIGREF16 correspond to the two principal components of the user embeddings, obtained via pca.The colors and numeric labels reflect the rejection rates INLINEFORM0 of the corresponding users. Moving from left to right in Fig. FIGREF16 , the rejection rate increases, indicating that the user embeddings of uernn capture mostly the rejection rate INLINEFORM1 . This rate (a single scalar value per user) can also be captured by the simpler user-specific biases of ubrnn, which explains why ubrnn also performs well (second best results in Table TABREF15 ). Nevertheless, uernn performs better than ubrnn, suggesting that user embeddings capture more information than just a user-specific rejection rate bias. Three of the user types (Red, Yellow, Green) in effect also measure INLINEFORM0 , but in discretized form (three bins), which also explains why user type embeddings (ternn) also perform well (third best method). The performance of tbrnn is close to that of ternn, suggesting again that most of the information captured by user type embeddings can also be captured by simpler scalar user-type-specific biases. The user type biases INLINEFORM1 learned by tbrnn are shown in Table TABREF18 . The bias of the Red type is the largest, the bias of the Green type is the smallest, and the biases of the Unknown and Yellow types are in between, as expected (Section SECREF3 ). The same observations hold for the average user-specific biases INLINEFORM2 learned by ubrnn (Table TABREF18 ).",
+      "metadata": {
+        "char_end": 9289,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved Abusive Comment Moderation with User Embeddings.md",
+        "token_count": 339,
+        "end_sentence": 65,
+        "start_sentence": 56,
+        "char_start": 7709,
+        "extension": ".md",
+        "filename": "Improved Abusive Comment Moderation with User Embeddings.md",
+        "chunk_index": 27
+      },
+      "distance": 0.5270483493804932
+    },
+    {
+      "content": "EE-AS Reader is implemented by applying Eq. EQREF9 and Eq. to each document, as opposed to clusters, as documents are analogous to sentences in the cloze-style QA task. We then concatenate the resulting vectors, and apply sum aggregation as before.\n\n## Evaluation\n\nWe evaluate configurations of our proposed architecture across three measures. The first is a modified version of standard precision, recall, and F INLINEFORM0 , as proposed by reschke2014. It deviates from the standard protocol by (1) awarding full recall for any slot when a single predicted value is contained in the gold slot, (2) only penalizing slots for which there are findable gold values in the text, and (3) limiting candidate values to the set of entities proposed by the Stanford NER system and included in the data set release. Eight of the fifteen slots are used in evaluation. Similarly, the second evaluation measure we present is standard precision, recall, and F INLINEFORM1 , specifically for null values. We also evaluate the models using mean reciprocal rank (MRR). When calculating the F INLINEFORM0 -based evaluation measure we decode the model by taking the single highest-scoring value for each slot. However, this does not necessarily reflect the quality of the overall value ranking produced by the model. For this reason we include MRR, defined as: DISPLAYFORM0 \n\nwhere rank INLINEFORM0 is the rank position of the first correct value for a given cluster and slot pair INLINEFORM1 , and INLINEFORM2 , the number of such pairs, is INLINEFORM3 , the product of the total number of clusters with the total number of predicted slots.\n\n## Results\n\nResults are presented in Table TABREF44 . In comparison to previous work, our any configuration of our RAC architecture with sum-based aggregation outperforms the best existing systems by a minimum of 9.8 F INLINEFORM0 .",
+      "metadata": {
+        "start_sentence": 116,
+        "end_sentence": 126,
+        "extension": ".md",
+        "filename": "Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md",
+        "char_end": 21212,
+        "char_start": 19354,
+        "token_count": 389,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md",
+        "chunk_index": 62
+      },
+      "distance": 0.5272044539451599
+    },
+    {
+      "content": "Additionally, we have used enthttps://stackoverflow.com/questions/19053077/looping-over-data-and-creating-individual-figuresropy regularization. Where, $p(\\tilde{y}_{t})=p(\\tilde{y}_{t} | \\tilde{y}_{1}, \\tilde{y}_{2}, ..., \\tilde{y}_{t-1}, x)$ is the sampling probability and $V$ is the size of the vocabulary. It is similar to the exploration-exploitation trade-off. $\\alpha $ is the regularization coefficient that explicitly controls this trade-off: a higher $\\alpha $ corresponds to more exploration, and a lower $\\alpha $ corresponds to more exploitation. We have found that all TensorFlow based open-source implementations of self-critic models use a function (tf.py_func) that runs only on CPU and it is very slow. To the best of our knowledge, ours is the first GPU based implementation.\n\n## Experiments and Results ::: Dataset\n\nWe used the CNN/Daily Mail dataset BIBREF7, which has been used as the standard benchmark to compare text summarization models. This corpus has 286,817 training pairs, 13,368 validation pairs, and 11,487 test pairs, as defined by their scripts. The source document in the training set has 766 words spanning 29.74 sentences on an average while the summaries consist of 53 words and 3.72 sentences BIBREF7. The unique characteristics of this dataset such as long documents, and ordered multi-sentence summaries present exciting challenges, mainly because the proven sequence-to-sequence LSTM based models find it hard to learn long-term dependencies in long documents. We have used the same train/validation/test split and examples for a fair comparison with the existing models.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "chunk_index": 103,
+        "filename": "Read, Highlight and Summarize A Hierarchical Neural Semantic Encoder-based Approach.md",
+        "char_end": 22991,
+        "char_start": 21375,
+        "end_sentence": 130,
+        "extension": ".md",
+        "start_sentence": 122,
+        "token_count": 384
+      },
+      "distance": 0.5276613831520081
+    },
+    {
+      "content": "The lr layer is modified as follows, where INLINEFORM4 is the bias of the author of INLINEFORM5 . DISPLAYFORM0 \n\nWe expected ubrnn to learn higher (or lower) INLINEFORM0 biases for users whose posts were frequently rejected (accepted) in the training data, biasing the system towards rejecting (accepting) their posts.\n\ntbrnn: This is the rnn-based method with user type biases. Each user type INLINEFORM0 is mapped to a user type bias INLINEFORM1 . The lr layer is modified as follows; INLINEFORM2 is the bias of the type of the author. DISPLAYFORM0 \n\nWe expected tbrnn to learn a higher INLINEFORM0 for the red user type (frequently rejected), and a lower INLINEFORM1 for the green user type (frequently accepted), with the biases of the other two types in between. In all methods above, we use 300-dimensional word embeddings, user and user type embeddings with INLINEFORM0 dimensions, and INLINEFORM1 hidden units in the gru cells, as in our previous experiments BIBREF0 , where we tuned all hyper-parameters on 2% held-out training comments. Early stopping evaluates on the same held-out subset. User and user type embeddings are randomly initialized and updated by backpropagation. Word embeddings are initialized to the word2vec embeddings of our previous work BIBREF0 , which were pretrained on 5.2M Gazzetta comments. Out of vocabulary words, meaning words not encountered or encountered only once in the training set and/or words with no initial embeddings, are mapped (during both training and testing) to a single randomly initialized word embedding, updated by backpropagation.",
+      "metadata": {
+        "char_start": 4687,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved Abusive Comment Moderation with User Embeddings.md",
+        "char_end": 6278,
+        "token_count": 347,
+        "start_sentence": 37,
+        "extension": ".md",
+        "chunk_index": 13,
+        "filename": "Improved Abusive Comment Moderation with User Embeddings.md",
+        "end_sentence": 46
+      },
+      "distance": 0.5283247232437134
+    },
+    {
+      "content": "We then concatenate the resulting vectors, and apply sum aggregation as before.\n\n## Evaluation\n\nWe evaluate configurations of our proposed architecture across three measures. The first is a modified version of standard precision, recall, and F INLINEFORM0 , as proposed by reschke2014. It deviates from the standard protocol by (1) awarding full recall for any slot when a single predicted value is contained in the gold slot, (2) only penalizing slots for which there are findable gold values in the text, and (3) limiting candidate values to the set of entities proposed by the Stanford NER system and included in the data set release. Eight of the fifteen slots are used in evaluation. Similarly, the second evaluation measure we present is standard precision, recall, and F INLINEFORM1 , specifically for null values. We also evaluate the models using mean reciprocal rank (MRR). When calculating the F INLINEFORM0 -based evaluation measure we decode the model by taking the single highest-scoring value for each slot. However, this does not necessarily reflect the quality of the overall value ranking produced by the model. For this reason we include MRR, defined as: DISPLAYFORM0 \n\nwhere rank INLINEFORM0 is the rank position of the first correct value for a given cluster and slot pair INLINEFORM1 , and INLINEFORM2 , the number of such pairs, is INLINEFORM3 , the product of the total number of clusters with the total number of predicted slots.\n\n## Results\n\nResults are presented in Table TABREF44 . In comparison to previous work, our any configuration of our RAC architecture with sum-based aggregation outperforms the best existing systems by a minimum of 9.8 F INLINEFORM0 . In comparison to the various Mention-CNN systems, it is clear that this improvement is not a result of different features or the use of pre-trained word embeddings, or even the representational power of the CNN-based embeddings.",
+      "metadata": {
+        "token_count": 394,
+        "chunk_index": 63,
+        "char_end": 21441,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md",
+        "start_sentence": 117,
+        "end_sentence": 127,
+        "char_start": 19523,
+        "filename": "Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md",
+        "extension": ".md"
+      },
+      "distance": 0.5283460021018982
+    },
+    {
+      "content": "The TensorFlow production tools are unmatched. The PyTorch execution mode also allows REPL and in-Jupyter-notebook debugging, which engineers use to repurpose elements, e.g., query similarity features. Even if a team uses a single runtime, different runtime services will inevitably use different versions of that runtime, and Overton insulates the modeling teams from the underlying changes in production serving infrastructure.\n\n## An Overview of Overton ::: Major Design Decisions and Lessons ::: Model Independence and Zero-code Deep Learning\n\nA major design choice at the outset of the project was that domain engineers should not be forced to write traditional deep learning modeling code. Two years ago, this was a contentious decision as the zeitgeist was that new models were frequently published, and this choice would hamstring the developers. However, as the pace of new model building blocks has slowed, domain engineers no longer feel the need to fine-tune individual components at the level of TensorFlow. Ludwig has taken this approach and garnered adoption. Although developed separately, Overton's schema looks very similar to Ludwig's programs and from conversations with the developers, shared similar motivations. Ludwig, however, focused on the one-off model building process not the management of the model lifecycle. Overton itself only supports text processing, but we are prototyping image, video, and multimodal applications.\n\n## An Overview of Overton ::: Major Design Decisions and Lessons ::: Engineers are Comfortable with Automatic Hyperparameter Tuning\n\nHyperparameter tuning is conceptually important as it allows Overton to avoid specifying parameters in the schema for the model builder. Engineers are comfortable with automatic tuning, and first versions of all Overton systems are tuned using standard approaches.",
+      "metadata": {
+        "char_start": 23276,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Overton A Data System for Monitoring and Improving Machine-Learned Products.md",
+        "end_sentence": 155,
+        "filename": "Overton A Data System for Monitoring and Improving Machine-Learned Products.md",
+        "char_end": 25128,
+        "chunk_index": 70,
+        "token_count": 338,
+        "extension": ".md",
+        "start_sentence": 146
+      },
+      "distance": 0.5284526944160461
+    },
+    {
+      "content": "This corpus contains coreference chains of named entities, nouns and pronouns (such as “the president” – “JFK” – “he” – “his”). The dependency tree and semantic frames provided by the linguistic module are used to solve ellipsis by taking into account the syntactic and semantic structure of the previous question. Once the question has been resolved, it calls the QA systems and passes their results to the generation module.\n\n## Architectural Description ::: The Dialogue System ::: Generation\n\nThe generation component either returns the short answer provided by QA systems or relies on an external generation module that uses dependency grammar templates to generate more elaborated answers.\n\n## Architectural Description ::: QA Systems\n\nTwo complementary question answering components were integrated into the system: the Reasoning QA and Search QA. Each of these QA systems computes a confidence score for every answer by using icsiboost BIBREF9, an Adaboost-based classifier trained on a corpus of around 21 000 questions. The Context Manager takes into account these scores to pick the higher-confidence of the two answers. Besides the QA components, there are two other components that are able to provide complementary information about the Wikidata's entities under discussion: Documentary and Entity Sheet.\n\n## Architectural Description ::: QA Systems ::: Reasoning QA\n\nThe Reasoning QA system first parses the question by using a Prolog definite clause grammar (DCG), extended with word-embeddings to support variability in the vocabulary. Then it explores a graph containing logical patterns that are used to produce requests in SPARQL that agree with the question.\n\n## Architectural Description ::: QA Systems ::: Search QA\n\nThe Search QA system uses an internal knowledge base, which finely indexes data using Elasticsearch. It is powered by Wikidata and enriched by Wikipedia, especially to calculate a Page-Rank BIBREF10 on each entity. This QA system first determines the potential named entities in the question (i.e. subjects, predicates, and types of subjects).",
+      "metadata": {
+        "char_start": 5132,
+        "char_end": 7216,
+        "start_sentence": 27,
+        "end_sentence": 35,
+        "filename": "Spoken Conversational Search for General Knowledge.md",
+        "token_count": 399,
+        "extension": ".md",
+        "chunk_index": 24,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Spoken Conversational Search for General Knowledge.md"
+      },
+      "distance": 0.5288082361221313
+    },
+    {
+      "content": "The conventional SLU pipeline is composed of two modules: an automatic speech recognition (ASR) module that maps the speech to a text transcript, and a natural language understanding (NLU) module that maps the text transcript to the speaker's intent BIBREF1 , BIBREF2 , BIBREF3 . An alternative approach that is beginning to gain popularity is end-to-end SLU BIBREF4 , BIBREF5 , BIBREF6 , BIBREF7 , BIBREF8 . In end-to-end SLU, a single trainable model maps the speech audio directly to the speaker's intent without explicitly producing a text transcript (Fig. FIGREF4 ). Unlike the conventional SLU pipeline, end-to-end SLU:\n\nEnd-to-end models have been made possible by deep learning, which automatically learns hierarchical representations of the input signal BIBREF9 , BIBREF10 , BIBREF11 , BIBREF12 , BIBREF13 . Speech is natural to represent in a hierarchical way: waveform INLINEFORM0 phonemes INLINEFORM1 morphemes INLINEFORM2 words INLINEFORM3 concepts INLINEFORM4 meaning. However, because speech signals are high-dimensional and highly variable even for a single speaker, training deep models and learning these hierarchical representations without a large amount of training data is difficult. The computer vision BIBREF14 , BIBREF15 , natural language processing BIBREF16 , BIBREF17 , BIBREF18 , BIBREF19 , BIBREF20 , and ASR BIBREF21 , BIBREF22 communities have attacked the problem of limited supervised training data with great success by pre-training deep models on related tasks for which there is more training data.",
+      "metadata": {
+        "char_end": 2935,
+        "extension": ".md",
+        "chunk_index": 7,
+        "token_count": 361,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Speech Model Pre-training for End-to-End Spoken Language Understanding.md",
+        "end_sentence": 13,
+        "filename": "Speech Model Pre-training for End-to-End Spoken Language Understanding.md",
+        "start_sentence": 7,
+        "char_start": 1399
+      },
+      "distance": 0.5291976928710938
+    },
+    {
+      "content": "Our proposed model, RCNN-RoBERTa, achieve state-of-the-art performance under six metrics over four benchmark dataset, denoting that transfer learning non-literal forms of language. Moreover, RCNN-RoBERTa model outperforms all other state-of-the-art approaches tested including BERT, XLnet, ELMo, and USE under all metric, some by a large factor.\n\n## Appendix\n\nIn our experiments we compared our model with several seven different classifiers under different settings. For the ELMo system we used the mean-pooling of all contextualized word representations, i.e. character-based embedding representations and the output of the two layer LSTM resulting with a 1024 dimensional vector, and passed it through two deep dense ReLu activated layers with 256 and 64 units. Similarly, USE embeddings are trained with a Transformer encoder and output 512 dimensional vector for each sample, which is also passed through through two deep dense ReLu activated layers with 256 and 64 units. Both ELMo and USE embeddings retrieved from TensorFlow Hub. NBSVM system was modified according to BIBREF93 and trained with a ${10^{-3}}$ leaning rate for 5 epochs with Adam optimizer BIBREF100. FastText system was implemented by utilizing pre-trained embeddings BIBREF94 passed through a global max-pooling and a 64 unit fully connected layer. System was trained with Adam optimizer with learning rate ${0.1}$ for 3 epochs. XLnet model implemented using the base-cased model with 12 layers, 768 hidden units and 12 attention heads. Model trained with learning rate ${4 \\times 10^{-5}}$ using ${10^{-5}}$ weight decay for 3 epochs.",
+      "metadata": {
+        "char_start": 31989,
+        "token_count": 377,
+        "end_sentence": 179,
+        "char_end": 33600,
+        "extension": ".md",
+        "start_sentence": 170,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/A Transformer-based approach to Irony and Sarcasm detection.md",
+        "filename": "A Transformer-based approach to Irony and Sarcasm detection.md",
+        "chunk_index": 143
+      },
+      "distance": 0.5293782353401184
+    },
+    {
+      "content": "For factoid questions, the system's responses are interpreted as a ranked list of answer candidates. They are evaluated using mean-reciprocal rank (MRR). For list questions, the system's responses are interpreted as a set of answers to the list question. Precision and recall are computed by comparing the given answers to the gold-standard answers. F1 score, i.e., the harmonic mean of precision and recall, is used as the official evaluation measure . Most existing biomedical QA systems employ a traditional QA pipeline, similar in structure to the baseline system by weissenborn2013answering. They consist of several discrete steps, e.g., named-entity recognition, question classification, and candidate answer scoring. These systems require a large amount of resources and feature engineering that is specific to the biomedical domain. For example, OAQA BIBREF1 , which has been very successful in last year's challenge, uses a biomedical parser, entity tagger and a thesaurus to retrieve synonyms. Our system, on the other hand, is based on a neural network QA architecture that is trained end-to-end on the target task. We build upon FastQA BIBREF2 , an extractive factoid QA system which achieves state-of-the-art results on QA benchmarks that provide large amounts of training data. For example, SQuAD BIBREF3 provides a dataset of $\\approx 100,000$ questions on Wikipedia articles. Our approach is to train FastQA (with some extensions) on the SQuAD dataset and then fine-tune the model parameters on the BioASQ training set. Note that by using an extractive QA network as our central component, we restrict our system's responses to substrings in the provided snippets. This also implies that the network will not be able to answer yes/no questions.",
+      "metadata": {
+        "end_sentence": 29,
+        "char_end": 3453,
+        "filename": "Neural Question Answering at BioASQ 5B.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Neural Question Answering at BioASQ 5B.md",
+        "chunk_index": 2,
+        "start_sentence": 15,
+        "token_count": 370,
+        "char_start": 1692,
+        "extension": ".md"
+      },
+      "distance": 0.5294945240020752
+    },
+    {
+      "content": "Eight of the fifteen slots are used in evaluation. Similarly, the second evaluation measure we present is standard precision, recall, and F INLINEFORM1 , specifically for null values. We also evaluate the models using mean reciprocal rank (MRR). When calculating the F INLINEFORM0 -based evaluation measure we decode the model by taking the single highest-scoring value for each slot. However, this does not necessarily reflect the quality of the overall value ranking produced by the model. For this reason we include MRR, defined as: DISPLAYFORM0 \n\nwhere rank INLINEFORM0 is the rank position of the first correct value for a given cluster and slot pair INLINEFORM1 , and INLINEFORM2 , the number of such pairs, is INLINEFORM3 , the product of the total number of clusters with the total number of predicted slots.\n\n## Results\n\nResults are presented in Table TABREF44 . In comparison to previous work, our any configuration of our RAC architecture with sum-based aggregation outperforms the best existing systems by a minimum of 9.8 F INLINEFORM0 . In comparison to the various Mention-CNN systems, it is clear that this improvement is not a result of different features or the use of pre-trained word embeddings, or even the representational power of the CNN-based embeddings. Rather, it is attributable to training end-to-end with aggregation and a cluster-level loss function. With respect to aggregation, sum-based methods consistently outperform their max counterparts, indicating that exploiting the redundancy of information in news clusters is beneficial to the task. The topic-based aggregation is statistically significant improvement over standard sum aggregation (p INLINEFORM0 ), and produces the highest performing unconstrained system. Date-based aggregation did not yield a statistically significant improvement over sum aggregation. We hypothesize that the method is sound, but accurate datelines could only be extracted for 31 INLINEFORM0 documents.",
+      "metadata": {
+        "char_end": 22131,
+        "extension": ".md",
+        "filename": "Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md",
+        "start_sentence": 120,
+        "chunk_index": 66,
+        "end_sentence": 132,
+        "token_count": 378,
+        "char_start": 20161,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md"
+      },
+      "distance": 0.5300908088684082
+    },
+    {
+      "content": "We got 12 answers. The inter-judge Kappa coefficient ranged from 0.29 to 0.63, with an average of 0.47, which is a good value given the difficulty of the task. Table TABREF63 gives the results of the evaluation, which confirm our observations with BLEU. We also did a larger-scale monolingual evaluation using Amazon Mechanical Turk (see Appendix), which lead to similar conclusions.\n\n## Conclusion\n\n\n\nWe presented a new parallel corpus of user reviews of restaurants, which we think will be valuable to the community. We proposed combinations of multiple techniques for robustness and domain adaptation, which address particular challenges of this new task. We also performed an extensive evaluation to measure the improvements brought by these techniques. According to BLEU, the best single technique for domain adaptation is fine-tuning. Corpus tags also achieve good results, without degrading performance on a general domain. Back-translation helps, but only with sampling or tags. The robustness techniques (natural noise, factored case, rare character placeholder) do not improve BLEU. While our models are promising, they still show serious errors when applied to user-generated content: missing negations, hallucinations, unrecognized named entities, insensitivity to context. This suggests that this task is far from solved. We hope that this corpus, our natural noise dictionary, model outputs and human rankings will help better understand and address these problems. We also plan to investigate these problems on lower resource languages, where we expect the task to be even harder.",
+      "metadata": {
+        "end_sentence": 149,
+        "start_sentence": 136,
+        "filename": "Machine Translation of Restaurant Reviews New Corpus for Domain Adaptation and Robustness.md",
+        "char_start": 23745,
+        "char_end": 25341,
+        "token_count": 315,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Machine Translation of Restaurant Reviews New Corpus for Domain Adaptation and Robustness.md",
+        "chunk_index": 98
+      },
+      "distance": 0.5301871299743652
+    },
+    {
+      "content": "INLINEFORM5 \n\ntbase: This baseline returns the following probabilities, considering the user type INLINEFORM0 of the author. INLINEFORM1 \n\n## Results and Discussion\n\nTable TABREF15 shows the auc scores (area under roc curve) of the methods considered. Using auc allows us to compare directly to the results of our previous work BIBREF0 and the work of Wulczyn et al. Wulczyn2017. Also, auc considers performance at multiple classification thresholds INLINEFORM0 (rejecting comment INLINEFORM1 when INLINEFORM2 , for different INLINEFORM3 values), which gives a more complete picture compared to reporting precision, recall, or F-scores for a particular INLINEFORM4 only. Accuracy is not an appropriate measure here, because of class imbalance (Table TABREF5 ). For methods that involve random initializations (all but the baselines), the results are averaged over three repetitions; we also report the standard error across the repetitions. User-specific information always improves our original rnn-based method (Table TABREF15 ), but the best results are obtained by adding user embeddings (uernn). Figure FIGREF16 visualizes the user embeddings learned by uernn. The two dimensions of Fig. FIGREF16 correspond to the two principal components of the user embeddings, obtained via pca.The colors and numeric labels reflect the rejection rates INLINEFORM0 of the corresponding users. Moving from left to right in Fig. FIGREF16 , the rejection rate increases, indicating that the user embeddings of uernn capture mostly the rejection rate INLINEFORM1 . This rate (a single scalar value per user) can also be captured by the simpler user-specific biases of ubrnn, which explains why ubrnn also performs well (second best results in Table TABREF15 ). Nevertheless, uernn performs better than ubrnn, suggesting that user embeddings capture more information than just a user-specific rejection rate bias.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 23,
+        "start_sentence": 48,
+        "char_start": 6608,
+        "filename": "Improved Abusive Comment Moderation with User Embeddings.md",
+        "char_end": 8508,
+        "token_count": 396,
+        "end_sentence": 60,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Improved Abusive Comment Moderation with User Embeddings.md"
+      },
+      "distance": 0.5302549600601196
+    },
+    {
+      "content": "Like our architecture, AS Reader aggregates mention-level scores, pooling evidence for each answer candidate. However, in cloze-style QA an entity is often mentioned in complementary contexts throughout the text, but are frequently in similar contexts in news cluster extraction. We tailor AS Reader to event extraction to illustrate the importance of choosing an aggregation which reflects how the gold labels are applied to the data. EE-AS Reader is implemented by applying Eq. EQREF9 and Eq. to each document, as opposed to clusters, as documents are analogous to sentences in the cloze-style QA task. We then concatenate the resulting vectors, and apply sum aggregation as before.\n\n## Evaluation\n\nWe evaluate configurations of our proposed architecture across three measures. The first is a modified version of standard precision, recall, and F INLINEFORM0 , as proposed by reschke2014. It deviates from the standard protocol by (1) awarding full recall for any slot when a single predicted value is contained in the gold slot, (2) only penalizing slots for which there are findable gold values in the text, and (3) limiting candidate values to the set of entities proposed by the Stanford NER system and included in the data set release. Eight of the fifteen slots are used in evaluation. Similarly, the second evaluation measure we present is standard precision, recall, and F INLINEFORM1 , specifically for null values. We also evaluate the models using mean reciprocal rank (MRR). When calculating the F INLINEFORM0 -based evaluation measure we decode the model by taking the single highest-scoring value for each slot. However, this does not necessarily reflect the quality of the overall value ranking produced by the model.",
+      "metadata": {
+        "extension": ".md",
+        "chunk_index": 60,
+        "start_sentence": 113,
+        "filename": "Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md",
+        "char_end": 20653,
+        "char_start": 18918,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Represent, Aggregate, and Constrain A Novel Architecture for Machine Reading from Noisy Sources.md",
+        "end_sentence": 124,
+        "token_count": 341
+      },
+      "distance": 0.5304077863693237
+    }
+  ],
+  "question_id": "d418bf6595b1b51a114f28ac8a6909c278838aeb",
+  "paper_id": "1908.10149",
+  "paper_title": "Incremental Improvement of a Question Answering System by Re-ranking Answer Candidates using Machine Learning",
+  "qa": {
+    "question": "What QA system was used in this work?",
+    "question_id": "d418bf6595b1b51a114f28ac8a6909c278838aeb",
+    "nlp_background": "infinity",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "",
+    "question_writer": "fa716cd87ce6fd6905e2f23f09b262e90413167f",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "We implement our question answering system using state-of-the-art open source components. "
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We implement our question answering system using state-of-the-art open source components. Our pipeline is based on the Rasa natural language understanding (NLU) framework BIBREF21 which offers two standard pipelines for text classification: spacy_sklearn and tensorflow_embedding. The main difference is that spacy_sklearn uses Spacy for feature extraction with pre-trained word embedding models and Scikit-learn BIBREF22 for text classification. In contrast, the tensorflow_embedding pipeline trains custom word embeddings for text similarity estimation using TensorFlow BIBREF23 as machine learning backend. Figure FIGREF5 shows the general structure of both pipelines. We train QA models using both pipelines with the pre-defined set of hyper-parameters. For tensorflow_embedding, we additionally monitor changes in system performance using different epoch configurations. Further, we compare the performances of pipelines with or without a spellchecker and investigate whether model training benefits from additional user examples by training models with the three different versions of our training corpus including no additional samples (kw), samples from 1 user (kw+1u) or samples from 2 users (kw+2u) (see section Corpora). All training conditions are summarized in Table TABREF4 . Next, we describe the implementation details of our QA system as shown in Figure FIGREF5 : the spellchecker module, the subsequent pre-processing and feature encoding, and the text classification. We include descriptions for both pipelines."
+          ],
+          "highlighted_evidence": [
+            "We implement our question answering system using state-of-the-art open source components. Our pipeline is based on the Rasa natural language understanding (NLU) framework BIBREF21 which offers two standard pipelines for text classification: spacy_sklearn and tensorflow_embedding. The main difference is that spacy_sklearn uses Spacy for feature extraction with pre-trained word embedding models and Scikit-learn BIBREF22 for text classification. In contrast, the tensorflow_embedding pipeline trains custom word embeddings for text similarity estimation using TensorFlow BIBREF23 as machine learning backend. "
+          ]
+        },
+        "annotation_id": "3b56f7ff79d47fef670c80334173df7d115ba9f0",
+        "worker_id": "a0b403873302db7cada39008f04d01155ef68f4f"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [],
+          "yes_no": null,
+          "free_form_answer": "Rasa natural language understanding framework",
+          "evidence": [
+            "We implement our question answering system using state-of-the-art open source components. Our pipeline is based on the Rasa natural language understanding (NLU) framework BIBREF21 which offers two standard pipelines for text classification: spacy_sklearn and tensorflow_embedding. The main difference is that spacy_sklearn uses Spacy for feature extraction with pre-trained word embedding models and Scikit-learn BIBREF22 for text classification. In contrast, the tensorflow_embedding pipeline trains custom word embeddings for text similarity estimation using TensorFlow BIBREF23 as machine learning backend. Figure FIGREF5 shows the general structure of both pipelines. We train QA models using both pipelines with the pre-defined set of hyper-parameters. For tensorflow_embedding, we additionally monitor changes in system performance using different epoch configurations. Further, we compare the performances of pipelines with or without a spellchecker and investigate whether model training benefits from additional user examples by training models with the three different versions of our training corpus including no additional samples (kw), samples from 1 user (kw+1u) or samples from 2 users (kw+2u) (see section Corpora). All training conditions are summarized in Table TABREF4 . Next, we describe the implementation details of our QA system as shown in Figure FIGREF5 : the spellchecker module, the subsequent pre-processing and feature encoding, and the text classification. We include descriptions for both pipelines."
+          ],
+          "highlighted_evidence": [
+            "We implement our question answering system using state-of-the-art open source components. Our pipeline is based on the Rasa natural language understanding (NLU) framework BIBREF21 which offers two standard pipelines for text classification: spacy_sklearn and tensorflow_embedding."
+          ]
+        },
+        "annotation_id": "efaba19ac59f0f51e3b47c10565709313fe86a1f",
+        "worker_id": "71f73551e7aabf873649e8fe97aefc54e6dd14f8"
+      }
+    ],
+    "augmented_result": {
+      "augmented_question": "What QA system architecture was used for the T-Mobile Austria customer care domain question answering based on Rasa NLU framework with spacy_sklearn and tensorflow_embedding pipelines?",
+      "key_terms_used": [
+        "Rasa NLU framework",
+        "spacy_sklearn and tensorflow_embedding pipelines",
+        "T-Mobile Austria customer care domain"
+      ],
+      "rationale": "The question asks about 'the QA system' which is vague. The document describes a custom QA system built using the Rasa NLU framework with two specific pipeline variants (spacy_sklearn and tensorflow_embedding). The T-Mobile Austria customer care domain provides additional context to distinguish this system from other QA implementations. These are the core technical identifiers that uniquely characterize the system.",
+      "confidence": "high"
+    }
+  }
+}

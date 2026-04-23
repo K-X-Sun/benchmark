@@ -1,0 +1,833 @@
+{
+  "question": "What datasets are used for training and evaluating VarNDRR on implicit discourse relation recognition?",
+  "answer": "\n\nBased on the provided context, VarNDRR was trained and evaluated on the following datasets:\n\n1. **Primary Dataset**: The Penn Discourse Treebank (PDTB) 2.0 corpus, which is described as \"the largest hand-annotated discourse corpus\" containing \"discourse annotations over 2,312 Wall Street Journal articles\" [Source 16].\n\n2. **Dataset Split**:\n   - **Training set**: Sections 2-20 of the PDTB 2.0 corpus [Source 16]\n   - **Test set**: Sections 21-22 of the PDTB 2.0 corpus [Source 16]\n   - **Development set**: Sections 0-1 of the PDTB 2.0 corpus, used specifically for hyperparameter optimization [Source 16]\n\n3. **Annotation Structure**:\n   - Discourse relations in PDTB are annotated in a predicate-argument view, where each discourse connective is treated as a predicate taking two text spans as arguments [Source 44].\n   - The discourse relation tags follow a three-level hierarchy, but the authors used only the top-level relations for their experiments: Temporal (Tem), Contingency (Con), Expansion (Exp), and Comparison (Com) [Source 44].\n   - As stated in the paper: \"Because the top-level relations are general enough to be annotated with a high inter-annotator agreement and are common to most theories of discourse, in our experiments we only use this level of annotations\" [Source 44].\n\nThe authors note that they conducted experiments specifically on English implicit discourse relation recognition tasks using this dataset [Source 16].",
+  "sources": [
+    {
+      "content": "# Variational Neural Discourse Relation Recognizer\n\n## Abstract\n\nImplicit discourse relation recognition is a crucial component for automatic discourselevel analysis and nature language understanding. Previous studies exploit discriminative models that are built on either powerful manual features or deep discourse representations. In this paper, instead, we explore generative models and propose a variational neural discourse relation recognizer. We refer to this model as VarNDRR. VarNDRR establishes a directed probabilistic model with a latent continuous variable that generates both a discourse and the relation between the two arguments of the discourse. In order to perform efficient inference and learning, we introduce neural discourse relation models to approximate the prior and posterior distributions of the latent variable, and employ these approximated distributions to optimize a reparameterized variational lower bound. This allows VarNDRR to be trained with standard stochastic gradient methods. Experiments on the benchmark data set show that VarNDRR can achieve comparable results against stateof- the-art baselines without using any manual features.\n\n## Introduction\n\nDiscourse relation characterizes the internal structure and logical relation of a coherent text. Automatically identifying these relations not only plays an important role in discourse comprehension and generation, but also obtains wide applications in many other relevant natural language processing tasks, such as text summarization BIBREF0 , conversation BIBREF1 , question answering BIBREF2 and information extraction BIBREF3 . Generally, discourse relations can be divided into two categories: explicit and implicit, which can be illustrated in the following example:\n\nThe company was disappointed by the ruling. because The obligation is totally unwarranted. (adapted from wsj_0294)\n\nWith the discourse connective because, these two sentences display an explicit discourse relation Contingency which can be inferred easily. Once this discourse connective is removed, however, the discourse relation becomes implicit and difficult to be recognized. This is because almost no surface information in these two sentences can signal this relation.",
+      "metadata": {
+        "char_end": 2240,
+        "chunk_index": 0,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "end_sentence": 11,
+        "extension": ".md",
+        "token_count": 397,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 0,
+        "start_sentence": 0
+      },
+      "distance": 0.28392958641052246
+    },
+    {
+      "content": "Instead, we assume that there is a latent continuous variable $\\mathbf {z}$ from an underlying semantic space. It is this latent variable that generates both discourse arguments and the corresponding relation, i.e. $p(\\mathbf {x},\\mathbf {y}|\\mathbf {z})$ . The latent variable enables us to jointly model discourse arguments and their relations, rather than conditionally model $\\mathbf {y}$ on $\\mathbf {x}$ . However, the incorporation of the latent variable makes the modeling difficult due to the intractable computation with respect to the posterior distribution. Inspired by Kingma and Welling kingma2014autoencoding as well as Rezende et al. DBLP:conf/icml/RezendeMW14 who introduce a variational neural inference model to the intractable posterior via optimizing a reparameterized variational lower bound, we propose a variational neural discourse relation recognizer (VarNDRR) with a latent continuous variable for implicit DRR in this paper. The key idea behind VarNDRR is that although the posterior distribution is intractable, we can approximate it via a deep neural network. Figure 1 illustrates the graph structure of VarNDRR. Specifically, there are two essential components:\n\nThe main contributions of our work lie in two aspects. 1) We exploit a generative graphic model for implicit DRR. To the best of our knowledge, this has never been investigated before. 2) We develop a neural recognizer and two neural approximators specifically for implicit DRR, which enables both the recognition and inference to be efficient. We conduct a series of experiments for English implicit DRR on the PDTB-style corpus to evaluate the effectiveness of our proposed VarNDRR model. Experiment results show that our variational model achieves comparable results against several strong baselines in term of F1 score.",
+      "metadata": {
+        "chunk_index": 16,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "extension": ".md",
+        "token_count": 387,
+        "start_sentence": 18,
+        "char_end": 5312,
+        "end_sentence": 29,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 3494
+      },
+      "distance": 0.2883470058441162
+    },
+    {
+      "content": "The latent variable enables us to jointly model discourse arguments and their relations, rather than conditionally model $\\mathbf {y}$ on $\\mathbf {x}$ . However, the incorporation of the latent variable makes the modeling difficult due to the intractable computation with respect to the posterior distribution. Inspired by Kingma and Welling kingma2014autoencoding as well as Rezende et al. DBLP:conf/icml/RezendeMW14 who introduce a variational neural inference model to the intractable posterior via optimizing a reparameterized variational lower bound, we propose a variational neural discourse relation recognizer (VarNDRR) with a latent continuous variable for implicit DRR in this paper. The key idea behind VarNDRR is that although the posterior distribution is intractable, we can approximate it via a deep neural network. Figure 1 illustrates the graph structure of VarNDRR. Specifically, there are two essential components:\n\nThe main contributions of our work lie in two aspects. 1) We exploit a generative graphic model for implicit DRR. To the best of our knowledge, this has never been investigated before. 2) We develop a neural recognizer and two neural approximators specifically for implicit DRR, which enables both the recognition and inference to be efficient. We conduct a series of experiments for English implicit DRR on the PDTB-style corpus to evaluate the effectiveness of our proposed VarNDRR model. Experiment results show that our variational model achieves comparable results against several strong baselines in term of F1 score.",
+      "metadata": {
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "extension": ".md",
+        "token_count": 324,
+        "start_sentence": 20,
+        "char_end": 5312,
+        "chunk_index": 17,
+        "char_start": 3752,
+        "end_sentence": 29,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md"
+      },
+      "distance": 0.2897799015045166
+    },
+    {
+      "content": "In spite of their success, these discriminative approaches rely heavily on the goodness of discourse representation $\\mathbf {x}$ . Sophisticated and good representations of a discourse, however, may make models suffer from overfitting as we have no large-scale balanced data. Instead, we assume that there is a latent continuous variable $\\mathbf {z}$ from an underlying semantic space. It is this latent variable that generates both discourse arguments and the corresponding relation, i.e. $p(\\mathbf {x},\\mathbf {y}|\\mathbf {z})$ . The latent variable enables us to jointly model discourse arguments and their relations, rather than conditionally model $\\mathbf {y}$ on $\\mathbf {x}$ . However, the incorporation of the latent variable makes the modeling difficult due to the intractable computation with respect to the posterior distribution. Inspired by Kingma and Welling kingma2014autoencoding as well as Rezende et al. DBLP:conf/icml/RezendeMW14 who introduce a variational neural inference model to the intractable posterior via optimizing a reparameterized variational lower bound, we propose a variational neural discourse relation recognizer (VarNDRR) with a latent continuous variable for implicit DRR in this paper. The key idea behind VarNDRR is that although the posterior distribution is intractable, we can approximate it via a deep neural network. Figure 1 illustrates the graph structure of VarNDRR. Specifically, there are two essential components:\n\nThe main contributions of our work lie in two aspects. 1) We exploit a generative graphic model for implicit DRR. To the best of our knowledge, this has never been investigated before. 2) We develop a neural recognizer and two neural approximators specifically for implicit DRR, which enables both the recognition and inference to be efficient.",
+      "metadata": {
+        "char_end": 5033,
+        "start_sentence": 16,
+        "extension": ".md",
+        "end_sentence": 27,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "token_count": 388,
+        "chunk_index": 15,
+        "char_start": 3217,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md"
+      },
+      "distance": 0.29081690311431885
+    },
+    {
+      "content": "In this paper, instead, we explore generative models and propose a variational neural discourse relation recognizer. We refer to this model as VarNDRR. VarNDRR establishes a directed probabilistic model with a latent continuous variable that generates both a discourse and the relation between the two arguments of the discourse. In order to perform efficient inference and learning, we introduce neural discourse relation models to approximate the prior and posterior distributions of the latent variable, and employ these approximated distributions to optimize a reparameterized variational lower bound. This allows VarNDRR to be trained with standard stochastic gradient methods. Experiments on the benchmark data set show that VarNDRR can achieve comparable results against stateof- the-art baselines without using any manual features.\n\n## Introduction\n\nDiscourse relation characterizes the internal structure and logical relation of a coherent text. Automatically identifying these relations not only plays an important role in discourse comprehension and generation, but also obtains wide applications in many other relevant natural language processing tasks, such as text summarization BIBREF0 , conversation BIBREF1 , question answering BIBREF2 and information extraction BIBREF3 . Generally, discourse relations can be divided into two categories: explicit and implicit, which can be illustrated in the following example:\n\nThe company was disappointed by the ruling. because The obligation is totally unwarranted. (adapted from wsj_0294)\n\nWith the discourse connective because, these two sentences display an explicit discourse relation Contingency which can be inferred easily. Once this discourse connective is removed, however, the discourse relation becomes implicit and difficult to be recognized. This is because almost no surface information in these two sentences can signal this relation. For successful recognition of this relation, in the contrary, we need to understand the deep semantic correlation between disappointed and obligation in the two sentences above.",
+      "metadata": {
+        "start_sentence": 2,
+        "char_end": 2418,
+        "char_start": 333,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 1,
+        "end_sentence": 12,
+        "extension": ".md",
+        "token_count": 376
+      },
+      "distance": 0.2973322868347168
+    },
+    {
+      "content": "Before we describe these neural networks, it is necessary to briefly introduce how discourse relations are annotated in our training data. The PDTB corpus, used as our training data, annotates implicit discourse relations between two neighboring arguments, namely Arg1 and Arg2. In VarNDRR, we represent the two arguments with bag-of-word representations, and denote them as $\\mathbf {x_1}$ and $\\mathbf {x_2}$ . To model $p_\\theta (\\mathbf {x}|\\mathbf {z})$ (the bottom part in Figure 2 ), we project the representation of the latent variable $z\\in \\mathbb {R}^{d_z}$ onto a hidden layer: \n\n$$\\begin{split}\nh_{1}^{\\prime } = f(W_{h_{1}^{\\prime }} z + b_{h_{1}^{\\prime }})\\\\\nh_{2}^{\\prime } = f(W_{h_{2}^{\\prime }} z + b_{h_{1}^{\\prime }})\n\\end{split}$$   (Eq. 12) \n\nwhere $h_{1}^{\\prime } \\in \\mathbb {R}^{d_{h_{1}^{\\prime }}}, h_{2}^{\\prime } \\in \\mathbb {R}^{d_{h_{2}^{\\prime }}}$ , $W_{*}$ is the transformation matrix, $b_{*}$ is the bias term, $d_u$ denotes the dimensionality of vector representations of $u$ and $f(\\cdot )$ is an element-wise activation function, such as $tanh(\\cdot )$ , which is used throughout our model.",
+      "metadata": {
+        "chunk_index": 41,
+        "end_sentence": 47,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_end": 10838,
+        "token_count": 360,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 9705,
+        "extension": ".md",
+        "start_sentence": 44
+      },
+      "distance": 0.29737138748168945
+    },
+    {
+      "content": "DBLP:conf/icml/RezendeMW14 who introduce a variational neural inference model to the intractable posterior via optimizing a reparameterized variational lower bound, we propose a variational neural discourse relation recognizer (VarNDRR) with a latent continuous variable for implicit DRR in this paper. The key idea behind VarNDRR is that although the posterior distribution is intractable, we can approximate it via a deep neural network. Figure 1 illustrates the graph structure of VarNDRR. Specifically, there are two essential components:\n\nThe main contributions of our work lie in two aspects. 1) We exploit a generative graphic model for implicit DRR. To the best of our knowledge, this has never been investigated before. 2) We develop a neural recognizer and two neural approximators specifically for implicit DRR, which enables both the recognition and inference to be efficient. We conduct a series of experiments for English implicit DRR on the PDTB-style corpus to evaluate the effectiveness of our proposed VarNDRR model. Experiment results show that our variational model achieves comparable results against several strong baselines in term of F1 score. Extensive analysis on the variational lower bound further reveals that our model can indeed fit the data set with respect to discourse arguments and relations.\n\n## Background: Variational Autoencoder\n\nThe variational autoencoder (VAE) BIBREF10 , BIBREF11 , which forms the basis of our model, is a generative model that can be regarded as a regularized version of the standard autoencoder. With a latent random variable $\\mathbf {z}$ , VAE significantly changes the autoencoder architecture to be able to capture the variations in the observed variable $\\mathbf {x}$ .",
+      "metadata": {
+        "chunk_index": 20,
+        "token_count": 363,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "extension": ".md",
+        "start_sentence": 23,
+        "end_sentence": 31,
+        "char_start": 4144,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_end": 5881
+      },
+      "distance": 0.30271804332733154
+    },
+    {
+      "content": "VarNDRR establishes a directed probabilistic model with a latent continuous variable that generates both a discourse and the relation between the two arguments of the discourse. In order to perform efficient inference and learning, we introduce neural discourse relation models to approximate the prior and posterior distributions of the latent variable, and employ these approximated distributions to optimize a reparameterized variational lower bound. This allows VarNDRR to be trained with standard stochastic gradient methods. Experiments on the benchmark data set show that VarNDRR can achieve comparable results against stateof- the-art baselines without using any manual features.\n\n## Introduction\n\nDiscourse relation characterizes the internal structure and logical relation of a coherent text. Automatically identifying these relations not only plays an important role in discourse comprehension and generation, but also obtains wide applications in many other relevant natural language processing tasks, such as text summarization BIBREF0 , conversation BIBREF1 , question answering BIBREF2 and information extraction BIBREF3 . Generally, discourse relations can be divided into two categories: explicit and implicit, which can be illustrated in the following example:\n\nThe company was disappointed by the ruling. because The obligation is totally unwarranted. (adapted from wsj_0294)\n\nWith the discourse connective because, these two sentences display an explicit discourse relation Contingency which can be inferred easily. Once this discourse connective is removed, however, the discourse relation becomes implicit and difficult to be recognized. This is because almost no surface information in these two sentences can signal this relation. For successful recognition of this relation, in the contrary, we need to understand the deep semantic correlation between disappointed and obligation in the two sentences above. Although explicit discourse relation recognition (DRR) has made great progress BIBREF4 , BIBREF5 , implicit DRR still remains a serious challenge due to the difficulty in semantic analysis.",
+      "metadata": {
+        "end_sentence": 13,
+        "char_start": 485,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 3,
+        "char_end": 2608,
+        "token_count": 383,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "start_sentence": 4
+      },
+      "distance": 0.30359482765197754
+    },
+    {
+      "content": "We refer to this model as VarNDRR. VarNDRR establishes a directed probabilistic model with a latent continuous variable that generates both a discourse and the relation between the two arguments of the discourse. In order to perform efficient inference and learning, we introduce neural discourse relation models to approximate the prior and posterior distributions of the latent variable, and employ these approximated distributions to optimize a reparameterized variational lower bound. This allows VarNDRR to be trained with standard stochastic gradient methods. Experiments on the benchmark data set show that VarNDRR can achieve comparable results against stateof- the-art baselines without using any manual features.\n\n## Introduction\n\nDiscourse relation characterizes the internal structure and logical relation of a coherent text. Automatically identifying these relations not only plays an important role in discourse comprehension and generation, but also obtains wide applications in many other relevant natural language processing tasks, such as text summarization BIBREF0 , conversation BIBREF1 , question answering BIBREF2 and information extraction BIBREF3 . Generally, discourse relations can be divided into two categories: explicit and implicit, which can be illustrated in the following example:\n\nThe company was disappointed by the ruling. because The obligation is totally unwarranted. (adapted from wsj_0294)\n\nWith the discourse connective because, these two sentences display an explicit discourse relation Contingency which can be inferred easily. Once this discourse connective is removed, however, the discourse relation becomes implicit and difficult to be recognized. This is because almost no surface information in these two sentences can signal this relation. For successful recognition of this relation, in the contrary, we need to understand the deep semantic correlation between disappointed and obligation in the two sentences above. Although explicit discourse relation recognition (DRR) has made great progress BIBREF4 , BIBREF5 , implicit DRR still remains a serious challenge due to the difficulty in semantic analysis.",
+      "metadata": {
+        "chunk_index": 2,
+        "end_sentence": 13,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 450,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_end": 2608,
+        "extension": ".md",
+        "start_sentence": 3,
+        "token_count": 394
+      },
+      "distance": 0.30530738830566406
+    },
+    {
+      "content": "Additionally, we tied the following parameters in practice: $W_{h_1}$ and $W_{h_2}$ , $M=16,A=1000,L=1,d_z=20,d_{x_1}=d_{x_2}=10001,d_{h_1}=d_{h_2}=d_{h_1^\\prime }=d_{h_2^\\prime }=d_m=d_{h_y}=400,d_y=2$0 and $M=16,A=1000,L=1,d_z=20,d_{x_1}=d_{x_2}=10001,d_{h_1}=d_{h_2}=d_{h_1^\\prime }=d_{h_2^\\prime }=d_m=d_{h_y}=400,d_y=2$1 . We compared VarNDRR against the following two different baseline methods:\n\nSVM: a support vector machine (SVM) classifier trained with several manual features. SCNN: a shallow convolutional neural network proposed by Zhang et al. biaozhang:2015:emnlp:drr. We also provide results from two state-of-the-art systems:\n\nRutherford and Xue rutherford-xue:2015:NAACL-HLT convert explicit discourse relations into implicit instances. Ji and Eisenstein TACL536 augment discourse representations via entity connections. Features used in SVM are taken from the state-of-the-art implicit discourse relation recognition model, including Bag of Words, Cross-Argument Word Pairs, Polarity, First-Last, First3, Production Rules, Dependency Rules and Brown cluster pair BIBREF16 .",
+      "metadata": {
+        "end_sentence": 98,
+        "chunk_index": 87,
+        "start_sentence": 93,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 20377,
+        "extension": ".md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "token_count": 366,
+        "char_end": 21470
+      },
+      "distance": 0.3095371723175049
+    },
+    {
+      "content": "In order to perform efficient inference and learning, we introduce neural discourse relation models to approximate the prior and posterior distributions of the latent variable, and employ these approximated distributions to optimize a reparameterized variational lower bound. This allows VarNDRR to be trained with standard stochastic gradient methods. Experiments on the benchmark data set show that VarNDRR can achieve comparable results against stateof- the-art baselines without using any manual features.\n\n## Introduction\n\nDiscourse relation characterizes the internal structure and logical relation of a coherent text. Automatically identifying these relations not only plays an important role in discourse comprehension and generation, but also obtains wide applications in many other relevant natural language processing tasks, such as text summarization BIBREF0 , conversation BIBREF1 , question answering BIBREF2 and information extraction BIBREF3 . Generally, discourse relations can be divided into two categories: explicit and implicit, which can be illustrated in the following example:\n\nThe company was disappointed by the ruling. because The obligation is totally unwarranted. (adapted from wsj_0294)\n\nWith the discourse connective because, these two sentences display an explicit discourse relation Contingency which can be inferred easily. Once this discourse connective is removed, however, the discourse relation becomes implicit and difficult to be recognized. This is because almost no surface information in these two sentences can signal this relation. For successful recognition of this relation, in the contrary, we need to understand the deep semantic correlation between disappointed and obligation in the two sentences above. Although explicit discourse relation recognition (DRR) has made great progress BIBREF4 , BIBREF5 , implicit DRR still remains a serious challenge due to the difficulty in semantic analysis. Conventional approaches to implicit DRR often treat the relation recognition as a classification problem, where discourse arguments and relations are regarded as the inputs and outputs respectively.",
+      "metadata": {
+        "end_sentence": 14,
+        "chunk_index": 4,
+        "token_count": 383,
+        "char_start": 663,
+        "start_sentence": 5,
+        "char_end": 2807,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md"
+      },
+      "distance": 0.3099707365036011
+    },
+    {
+      "content": "This allows VarNDRR to be trained with standard stochastic gradient methods. Experiments on the benchmark data set show that VarNDRR can achieve comparable results against stateof- the-art baselines without using any manual features.\n\n## Introduction\n\nDiscourse relation characterizes the internal structure and logical relation of a coherent text. Automatically identifying these relations not only plays an important role in discourse comprehension and generation, but also obtains wide applications in many other relevant natural language processing tasks, such as text summarization BIBREF0 , conversation BIBREF1 , question answering BIBREF2 and information extraction BIBREF3 . Generally, discourse relations can be divided into two categories: explicit and implicit, which can be illustrated in the following example:\n\nThe company was disappointed by the ruling. because The obligation is totally unwarranted. (adapted from wsj_0294)\n\nWith the discourse connective because, these two sentences display an explicit discourse relation Contingency which can be inferred easily. Once this discourse connective is removed, however, the discourse relation becomes implicit and difficult to be recognized. This is because almost no surface information in these two sentences can signal this relation. For successful recognition of this relation, in the contrary, we need to understand the deep semantic correlation between disappointed and obligation in the two sentences above. Although explicit discourse relation recognition (DRR) has made great progress BIBREF4 , BIBREF5 , implicit DRR still remains a serious challenge due to the difficulty in semantic analysis. Conventional approaches to implicit DRR often treat the relation recognition as a classification problem, where discourse arguments and relations are regarded as the inputs and outputs respectively.",
+      "metadata": {
+        "start_sentence": 6,
+        "token_count": 339,
+        "chunk_index": 5,
+        "char_start": 939,
+        "char_end": 2807,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "extension": ".md",
+        "end_sentence": 14,
+        "filename": "Variational Neural Discourse Relation Recognizer.md"
+      },
+      "distance": 0.3100501298904419
+    },
+    {
+      "content": "We compared VarNDRR against the following two different baseline methods:\n\nSVM: a support vector machine (SVM) classifier trained with several manual features. SCNN: a shallow convolutional neural network proposed by Zhang et al. biaozhang:2015:emnlp:drr. We also provide results from two state-of-the-art systems:\n\nRutherford and Xue rutherford-xue:2015:NAACL-HLT convert explicit discourse relations into implicit instances. Ji and Eisenstein TACL536 augment discourse representations via entity connections. Features used in SVM are taken from the state-of-the-art implicit discourse relation recognition model, including Bag of Words, Cross-Argument Word Pairs, Polarity, First-Last, First3, Production Rules, Dependency Rules and Brown cluster pair BIBREF16 . In order to collect bag of words, production rules, dependency rules, and cross-argument word pairs, we used a frequency cutoff of 5 to remove rare features, following Lin et al. lin2009recognizing.\n\n## Classification Results\n\nBecause the development and test sets are imbalanced in terms of the ratio of positive and negative instances, we chose the widely-used F1 score as our major evaluation metric. In addition, we also provide the precision, recall and accuracy for further analysis. Table 2 summarizes the classification results. From Table 2 , we observe that the proposed VarNDRR outperforms SVM on Com/Exp/Tem and SCNN on Exp/Com according to their F1 scores. Although it fails on Con, VarNDRR achieves the best result on EXP/Com among these three models. Overall, VarNDRR is competitive in comparison with these two baselines. With respect to the accuracy, our model does not yield substantial improvements over the two baselines.",
+      "metadata": {
+        "chunk_index": 88,
+        "extension": ".md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_end": 22412,
+        "char_start": 20705,
+        "start_sentence": 94,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "token_count": 379,
+        "end_sentence": 105
+      },
+      "distance": 0.3180704116821289
+    },
+    {
+      "content": "Generally, these methods first generate a representation for a discourse, denoted as $\\mathbf {x}$ (e.g., manual features in SVM-based recognition BIBREF6 , BIBREF7 or sentence embeddings in neural networks-based recognition BIBREF8 , BIBREF9 ), and then directly model the conditional probability of the corresponding discourse relation $\\mathbf {y}$ given $\\mathbf {x}$ , i.e. $p(\\mathbf {y}|\\mathbf {x})$ . In spite of their success, these discriminative approaches rely heavily on the goodness of discourse representation $\\mathbf {x}$ . Sophisticated and good representations of a discourse, however, may make models suffer from overfitting as we have no large-scale balanced data. Instead, we assume that there is a latent continuous variable $\\mathbf {z}$ from an underlying semantic space. It is this latent variable that generates both discourse arguments and the corresponding relation, i.e. $p(\\mathbf {x},\\mathbf {y}|\\mathbf {z})$ . The latent variable enables us to jointly model discourse arguments and their relations, rather than conditionally model $\\mathbf {y}$ on $\\mathbf {x}$ . However, the incorporation of the latent variable makes the modeling difficult due to the intractable computation with respect to the posterior distribution. Inspired by Kingma and Welling kingma2014autoencoding as well as Rezende et al. DBLP:conf/icml/RezendeMW14 who introduce a variational neural inference model to the intractable posterior via optimizing a reparameterized variational lower bound, we propose a variational neural discourse relation recognizer (VarNDRR) with a latent continuous variable for implicit DRR in this paper. The key idea behind VarNDRR is that although the posterior distribution is intractable, we can approximate it via a deep neural network.",
+      "metadata": {
+        "chunk_index": 14,
+        "start_sentence": 15,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_end": 4584,
+        "end_sentence": 24,
+        "extension": ".md",
+        "token_count": 399,
+        "char_start": 2807
+      },
+      "distance": 0.3196759819984436
+    },
+    {
+      "content": "We follow the spirit of these variational models, but focus on the adaptation and utilization of them onto implicit DRR, which, to the best of our knowledge, is the first attempt in this respect.\n\n## Conclusion and Future Work\n\nIn this paper, we have presented a variational neural discourse relation recognizer for implicit DRR. Different from conventional discriminative models that directly calculate the conditional probability of the relation $\\mathbf {y}$ given discourse arguments $\\mathbf {x}$ , our model assumes that it is a latent variable from an underlying semantic space that generates both $\\mathbf {x}$ and $\\mathbf {y}$ . In order to make the inference and learning efficient, we introduce a neural discourse recognizer and two neural latent approximators as our generative and inference model respectively. Using the reparameterization technique, we are able to optimize the whole model via standard stochastic gradient ascent algorithm. Experiment results in terms of classification and variational lower bound verify the effectiveness of our model. In the future, we would like to exploit the utilization of discourse instances with explicit relations for implicit DRR. For this we can start from two directions: 1) converting explicit instances into pseudo implicit instances and retraining our model; 2) developing a semi-supervised model to leverage semantic information inside discourse arguments. Furthermore, we are also interested in adapting our model to other similar tasks, such as nature language inference.\n\n## Acknowledgments\n\nThe authors were supported by National Natural Science Foundation of China (Grant Nos 61303082, 61672440, 61402388, 61622209 and 61403269), Natural Science Foundation of Fujian Province (Grant No. 2016J05161), Natural Science Foundation of Jiangsu Province (Grant No.",
+      "metadata": {
+        "char_start": 28162,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "token_count": 387,
+        "extension": ".md",
+        "start_sentence": 143,
+        "chunk_index": 118,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "end_sentence": 150,
+        "char_end": 29990
+      },
+      "distance": 0.32011836767196655
+    },
+    {
+      "content": "The training procedure for VarNDRR is summarized in Algorithm \"Parameter Learning\" .\n\n[t] Parameter Learning Algorithm of VarNDRR. Inputs: $A$ , the maximum number of iterations; $M$ , the number of instances in one batch; $L$ , the number of samples; $\\theta ,\\phi $ $\\leftarrow $ Initialize parameters $\\mathcal {D}$ $\\leftarrow $ getRandomMiniBatch(M) $\\epsilon $ $\\leftarrow $ getRandomNoiseFromStandardGaussian() $g$ $M$0 $M$1 $M$2 $M$3 parameterUpdater( $M$4 ) convergence of parameters $M$5 or reach the maximum iteration $M$6 \n\n## Experiments\n\nWe conducted experiments on English implicit DRR task to validate the effectiveness of VarNDRR.\n\n## Dataset\n\nWe used the largest hand-annotated discourse corpus PDTB 2.0 BIBREF12 (PDTB hereafter). This corpus contains discourse annotations over 2,312 Wall Street Journal articles, and is organized in different sections. Following previous work BIBREF6 , BIBREF13 , BIBREF14 , BIBREF9 , we used sections 2-20 as our training set, sections 21-22 as the test set. Sections 0-1 were used as the development set for hyperparameter optimization. In PDTB, discourse relations are annotated in a predicate-argument view. Each discourse connective is treated as a predicate that takes two text spans as its arguments. The discourse relation tags in PDTB are arranged in a three-level hierarchy, where the top level consists of four major semantic classes: Temporal (Tem), Contingency (Con), Expansion (Exp) and Comparison (Com).",
+      "metadata": {
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "end_sentence": 82,
+        "chunk_index": 72,
+        "extension": ".md",
+        "token_count": 369,
+        "char_end": 19041,
+        "char_start": 17568,
+        "start_sentence": 75
+      },
+      "distance": 0.32520341873168945
+    },
+    {
+      "content": "Different from feature engineering, predicting discourse connectives can indirectly help the relation classification BIBREF13 , BIBREF20 . In addition, selecting explicit discourse instances that are similar to the implicit ones can enrich the training corpus for implicit DRR and gains improvement BIBREF21 , BIBREF14 , BIBREF22 , BIBREF23 , BIBREF17 . Very recently, neural network models have been also used for implicit DRR due to its capability for representation learning BIBREF8 , BIBREF9 . Despite their successes, most of them focus on the discriminative models, leaving the field of generative models for implicit DRR a relatively uninvestigated area. In this respect, the most related work to ours is the latent variable recurrent neural network recently proposed by Ji et al. ji-haffari-eisenstein:2016:N16-1. However, our work differs from theirs significantly, which can be summarized in the following three aspects: 1) they employ the recurrent neural network to represent the discourse arguments, while we use the simple feed-forward neural network; 2) they treat the discourse relations directly as latent variables, rather than the underlying semantic representation of discourses; 3) their model is optimized in terms of the data likelihood, since the discourse relations are observed during training. However, VarNDRR is optimized under the variational theory. Variational Neural Model In the presence of continuous latent variables with intractable posterior distributions, efficient inference and learning in directed probabilistic models is required. Kingma and Welling kingma2014autoencoding as well as Rezende et al. DBLP:conf/icml/RezendeMW14 introduce variational neural networks that employ an approximate inference model for intractable posterior and reparameterized variational lower bound for stochastic gradient optimization. Kingma et al.",
+      "metadata": {
+        "char_start": 25690,
+        "char_end": 27562,
+        "extension": ".md",
+        "start_sentence": 128,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "end_sentence": 138,
+        "chunk_index": 106,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "token_count": 391
+      },
+      "distance": 0.330585241317749
+    },
+    {
+      "content": "Inspired by Kingma and Welling kingma2014autoencoding as well as Rezende et al. DBLP:conf/icml/RezendeMW14 who introduce a variational neural inference model to the intractable posterior via optimizing a reparameterized variational lower bound, we propose a variational neural discourse relation recognizer (VarNDRR) with a latent continuous variable for implicit DRR in this paper. The key idea behind VarNDRR is that although the posterior distribution is intractable, we can approximate it via a deep neural network. Figure 1 illustrates the graph structure of VarNDRR. Specifically, there are two essential components:\n\nThe main contributions of our work lie in two aspects. 1) We exploit a generative graphic model for implicit DRR. To the best of our knowledge, this has never been investigated before. 2) We develop a neural recognizer and two neural approximators specifically for implicit DRR, which enables both the recognition and inference to be efficient. We conduct a series of experiments for English implicit DRR on the PDTB-style corpus to evaluate the effectiveness of our proposed VarNDRR model. Experiment results show that our variational model achieves comparable results against several strong baselines in term of F1 score. Extensive analysis on the variational lower bound further reveals that our model can indeed fit the data set with respect to discourse arguments and relations.\n\n## Background: Variational Autoencoder\n\nThe variational autoencoder (VAE) BIBREF10 , BIBREF11 , which forms the basis of our model, is a generative model that can be regarded as a regularized version of the standard autoencoder. With a latent random variable $\\mathbf {z}$ , VAE significantly changes the autoencoder architecture to be able to capture the variations in the observed variable $\\mathbf {x}$ .",
+      "metadata": {
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 4064,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_end": 5881,
+        "chunk_index": 19,
+        "extension": ".md",
+        "end_sentence": 31,
+        "token_count": 388,
+        "start_sentence": 22
+      },
+      "distance": 0.33153092861175537
+    },
+    {
+      "content": "However, the incorporation of the latent variable makes the modeling difficult due to the intractable computation with respect to the posterior distribution. Inspired by Kingma and Welling kingma2014autoencoding as well as Rezende et al. DBLP:conf/icml/RezendeMW14 who introduce a variational neural inference model to the intractable posterior via optimizing a reparameterized variational lower bound, we propose a variational neural discourse relation recognizer (VarNDRR) with a latent continuous variable for implicit DRR in this paper. The key idea behind VarNDRR is that although the posterior distribution is intractable, we can approximate it via a deep neural network. Figure 1 illustrates the graph structure of VarNDRR. Specifically, there are two essential components:\n\nThe main contributions of our work lie in two aspects. 1) We exploit a generative graphic model for implicit DRR. To the best of our knowledge, this has never been investigated before. 2) We develop a neural recognizer and two neural approximators specifically for implicit DRR, which enables both the recognition and inference to be efficient. We conduct a series of experiments for English implicit DRR on the PDTB-style corpus to evaluate the effectiveness of our proposed VarNDRR model. Experiment results show that our variational model achieves comparable results against several strong baselines in term of F1 score. Extensive analysis on the variational lower bound further reveals that our model can indeed fit the data set with respect to discourse arguments and relations.\n\n## Background: Variational Autoencoder\n\nThe variational autoencoder (VAE) BIBREF10 , BIBREF11 , which forms the basis of our model, is a generative model that can be regarded as a regularized version of the standard autoencoder.",
+      "metadata": {
+        "end_sentence": 30,
+        "token_count": 376,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 3906,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "start_sentence": 21,
+        "char_end": 5702,
+        "extension": ".md",
+        "chunk_index": 18
+      },
+      "distance": 0.3346565365791321
+    },
+    {
+      "content": "In addition, selecting explicit discourse instances that are similar to the implicit ones can enrich the training corpus for implicit DRR and gains improvement BIBREF21 , BIBREF14 , BIBREF22 , BIBREF23 , BIBREF17 . Very recently, neural network models have been also used for implicit DRR due to its capability for representation learning BIBREF8 , BIBREF9 . Despite their successes, most of them focus on the discriminative models, leaving the field of generative models for implicit DRR a relatively uninvestigated area. In this respect, the most related work to ours is the latent variable recurrent neural network recently proposed by Ji et al. ji-haffari-eisenstein:2016:N16-1. However, our work differs from theirs significantly, which can be summarized in the following three aspects: 1) they employ the recurrent neural network to represent the discourse arguments, while we use the simple feed-forward neural network; 2) they treat the discourse relations directly as latent variables, rather than the underlying semantic representation of discourses; 3) their model is optimized in terms of the data likelihood, since the discourse relations are observed during training. However, VarNDRR is optimized under the variational theory. Variational Neural Model In the presence of continuous latent variables with intractable posterior distributions, efficient inference and learning in directed probabilistic models is required. Kingma and Welling kingma2014autoencoding as well as Rezende et al. DBLP:conf/icml/RezendeMW14 introduce variational neural networks that employ an approximate inference model for intractable posterior and reparameterized variational lower bound for stochastic gradient optimization. Kingma et al.",
+      "metadata": {
+        "char_start": 25829,
+        "start_sentence": 129,
+        "chunk_index": 107,
+        "end_sentence": 138,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_end": 27562,
+        "extension": ".md",
+        "token_count": 364,
+        "filename": "Variational Neural Discourse Relation Recognizer.md"
+      },
+      "distance": 0.3367880582809448
+    },
+    {
+      "content": "We also provide results from two state-of-the-art systems:\n\nRutherford and Xue rutherford-xue:2015:NAACL-HLT convert explicit discourse relations into implicit instances. Ji and Eisenstein TACL536 augment discourse representations via entity connections. Features used in SVM are taken from the state-of-the-art implicit discourse relation recognition model, including Bag of Words, Cross-Argument Word Pairs, Polarity, First-Last, First3, Production Rules, Dependency Rules and Brown cluster pair BIBREF16 . In order to collect bag of words, production rules, dependency rules, and cross-argument word pairs, we used a frequency cutoff of 5 to remove rare features, following Lin et al. lin2009recognizing.\n\n## Classification Results\n\nBecause the development and test sets are imbalanced in terms of the ratio of positive and negative instances, we chose the widely-used F1 score as our major evaluation metric. In addition, we also provide the precision, recall and accuracy for further analysis. Table 2 summarizes the classification results. From Table 2 , we observe that the proposed VarNDRR outperforms SVM on Com/Exp/Tem and SCNN on Exp/Com according to their F1 scores. Although it fails on Con, VarNDRR achieves the best result on EXP/Com among these three models. Overall, VarNDRR is competitive in comparison with these two baselines. With respect to the accuracy, our model does not yield substantial improvements over the two baselines. This may be because that we used the F1 score rather than the accuracy, as our selection criterion on the development set. With respect to the precision and recall, our model tends to produce relatively lower precisions but higher recalls. This suggests that the improvements of VarNDRR in terms of F1 scores mostly benefits from the recall values.",
+      "metadata": {
+        "chunk_index": 89,
+        "start_sentence": 96,
+        "end_sentence": 108,
+        "token_count": 385,
+        "char_end": 22761,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 20961
+      },
+      "distance": 0.3372034430503845
+    },
+    {
+      "content": "With respect to the other two conditional distributions, we parameterize them via neural networks as shown in Figure 2 . Before we describe these neural networks, it is necessary to briefly introduce how discourse relations are annotated in our training data. The PDTB corpus, used as our training data, annotates implicit discourse relations between two neighboring arguments, namely Arg1 and Arg2. In VarNDRR, we represent the two arguments with bag-of-word representations, and denote them as $\\mathbf {x_1}$ and $\\mathbf {x_2}$ . To model $p_\\theta (\\mathbf {x}|\\mathbf {z})$ (the bottom part in Figure 2 ), we project the representation of the latent variable $z\\in \\mathbb {R}^{d_z}$ onto a hidden layer: \n\n$$\\begin{split}\nh_{1}^{\\prime } = f(W_{h_{1}^{\\prime }} z + b_{h_{1}^{\\prime }})\\\\\nh_{2}^{\\prime } = f(W_{h_{2}^{\\prime }} z + b_{h_{1}^{\\prime }})\n\\end{split}$$   (Eq. 12) \n\nwhere $h_{1}^{\\prime } \\in \\mathbb {R}^{d_{h_{1}^{\\prime }}}, h_{2}^{\\prime } \\in \\mathbb {R}^{d_{h_{2}^{\\prime }}}$ , $W_{*}$ is the transformation matrix, $b_{*}$ is the bias term, $d_u$ denotes the dimensionality of vector representations of $u$ and $f(\\cdot )$ is an element-wise activation function, such as $tanh(\\cdot )$ , which is used throughout our model.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 9584,
+        "end_sentence": 47,
+        "extension": ".md",
+        "start_sentence": 43,
+        "char_end": 10838,
+        "chunk_index": 40,
+        "token_count": 383,
+        "filename": "Variational Neural Discourse Relation Recognizer.md"
+      },
+      "distance": 0.3389558792114258
+    },
+    {
+      "content": "Figure 1 illustrates the graph structure of VarNDRR. Specifically, there are two essential components:\n\nThe main contributions of our work lie in two aspects. 1) We exploit a generative graphic model for implicit DRR. To the best of our knowledge, this has never been investigated before. 2) We develop a neural recognizer and two neural approximators specifically for implicit DRR, which enables both the recognition and inference to be efficient. We conduct a series of experiments for English implicit DRR on the PDTB-style corpus to evaluate the effectiveness of our proposed VarNDRR model. Experiment results show that our variational model achieves comparable results against several strong baselines in term of F1 score. Extensive analysis on the variational lower bound further reveals that our model can indeed fit the data set with respect to discourse arguments and relations.\n\n## Background: Variational Autoencoder\n\nThe variational autoencoder (VAE) BIBREF10 , BIBREF11 , which forms the basis of our model, is a generative model that can be regarded as a regularized version of the standard autoencoder. With a latent random variable $\\mathbf {z}$ , VAE significantly changes the autoencoder architecture to be able to capture the variations in the observed variable $\\mathbf {x}$ .",
+      "metadata": {
+        "extension": ".md",
+        "end_sentence": 31,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 22,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_end": 5881,
+        "char_start": 4584,
+        "start_sentence": 25,
+        "token_count": 268
+      },
+      "distance": 0.344051718711853
+    },
+    {
+      "content": "Although explicit discourse relation recognition (DRR) has made great progress BIBREF4 , BIBREF5 , implicit DRR still remains a serious challenge due to the difficulty in semantic analysis. Conventional approaches to implicit DRR often treat the relation recognition as a classification problem, where discourse arguments and relations are regarded as the inputs and outputs respectively. Generally, these methods first generate a representation for a discourse, denoted as $\\mathbf {x}$ (e.g., manual features in SVM-based recognition BIBREF6 , BIBREF7 or sentence embeddings in neural networks-based recognition BIBREF8 , BIBREF9 ), and then directly model the conditional probability of the corresponding discourse relation $\\mathbf {y}$ given $\\mathbf {x}$ , i.e. $p(\\mathbf {y}|\\mathbf {x})$ . In spite of their success, these discriminative approaches rely heavily on the goodness of discourse representation $\\mathbf {x}$ . Sophisticated and good representations of a discourse, however, may make models suffer from overfitting as we have no large-scale balanced data. Instead, we assume that there is a latent continuous variable $\\mathbf {z}$ from an underlying semantic space. It is this latent variable that generates both discourse arguments and the corresponding relation, i.e. $p(\\mathbf {x},\\mathbf {y}|\\mathbf {z})$ . The latent variable enables us to jointly model discourse arguments and their relations, rather than conditionally model $\\mathbf {y}$ on $\\mathbf {x}$ . However, the incorporation of the latent variable makes the modeling difficult due to the intractable computation with respect to the posterior distribution. Inspired by Kingma and Welling kingma2014autoencoding as well as Rezende et al.",
+      "metadata": {
+        "chunk_index": 12,
+        "extension": ".md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_end": 4144,
+        "token_count": 374,
+        "end_sentence": 22,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 2418,
+        "start_sentence": 13
+      },
+      "distance": 0.34518200159072876
+    },
+    {
+      "content": "Experiments on the benchmark data set show that VarNDRR can achieve comparable results against stateof- the-art baselines without using any manual features.\n\n## Introduction\n\nDiscourse relation characterizes the internal structure and logical relation of a coherent text. Automatically identifying these relations not only plays an important role in discourse comprehension and generation, but also obtains wide applications in many other relevant natural language processing tasks, such as text summarization BIBREF0 , conversation BIBREF1 , question answering BIBREF2 and information extraction BIBREF3 . Generally, discourse relations can be divided into two categories: explicit and implicit, which can be illustrated in the following example:\n\nThe company was disappointed by the ruling. because The obligation is totally unwarranted. (adapted from wsj_0294)\n\nWith the discourse connective because, these two sentences display an explicit discourse relation Contingency which can be inferred easily. Once this discourse connective is removed, however, the discourse relation becomes implicit and difficult to be recognized. This is because almost no surface information in these two sentences can signal this relation. For successful recognition of this relation, in the contrary, we need to understand the deep semantic correlation between disappointed and obligation in the two sentences above. Although explicit discourse relation recognition (DRR) has made great progress BIBREF4 , BIBREF5 , implicit DRR still remains a serious challenge due to the difficulty in semantic analysis. Conventional approaches to implicit DRR often treat the relation recognition as a classification problem, where discourse arguments and relations are regarded as the inputs and outputs respectively.",
+      "metadata": {
+        "token_count": 324,
+        "char_start": 1016,
+        "char_end": 2807,
+        "start_sentence": 7,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 6,
+        "end_sentence": 14,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "extension": ".md"
+      },
+      "distance": 0.34838736057281494
+    },
+    {
+      "content": "Lin et al. lin2009recognizing further incorporate context words, word pairs as well as discourse parse information into their classifier. Following this direction, several more powerful features have been exploited: entities BIBREF18 , word embeddings BIBREF19 , Brown cluster pairs and co-reference patterns BIBREF16 . With these features, Park and Cardie park2012implicit perform feature set optimization for better feature combination. Different from feature engineering, predicting discourse connectives can indirectly help the relation classification BIBREF13 , BIBREF20 . In addition, selecting explicit discourse instances that are similar to the implicit ones can enrich the training corpus for implicit DRR and gains improvement BIBREF21 , BIBREF14 , BIBREF22 , BIBREF23 , BIBREF17 . Very recently, neural network models have been also used for implicit DRR due to its capability for representation learning BIBREF8 , BIBREF9 . Despite their successes, most of them focus on the discriminative models, leaving the field of generative models for implicit DRR a relatively uninvestigated area. In this respect, the most related work to ours is the latent variable recurrent neural network recently proposed by Ji et al. ji-haffari-eisenstein:2016:N16-1. However, our work differs from theirs significantly, which can be summarized in the following three aspects: 1) they employ the recurrent neural network to represent the discourse arguments, while we use the simple feed-forward neural network; 2) they treat the discourse relations directly as latent variables, rather than the underlying semantic representation of discourses; 3) their model is optimized in terms of the data likelihood, since the discourse relations are observed during training. However, VarNDRR is optimized under the variational theory.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "end_sentence": 134,
+        "char_start": 25251,
+        "extension": ".md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 103,
+        "token_count": 383,
+        "char_end": 27071,
+        "start_sentence": 125
+      },
+      "distance": 0.34982728958129883
+    },
+    {
+      "content": "This indicates that dividing the implicit DRR into four different tasks according to the type of discourse relations is reasonable and better than performing DRR on the mixtures of the four relations.\n\n## Related Work\n\nThere are two lines of research related to our work: implicit discourse relation recognition and variational neural model, which we describe in succession. Implicit Discourse Relation Recognition Due to the release of Penn Discourse Treebank BIBREF12 corpus, constantly increasing efforts are made for implicit DRR. Upon this corpus, Pilter et al. pitler-louis-nenkova:2009:ACLIJCNLP exploit several linguistically informed features, such as polarity tags, modality and lexical features. Lin et al. lin2009recognizing further incorporate context words, word pairs as well as discourse parse information into their classifier. Following this direction, several more powerful features have been exploited: entities BIBREF18 , word embeddings BIBREF19 , Brown cluster pairs and co-reference patterns BIBREF16 . With these features, Park and Cardie park2012implicit perform feature set optimization for better feature combination. Different from feature engineering, predicting discourse connectives can indirectly help the relation classification BIBREF13 , BIBREF20 . In addition, selecting explicit discourse instances that are similar to the implicit ones can enrich the training corpus for implicit DRR and gains improvement BIBREF21 , BIBREF14 , BIBREF22 , BIBREF23 , BIBREF17 . Very recently, neural network models have been also used for implicit DRR due to its capability for representation learning BIBREF8 , BIBREF9 . Despite their successes, most of them focus on the discriminative models, leaving the field of generative models for implicit DRR a relatively uninvestigated area.",
+      "metadata": {
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "end_sentence": 131,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 24544,
+        "char_end": 26352,
+        "start_sentence": 122,
+        "chunk_index": 100,
+        "extension": ".md",
+        "token_count": 381
+      },
+      "distance": 0.3523385524749756
+    },
+    {
+      "content": "Implicit Discourse Relation Recognition Due to the release of Penn Discourse Treebank BIBREF12 corpus, constantly increasing efforts are made for implicit DRR. Upon this corpus, Pilter et al. pitler-louis-nenkova:2009:ACLIJCNLP exploit several linguistically informed features, such as polarity tags, modality and lexical features. Lin et al. lin2009recognizing further incorporate context words, word pairs as well as discourse parse information into their classifier. Following this direction, several more powerful features have been exploited: entities BIBREF18 , word embeddings BIBREF19 , Brown cluster pairs and co-reference patterns BIBREF16 . With these features, Park and Cardie park2012implicit perform feature set optimization for better feature combination. Different from feature engineering, predicting discourse connectives can indirectly help the relation classification BIBREF13 , BIBREF20 . In addition, selecting explicit discourse instances that are similar to the implicit ones can enrich the training corpus for implicit DRR and gains improvement BIBREF21 , BIBREF14 , BIBREF22 , BIBREF23 , BIBREF17 . Very recently, neural network models have been also used for implicit DRR due to its capability for representation learning BIBREF8 , BIBREF9 . Despite their successes, most of them focus on the discriminative models, leaving the field of generative models for implicit DRR a relatively uninvestigated area. In this respect, the most related work to ours is the latent variable recurrent neural network recently proposed by Ji et al. ji-haffari-eisenstein:2016:N16-1.",
+      "metadata": {
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "end_sentence": 132,
+        "token_count": 356,
+        "extension": ".md",
+        "start_sentence": 123,
+        "char_end": 26512,
+        "char_start": 24919,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 101
+      },
+      "distance": 0.3533056378364563
+    },
+    {
+      "content": "DBLP:journals/corr/ChungKDGCB15 incorporate latent variables into the hidden state of a recurrent neural network, while Gregor et al. DBLP:journals/corr/GregorDGW15 combine a novel spatial attention mechanism that mimics the foveation of human eyes, with a sequential variational auto-encoding framework that allows the iterative construction of complex images. We follow the spirit of these variational models, but focus on the adaptation and utilization of them onto implicit DRR, which, to the best of our knowledge, is the first attempt in this respect.\n\n## Conclusion and Future Work\n\nIn this paper, we have presented a variational neural discourse relation recognizer for implicit DRR. Different from conventional discriminative models that directly calculate the conditional probability of the relation $\\mathbf {y}$ given discourse arguments $\\mathbf {x}$ , our model assumes that it is a latent variable from an underlying semantic space that generates both $\\mathbf {x}$ and $\\mathbf {y}$ . In order to make the inference and learning efficient, we introduce a neural discourse recognizer and two neural latent approximators as our generative and inference model respectively. Using the reparameterization technique, we are able to optimize the whole model via standard stochastic gradient ascent algorithm. Experiment results in terms of classification and variational lower bound verify the effectiveness of our model. In the future, we would like to exploit the utilization of discourse instances with explicit relations for implicit DRR. For this we can start from two directions: 1) converting explicit instances into pseudo implicit instances and retraining our model; 2) developing a semi-supervised model to leverage semantic information inside discourse arguments.",
+      "metadata": {
+        "start_sentence": 141,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "token_count": 343,
+        "chunk_index": 116,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 27800,
+        "end_sentence": 149,
+        "char_end": 29584
+      },
+      "distance": 0.35792261362075806
+    },
+    {
+      "content": "DBLP:journals/corr/GregorDGW15 combine a novel spatial attention mechanism that mimics the foveation of human eyes, with a sequential variational auto-encoding framework that allows the iterative construction of complex images. We follow the spirit of these variational models, but focus on the adaptation and utilization of them onto implicit DRR, which, to the best of our knowledge, is the first attempt in this respect.\n\n## Conclusion and Future Work\n\nIn this paper, we have presented a variational neural discourse relation recognizer for implicit DRR. Different from conventional discriminative models that directly calculate the conditional probability of the relation $\\mathbf {y}$ given discourse arguments $\\mathbf {x}$ , our model assumes that it is a latent variable from an underlying semantic space that generates both $\\mathbf {x}$ and $\\mathbf {y}$ . In order to make the inference and learning efficient, we introduce a neural discourse recognizer and two neural latent approximators as our generative and inference model respectively. Using the reparameterization technique, we are able to optimize the whole model via standard stochastic gradient ascent algorithm. Experiment results in terms of classification and variational lower bound verify the effectiveness of our model. In the future, we would like to exploit the utilization of discourse instances with explicit relations for implicit DRR. For this we can start from two directions: 1) converting explicit instances into pseudo implicit instances and retraining our model; 2) developing a semi-supervised model to leverage semantic information inside discourse arguments.",
+      "metadata": {
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 117,
+        "start_sentence": 142,
+        "end_sentence": 149,
+        "char_start": 27934,
+        "char_end": 29584,
+        "token_count": 310
+      },
+      "distance": 0.35817617177963257
+    },
+    {
+      "content": "Following this direction, several more powerful features have been exploited: entities BIBREF18 , word embeddings BIBREF19 , Brown cluster pairs and co-reference patterns BIBREF16 . With these features, Park and Cardie park2012implicit perform feature set optimization for better feature combination. Different from feature engineering, predicting discourse connectives can indirectly help the relation classification BIBREF13 , BIBREF20 . In addition, selecting explicit discourse instances that are similar to the implicit ones can enrich the training corpus for implicit DRR and gains improvement BIBREF21 , BIBREF14 , BIBREF22 , BIBREF23 , BIBREF17 . Very recently, neural network models have been also used for implicit DRR due to its capability for representation learning BIBREF8 , BIBREF9 . Despite their successes, most of them focus on the discriminative models, leaving the field of generative models for implicit DRR a relatively uninvestigated area. In this respect, the most related work to ours is the latent variable recurrent neural network recently proposed by Ji et al. ji-haffari-eisenstein:2016:N16-1. However, our work differs from theirs significantly, which can be summarized in the following three aspects: 1) they employ the recurrent neural network to represent the discourse arguments, while we use the simple feed-forward neural network; 2) they treat the discourse relations directly as latent variables, rather than the underlying semantic representation of discourses; 3) their model is optimized in terms of the data likelihood, since the discourse relations are observed during training. However, VarNDRR is optimized under the variational theory. Variational Neural Model In the presence of continuous latent variables with intractable posterior distributions, efficient inference and learning in directed probabilistic models is required.",
+      "metadata": {
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "end_sentence": 135,
+        "token_count": 385,
+        "extension": ".md",
+        "char_end": 27264,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 104,
+        "start_sentence": 126,
+        "char_start": 25389
+      },
+      "distance": 0.35883426666259766
+    },
+    {
+      "content": "All parameters of VarNDRR are initialized by a Gaussian distribution ( $\\mu =0, \\sigma =0.01$ ). For Adam, we set $\\beta _1=0.9$ , $\\beta _2=0.999$ with a learning rate $0.001$ . Additionally, we tied the following parameters in practice: $W_{h_1}$ and $W_{h_2}$ , $M=16,A=1000,L=1,d_z=20,d_{x_1}=d_{x_2}=10001,d_{h_1}=d_{h_2}=d_{h_1^\\prime }=d_{h_2^\\prime }=d_m=d_{h_y}=400,d_y=2$0 and $M=16,A=1000,L=1,d_z=20,d_{x_1}=d_{x_2}=10001,d_{h_1}=d_{h_2}=d_{h_1^\\prime }=d_{h_2^\\prime }=d_m=d_{h_y}=400,d_y=2$1 . We compared VarNDRR against the following two different baseline methods:\n\nSVM: a support vector machine (SVM) classifier trained with several manual features. SCNN: a shallow convolutional neural network proposed by Zhang et al. biaozhang:2015:emnlp:drr. We also provide results from two state-of-the-art systems:\n\nRutherford and Xue rutherford-xue:2015:NAACL-HLT convert explicit discourse relations into implicit instances. Ji and Eisenstein TACL536 augment discourse representations via entity connections.",
+      "metadata": {
+        "start_sentence": 91,
+        "char_end": 21216,
+        "end_sentence": 97,
+        "extension": ".md",
+        "char_start": 20198,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 85,
+        "token_count": 377,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md"
+      },
+      "distance": 0.3594391942024231
+    },
+    {
+      "content": "With these features, Park and Cardie park2012implicit perform feature set optimization for better feature combination. Different from feature engineering, predicting discourse connectives can indirectly help the relation classification BIBREF13 , BIBREF20 . In addition, selecting explicit discourse instances that are similar to the implicit ones can enrich the training corpus for implicit DRR and gains improvement BIBREF21 , BIBREF14 , BIBREF22 , BIBREF23 , BIBREF17 . Very recently, neural network models have been also used for implicit DRR due to its capability for representation learning BIBREF8 , BIBREF9 . Despite their successes, most of them focus on the discriminative models, leaving the field of generative models for implicit DRR a relatively uninvestigated area. In this respect, the most related work to ours is the latent variable recurrent neural network recently proposed by Ji et al. ji-haffari-eisenstein:2016:N16-1. However, our work differs from theirs significantly, which can be summarized in the following three aspects: 1) they employ the recurrent neural network to represent the discourse arguments, while we use the simple feed-forward neural network; 2) they treat the discourse relations directly as latent variables, rather than the underlying semantic representation of discourses; 3) their model is optimized in terms of the data likelihood, since the discourse relations are observed during training. However, VarNDRR is optimized under the variational theory. Variational Neural Model In the presence of continuous latent variables with intractable posterior distributions, efficient inference and learning in directed probabilistic models is required. Kingma and Welling kingma2014autoencoding as well as Rezende et al.",
+      "metadata": {
+        "char_start": 25571,
+        "token_count": 367,
+        "start_sentence": 127,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_end": 27332,
+        "chunk_index": 105,
+        "end_sentence": 136
+      },
+      "distance": 0.35994070768356323
+    },
+    {
+      "content": "Different from conventional discriminative models that directly calculate the conditional probability of the relation $\\mathbf {y}$ given discourse arguments $\\mathbf {x}$ , our model assumes that it is a latent variable from an underlying semantic space that generates both $\\mathbf {x}$ and $\\mathbf {y}$ . In order to make the inference and learning efficient, we introduce a neural discourse recognizer and two neural latent approximators as our generative and inference model respectively. Using the reparameterization technique, we are able to optimize the whole model via standard stochastic gradient ascent algorithm. Experiment results in terms of classification and variational lower bound verify the effectiveness of our model. In the future, we would like to exploit the utilization of discourse instances with explicit relations for implicit DRR. For this we can start from two directions: 1) converting explicit instances into pseudo implicit instances and retraining our model; 2) developing a semi-supervised model to leverage semantic information inside discourse arguments. Furthermore, we are also interested in adapting our model to other similar tasks, such as nature language inference.\n\n## Acknowledgments\n\nThe authors were supported by National Natural Science Foundation of China (Grant Nos 61303082, 61672440, 61402388, 61622209 and 61403269), Natural Science Foundation of Fujian Province (Grant No. 2016J05161), Natural Science Foundation of Jiangsu Province (Grant No. BK20140355), Research fund of the Provincial Key Laboratory for Computer Information Processing Technology in Soochow University (Grant No. KJS1520), and Research fund of the Key Laboratory for Intelligence Information Processing in the Institute of Computing Technology of the Chinese Academy of Sciences (Grant No. IIP2015-4).",
+      "metadata": {
+        "char_start": 28492,
+        "chunk_index": 119,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "token_count": 395,
+        "char_end": 30319,
+        "end_sentence": 153,
+        "start_sentence": 144
+      },
+      "distance": 0.3617497682571411
+    },
+    {
+      "content": "The PDTB corpus, used as our training data, annotates implicit discourse relations between two neighboring arguments, namely Arg1 and Arg2. In VarNDRR, we represent the two arguments with bag-of-word representations, and denote them as $\\mathbf {x_1}$ and $\\mathbf {x_2}$ . To model $p_\\theta (\\mathbf {x}|\\mathbf {z})$ (the bottom part in Figure 2 ), we project the representation of the latent variable $z\\in \\mathbb {R}^{d_z}$ onto a hidden layer: \n\n$$\\begin{split}\nh_{1}^{\\prime } = f(W_{h_{1}^{\\prime }} z + b_{h_{1}^{\\prime }})\\\\\nh_{2}^{\\prime } = f(W_{h_{2}^{\\prime }} z + b_{h_{1}^{\\prime }})\n\\end{split}$$   (Eq. 12) \n\nwhere $h_{1}^{\\prime } \\in \\mathbb {R}^{d_{h_{1}^{\\prime }}}, h_{2}^{\\prime } \\in \\mathbb {R}^{d_{h_{2}^{\\prime }}}$ , $W_{*}$ is the transformation matrix, $b_{*}$ is the bias term, $d_u$ denotes the dimensionality of vector representations of $u$ and $f(\\cdot )$ is an element-wise activation function, such as $tanh(\\cdot )$ , which is used throughout our model.",
+      "metadata": {
+        "token_count": 337,
+        "extension": ".md",
+        "end_sentence": 47,
+        "char_end": 10838,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 42,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 9844,
+        "start_sentence": 45
+      },
+      "distance": 0.3621200919151306
+    },
+    {
+      "content": "In particular, the number of epochs when the best F1 score reaches is also different for the four discourse relations. This indicates that dividing the implicit DRR into four different tasks according to the type of discourse relations is reasonable and better than performing DRR on the mixtures of the four relations.\n\n## Related Work\n\nThere are two lines of research related to our work: implicit discourse relation recognition and variational neural model, which we describe in succession. Implicit Discourse Relation Recognition Due to the release of Penn Discourse Treebank BIBREF12 corpus, constantly increasing efforts are made for implicit DRR. Upon this corpus, Pilter et al. pitler-louis-nenkova:2009:ACLIJCNLP exploit several linguistically informed features, such as polarity tags, modality and lexical features. Lin et al. lin2009recognizing further incorporate context words, word pairs as well as discourse parse information into their classifier. Following this direction, several more powerful features have been exploited: entities BIBREF18 , word embeddings BIBREF19 , Brown cluster pairs and co-reference patterns BIBREF16 . With these features, Park and Cardie park2012implicit perform feature set optimization for better feature combination. Different from feature engineering, predicting discourse connectives can indirectly help the relation classification BIBREF13 , BIBREF20 . In addition, selecting explicit discourse instances that are similar to the implicit ones can enrich the training corpus for implicit DRR and gains improvement BIBREF21 , BIBREF14 , BIBREF22 , BIBREF23 , BIBREF17 . Very recently, neural network models have been also used for implicit DRR due to its capability for representation learning BIBREF8 , BIBREF9 .",
+      "metadata": {
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "start_sentence": 121,
+        "char_end": 26188,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 99,
+        "token_count": 372,
+        "end_sentence": 130,
+        "char_start": 24425,
+        "extension": ".md"
+      },
+      "distance": 0.36222749948501587
+    },
+    {
+      "content": "Conventional approaches to implicit DRR often treat the relation recognition as a classification problem, where discourse arguments and relations are regarded as the inputs and outputs respectively. Generally, these methods first generate a representation for a discourse, denoted as $\\mathbf {x}$ (e.g., manual features in SVM-based recognition BIBREF6 , BIBREF7 or sentence embeddings in neural networks-based recognition BIBREF8 , BIBREF9 ), and then directly model the conditional probability of the corresponding discourse relation $\\mathbf {y}$ given $\\mathbf {x}$ , i.e. $p(\\mathbf {y}|\\mathbf {x})$ . In spite of their success, these discriminative approaches rely heavily on the goodness of discourse representation $\\mathbf {x}$ . Sophisticated and good representations of a discourse, however, may make models suffer from overfitting as we have no large-scale balanced data. Instead, we assume that there is a latent continuous variable $\\mathbf {z}$ from an underlying semantic space. It is this latent variable that generates both discourse arguments and the corresponding relation, i.e. $p(\\mathbf {x},\\mathbf {y}|\\mathbf {z})$ . The latent variable enables us to jointly model discourse arguments and their relations, rather than conditionally model $\\mathbf {y}$ on $\\mathbf {x}$ . However, the incorporation of the latent variable makes the modeling difficult due to the intractable computation with respect to the posterior distribution. Inspired by Kingma and Welling kingma2014autoencoding as well as Rezende et al.",
+      "metadata": {
+        "token_count": 335,
+        "char_end": 4144,
+        "extension": ".md",
+        "start_sentence": 14,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "end_sentence": 22,
+        "char_start": 2608,
+        "chunk_index": 13,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md"
+      },
+      "distance": 0.362560510635376
+    },
+    {
+      "content": "As the objective function in Eq. ( 24 ) is differentiable, we can optimize both the model parameters $\\theta $ and variational parameters $\\phi $ jointly using standard gradient ascent techniques. The training procedure for VarNDRR is summarized in Algorithm \"Parameter Learning\" .\n\n[t] Parameter Learning Algorithm of VarNDRR. Inputs: $A$ , the maximum number of iterations; $M$ , the number of instances in one batch; $L$ , the number of samples; $\\theta ,\\phi $ $\\leftarrow $ Initialize parameters $\\mathcal {D}$ $\\leftarrow $ getRandomMiniBatch(M) $\\epsilon $ $\\leftarrow $ getRandomNoiseFromStandardGaussian() $g$ $M$0 $M$1 $M$2 $M$3 parameterUpdater( $M$4 ) convergence of parameters $M$5 or reach the maximum iteration $M$6 \n\n## Experiments\n\nWe conducted experiments on English implicit DRR task to validate the effectiveness of VarNDRR.\n\n## Dataset\n\nWe used the largest hand-annotated discourse corpus PDTB 2.0 BIBREF12 (PDTB hereafter). This corpus contains discourse annotations over 2,312 Wall Street Journal articles, and is organized in different sections. Following previous work BIBREF6 , BIBREF13 , BIBREF14 , BIBREF9 , we used sections 2-20 as our training set, sections 21-22 as the test set. Sections 0-1 were used as the development set for hyperparameter optimization. In PDTB, discourse relations are annotated in a predicate-argument view. Each discourse connective is treated as a predicate that takes two text spans as its arguments.",
+      "metadata": {
+        "chunk_index": 71,
+        "char_end": 18830,
+        "token_count": 363,
+        "char_start": 17371,
+        "start_sentence": 74,
+        "extension": ".md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "end_sentence": 81
+      },
+      "distance": 0.36269426345825195
+    },
+    {
+      "content": "To the best of our knowledge, this has never been investigated before. 2) We develop a neural recognizer and two neural approximators specifically for implicit DRR, which enables both the recognition and inference to be efficient. We conduct a series of experiments for English implicit DRR on the PDTB-style corpus to evaluate the effectiveness of our proposed VarNDRR model. Experiment results show that our variational model achieves comparable results against several strong baselines in term of F1 score. Extensive analysis on the variational lower bound further reveals that our model can indeed fit the data set with respect to discourse arguments and relations.\n\n## Background: Variational Autoencoder\n\nThe variational autoencoder (VAE) BIBREF10 , BIBREF11 , which forms the basis of our model, is a generative model that can be regarded as a regularized version of the standard autoencoder. With a latent random variable $\\mathbf {z}$ , VAE significantly changes the autoencoder architecture to be able to capture the variations in the observed variable $\\mathbf {x}$ . The joint distribution of $(\\mathbf {x}, \\mathbf {z})$ is formulated as follows: \n\n$$p_\\theta (\\mathbf {x}, \\mathbf {z}) = p_\\theta (\\mathbf {x}|\\mathbf {z})p_\\theta (\\mathbf {z})$$   (Eq. 5) \n\nwhere $p_\\theta (\\mathbf {z})$ is the prior over the latent variable, usually equipped with a simple Gaussian distribution. $p_\\theta (\\mathbf {x}|\\mathbf {z})$ is the conditional distribution that models the probability of $\\mathbf {x}$ given the latent variable $\\mathbf {z}$ .",
+      "metadata": {
+        "char_end": 6355,
+        "start_sentence": 27,
+        "char_start": 4802,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 24,
+        "extension": ".md",
+        "token_count": 365,
+        "end_sentence": 32
+      },
+      "distance": 0.3638652563095093
+    },
+    {
+      "content": "With this trick, the VAE model can be trained through standard backpropagation technique with stochastic gradient ascent.\n\n## The VarNDRR Model\n\nThis section introduces our proposed VarNDRR model. Formally, in VarNDRR, there are two observed variables, $\\mathbf {x}$ for a discourse and $\\mathbf {y}$ for the corresponding relation, and one latent variable $\\mathbf {z}$ . As illustrated in Figure 1 , the joint distribution of the three variables is formulated as follows: \n\n$$ \np_\\theta (\\mathbf {x}, \\mathbf {y}, \\mathbf {z}) = p_\\theta (\\mathbf {x}, \\mathbf {y}|\\mathbf {z})p(\\mathbf {z})$$   (Eq. 8) \n\nWe begin with this distribution to elaborate the major components of VarNDRR.\n\n## Neural Discourse Recognizer\n\nThe conditional distribution $p(\\mathbf {x}, \\mathbf {y}|\\mathbf {z})$ in Eq. ( 8 ) shows that both discourse arguments and the corresponding relation are generated from the latent variable. As shown in Figure 1 , $\\mathbf {x}$ is d-separated from $\\mathbf {y}$ by $\\mathbf {z}$ . Therefore the discourse $\\mathbf {x}$ and the corresponding relation $\\mathbf {y}$ is independent given the latent variable $\\mathbf {z}$ .",
+      "metadata": {
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 34,
+        "token_count": 302,
+        "end_sentence": 41,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 8047,
+        "start_sentence": 37,
+        "char_end": 9186,
+        "extension": ".md"
+      },
+      "distance": 0.3644745349884033
+    },
+    {
+      "content": "Chung et al. DBLP:journals/corr/ChungKDGCB15 incorporate latent variables into the hidden state of a recurrent neural network, while Gregor et al. DBLP:journals/corr/GregorDGW15 combine a novel spatial attention mechanism that mimics the foveation of human eyes, with a sequential variational auto-encoding framework that allows the iterative construction of complex images. We follow the spirit of these variational models, but focus on the adaptation and utilization of them onto implicit DRR, which, to the best of our knowledge, is the first attempt in this respect.\n\n## Conclusion and Future Work\n\nIn this paper, we have presented a variational neural discourse relation recognizer for implicit DRR. Different from conventional discriminative models that directly calculate the conditional probability of the relation $\\mathbf {y}$ given discourse arguments $\\mathbf {x}$ , our model assumes that it is a latent variable from an underlying semantic space that generates both $\\mathbf {x}$ and $\\mathbf {y}$ . In order to make the inference and learning efficient, we introduce a neural discourse recognizer and two neural latent approximators as our generative and inference model respectively. Using the reparameterization technique, we are able to optimize the whole model via standard stochastic gradient ascent algorithm. Experiment results in terms of classification and variational lower bound verify the effectiveness of our model. In the future, we would like to exploit the utilization of discourse instances with explicit relations for implicit DRR. For this we can start from two directions: 1) converting explicit instances into pseudo implicit instances and retraining our model; 2) developing a semi-supervised model to leverage semantic information inside discourse arguments.",
+      "metadata": {
+        "char_start": 27787,
+        "chunk_index": 115,
+        "start_sentence": 140,
+        "token_count": 348,
+        "extension": ".md",
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "end_sentence": 149,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_end": 29584
+      },
+      "distance": 0.3646857738494873
+    },
+    {
+      "content": "The key idea behind VarNDRR is that although the posterior distribution is intractable, we can approximate it via a deep neural network. Figure 1 illustrates the graph structure of VarNDRR. Specifically, there are two essential components:\n\nThe main contributions of our work lie in two aspects. 1) We exploit a generative graphic model for implicit DRR. To the best of our knowledge, this has never been investigated before. 2) We develop a neural recognizer and two neural approximators specifically for implicit DRR, which enables both the recognition and inference to be efficient. We conduct a series of experiments for English implicit DRR on the PDTB-style corpus to evaluate the effectiveness of our proposed VarNDRR model. Experiment results show that our variational model achieves comparable results against several strong baselines in term of F1 score. Extensive analysis on the variational lower bound further reveals that our model can indeed fit the data set with respect to discourse arguments and relations.\n\n## Background: Variational Autoencoder\n\nThe variational autoencoder (VAE) BIBREF10 , BIBREF11 , which forms the basis of our model, is a generative model that can be regarded as a regularized version of the standard autoencoder. With a latent random variable $\\mathbf {z}$ , VAE significantly changes the autoencoder architecture to be able to capture the variations in the observed variable $\\mathbf {x}$ .",
+      "metadata": {
+        "char_end": 5881,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 21,
+        "extension": ".md",
+        "end_sentence": 31,
+        "char_start": 4447,
+        "token_count": 297,
+        "start_sentence": 24,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md"
+      },
+      "distance": 0.36554503440856934
+    },
+    {
+      "content": "Intuitively, VAE learns the representation of the latent variable not as single points, but as soft ellipsoidal regions in latent space, forcing the representation to fill the space rather than memorizing the training data as isolated representations. With this trick, the VAE model can be trained through standard backpropagation technique with stochastic gradient ascent.\n\n## The VarNDRR Model\n\nThis section introduces our proposed VarNDRR model. Formally, in VarNDRR, there are two observed variables, $\\mathbf {x}$ for a discourse and $\\mathbf {y}$ for the corresponding relation, and one latent variable $\\mathbf {z}$ . As illustrated in Figure 1 , the joint distribution of the three variables is formulated as follows: \n\n$$ \np_\\theta (\\mathbf {x}, \\mathbf {y}, \\mathbf {z}) = p_\\theta (\\mathbf {x}, \\mathbf {y}|\\mathbf {z})p(\\mathbf {z})$$   (Eq. 8) \n\nWe begin with this distribution to elaborate the major components of VarNDRR.\n\n## Neural Discourse Recognizer\n\nThe conditional distribution $p(\\mathbf {x}, \\mathbf {y}|\\mathbf {z})$ in Eq. ( 8 ) shows that both discourse arguments and the corresponding relation are generated from the latent variable. As shown in Figure 1 , $\\mathbf {x}$ is d-separated from $\\mathbf {y}$ by $\\mathbf {z}$ . Therefore the discourse $\\mathbf {x}$ and the corresponding relation $\\mathbf {y}$ is independent given the latent variable $\\mathbf {z}$ .",
+      "metadata": {
+        "char_end": 9186,
+        "char_start": 7795,
+        "end_sentence": 41,
+        "start_sentence": 36,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "token_count": 349,
+        "extension": ".md",
+        "chunk_index": 33,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md"
+      },
+      "distance": 0.3659263253211975
+    },
+    {
+      "content": "Inputs: $A$ , the maximum number of iterations; $M$ , the number of instances in one batch; $L$ , the number of samples; $\\theta ,\\phi $ $\\leftarrow $ Initialize parameters $\\mathcal {D}$ $\\leftarrow $ getRandomMiniBatch(M) $\\epsilon $ $\\leftarrow $ getRandomNoiseFromStandardGaussian() $g$ $M$0 $M$1 $M$2 $M$3 parameterUpdater( $M$4 ) convergence of parameters $M$5 or reach the maximum iteration $M$6 \n\n## Experiments\n\nWe conducted experiments on English implicit DRR task to validate the effectiveness of VarNDRR.\n\n## Dataset\n\nWe used the largest hand-annotated discourse corpus PDTB 2.0 BIBREF12 (PDTB hereafter). This corpus contains discourse annotations over 2,312 Wall Street Journal articles, and is organized in different sections. Following previous work BIBREF6 , BIBREF13 , BIBREF14 , BIBREF9 , we used sections 2-20 as our training set, sections 21-22 as the test set. Sections 0-1 were used as the development set for hyperparameter optimization. In PDTB, discourse relations are annotated in a predicate-argument view. Each discourse connective is treated as a predicate that takes two text spans as its arguments. The discourse relation tags in PDTB are arranged in a three-level hierarchy, where the top level consists of four major semantic classes: Temporal (Tem), Contingency (Con), Expansion (Exp) and Comparison (Com). Because the top-level relations are general enough to be annotated with a high inter-annotator agreement and are common to most theories of discourse, in our experiments we only use this level of annotations.",
+      "metadata": {
+        "end_sentence": 83,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 17699,
+        "extension": ".md",
+        "start_sentence": 76,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "token_count": 380,
+        "char_end": 19250,
+        "chunk_index": 73
+      },
+      "distance": 0.3664647340774536
+    },
+    {
+      "content": "Once this discourse connective is removed, however, the discourse relation becomes implicit and difficult to be recognized. This is because almost no surface information in these two sentences can signal this relation. For successful recognition of this relation, in the contrary, we need to understand the deep semantic correlation between disappointed and obligation in the two sentences above. Although explicit discourse relation recognition (DRR) has made great progress BIBREF4 , BIBREF5 , implicit DRR still remains a serious challenge due to the difficulty in semantic analysis. Conventional approaches to implicit DRR often treat the relation recognition as a classification problem, where discourse arguments and relations are regarded as the inputs and outputs respectively. Generally, these methods first generate a representation for a discourse, denoted as $\\mathbf {x}$ (e.g., manual features in SVM-based recognition BIBREF6 , BIBREF7 or sentence embeddings in neural networks-based recognition BIBREF8 , BIBREF9 ), and then directly model the conditional probability of the corresponding discourse relation $\\mathbf {y}$ given $\\mathbf {x}$ , i.e. $p(\\mathbf {y}|\\mathbf {x})$ . In spite of their success, these discriminative approaches rely heavily on the goodness of discourse representation $\\mathbf {x}$ . Sophisticated and good representations of a discourse, however, may make models suffer from overfitting as we have no large-scale balanced data. Instead, we assume that there is a latent continuous variable $\\mathbf {z}$ from an underlying semantic space. It is this latent variable that generates both discourse arguments and the corresponding relation, i.e. $p(\\mathbf {x},\\mathbf {y}|\\mathbf {z})$ . The latent variable enables us to jointly model discourse arguments and their relations, rather than conditionally model $\\mathbf {y}$ on $\\mathbf {x}$ .",
+      "metadata": {
+        "extension": ".md",
+        "char_start": 2021,
+        "chunk_index": 9,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "start_sentence": 10,
+        "char_end": 3906,
+        "token_count": 389,
+        "end_sentence": 20
+      },
+      "distance": 0.36791372299194336
+    },
+    {
+      "content": "This may suggest that the four discourse relations have different properties and distributions. In particular, the number of epochs when the best F1 score reaches is also different for the four discourse relations. This indicates that dividing the implicit DRR into four different tasks according to the type of discourse relations is reasonable and better than performing DRR on the mixtures of the four relations.\n\n## Related Work\n\nThere are two lines of research related to our work: implicit discourse relation recognition and variational neural model, which we describe in succession. Implicit Discourse Relation Recognition Due to the release of Penn Discourse Treebank BIBREF12 corpus, constantly increasing efforts are made for implicit DRR. Upon this corpus, Pilter et al. pitler-louis-nenkova:2009:ACLIJCNLP exploit several linguistically informed features, such as polarity tags, modality and lexical features. Lin et al. lin2009recognizing further incorporate context words, word pairs as well as discourse parse information into their classifier. Following this direction, several more powerful features have been exploited: entities BIBREF18 , word embeddings BIBREF19 , Brown cluster pairs and co-reference patterns BIBREF16 . With these features, Park and Cardie park2012implicit perform feature set optimization for better feature combination. Different from feature engineering, predicting discourse connectives can indirectly help the relation classification BIBREF13 , BIBREF20 . In addition, selecting explicit discourse instances that are similar to the implicit ones can enrich the training corpus for implicit DRR and gains improvement BIBREF21 , BIBREF14 , BIBREF22 , BIBREF23 , BIBREF17 . Very recently, neural network models have been also used for implicit DRR due to its capability for representation learning BIBREF8 , BIBREF9 .",
+      "metadata": {
+        "end_sentence": 130,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "extension": ".md",
+        "chunk_index": 98,
+        "char_end": 26188,
+        "token_count": 386,
+        "char_start": 24329,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "start_sentence": 120
+      },
+      "distance": 0.370619535446167
+    },
+    {
+      "content": "Very recently, neural network models have been also used for implicit DRR due to its capability for representation learning BIBREF8 , BIBREF9 . Despite their successes, most of them focus on the discriminative models, leaving the field of generative models for implicit DRR a relatively uninvestigated area. In this respect, the most related work to ours is the latent variable recurrent neural network recently proposed by Ji et al. ji-haffari-eisenstein:2016:N16-1. However, our work differs from theirs significantly, which can be summarized in the following three aspects: 1) they employ the recurrent neural network to represent the discourse arguments, while we use the simple feed-forward neural network; 2) they treat the discourse relations directly as latent variables, rather than the underlying semantic representation of discourses; 3) their model is optimized in terms of the data likelihood, since the discourse relations are observed during training. However, VarNDRR is optimized under the variational theory. Variational Neural Model In the presence of continuous latent variables with intractable posterior distributions, efficient inference and learning in directed probabilistic models is required. Kingma and Welling kingma2014autoencoding as well as Rezende et al. DBLP:conf/icml/RezendeMW14 introduce variational neural networks that employ an approximate inference model for intractable posterior and reparameterized variational lower bound for stochastic gradient optimization. Kingma et al. DBLP:conf/nips/KingmaMRW14 revisit the approach to semi-supervised learning with generative models and further develop new models that allow effective generalization from a small labeled dataset to a large unlabeled dataset. Chung et al. DBLP:journals/corr/ChungKDGCB15 incorporate latent variables into the hidden state of a recurrent neural network, while Gregor et al.",
+      "metadata": {
+        "end_sentence": 141,
+        "chunk_index": 108,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 26044,
+        "token_count": 393,
+        "char_end": 27934,
+        "start_sentence": 130,
+        "extension": ".md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md"
+      },
+      "distance": 0.37139707803726196
+    },
+    {
+      "content": "This suggests that collecting more training instances (in spite of the noises) may be beneficial to our model.\n\n## Variational Lower Bound Analysis\n\nIn addition to the classification performance, the efficiency in learning and inference is another concern for variational methods. Figure 4 shows the training procedure for four tasks in terms of the variational lower bound on the training set. We also provide F1 scores on the development set to investigate the relations between the variational lower bound and recognition performance. We find that our model converges toward the variational lower bound considerably fast in all experiments (within 100 epochs), which resonates with the previous findings BIBREF10 , BIBREF11 . However, the change trend of the F1 score does not follow that of the lower bound which takes more time to converge. Particularly to the four discourse relations, we further observe that the change paths of the F1 score are completely different. This may suggest that the four discourse relations have different properties and distributions. In particular, the number of epochs when the best F1 score reaches is also different for the four discourse relations. This indicates that dividing the implicit DRR into four different tasks according to the type of discourse relations is reasonable and better than performing DRR on the mixtures of the four relations.\n\n## Related Work\n\nThere are two lines of research related to our work: implicit discourse relation recognition and variational neural model, which we describe in succession. Implicit Discourse Relation Recognition Due to the release of Penn Discourse Treebank BIBREF12 corpus, constantly increasing efforts are made for implicit DRR. Upon this corpus, Pilter et al. pitler-louis-nenkova:2009:ACLIJCNLP exploit several linguistically informed features, such as polarity tags, modality and lexical features. Lin et al. lin2009recognizing further incorporate context words, word pairs as well as discourse parse information into their classifier.",
+      "metadata": {
+        "extension": ".md",
+        "start_sentence": 114,
+        "chunk_index": 94,
+        "char_end": 25389,
+        "end_sentence": 125,
+        "char_start": 23354,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "token_count": 399
+      },
+      "distance": 0.37278276681900024
+    },
+    {
+      "content": "For successful recognition of this relation, in the contrary, we need to understand the deep semantic correlation between disappointed and obligation in the two sentences above. Although explicit discourse relation recognition (DRR) has made great progress BIBREF4 , BIBREF5 , implicit DRR still remains a serious challenge due to the difficulty in semantic analysis. Conventional approaches to implicit DRR often treat the relation recognition as a classification problem, where discourse arguments and relations are regarded as the inputs and outputs respectively. Generally, these methods first generate a representation for a discourse, denoted as $\\mathbf {x}$ (e.g., manual features in SVM-based recognition BIBREF6 , BIBREF7 or sentence embeddings in neural networks-based recognition BIBREF8 , BIBREF9 ), and then directly model the conditional probability of the corresponding discourse relation $\\mathbf {y}$ given $\\mathbf {x}$ , i.e. $p(\\mathbf {y}|\\mathbf {x})$ . In spite of their success, these discriminative approaches rely heavily on the goodness of discourse representation $\\mathbf {x}$ . Sophisticated and good representations of a discourse, however, may make models suffer from overfitting as we have no large-scale balanced data. Instead, we assume that there is a latent continuous variable $\\mathbf {z}$ from an underlying semantic space. It is this latent variable that generates both discourse arguments and the corresponding relation, i.e. $p(\\mathbf {x},\\mathbf {y}|\\mathbf {z})$ . The latent variable enables us to jointly model discourse arguments and their relations, rather than conditionally model $\\mathbf {y}$ on $\\mathbf {x}$ . However, the incorporation of the latent variable makes the modeling difficult due to the intractable computation with respect to the posterior distribution.",
+      "metadata": {
+        "char_end": 4064,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Variational Neural Discourse Relation Recognizer.md",
+        "char_start": 2240,
+        "token_count": 378,
+        "extension": ".md",
+        "start_sentence": 12,
+        "filename": "Variational Neural Discourse Relation Recognizer.md",
+        "chunk_index": 11,
+        "end_sentence": 21
+      },
+      "distance": 0.37442731857299805
+    },
+    {
+      "content": "Implicit Discourse Relation Recognition (IDRR) is a task to model the relation between two sentences without explicit connective. BIBREF24 use a hierarchical structure to capture four levels of information, including character, word, sentence and pair. We choose it as our baseline model for 11-way classification on PDTB 2.0 following BIBREF25's setting. Our model outperforms ELMo significantly and reaches a new state-of-the-art result. Textual Entailment (TE) is a task to determine the relationship between a hypothesis and a premise. The Stanford Natural Language Inference (SNLI) corpus BIBREF26 provides approximately 550K hypothesis/premise pairs. Our baseline adopts ESIM BIBREF27 which uses a Bi-LSTM encoder layer and a Bi-LSTM inference composition layer which are connected by an attention layer to model the relation between hypothesis and premise. Our ESuLMo outperforms ELMo by 0.8% in terms of accuracy. Though our performance does not reach the state-of-the-art, it is second-best in all single models according to the SNLI leaderboard .\n\n## Discussion\n\nSubword Vocabulary Size Tables TABREF5 and TABREF10 show the performance of ESuLMo drops with the vocabulary size increases . We explain the trend that neural network pipeline especially CNN would fail to capture necessary details of building word embeddings as more subwords are introduced. Subword Segmentation Algorithms Tables TABREF5 and TABREF10 show that ESuLMo based on both ULM and BPE segmentation with 500 subwords outperform the original ELMo, and BPE is consistently better than ULM on all evaluations under the same settings. We notice that BPE can give static subword segmentation for the same word in different sentences, while ULM cannot. It suggests that ESuLMo is sensitive to segmentation consistency.",
+      "metadata": {
+        "start_sentence": 55,
+        "char_start": 9881,
+        "filename": "Subword ELMo.md",
+        "char_end": 11676,
+        "extension": ".md",
+        "token_count": 394,
+        "chunk_index": 40,
+        "source": "/home/maxim/working3/DeepResearch/assets/qasper_data/paper_contents/test/Subword ELMo.md",
+        "end_sentence": 67
+      },
+      "distance": 0.37478208541870117
+    }
+  ],
+  "question_id": "47ffc9811b037613c9c4d1ec1e4f13c08396ed1c",
+  "paper_id": "1603.03876",
+  "paper_title": "Variational Neural Discourse Relation Recognizer",
+  "qa": {
+    "question": "What datasets are used?",
+    "question_id": "47ffc9811b037613c9c4d1ec1e4f13c08396ed1c",
+    "nlp_background": "infinity",
+    "topic_background": "familiar",
+    "paper_read": "no",
+    "search_query": "pragmatics",
+    "answers": [
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "PDTB 2.0"
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We used the largest hand-annotated discourse corpus PDTB 2.0 BIBREF12 (PDTB hereafter). This corpus contains discourse annotations over 2,312 Wall Street Journal articles, and is organized in different sections. Following previous work BIBREF6 , BIBREF13 , BIBREF14 , BIBREF9 , we used sections 2-20 as our training set, sections 21-22 as the test set. Sections 0-1 were used as the development set for hyperparameter optimization."
+          ],
+          "highlighted_evidence": [
+            "We used the largest hand-annotated discourse corpus PDTB 2.0 BIBREF12 (PDTB hereafter)."
+          ]
+        },
+        "annotation_id": "9096edda6c2f4e4cb64a5d4bad4275b2ff1c6068",
+        "worker_id": "043654eefd60242ac8da08ddc1d4b8d73f86f653"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "PDTB 2.0 "
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We used the largest hand-annotated discourse corpus PDTB 2.0 BIBREF12 (PDTB hereafter). This corpus contains discourse annotations over 2,312 Wall Street Journal articles, and is organized in different sections. Following previous work BIBREF6 , BIBREF13 , BIBREF14 , BIBREF9 , we used sections 2-20 as our training set, sections 21-22 as the test set. Sections 0-1 were used as the development set for hyperparameter optimization."
+          ],
+          "highlighted_evidence": [
+            "We used the largest hand-annotated discourse corpus PDTB 2.0 BIBREF12 (PDTB hereafter). This corpus contains discourse annotations over 2,312 Wall Street Journal articles, and is organized in different sections. Following previous work BIBREF6 , BIBREF13 , BIBREF14 , BIBREF9 , we used sections 2-20 as our training set, sections 21-22 as the test set. Sections 0-1 were used as the development set for hyperparameter optimization."
+          ]
+        },
+        "annotation_id": "a038731a663c4d9e0acfe03a67b685ed2a5d5fa3",
+        "worker_id": "c1fbdd7a261021041f75fbe00a55b4c386ebbbb4"
+      },
+      {
+        "answer": {
+          "unanswerable": false,
+          "extractive_spans": [
+            "PDTB 2.0 "
+          ],
+          "yes_no": null,
+          "free_form_answer": "",
+          "evidence": [
+            "We used the largest hand-annotated discourse corpus PDTB 2.0 BIBREF12 (PDTB hereafter). This corpus contains discourse annotations over 2,312 Wall Street Journal articles, and is organized in different sections. Following previous work BIBREF6 , BIBREF13 , BIBREF14 , BIBREF9 , we used sections 2-20 as our training set, sections 21-22 as the test set. Sections 0-1 were used as the development set for hyperparameter optimization."
+          ],
+          "highlighted_evidence": [
+            "We used the largest hand-annotated discourse corpus PDTB 2.0 BIBREF12 (PDTB hereafter). "
+          ]
+        },
+        "annotation_id": "e00e98049520dd4b446ba18a1f346883b86ba7cb",
+        "worker_id": "c7d4a630661cd719ea504dba56393f78278b296b"
+      }
+    ],
+    "question_writer": "50d8b4a941c26b89482c94ab324b5a274f9ced66",
+    "augmented_result": {
+      "augmented_question": "What datasets are used for training and evaluating VarNDRR on implicit discourse relation recognition?",
+      "key_terms_used": [
+        "VarNDRR",
+        "implicit discourse relation recognition"
+      ],
+      "rationale": "VarNDRR (Variational Neural Discourse Relation Recognizer) is the specific model name mentioned throughout the paper, and 'implicit discourse relation recognition' is the core task domain. These terms uniquely identify the work without using the paper title directly.",
+      "confidence": "high"
+    }
+  }
+}
