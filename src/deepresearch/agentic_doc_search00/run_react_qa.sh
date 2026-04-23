@@ -1,1 +1,0 @@
-nohup bash -c "source ../.venv/bin/activate && python run_react_qa.py --parallel --limit 9999" > output.log 2>&1 &

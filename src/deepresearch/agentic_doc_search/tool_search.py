@@ -27,7 +27,7 @@ logger = get_logger(__file__)
 # Constants
 class SearchConfig:
     """Configuration constants for search operations."""
-    DEFAULT_TOP_K = 5
+    DEFAULT_TOP_K = 10
     MIN_TOP_K = 1
     MAX_TOP_K = 20
 
@@ -37,6 +37,7 @@ class SearchResult:
     title: str
     relevance: float
     path: str
+    document_id: str = ""  # Added for visit tool compatibility
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary representation with rounded score."""
@@ -50,7 +51,8 @@ class SearchResult:
         return cls(
             title=data.get("title", ""),
             relevance=float(data.get("relevance", 0.0)),
-            path=data.get("path", "")
+            path=data.get("path", ""),
+            document_id=data.get("document_id", "")
         )
 
 
@@ -106,7 +108,8 @@ Choose the most appropriate tool for the situation and explain your reasoning if
     {{
       "title": "document title",
       "relevance": 0.95,
-      "path": "/path/to/file"
+      "path": "/path/to/file",
+      "document_id": "7"
     }}
   ],
 }}
@@ -121,18 +124,33 @@ Choose the most appropriate tool for the situation and explain your reasoning if
     {{
       "title": "document title",
       "relevance": 0.95,
-      "path": "/path/to/file"
+      "path": "/path/to/file",
+      "document_id": "7"
     }}
   ]
 }}
 ```
 
 ## Result Field Requirements
-CRITICAL: Both "intermediate_results" and "final_results" MUST contain ONLY these three fields per document:
+CRITICAL: Both "intermediate_results" and "final_results" MUST contain ONLY these fields per document:
 
 "title": The document title (string)
 "relevance": A relevance score between 0 and 1 (float)
-"path": The file path (string)
+"path": The file path (string) - for reference only
+"document_id": The numeric document ID from search results (e.g., "7") - REQUIRED!
+
+IMPORTANT:
+- You MUST include the "document_id" field in EVERY document entry
+- The "document_id" comes directly from the search tool results - COPY IT EXACTLY
+- When calling the 'visit' tool, the "document_id" argument MUST be the numeric ID string (e.g., "7")
+- NEVER construct your own document_id like "/documents/xxx.pdf" - always use the numeric ID from search results
+
+Example of correct visit tool call:
+{{
+  "next_function": "visit",
+  "arguments": {{"query": "your question", "document_id": "7"}}
+}}
+
 DO NOT include any additional fields such as snippets, summaries, descriptions, or metadata.
 
 ## Context
@@ -414,7 +432,8 @@ class Search(BaseTool, FnCallAgent):
                         result = SearchResult(
                             title=document.get("title", "Unkown"),
                             path=document.get("path", ""),
-                            relevance=document.get("relevance", 0)
+                            relevance=document.get("relevance", 0),
+                            document_id=str(document.get("document_id", ""))  # Extract document_id
                         )
                         response.append(result)
                     except Exception as e:
@@ -615,4 +634,48 @@ class Search(BaseTool, FnCallAgent):
         # Parse parameters
         try:
             query, top_k = self._parse_params(params)
-        e
+        except ValueError as e:
+            return f"[Search] Error: {e}"
+        if not isinstance(params, dict):
+            return "[Search] Invalid request format: Input must be a JSON object containing 'query' field"
+
+        return self._run(query, top_k)
+
+
+def main():
+    tool = Search(function_list=["search_doc_by_index", "search_doc_by_embed", "search_doc_by_bm25"])
+
+   # Test cases
+    test_cases = [
+        {
+            "query": "What is the brain-inspired modular architecture proposed for foundation agents, and how does it map to human cognitive functions?",
+            # "top_k": 10
+        }
+        # {
+        #     "query": "What's shadow KV?",
+        #     "top_k": 3
+        # },
+        # {
+        #     "query": "What's R-KV",
+        #     "top_k": 5
+        # },
+        # {
+        #     "query": "transformer attention mechanism",
+        #     "top_k": 10
+        # }
+    ]
+
+    logger.info("=" * 80)
+    logger.info("Testing Search Agent")
+    logger.info("=" * 80)
+
+    for i, params in enumerate(test_cases, 1):
+        logger.info(f"\n--- Test Case {i} ---")
+        logger.info(f"Parameters: {params}")
+        result = tool.call(params)
+        logger.info(f"\nResult:\n{result}")
+        logger.info("-" * 80)
+
+
+if __name__ == "__main__":
+    main()

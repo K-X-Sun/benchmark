@@ -189,11 +189,11 @@ class SearchDocByBM25(BaseTool):
             tokenized_corpus = []
             for doc in self.documents:
                 abstract = doc.get("abstract", "")
-                tokens = bm25_tokenize(abstract)
+                tokens = bm25_tokenize(abstract) #bm25_tokenize是小写 标点 空白切分 去长度过长的token等处理
                 tokenized_corpus.append(tokens)
 
             # Build BM25 index
-            self.bm25_index = BM25Okapi(tokenized_corpus)
+            self.bm25_index = BM25Okapi(tokenized_corpus) #BM25Okapi(tokenized_corpus) 在内存里构建 self.bm25_index，没有单独的持久化索引文件；
 
             logger.info("BM25 index built successfully")
             return True

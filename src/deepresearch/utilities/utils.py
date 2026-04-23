@@ -15,7 +15,7 @@ def load_env():
     if env_file.exists():
         urls_to_process = {}  # Store URLs that need NO_PROXY processing
 
-        with open(env_file) as f:
+        with open(env_file, encoding='utf-8') as f:
             for line in f:
                 line = line.strip()
                 if line and not line.startswith('#') and '=' in line:

@@ -160,7 +160,7 @@ class SearchDocByEmbed(BaseTool):
 
         try:
             logger.info(f"Retrieving top {k} relevant documents by abstract embeddings")
-            # Generate query embedding using Ollama
+            # Generate query embedding using Ollama 
             response = self.ollama_client.embeddings(
                 model=self.embedding_model,
                 prompt=query

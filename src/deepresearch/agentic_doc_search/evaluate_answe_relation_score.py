@@ -26,8 +26,8 @@ def evaluate_and_append_to_json(json_file_path: str, output_file: str = None):
     # 遍历每个问答对并添加评估结果
     for i, item in enumerate(data):
         question = item["question"]
-        ground_truth = item["answer_tool_visit_quantized"]  
-        prediction = item["answer_query_agent_quantized"]   
+        ground_truth = item["answer_tool_visit_claude"]  
+        prediction = item["answer_Qwen_3_5"]   
         
         logger.info(f"正在评估第 {i+1}/{len(data)} 个问题...")
         # print(f"正在评估第 {i+1}/{len(data)} 个问题...")
@@ -36,9 +36,9 @@ def evaluate_and_append_to_json(json_file_path: str, output_file: str = None):
         token_f1 = token_f1_score(prediction, ground_truth)
         
         # 添加评估结果到原始数据
-        item["llm_semantic_score_quantized_high"] = llm_score
-        item["llm_reasoning_quantized_high"] = reasoning
-        item["token_f1_score_quantized_high"] = token_f1
+        item["llm_semantic_score_qwen_9b"] = llm_score
+        item["llm_reasoning_qwen_9b"] = reasoning
+        item["token_f1_score_qwen_9b"] = token_f1
 
         logger.info(f"LLM语义得分: {llm_score:.3f}")
         logger.info(f"Token F1得分: {token_f1:.3f}")
@@ -61,11 +61,11 @@ def evaluate_and_append_to_json(json_file_path: str, output_file: str = None):
 # 使用示例
 def main():
     # json_file_path = r"C:\Users\kexinsun\my_project\ToKexin\data\rk3_answer_agent_query_qwen_score_overall_low_rank_toolvisit.json"
-    json_file_path = r"C:\Users\kexinsun\my_project\ToKexin\data\rk3_answer_agent_query_qwen_score_overall_new_low_rank.json"
+    json_file_path = r"C:\Users\kexinsun\my_project\ToKexin\data\rk3_answer_agent_query_qwen_score_QWEN_9b.json"
     
     evaluated_data = evaluate_and_append_to_json(
         json_file_path, 
-        output_file=r"C:\Users\kexinsun\my_project\ToKexin\data\rk3_answer_agent_query_qwen_score_overall_new_low_rank_rerank.json"
+        output_file=r"C:\Users\kexinsun\my_project\ToKexin\data\rk3_answer_agent_query_qwen_score_QWEN_9b_score.json"
     )
 
 if __name__ == "__main__":

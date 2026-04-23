@@ -33,7 +33,7 @@ def process_questions_with_agent_query(json_file_path: str, output_file_path: st
         logger.info(f"query:{question}")
         
         if not question:
-            question_item["answer_query_agent_quantized_intel"] = "Error: no query"
+            question_item["answer_Qwen_3_5"] = "Error: no query"
             # print("❌ skip: no query!")
             logger.info("skip:no query")
             continue
@@ -51,7 +51,7 @@ def process_questions_with_agent_query(json_file_path: str, output_file_path: st
                 answer = str(result)
             
             # add answer
-            question_item["answer_query_agent_quantized_intel"] = answer
+            question_item["answer_Qwen_3_5"] = answer
             
             # 打印答案用于调试
             # print(f"\n📝 生成的答案:")
@@ -68,7 +68,7 @@ def process_questions_with_agent_query(json_file_path: str, output_file_path: st
             
         except Exception as e:
             error_msg = f"Error: {str(e)}"
-            question_item["answer_query_agent_quantized_intel"] = error_msg
+            question_item["answer_Qwen_3_5"] = error_msg
             # print(f"\n❌ 问题 {i+1} 失败:")
             # print(f"错误: {e}")
 
@@ -90,7 +90,7 @@ if __name__ == "__main__":
     # input_file = r"C:\Users\kexinsun\my_project\ToKexin\rank1_answer_toolvisit.json" 
     # output_file = r"C:\Users\kexinsun\my_project\ToKexin\rank1_answer_agent_query_qwen.json"
 
-    input_file = r"C:\Users\kexinsun\my_project\ToKexin\data\rk3_results_by_qwen_searchvisit.json"
-    output_file = r"C:\Users\kexinsun\my_project\ToKexin\data\rk3_results_by_qwen_searchvisit_intel.json"
+    input_file = r"C:\Users\kexinsun\my_project\ToKexin\data\rk3_answer_agent_query_qwen_score_overall.json"
+    output_file = r"C:\Users\kexinsun\my_project\ToKexin\data\rk3_answer_agent_query_qwen_score_QWEN_9b.json"
     
     process_questions_with_agent_query(input_file, output_file)

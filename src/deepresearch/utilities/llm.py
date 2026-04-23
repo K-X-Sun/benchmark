@@ -15,6 +15,14 @@ from datetime import datetime, timedelta
 from .utils import load_env
 load_env()
 
+# ============================================
+# 硬编码 LLM API 配置（用于 ReAct Agent）
+# 覆盖 .env 文件的配置，强制使用指定的 API
+# ============================================
+os.environ["MODEL"] = "claude-4-5-sonnet"
+os.environ["ENDPOINT_URL"] = "http://127.0.0.1:6001/v1"
+# ============================================
+
 from .logs import get_logger
 
 from transformers import AutoTokenizer
@@ -933,7 +941,17 @@ class LLMClient:
             self.base_url = base_url
         else:
             endpoint_url = os.getenv("ENDPOINT_URL")
-            self.base_url = f"{endpoint_url}/v1" if endpoint_url else None
+            if endpoint_url:
+                # Handle Ollama URLs: if it ends with :11434, add /v1
+                # If it already has /v1, use as-is
+                if endpoint_url.endswith("/v1"):
+                    self.base_url = endpoint_url
+                elif ":11434" in endpoint_url:
+                    self.base_url = f"{endpoint_url}/v1"
+                else:
+                    self.base_url = endpoint_url
+            else:
+                self.base_url = None
 
         logger.info(f"--- LLM client configurations ---")
         logger.info(f"    {self.config=}")

@@ -160,6 +160,14 @@ class Visit(BaseTool):
             self._build_caches()
 
         document = self.document_cache.get(document_id, {})
+
+        # Fallback: if document_id not found, try to resolve from filename/path
+        if not document:
+            resolved_id = self._resolve_document_id(document_id)
+            if resolved_id and resolved_id in self.document_cache:
+                logger.info(f"Resolved document id '{document_id}' to '{resolved_id}'")
+                document = self.document_cache[resolved_id]
+
         if not document:
             raise ValueError(f"Invalid document id {document_id}!")
 
@@ -178,6 +186,60 @@ class Visit(BaseTool):
 
         logger.info(f"Collected {len(result)} chunks total")
         return result
+
+    def _resolve_document_id(self, document_id: str) -> Optional[str]:
+        """
+        Resolve document id from various formats to numeric id.
+
+        Args:
+            document_id: Could be numeric id, doc-prefixed id, filename, or path
+
+        Returns:
+            Resolved numeric document id or None
+        """
+        logger.info(f"Trying to resolve document id: '{document_id}'")
+
+        # Try to extract numeric id from formats like "doc7"
+        if document_id.startswith("doc"):
+            numeric_part = document_id[3:]
+            if numeric_part.isdigit() and numeric_part in self.document_cache:
+                logger.info(f"Resolved 'doc{numeric_part}' -> '{numeric_part}'")
+                return numeric_part
+
+        # Extract filename from path
+        filename = document_id.split("/")[-1].split("\\")[-1]
+        logger.info(f"Extracted filename: '{filename}'")
+
+        # Remove .pdf extension for matching
+        filename_no_ext = filename.replace(".pdf", "").lower()
+
+        # Search through document cache for matching title
+        for doc_id, doc in self.document_cache.items():
+            title = doc.get("title", "")
+
+            # Exact match
+            if title == filename:
+                logger.info(f"Exact match: '{title}' -> doc_id '{doc_id}'")
+                return str(doc_id)
+
+            # Fuzzy match: check if filename words are in title
+            title_lower = title.lower()
+            filename_words = filename_no_ext.replace("_", " ").split()
+
+            # Check if most filename words appear in title
+            matching_words = sum(1 for word in filename_words if word in title_lower)
+            if len(filename_words) >= 2 and matching_words >= len(filename_words) * 0.6:
+                logger.info(f"Fuzzy match: '{title}' ~ '{filename}' ({matching_words}/{len(filename_words)} words) -> doc_id '{doc_id}'")
+                return str(doc_id)
+
+        # Try direct lookup
+        if document_id in self.document_cache:
+            logger.info(f"Direct lookup succeeded for '{document_id}'")
+            return document_id
+
+        logger.warning(f"Failed to resolve document id '{document_id}'")
+
+        return None
 
     def _get_ranked_chunks(self, question: str, chunks: List[Dict]) -> List[Tuple[Dict, float]]:
         """Get ranked chunks - all for small docs, top-k for large docs."""

@@ -345,6 +345,19 @@ class RelevanceRanker:
 
             rankings = json.loads(json_match.group())
 
+            # Build ID mapping: support both index-based and document_id-based
+            id_to_index = {}
+            for idx, item in enumerate(items):
+                # Map by index (original behavior)
+                id_to_index[idx] = idx
+                # Map by document_id (for LLM confusion)
+                doc_id = item.get('document_id')
+                if doc_id is not None:
+                    try:
+                        id_to_index[int(doc_id)] = idx
+                    except (ValueError, TypeError):
+                        pass
+
             result = []
             for entry in rankings:
                 item_id = entry.get('id')
@@ -353,13 +366,16 @@ class RelevanceRanker:
                 if item_id is None or score is None:
                     continue
 
-                if not (0 <= item_id < len(items)):
+                # Try to resolve item_id to index
+                item_index = id_to_index.get(item_id)
+
+                if item_index is None:
                     logger.warning(f"Invalid item ID: {item_id}")
                     continue
 
                 # Clamp score to valid range
                 score = max(0.0, min(1.0, float(score)))
-                result.append((items[item_id], score))
+                result.append((items[item_index], score))
 
             return result
 
